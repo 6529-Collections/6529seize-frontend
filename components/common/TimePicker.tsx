@@ -1,7 +1,7 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/date-controls";
-import { useId, useMemo, type ChangeEvent } from "react";
+import { useId, useMemo, useState, type ChangeEvent } from "react";
 
 interface TimePickerProps {
   readonly hours: number;
@@ -37,6 +37,10 @@ export default function TimePicker({
   variant = "default",
 }: TimePickerProps) {
   const locale = useBrowserLocale();
+  const [draft, setDraft] = useState<{
+    field: "hours" | "minutes";
+    text: string;
+  } | null>(null);
   const isFlat = variant === "flat";
   const baseId = useId();
   const hoursInputId = `${baseId}-hours`;
@@ -91,25 +95,32 @@ export default function TimePicker({
     return false;
   };
 
-  const onHoursChange = (e: ChangeEvent<HTMLInputElement>) => {
+  // A number input can be empty or outside min/max while it is being edited.
+  // Never let Date.setHours normalize those intermediate values into another day.
+  const editTime = (
+    field: "hours" | "minutes",
+    event: ChangeEvent<HTMLInputElement>
+  ) => {
     if (disabled) return;
-    const val = parseInt(e.target.value, 10);
-    if (isNaN(val)) return;
-    const newHours = isPm ? (val === 12 ? 12 : val + 12) : val === 12 ? 0 : val;
-
-    if (!isTimeDisabled(newHours, minutes)) {
-      onTimeChange(newHours, minutes);
+    const text = event.currentTarget.value;
+    const value = Number(text);
+    const isHour = field === "hours";
+    const inRange = isHour ? value >= 1 && value <= 12 : value <= 59;
+    if (!/^\d{1,2}$/u.test(text) || !inRange) {
+      setDraft({ field, text });
+      return;
     }
-  };
 
-  const onMinutesChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (disabled) return;
-    const val = parseInt(e.target.value, 10);
-    if (isNaN(val)) return;
-
-    if (!isTimeDisabled(hours, val)) {
-      onTimeChange(hours, val);
+    const periodOffset = isPm ? 12 : 0;
+    const nextHours = isHour ? (value % 12) + periodOffset : hours;
+    const nextMinutes = isHour ? minutes : value;
+    if (isTimeDisabled(nextHours, nextMinutes)) {
+      setDraft({ field, text });
+      return;
     }
+
+    setDraft(null);
+    onTimeChange(nextHours, nextMinutes);
   };
 
   return (
@@ -131,12 +142,14 @@ export default function TimePicker({
                 type="number"
                 min="1"
                 max="12"
-                value={displayHours}
-                onChange={onHoursChange}
+                value={draft?.field === "hours" ? draft.text : displayHours}
+                onChange={(event) => editTime("hours", event)}
+                onBlur={() => setDraft(null)}
+                aria-invalid={draft?.field === "hours" && draft.text !== ""}
                 disabled={disabled}
                 id={hoursInputId}
                 aria-describedby={minTimeDescriptionId}
-                className={`tw-h-10 tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-800 tw-p-2 tw-ring-1 tw-ring-iron-700/30 tw-transition-all tw-duration-300 [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none [appearance:textfield] ${
+                className={`tw-h-10 tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-800 tw-p-2 tw-ring-1 tw-ring-iron-700/30 tw-transition-all tw-duration-300 [appearance:textfield] [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none ${
                   disabled
                     ? "tw-cursor-not-allowed tw-text-iron-500"
                     : "tw-text-white focus:tw-outline-none focus:tw-ring-primary-400"
@@ -153,12 +166,14 @@ export default function TimePicker({
                 type="number"
                 min="0"
                 max="59"
-                value={minutes}
-                onChange={onMinutesChange}
+                value={draft?.field === "minutes" ? draft.text : minutes}
+                onChange={(event) => editTime("minutes", event)}
+                onBlur={() => setDraft(null)}
+                aria-invalid={draft?.field === "minutes" && draft.text !== ""}
                 disabled={disabled}
                 id={minutesInputId}
                 aria-describedby={minTimeDescriptionId}
-                className={`tw-h-10 tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-800 tw-p-2 tw-ring-1 tw-ring-iron-700/30 tw-transition-all tw-duration-300 [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none [appearance:textfield] ${
+                className={`tw-h-10 tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-800 tw-p-2 tw-ring-1 tw-ring-iron-700/30 tw-transition-all tw-duration-300 [appearance:textfield] [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none ${
                   disabled
                     ? "tw-cursor-not-allowed tw-text-iron-500"
                     : "tw-text-white focus:tw-outline-none focus:tw-ring-primary-400"
