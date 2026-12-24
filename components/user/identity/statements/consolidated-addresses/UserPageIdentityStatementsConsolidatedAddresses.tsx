@@ -11,7 +11,7 @@ import ButtonLink from "@/components/utils/button/ButtonLink";
 import type { ApiConsolidationRegistrationsPage } from "@/generated/models/ApiConsolidationRegistrationsPage";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiWallet } from "@/generated/models/ApiWallet";
-import { amIUser, createPossessionStr } from "@/helpers/Helpers";
+import { amIUser } from "@/helpers/Helpers";
 import { commonApiFetch } from "@/services/api/common-api";
 import { useQueries } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
@@ -22,6 +22,7 @@ import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/profile-identity-statements";
+import IdentityStatementHeading from "../header/IdentityStatementHeading";
 import { DelegationCenterSection } from "@/types/enums";
 
 const WALLET_ACTION_CLASSES =
@@ -193,12 +194,15 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
         </div>
       )}
       <div className="tw-flex tw-items-center tw-justify-between tw-gap-3">
-        <h3 className="tw-m-0 tw-min-w-0 tw-break-words tw-text-lg tw-font-semibold tw-leading-7 tw-tracking-tight tw-text-iron-100">
-          {heading ??
-            t(locale, "user.profile.identity.statements.walletHeading", {
-              name: createPossessionStr(profile.handle ?? null),
-            })}
-        </h3>
+        <IdentityStatementHeading
+          as="h3"
+          className="tw-m-0 tw-min-w-0 tw-break-words tw-text-lg tw-font-semibold tw-leading-7 tw-tracking-tight tw-text-iron-100"
+          kind="wallet"
+          locale={locale}
+          handle={profile.handle}
+        >
+          {heading}
+        </IdentityStatementHeading>
         {walletCount > 0 &&
           ((countLabel !== undefined && countLabel !== null) || !!limits) && (
             <span
