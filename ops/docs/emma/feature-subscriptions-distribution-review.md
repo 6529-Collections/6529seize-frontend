@@ -77,7 +77,7 @@ The Memes token distribution outputs.
     `allowlists`.
   - `Public` phase downloads: `airdrops` only.
 - `Reset Subscriptions` clears subscriber work for the confirmed token and
-  restores both preparation choices. Artist and team uploads are kept. If a
+  restores both preparation choices and keeps fixed airdrop allocations. If a
   background step is still running, retry the reset once the step finishes.
 - `Artist Airdrops` and `Team Airdrops`:
   - each row has icons for **View** (eye), **Upload**, and **Download CSV**.
@@ -99,6 +99,15 @@ The Memes token distribution outputs.
   - **View** shows the wallet and token totals and a table with full wallet
     addresses. Longer lists scroll beneath a fixed table header.
   - CSV download is disabled when the current phase count is zero.
+- For a claim with **Airdrop Policy: Network Museum**, the **Network Museum** row
+  shows one fixed copy and replaces **Team Airdrops**. Finalization and the
+  published airdrop CSV include that copy. Saving edition size in Craft before or
+  after EMMA gives the same fixed allocation. Claim creation looks up
+  `thememes.networkmuseum.6529.eth` on Ethereum mainnet once and saves
+  the wallet for that claim. If the lookup fails, retry preparation after
+  the name resolves. Existing claims keep their saved wallet.
+- If an Epoch 1 claim shows a Network Museum allocation, EMMA blocks Team
+  airdrop uploads and publishing until the allocation mismatch is resolved.
 - `Distribution Photos`:
   - accepts `jpeg`, `jpg`, `png`, `gif`, `webp`.
   - max `500MB` per file.
@@ -132,8 +141,10 @@ The Memes token distribution outputs.
     invalidates the old job and allows a new operation. To resume the existing
     job, restore the original phase selections and sign in.
 - `Publish to GitHub`:
-  - enabled only when all are true: normalized, photos count > 0, combined
-    artist/team airdrops count > 0.
+  - publishing requires a finalized distribution and at least one photo.
+    **Airdrop Policy: Epoch 1** also requires at least one Artist or Team
+    airdrop. **Airdrop Policy: Network Museum** requires the single fixed
+    Network Museum copy.
   - the finishing row explains the current publishing requirement when disabled.
   - while publishing, modal close is blocked.
   - success modal can show message, GitHub folder link, deleted files, uploaded

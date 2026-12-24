@@ -1,13 +1,21 @@
-import { getLaunchActionLabel } from "@/components/drop-forge/launch/launch-action-label";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import "@/i18n/namespaces/drop-forge";
 import { formatInteger } from "@/i18n/format";
-import { useCallback, useEffect, useEffectEvent } from "react";
-import { getAddress, isAddress, parseEther } from "viem";
+import "@/i18n/namespaces/drop-forge";
+import type { ExecuteAirdrop } from "./airdrop-reservation";
+import { useLaunchAirdropWrites } from "./useLaunchAirdropWrites";
+import {
+  useRef,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  type RefObject,
+} from "react";
+import { NETWORK_MUSEUM_AIRDROP_ACTION } from "@/constants/network-museum-airdrop";
+import { getAddress, isAddress, parseEther, type Hash } from "viem";
 import type {
   useSendTransaction,
-  useWaitForTransactionReceipt,
+  UseWaitForTransactionReceiptReturnType,
   useWriteContract,
 } from "wagmi";
 import { MEMES_MANIFOLD_PROXY_ABI } from "@/abis/abis";
@@ -17,7 +25,6 @@ import {
   clampResearchTargetEditionSize,
   getErrorMessage,
   getResearchTargetEditionSizeLimit,
-  parseLocalDateTimeToUnixSeconds,
   type LaunchPhaseKey,
 } from "@/components/drop-forge/launch/drop-forge-launch-claim-page-client.helpers";
 import {
@@ -25,23 +32,29 @@ import {
   getSelectedPhaseFormValues,
   runSelectedPhaseClaimAction,
 } from "@/components/drop-forge/launch/launch-claim-derived-state";
+import {
+  getAirdropReceiptHash,
+  getPhaseWriteConfig,
+  type RepricedClaimTransaction,
+} from "@/components/drop-forge/launch/launchClaimHelpers";
 import type { LaunchClaimState } from "@/components/drop-forge/launch/useLaunchClaimState";
+import { useMuseumAirdropReceipt } from "@/components/drop-forge/launch/useMuseumAirdropReceipt";
 import {
   MANIFOLD_LAZY_CLAIM_CONTRACT,
   MEMES_DEPLOYER,
   NULL_ADDRESS,
-  NULL_MERKLE,
-  RESEARCH_AIRDROP_ADDRESS,
 } from "@/constants/constants";
-import type { PhaseAirdrop } from "@/generated/models/PhaseAirdrop";
 import type { ManifoldClaim } from "@/hooks/useManifoldClaim";
 
 type AuthContextValue = ReturnType<typeof useAuth>;
 type ClaimWriteResult = ReturnType<typeof useWriteContract>;
 type PayArtistWriteResult = ReturnType<typeof useSendTransaction>;
-type WaitReceiptResult = ReturnType<typeof useWaitForTransactionReceipt>;
+type WaitReceiptResult = Pick<
+  UseWaitForTransactionReceiptReturnType,
+  "data" | "error" | "isSuccess"
+>;
 
-interface UseLaunchClaimWritesParams {
+export interface UseLaunchClaimWritesParams {
   claimId: number;
   setToast: AuthContextValue["setToast"];
   forgeMintingChain: { id: number };
@@ -49,6 +62,7 @@ interface UseLaunchClaimWritesParams {
   claimWrite: ClaimWriteResult;
   payArtistWrite: PayArtistWriteResult;
   waitClaimWrite: WaitReceiptResult;
+  repricedClaimTransaction: RefObject<RepricedClaimTransaction | null>;
   waitPayArtistWrite: WaitReceiptResult;
   refetchOnChainClaim: () => Promise<unknown>;
   updateMintingClaimAction: (args: {
@@ -75,6 +89,7 @@ interface UseLaunchClaimWritesParams {
     label?: string,
     configPhase?: string
   ) => Promise<void>;
+  executeAirdrop: ExecuteAirdrop;
   executePayment: (write: () => void, label?: string) => Promise<void>;
   runConnectedAction: RunConnectedAction;
 }
@@ -87,6 +102,7 @@ export function useLaunchClaimWrites({
   claimWrite,
   payArtistWrite,
   waitClaimWrite,
+  repricedClaimTransaction,
   waitPayArtistWrite,
   refetchOnChainClaim,
   updateMintingClaimAction,
@@ -100,9 +116,20 @@ export function useLaunchClaimWrites({
   payArtistResolvedAddressTrimmed,
   payArtistAddressValid,
   executeManual,
+  executeAirdrop,
   executePayment,
   runConnectedAction,
 }: Readonly<UseLaunchClaimWritesParams>) {
+  const locale = useBrowserLocale();
+  const submittedAction = useRef<{ hash: Hash; action: string } | null>(null);
+  const claimReceipt = waitClaimWrite.data;
+  const claimWriteReverted = claimReceipt?.status === "reverted";
+  const { receipt: museumReceipt, rememberReceipt: rememberMuseumReceipt } =
+    useMuseumAirdropReceipt(
+      forgeMintingChain.id,
+      forgeMintingContract,
+      claimId
+    );
   const {
     claim,
     selectedPhase,
@@ -126,7 +153,6 @@ export function useLaunchClaimWrites({
     pendingMintingClaimActionRef,
     pendingPayArtistMintingClaimActionRef,
   } = state;
-  const locale = useBrowserLocale();
   const runManual = useCallback(
     async (
       write: () => void,
@@ -185,27 +211,16 @@ export function useLaunchClaimWrites({
         return;
       }
 
-      const startInput = phaseAllowlistWindows[phaseKey]?.start ?? "";
-      const endInput = phaseAllowlistWindows[phaseKey]?.end ?? "";
-      const startDate = parseLocalDateTimeToUnixSeconds(startInput);
-      const endDate = parseLocalDateTimeToUnixSeconds(endInput);
-      if (startDate == null || endDate == null) {
-        showError(t(locale, "dropForge.feedback.invalidDates"));
+      const phaseWriteConfig = getPhaseWriteConfig(
+        phaseAllowlistWindows[phaseKey],
+        phaseKey,
+        phase.root?.merkle_root
+      );
+      if ("error" in phaseWriteConfig) {
+        showError(t(locale, phaseWriteConfig.error));
         return;
       }
-      if (endDate <= startDate) {
-        showError(t(locale, "dropForge.feedback.dateOrder"));
-        return;
-      }
-
-      const merkleRoot =
-        phaseKey === "publicphase"
-          ? NULL_MERKLE
-          : (phase.root?.merkle_root ?? null);
-      if (!merkleRoot) {
-        showError(t(locale, "dropForge.feedback.missingRoot"));
-        return;
-      }
+      const { startDate, endDate, merkleRoot } = phaseWriteConfig;
 
       const action =
         forceAction ??
@@ -278,130 +293,25 @@ export function useLaunchClaimWrites({
     ]
   );
 
-  const runAirdropWrite = useCallback(
-    ({
-      entries,
-      actionLabel,
-      mintingClaimAction,
-      manualCategory,
-    }: {
-      entries: Array<Partial<PhaseAirdrop>> | null;
-      actionLabel:
-        | "Airdrop Artist"
-        | "Airdrop Team"
-        | "Airdrop Subscriptions"
-        | "Airdrop to Research";
-      mintingClaimAction?: string | null;
-      manualCategory?: string;
-    }) => {
-      if (!isInitialized) {
-        showError(t(locale, "dropForge.feedback.initializeFirst"));
-        return;
-      }
-
-      if (!entries || entries.length === 0) {
-        showError(
-          t(locale, "dropForge.feedback.noRecipients", {
-            action: getLaunchActionLabel(locale, actionLabel),
-          })
-        );
-        return;
-      }
-
-      runConnectedAction(() => {
-        const parsedEntries = entries
-          .map((entry) => ({
-            wallet: (entry.wallet ?? "").trim(),
-            amount: Number(entry.amount ?? 0),
-          }))
-          .filter(
-            (entry) =>
-              isAddress(entry.wallet as `0x${string}`) &&
-              Number.isFinite(entry.amount) &&
-              Number.isInteger(entry.amount) &&
-              entry.amount > 0
-          );
-
-        if (parsedEntries.length === 0) {
-          showError(
-            t(locale, "dropForge.feedback.invalidRecipients", {
-              action: getLaunchActionLabel(locale, actionLabel),
-            })
-          );
-          return;
-        }
-
-        const recipients = parsedEntries.map(
-          (entry) => entry.wallet as `0x${string}`
-        );
-        const amounts = parsedEntries.map((entry) => BigInt(entry.amount));
-
-        setClaimTxModal({
-          status: "confirm_wallet",
-          actionLabel,
-          airdrop: {
-            quantity: amounts
-              .reduce((sum, amount) => sum + amount, 0n)
-              .toString(),
-            walletCount: new Set(
-              recipients.map((wallet) => wallet.toLowerCase())
-            ).size,
-          },
-        });
-        pendingMintingClaimActionRef.current = mintingClaimAction ?? null;
-
-        void runManual(
-          () =>
-            claimWrite.writeContract({
-              address: MANIFOLD_LAZY_CLAIM_CONTRACT as `0x${string}`,
-              abi: MEMES_MANIFOLD_PROXY_ABI,
-              chainId: forgeMintingChain.id,
-              functionName: "airdrop",
-              args: [
-                forgeMintingContract,
-                BigInt(claimId),
-                recipients,
-                amounts,
-              ],
-            }),
-          actionLabel,
-          manualCategory ?? mintingClaimAction ?? actionLabel
-        );
-      });
+  const setPendingAirdrop = useCallback(
+    (action: string | null) => {
+      pendingMintingClaimActionRef.current = action;
     },
-    [
-      locale,
-      isInitialized,
-      showError,
-      claimWrite,
-      runManual,
-      forgeMintingChain.id,
-      forgeMintingContract,
-      claimId,
-      runConnectedAction,
-    ]
+    [pendingMintingClaimActionRef]
   );
-  const runResearchAirdropWrite = useCallback(
-    (mintingClaimAction: string | null) => {
-      if (!isInitialized) {
-        showError(t(locale, "dropForge.feedback.initializeFirst"));
-        return;
-      }
-      if (researchAirdropCount <= 0) {
-        showError(t(locale, "dropForge.feedback.noResearch"));
-        return;
-      }
-
-      runAirdropWrite({
-        entries: [
-          { wallet: RESEARCH_AIRDROP_ADDRESS, amount: researchAirdropCount },
-        ],
-        actionLabel: "Airdrop to Research",
-        mintingClaimAction,
-      });
-    },
-    [locale, isInitialized, researchAirdropCount, runAirdropWrite, showError]
-  );
+  const { runAirdropWrite, runResearchAirdropWrite } = useLaunchAirdropWrites({
+    isInitialized,
+    setToast,
+    claimWrite,
+    executeAirdrop,
+    setPendingAirdrop,
+    setClaimTxModal,
+    forgeMintingChain,
+    forgeMintingContract,
+    claimId,
+    runConnectedAction,
+    researchAirdropCount,
+  });
   const runPayArtistWrite = useCallback(
     (mintingClaimAction: string | null) => {
       if (payArtistAddressLoading) {
@@ -634,6 +544,16 @@ export function useLaunchClaimWrites({
   useEffect(() => {
     const txHash = claimWrite.data;
     if (!txHash) return;
+    if (
+      pendingMintingClaimActionRef.current &&
+      claimWrite.variables.functionName === "airdrop"
+    ) {
+      submittedAction.current = {
+        hash: txHash,
+        action: pendingMintingClaimActionRef.current,
+      };
+      pendingMintingClaimActionRef.current = null;
+    }
     setClaimTxModal((prev) => ({
       airdrop: prev?.airdrop,
       status: "submitted",
@@ -641,7 +561,12 @@ export function useLaunchClaimWrites({
       txHash,
       actionLabel: prev?.actionLabel,
     }));
-  }, [claimWrite.data]);
+  }, [
+    claimWrite.data,
+    claimWrite.variables?.functionName,
+    pendingMintingClaimActionRef,
+    setClaimTxModal,
+  ]);
 
   useEffect(() => {
     const txHash = payArtistWrite.data;
@@ -654,32 +579,54 @@ export function useLaunchClaimWrites({
     }));
   }, [payArtistWrite.data]);
 
-  useEffect(() => {
-    const txHash = claimWrite.data;
-    if (!txHash || !waitClaimWrite.isSuccess) return;
+  const handleConfirmedClaim = useEffectEvent((txHash: Hash) => {
     if (handledClaimWriteSuccessTxHashRef.current === txHash) return;
     handledClaimWriteSuccessTxHashRef.current = txHash;
-    const pendingMintingClaimAction = pendingMintingClaimActionRef.current;
-    pendingMintingClaimActionRef.current = null;
+    const pendingMintingClaimAction =
+      submittedAction.current?.hash === txHash
+        ? submittedAction.current.action
+        : null;
+    submittedAction.current = null;
+    const isMuseum =
+      pendingMintingClaimAction === NETWORK_MUSEUM_AIRDROP_ACTION;
+    const confirmedHash = getAirdropReceiptHash(
+      txHash,
+      claimReceipt?.transactionHash,
+      repricedClaimTransaction.current
+    );
+    const isAirdrop = claimWrite.variables?.functionName === "airdrop";
+    if (isAirdrop && !confirmedHash) {
+      setClaimTxModal((prev) => ({
+        ...prev,
+        status: "error",
+        message: t(locale, "dropForge.airdrop.cancelled"),
+      }));
+      return;
+    }
     refetchOnChainClaim().catch(() => undefined);
     setClaimTxModal((prev) => ({
       airdrop: prev?.airdrop,
       status: "success",
-      txHash,
+      txHash: isAirdrop ? confirmedHash : txHash,
       actionLabel: prev?.actionLabel,
     }));
+    if (isMuseum && confirmedHash) rememberMuseumReceipt(confirmedHash);
     if (pendingMintingClaimAction) {
       updateMintingClaimAction({
         action: pendingMintingClaimAction,
         completed: true,
       }).catch(() => undefined);
     }
-  }, [
-    claimWrite.data,
-    waitClaimWrite.isSuccess,
-    refetchOnChainClaim,
-    updateMintingClaimAction,
-  ]);
+  });
+
+  useEffect(() => {
+    const txHash = claimWrite.data;
+    if (txHash && waitClaimWrite.isSuccess && !claimWriteReverted) {
+      // This effect event handles a wallet receipt. It is not a DOM ref callback.
+      // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-ref-to-parent
+      handleConfirmedClaim(txHash);
+    }
+  }, [claimWrite.data, waitClaimWrite.isSuccess, claimWriteReverted]);
 
   useEffect(() => {
     const txHash = payArtistWrite.data;
@@ -708,11 +655,12 @@ export function useLaunchClaimWrites({
 
   useEffect(() => {
     const txHash = claimWrite.data;
-    if (!txHash || !waitClaimWrite.error) return;
+    if (!txHash || (!waitClaimWrite.error && !claimWriteReverted)) return;
+    if (claimWriteReverted && submittedAction.current?.hash === txHash)
+      submittedAction.current = null;
     if (handledClaimWriteErrorTxHashRef.current === txHash) return;
     const message = transactionError(waitClaimWrite.error, true);
     handledClaimWriteErrorTxHashRef.current = txHash;
-    pendingMintingClaimActionRef.current = null;
     setClaimTxModal((prev) => ({
       airdrop: prev?.airdrop,
       status: "error",
@@ -720,7 +668,13 @@ export function useLaunchClaimWrites({
       message,
       actionLabel: prev?.actionLabel,
     }));
-  }, [claimWrite.data, waitClaimWrite.error]);
+  }, [
+    claimWrite.data,
+    waitClaimWrite.error,
+    claimWriteReverted,
+    handledClaimWriteErrorTxHashRef,
+    setClaimTxModal,
+  ]);
 
   useEffect(() => {
     const txHash = payArtistWrite.data;
@@ -738,6 +692,7 @@ export function useLaunchClaimWrites({
   }, [payArtistWrite.data, waitPayArtistWrite.error]);
 
   return {
+    museumReceipt,
     runClaimWriteForPhase,
     runAirdropWrite,
     runResearchAirdropWrite,

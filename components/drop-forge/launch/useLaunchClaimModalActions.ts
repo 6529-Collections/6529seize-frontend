@@ -16,6 +16,7 @@ import {
 } from "@/components/drop-forge/launch/launch-claim-derived-state";
 import type { LaunchClaimState } from "@/components/drop-forge/launch/useLaunchClaimState";
 import { MANIFOLD_LAZY_CLAIM_CONTRACT } from "@/constants/constants";
+import { NETWORK_MUSEUM_AIRDROP_ACTION } from "@/constants/network-museum-airdrop";
 import type { ApiMintingClaimAction } from "@/generated/models/ApiMintingClaimAction";
 import type { ManifoldClaim } from "@/hooks/useManifoldClaim";
 import {
@@ -81,6 +82,7 @@ export function useLaunchClaimModalActions({
   runConnectedAction,
   state,
 }: Readonly<UseLaunchClaimModalActionsParams>) {
+  const locale = useBrowserLocale();
   const {
     claim,
     setClaim,
@@ -100,7 +102,6 @@ export function useLaunchClaimModalActions({
     onChainClaimFetchStartedAtRef,
     onChainClaimSpinnerHideTimeoutRef,
   } = state;
-  const locale = useBrowserLocale();
   const runManual = useCallback(
     async (write: () => void, actionLabel: string) => {
       try {
@@ -299,7 +300,13 @@ export function useLaunchClaimModalActions({
             action: getLaunchActionLabel(locale, action),
           })
         );
-        showErrorToast(msg);
+        showErrorToast(
+          completed && action === String(NETWORK_MUSEUM_AIRDROP_ACTION)
+            ? t(locale, "dropForge.museumCompletionSaveFailed", {
+                message: msg,
+              })
+            : msg
+        );
       } finally {
         if (!isStaleClaimActionRequest()) {
           setMintingClaimActionPending((current) =>
@@ -313,6 +320,7 @@ export function useLaunchClaimModalActions({
       claimId,
       forgeMintingContract,
       isClaimsAdmin,
+      locale,
       mintingClaimActionTypes,
       requestAuth,
       showErrorToast,
@@ -320,10 +328,10 @@ export function useLaunchClaimModalActions({
   );
 
   const handleMintingClaimActionToggle = useCallback(
-    async (action: string, completed: boolean) => {
+    async (action: string, currentlyCompleted: boolean) => {
       await updateMintingClaimAction({
         action,
-        completed: !completed,
+        completed: !currentlyCompleted,
       });
     },
     [updateMintingClaimAction]

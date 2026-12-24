@@ -13,6 +13,8 @@ export function getLaunchActionLabel(locale: SupportedLocale, action: string) {
       return t(locale, "dropForge.feedback.artist");
     case "Airdrop Team":
       return t(locale, "dropForge.feedback.team");
+    case "Airdrop Network Museum":
+      return t(locale, "dropForge.networkMuseumAirdrop");
     case "Airdrop Subscriptions":
       return t(locale, "dropForge.feedback.subscriptions");
     case "Airdrop to Research":

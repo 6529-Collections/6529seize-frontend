@@ -215,6 +215,15 @@ export async function getDistributionAirdropsArtist(
   });
 }
 
+export async function getNetworkMuseumAirdrop(
+  contract: string,
+  claim: number
+): Promise<PhaseAirdrop> {
+  return commonApiFetch<PhaseAirdrop>({
+    endpoint: `drop-forge/launches/${contract}/${claim}/network-museum-airdrop`,
+  });
+}
+
 export async function getDistributionAirdropsTeam(
   contract: string,
   cardId: number
