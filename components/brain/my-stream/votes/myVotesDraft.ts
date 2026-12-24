@@ -21,7 +21,7 @@ export function parseMyVotesDraft(
   locale: MessageLocale,
   text: string
 ): string | null {
-  const input = normalizeDigits(text);
+  const input = normalizeDigits(text.trim());
   if (/^-?\d*$/.test(input)) return input;
 
   // A copied minus can include a direction mark. Match the complete prefix.

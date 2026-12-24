@@ -143,6 +143,17 @@ it.each(MESSAGE_LOCALES)("accepts exact displayed votes in %s", (locale) => {
   }
 });
 
+it("trims around a pasted amount but validates separators inside it", () => {
+  expect(parseMyVotesDraft("en-US", "  50  ")).toBe("50");
+  expect(parseMyVotesDraft("en-US", "\t-1,234 ")).toBe("-1234");
+  expect(parseMyVotesDraft("fa-IR", " \u200e−۱٬۲۳۴ ")).toBe("-1234");
+  const arabic = formatInteger("ar", -1234);
+  expect(parseMyVotesDraft("ar", ` ${arabic} `)).toBe("-1234");
+  expect(parseMyVotesDraft("ar", " -١٫٥ ")).toBeNull();
+  expect(parseMyVotesDraft("en-US", " 1, 234 ")).toBeNull();
+  expect(parseMyVotesDraft("fr-FR", " 12\u202f34 ")).toBeNull();
+});
+
 it("preserves pasted digits and rejects partial or ambiguous amounts", () => {
   expect(parseMyVotesDraft("fa-IR", "۱٬۲۳۴")).toBe("1234");
   expect(parseMyVotesDraft("fa-IR", "−۰۰۵۰")).toBe("-0050");
@@ -155,7 +166,6 @@ it("preserves pasted digits and rejects partial or ambiguous amounts", () => {
   expect(parseMyVotesDraft("de-DE", "1,234")).toBeNull();
   expect(parseMyVotesDraft("en-US", "1,23,456")).toBeNull();
   expect(parseMyVotesDraft("bn-BD", "১২৩,৪৫৬")).toBeNull();
-  expect(parseMyVotesDraft("fr-FR", "123\u202f")).toBeNull();
   expect(parseMyVotesDraft("en-US", "9,007,199,254,740,993")).toBeNull();
 });
 
