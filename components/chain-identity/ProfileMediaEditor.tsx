@@ -148,12 +148,26 @@ function BannerImageSlot({
   );
 }
 
+function ImageProblem({
+  locale,
+}: {
+  readonly locale: PublicationContext["locale"];
+}) {
+  return (
+    <p role="alert" className={`${HELP} tw-mt-3`}>
+      {t(locale, "chainIdentity.profile.imageError")}
+    </p>
+  );
+}
+
 type Media = Readonly<Record<"avatar" | "banner1" | "banner2", string>>;
 
 interface Props {
   readonly context: PublicationContext;
   readonly draft: Media;
   readonly saved: Media;
+  /** The edited fields whose values 6529.io would not show. */
+  readonly problems: ReadonlySet<string>;
   readonly canUpload: boolean;
   readonly cooling: boolean;
   readonly locked: boolean;
@@ -165,6 +179,7 @@ export default function ProfileMediaEditor({
   context,
   draft,
   saved,
+  problems,
   canUpload,
   cooling,
   locked,
@@ -271,6 +286,7 @@ export default function ProfileMediaEditor({
           />
           {imageField("avatar")}
         </div>
+        {problems.has("avatar") && <ImageProblem locale={locale} />}
         <div className="tw-mt-7 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-7">
           {active === "image" ? (
             <div
@@ -361,6 +377,9 @@ export default function ProfileMediaEditor({
               {showTabs && imageField("banner1")}
             </div>
           </div>
+          {(problems.has("banner1") || problems.has("banner2")) && (
+            <ImageProblem locale={locale} />
+          )}
           {cooling && (
             <p role="status" className={`${HELP} tw-mt-3`}>
               {t(locale, "chainIdentity.profile.pause")}
