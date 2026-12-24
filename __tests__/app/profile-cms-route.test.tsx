@@ -205,6 +205,7 @@ describe("profile CMS App Router catch-all", () => {
         name: t("de-DE", "profileCms.state.empty.title"),
       });
       expect(title.closest("[lang]")).toHaveAttribute("lang", "de-DE");
+      expect(title.closest("[lang]")).toHaveClass("[overflow-wrap:anywhere]");
       expect(
         screen.queryByText(t("de-DE", "profileCms.state.empty.description"))
       ).toBeNull();
