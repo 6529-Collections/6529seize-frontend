@@ -115,6 +115,7 @@ describe("multiPartUpload", () => {
           content_type: "image/png",
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
 
       expect(result).toEqual({
@@ -189,6 +190,7 @@ describe("multiPartUpload", () => {
           content_type: "image/png",
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
 
       // Verify part upload call
@@ -199,6 +201,7 @@ describe("multiPartUpload", () => {
           key: "test-key",
           part_no: 1,
         },
+        signal: expect.any(AbortSignal),
       });
 
       // Verify axios PUT call
@@ -207,6 +210,7 @@ describe("multiPartUpload", () => {
         expect.any(Blob),
         {
           headers: { "Content-Type": "image/png" },
+          signal: expect.any(AbortSignal),
           onUploadProgress: expect.any(Function),
         }
       );
@@ -220,6 +224,7 @@ describe("multiPartUpload", () => {
           parts: [{ part_no: 1, etag: "test-etag" }],
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
 
       expect(result).toEqual({
@@ -262,6 +267,7 @@ describe("multiPartUpload", () => {
           content_type: "image/png",
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
     });
 
@@ -306,6 +312,7 @@ describe("multiPartUpload", () => {
           content_type: "image/png",
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
     });
 
@@ -324,6 +331,7 @@ describe("multiPartUpload", () => {
           purpose: "decision_entry",
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
       expect(mockCommonApiPost).toHaveBeenCalledTimes(3);
     });
@@ -364,6 +372,7 @@ describe("multiPartUpload", () => {
           purpose: "decision_entry",
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
     });
 
@@ -391,6 +400,7 @@ describe("multiPartUpload", () => {
           content_type: "image/avif",
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
     });
   });
@@ -557,10 +567,12 @@ describe("multiPartUpload", () => {
       expect(mockCommonApiPost).toHaveBeenCalledWith({
         endpoint: "drop-media/multipart-upload/part",
         body: { upload_id: "test-upload-id", key: "test-key", part_no: 1 },
+        signal: expect.any(AbortSignal),
       });
       expect(mockCommonApiPost).toHaveBeenCalledWith({
         endpoint: "drop-media/multipart-upload/part",
         body: { upload_id: "test-upload-id", key: "test-key", part_no: 2 },
+        signal: expect.any(AbortSignal),
       });
 
       // Completion should include both parts
@@ -575,6 +587,7 @@ describe("multiPartUpload", () => {
           ],
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
 
       expect(result.url).toBe("https://cdn.example.com/final-url");
@@ -637,6 +650,7 @@ describe("multiPartUpload", () => {
           parts: [{ part_no: 1, etag: "quoted-etag" }], // Quotes removed
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
     });
 
@@ -659,6 +673,7 @@ describe("multiPartUpload", () => {
           parts: [{ part_no: 1, etag: "unquoted-etag" }],
         },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
     });
   });

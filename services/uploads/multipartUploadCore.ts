@@ -39,6 +39,15 @@ const MIN_TIMEOUT = 1000;
 const MEDIA_READY_POLL_MIN_INTERVAL_MS = 1000;
 /** How long to wait for an image to be processed, whether or not reads hold. */
 const MEDIA_READY_TIMEOUT_MS = 120_000;
+/** The longest wait for one start, part URL or status answer. */
+const API_REQUEST_TIMEOUT_MS = 30_000;
+/** Completion assembles every part in storage first, so it gets longer. */
+const COMPLETION_TIMEOUT_MS = 120_000;
+/**
+ * How long a part upload may go without progress. The whole transfer has no
+ * limit, so a slow connection that keeps sending is never cut off.
+ */
+const PART_UPLOAD_INACTIVITY_TIMEOUT_MS = 60_000;
 
 interface MultipartUploadEndpoints {
   start: string;
@@ -82,6 +91,62 @@ export {
 } from "@/services/uploads/mediaUploadMimeType";
 
 /**
+ * Runs a request that must settle within `timeoutMs` of its start, or of its
+ * last `restartTimer` call. A timeout rejects with `createError()` and aborts
+ * the request. An abort by the caller is passed on to the request, which then
+ * rejects as it would without this wrapper. The signals are linked by hand
+ * because older Safari versions lack AbortSignal.any.
+ */
+async function withTimeout<T>(
+  request: (signal: AbortSignal, restartTimer: () => void) => Promise<T>,
+  {
+    timeoutMs,
+    createError,
+    signal,
+  }: {
+    readonly timeoutMs: number;
+    readonly createError: () => Error;
+    readonly signal?: AbortSignal | undefined;
+  }
+): Promise<T> {
+  const controller = new AbortController();
+  const forwardAbort = () => controller.abort(signal?.reason);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let settled = false;
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const restartTimer = () => {
+        // A late progress event must not leave a timer behind.
+        if (settled) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          settled = true;
+          // Reject first, so the abort cannot replace this error.
+          reject(createError());
+          controller.abort();
+        }, timeoutMs);
+      };
+      signal?.addEventListener("abort", forwardAbort, { once: true });
+      if (signal?.aborted) forwardAbort();
+      restartTimer();
+      request(controller.signal, restartTimer).then(resolve, reject);
+    });
+  } finally {
+    settled = true;
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", forwardAbort);
+  }
+}
+
+function createUploadTimeoutError(locale: SupportedLocale): Error {
+  return new Error(t(locale, "drop.upload.uploadFailed"));
+}
+
+function createProcessingTimeoutError(locale: SupportedLocale): Error {
+  return new ImageProcessingError(t(locale, "drop.media.processingTimedOut"));
+}
+
+/**
  * Awaits an upload start or completion request made in structured error
  * mode. The upload-limit and media-size refusals become a
  * MediaUploadRefusedError with a localized message; neither is retried,
@@ -119,6 +184,7 @@ async function uploadMultipartParts({
   firstPartUploadUrl,
   onProgress,
   signal,
+  locale,
 }: {
   readonly file: File;
   readonly uploadId: string;
@@ -133,6 +199,7 @@ async function uploadMultipartParts({
   readonly firstPartUploadUrl?: string | undefined;
   readonly onProgress?: ((bytesUploaded: number) => void) | undefined;
   readonly signal?: AbortSignal | undefined;
+  readonly locale: SupportedLocale;
 }): Promise<Array<{ eTag: string; partNumber: number }>> {
   const totalParts = Math.ceil(file.size / PART_SIZE);
   const limit = pLimit(CONCURRENCY);
@@ -144,18 +211,26 @@ async function uploadMultipartParts({
       unusedFirstPartUploadUrl = undefined;
       return url;
     }
-    const partResp = await commonApiPost<
-      ApiUploadPartOfMultipartUploadRequest,
-      ApiUploadPartOfMultipartUploadResponse
-    >({
-      endpoint: partEndpoint,
-      body: {
-        upload_id: uploadId,
-        key,
-        part_no: partNumber,
-      },
-      ...(signal ? { signal } : {}),
-    });
+    const partResp = await withTimeout(
+      (requestSignal) =>
+        commonApiPost<
+          ApiUploadPartOfMultipartUploadRequest,
+          ApiUploadPartOfMultipartUploadResponse
+        >({
+          endpoint: partEndpoint,
+          body: {
+            upload_id: uploadId,
+            key,
+            part_no: partNumber,
+          },
+          signal: requestSignal,
+        }),
+      {
+        timeoutMs: API_REQUEST_TIMEOUT_MS,
+        createError: () => createUploadTimeoutError(locale),
+        signal,
+      }
+    );
 
     const { upload_url } = partResp;
     if (!upload_url) {
@@ -189,20 +264,32 @@ async function uploadMultipartParts({
       try {
         const upload_url = await getPartUploadUrl(partNumber);
 
-        const s3Resp = await axios.put(upload_url, blobPart, {
-          headers: {
-            "Content-Type": contentType,
-          },
-          ...(signal ? { signal } : {}),
-          onUploadProgress: (event) => {
-            if (event.loaded !== undefined && onProgress) {
-              const chunkDelta = Math.max(event.loaded - lastChunkLoaded, 0);
-              lastChunkLoaded = event.loaded;
-              partProgress.set(partNumber, event.loaded);
-              onProgress(chunkDelta);
-            }
-          },
-        });
+        const s3Resp = await withTimeout(
+          (requestSignal, restartTimer) =>
+            axios.put(upload_url, blobPart, {
+              headers: {
+                "Content-Type": contentType,
+              },
+              signal: requestSignal,
+              onUploadProgress: (event) => {
+                restartTimer();
+                if (event.loaded !== undefined && onProgress) {
+                  const chunkDelta = Math.max(
+                    event.loaded - lastChunkLoaded,
+                    0
+                  );
+                  lastChunkLoaded = event.loaded;
+                  partProgress.set(partNumber, event.loaded);
+                  onProgress(chunkDelta);
+                }
+              },
+            }),
+          {
+            timeoutMs: PART_UPLOAD_INACTIVITY_TIMEOUT_MS,
+            createError: () => createUploadTimeoutError(locale),
+            signal,
+          }
+        );
 
         const eTagHeader = s3Resp.headers["etag"];
         const eTag = eTagHeader ? eTagHeader.replaceAll('"', "") : "";
@@ -246,15 +333,15 @@ const sleep = (delayMs: number, signal?: AbortSignal): Promise<void> =>
       return;
     }
 
-    const timeout = globalThis.setTimeout(resolve, delayMs);
-    signal?.addEventListener(
-      "abort",
-      () => {
-        globalThis.clearTimeout(timeout);
-        reject(new AbortError("Upload aborted"));
-      },
-      { once: true }
-    );
+    const onAbort = () => {
+      globalThis.clearTimeout(timeout);
+      reject(new AbortError("Upload aborted"));
+    };
+    const timeout = globalThis.setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, delayMs);
+    signal?.addEventListener("abort", onAbort, { once: true });
   });
 
 function isAbortError(error: unknown): boolean {
@@ -287,16 +374,29 @@ type MediaStatusRead =
   | { readonly ok: true; readonly status: ApiCompleteMultipartUploadResponse }
   | { readonly ok: false; readonly error: unknown };
 
-/** One status read. An abort is thrown; any other failure is returned. */
+/**
+ * One status read of at most `timeoutMs`. An abort by the caller is thrown;
+ * any other failure is returned.
+ */
 async function readMediaStatus(
   mediaUploadId: string,
+  timeoutMs: number,
+  locale: SupportedLocale,
   signal?: AbortSignal
 ): Promise<MediaStatusRead> {
   try {
-    const status = await commonApiFetch<ApiCompleteMultipartUploadResponse>({
-      endpoint: `drop-media/uploads/${encodeURIComponent(mediaUploadId)}`,
-      ...(signal ? { signal } : {}),
-    });
+    const status = await withTimeout(
+      (requestSignal) =>
+        commonApiFetch<ApiCompleteMultipartUploadResponse>({
+          endpoint: `drop-media/uploads/${encodeURIComponent(mediaUploadId)}`,
+          signal: requestSignal,
+        }),
+      {
+        timeoutMs,
+        createError: () => createProcessingTimeoutError(locale),
+        signal,
+      }
+    );
     return { ok: true, status };
   } catch (error) {
     if (signal?.aborted || isAbortError(error)) {
@@ -342,7 +442,13 @@ async function waitForMediaReady(
   while (Date.now() < deadline) {
     const pollStartedAt = Date.now();
     // Polls run one after another: each waits for the previous answer.
-    const read = await readMediaStatus(mediaUploadId, signal);
+    // The deadline also cuts off a read that has not been answered yet.
+    const read = await readMediaStatus(
+      mediaUploadId,
+      Math.min(API_REQUEST_TIMEOUT_MS, deadline - pollStartedAt),
+      locale,
+      signal
+    );
     if (!read.ok) {
       lastPollError = read.error;
     } else if (read.status.media_status === ApiDropMediaStatus.Ready) {
@@ -356,7 +462,7 @@ async function waitForMediaReady(
   if (lastPollError instanceof Error) {
     throw lastPollError;
   }
-  throw new ImageProcessingError(t(locale, "drop.media.processingTimedOut"));
+  throw createProcessingTimeoutError(locale);
 }
 
 export async function multipartUploadCore({
@@ -372,19 +478,27 @@ export async function multipartUploadCore({
   const contentType = getApiMediaUploadMimeType(file);
 
   const startData = await withUploadRefusalMessage(
-    commonApiPost<
-      ApiCreateMediaUploadUrlRequest,
-      ApiStartMultipartMediaUploadResponse
-    >({
-      endpoint: endpoints.start,
-      body: {
-        file_name: file.name,
-        content_type: contentType,
-        ...getStartPurposeBody(purpose),
-      },
-      ...(signal ? { signal } : {}),
-      errorMode: "structured",
-    }),
+    withTimeout(
+      (requestSignal) =>
+        commonApiPost<
+          ApiCreateMediaUploadUrlRequest,
+          ApiStartMultipartMediaUploadResponse
+        >({
+          endpoint: endpoints.start,
+          body: {
+            file_name: file.name,
+            content_type: contentType,
+            ...getStartPurposeBody(purpose),
+          },
+          signal: requestSignal,
+          errorMode: "structured",
+        }),
+      {
+        timeoutMs: API_REQUEST_TIMEOUT_MS,
+        createError: () => createUploadTimeoutError(locale),
+        signal,
+      }
+    ),
     locale
   );
 
@@ -414,6 +528,7 @@ export async function multipartUploadCore({
       firstPartUploadUrl: startData.first_part_upload_url,
       onProgress,
       signal,
+      locale,
     });
     videoPoster = await poster;
   } finally {
@@ -424,23 +539,31 @@ export async function multipartUploadCore({
   onCompleting?.();
 
   const completionData = await withUploadRefusalMessage(
-    commonApiPost<
-      ApiCompleteMultipartUploadRequest,
-      ApiCompleteMultipartUploadResponse
-    >({
-      endpoint: endpoints.complete,
-      body: {
-        upload_id,
-        key,
-        parts: uploadedParts.map((p) => ({
-          part_no: p.partNumber,
-          etag: p.eTag,
-        })),
-        ...(videoPoster ? { video_poster_base64: videoPoster } : {}),
-      },
-      ...(signal ? { signal } : {}),
-      errorMode: "structured",
-    }),
+    withTimeout(
+      (requestSignal) =>
+        commonApiPost<
+          ApiCompleteMultipartUploadRequest,
+          ApiCompleteMultipartUploadResponse
+        >({
+          endpoint: endpoints.complete,
+          body: {
+            upload_id,
+            key,
+            parts: uploadedParts.map((p) => ({
+              part_no: p.partNumber,
+              etag: p.eTag,
+            })),
+            ...(videoPoster ? { video_poster_base64: videoPoster } : {}),
+          },
+          signal: requestSignal,
+          errorMode: "structured",
+        }),
+      {
+        timeoutMs: COMPLETION_TIMEOUT_MS,
+        createError: () => createUploadTimeoutError(locale),
+        signal,
+      }
+    ),
     locale
   );
 
@@ -470,18 +593,26 @@ export async function multipartAttachmentUploadCore({
   }
 
   const startData = await withUploadRefusalMessage(
-    commonApiPost<
-      ApiCreateAttachmentMultipartUploadRequest,
-      ApiCreateAttachmentMultipartUploadResponse
-    >({
-      endpoint: endpoints.start,
-      body: {
-        file_name: file.name,
-        content_type: contentType,
-      },
-      ...(signal ? { signal } : {}),
-      errorMode: "structured",
-    }),
+    withTimeout(
+      (requestSignal) =>
+        commonApiPost<
+          ApiCreateAttachmentMultipartUploadRequest,
+          ApiCreateAttachmentMultipartUploadResponse
+        >({
+          endpoint: endpoints.start,
+          body: {
+            file_name: file.name,
+            content_type: contentType,
+          },
+          signal: requestSignal,
+          errorMode: "structured",
+        }),
+      {
+        timeoutMs: API_REQUEST_TIMEOUT_MS,
+        createError: () => createUploadTimeoutError(locale),
+        signal,
+      }
+    ),
     locale
   );
 
@@ -500,23 +631,35 @@ export async function multipartAttachmentUploadCore({
     partEndpoint: endpoints.part,
     onProgress,
     signal,
+    locale,
   });
 
   return await withUploadRefusalMessage(
-    commonApiPost<ApiCompleteAttachmentMultipartUploadRequest, ApiAttachment>({
-      endpoint: endpoints.complete,
-      body: {
-        attachment_id,
-        upload_id,
-        key,
-        parts: uploadedParts.map((p) => ({
-          part_no: p.partNumber,
-          etag: p.eTag,
-        })),
-      },
-      ...(signal ? { signal } : {}),
-      errorMode: "structured",
-    }),
+    withTimeout(
+      (requestSignal) =>
+        commonApiPost<
+          ApiCompleteAttachmentMultipartUploadRequest,
+          ApiAttachment
+        >({
+          endpoint: endpoints.complete,
+          body: {
+            attachment_id,
+            upload_id,
+            key,
+            parts: uploadedParts.map((p) => ({
+              part_no: p.partNumber,
+              etag: p.eTag,
+            })),
+          },
+          signal: requestSignal,
+          errorMode: "structured",
+        }),
+      {
+        timeoutMs: COMPLETION_TIMEOUT_MS,
+        createError: () => createUploadTimeoutError(locale),
+        signal,
+      }
+    ),
     locale
   );
 }
