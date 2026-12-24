@@ -388,8 +388,14 @@ export function containsEmojis(s: string) {
 }
 
 export function parseEmojis(s: string) {
+  const escaped = s
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
   const regex = /U\+([\dA-Fa-f]{1,6})/g;
-  return s.replaceAll(regex, (_, hexValue) => {
+  return escaped.replaceAll(regex, (_, hexValue) => {
     return `&#x${hexValue};`;
   });
 }
