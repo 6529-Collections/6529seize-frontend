@@ -49,8 +49,9 @@ or plan in `Artwork`; see [Additional Action](feature-memes-submission.md#additi
   `Payment Address`, `Designated Payee Name`, `Contract Address`, `Preview`,
   `About the Artist`, and `Artwork Commentary`.
 - Airdrop totals must equal `20` before `Preview`/`Submit Artwork` is enabled.
-- Adding an airdrop row pre-fills its count with remaining allocation.
-- The last airdrop row cannot be removed.
+- **Add Address** moves focus to the new address field and fills in the
+  remaining count. Removing a row moves focus to the next address or, at
+  the end of the list, to the previous address. You must keep at least one row.
 - Address inputs accept ENS input, but submission requires resolved strict `0x`
   addresses.
 - Payment and airdrop address inputs show the address that will be used in

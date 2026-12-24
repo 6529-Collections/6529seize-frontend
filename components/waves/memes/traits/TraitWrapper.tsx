@@ -50,16 +50,23 @@ export const TraitWrapper: React.FC<TraitWrapperProps> = ({
 
   if (isBoolean) {
     return (
-      <div id={fieldId} className={`tw-group tw-relative ${className ?? ""}`}>
+      <div
+        id={fieldId}
+        role="group"
+        aria-labelledby={`${fieldId}-label`}
+        aria-describedby={hasError ? errorId : undefined}
+        className={`tw-group tw-relative ${className ?? ""}`}
+      >
         <div className="tw-flex tw-items-center tw-justify-between tw-rounded-lg tw-border tw-border-solid tw-border-iron-700/60 tw-bg-iron-900 tw-px-4 tw-py-2.5">
-          <label
-            htmlFor={fieldId}
-            className="tw-min-w-0 tw-flex-1 tw-cursor-pointer tw-truncate tw-text-sm tw-font-medium tw-text-iron-300"
+          <span
+            id={`${fieldId}-label`}
+            className="tw-min-w-0 tw-flex-1 tw-break-words tw-text-sm tw-font-medium tw-text-iron-300"
           >
             {label}
-          </label>
+          </span>
           <div className="tw-flex-shrink-0">{children}</div>
         </div>
+        {hasError && <ValidationError error={error} id={errorId} />}
       </div>
     );
   }

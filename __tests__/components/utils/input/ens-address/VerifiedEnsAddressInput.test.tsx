@@ -219,6 +219,31 @@ describe("submission payout inputs", () => {
     );
   }
 
+  it("links the payment field to the error and then to the address in use", () => {
+    render(<PaymentHarness />);
+    const input = screen.getByRole("textbox", { name: "Payment Address" });
+    expect(input).toBeRequired();
+    mockEnsAddress.mockReturnValue({
+      data: null,
+      isLoading: false,
+      isError: true,
+    });
+    fireEvent.change(input, { target: { value: "unknown.eth" } });
+    expect(input).toBeInvalid();
+    expect(input).toHaveAccessibleDescription(/Could not resolve ENS name/);
+
+    mockEnsAddress.mockReturnValue({
+      data: artist,
+      isLoading: false,
+      isError: false,
+    });
+    fireEvent.change(input, { target: { value: "artist.eth" } });
+    expect(input).toBeValid();
+    expect(input).toHaveAccessibleDescription(
+      `Address used: ${artistChecksummed}`
+    );
+  });
+
   it("PaymentConfig saves only a verified address", () => {
     render(<PaymentHarness />);
     const input = screen.getByPlaceholderText("0x... or ENS");
@@ -247,6 +272,16 @@ describe("submission payout inputs", () => {
       </>
     );
   }
+
+  it("focuses the new airdrop address and the adjacent address after removal", () => {
+    render(<AirdropHarness />);
+    const first = screen.getByRole("textbox", { name: "Wallet Address" });
+    fireEvent.click(screen.getByRole("button", { name: "Add Address" }));
+    const fields = screen.getAllByRole("textbox", { name: "Wallet Address" });
+    expect(fields[1]).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Remove address 2" }));
+    expect(first).toHaveFocus();
+  });
 
   it("AirdropConfig saves only a verified address", () => {
     render(<AirdropHarness />);
