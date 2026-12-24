@@ -2959,7 +2959,7 @@ test.describe("Sidebar language preference", () => {
     await englishTrigger.focus();
     await page.keyboard.press("Enter");
     await expect(automatic).toBeVisible();
-    await expect(choices.getByRole("option")).toHaveCount(71);
+    await expect(choices.getByRole("option")).toHaveCount(72);
     await expect(
       choices.getByRole("option", { name: "हिन्दी", exact: true })
     ).toHaveAttribute("lang", "hi-IN");
@@ -3014,6 +3014,51 @@ test.describe("Sidebar language preference", () => {
     await expect(choices).toHaveAttribute("lang", "uz-Latn-UZ");
     await expect(uzbek).toHaveAttribute("aria-selected", "true");
     await expect(options.nth(29)).toHaveAccessibleName("Oʻzbekcha");
+
+    const persian = choices.getByRole("option", { name: "فارسی", exact: true });
+    await expect(persian).toHaveAttribute("lang", "fa-IR");
+    await expect(
+      choices.getByRole("option", { name: "فارسی", exact: true }).locator("bdi")
+    ).toHaveAttribute("dir", "rtl");
+    await persian.click();
+    const persianTrigger = page.getByRole("button", {
+      name: "زبان فارسی آزمایشی",
+      exact: true,
+    });
+    await expect(persianTrigger).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(persianTrigger).toHaveAttribute("dir", "rtl");
+    await expect(page.locator("html")).toHaveAttribute("lang", "fa-IR");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    const sidebar = page.getByRole("group", {
+      name: "نوار کناری اصلی",
+      exact: true,
+    });
+    await expect(sidebar).toBeInViewport();
+    await expect
+      .poll(() =>
+        sidebar.evaluate((node) => {
+          const bounds = node.getBoundingClientRect();
+          return (
+            bounds.right > document.documentElement.clientWidth / 2 &&
+            bounds.left >= -1 &&
+            bounds.right <= document.documentElement.clientWidth + 1
+          );
+        })
+      )
+      .toBe(true);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "درباره 6529" })
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await persianTrigger.click();
+    await expect(choices).toHaveAttribute("dir", "rtl");
+    await expect(choices).toHaveAttribute("lang", "fa-IR");
+    await expect(persian).toHaveAttribute("aria-selected", "true");
+    await expect(
+      choices
+        .getByRole("option", { name: "Français", exact: true })
+        .locator("bdi")
+    ).toHaveAttribute("dir", "ltr");
     await choices
       .getByRole("option", { name: "Français", exact: true })
       .click();

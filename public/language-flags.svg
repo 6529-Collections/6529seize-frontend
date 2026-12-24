@@ -398,4 +398,11 @@
     <path d="m-1 0 12 8h13M-1 16l12-8" stroke="#007749" stroke-width="3.5" fill="none" />
     <path d="m0 3 7.5 5L0 13z" />
   </symbol>
+  <symbol id="fa-IR" viewBox="0 0 24 16">
+    <path fill="white" d="M0 0h24v16H0z" />
+    <path fill="#239f40" d="M0 0h24v5.33H0z" />
+    <path fill="#da0000" d="M0 10.67h24V16H0z" />
+    <path stroke="white" stroke-width=".45" stroke-dasharray="1.5 .68" d="M.34 4.8h23.32M.34 11.2h23.32" />
+    <path fill="#da0000" d="M12 5.8l.36.6-.08 3.26-.28.57-.28-.57-.08-3.26zM11.25 6.1Q9.3 8 12 9.95q-3.55-1.15-.75-3.85M12.75 6.1Q14.7 8 12 9.95q3.55-1.15.75-3.85M10.8 6.1Q8.94 7.6 10.54 9.5q-2.36-1.8.26-3.4M13.2 6.1Q15.06 7.6 13.46 9.5q2.36-1.8-.26-3.4" />
+  </symbol>
 </svg>

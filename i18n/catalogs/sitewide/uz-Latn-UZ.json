@@ -22496,7 +22496,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone} — bu brauzerda mavjud emas",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "Har bir IANA vaqt mintaqasida joriy mahalliy vaqt va UTC siljishi bilan jonli jahon vaqt mintaqalari xaritasi.",
-  "tools.timeZones.metadata.title": "Jahon vaqt mintaqalari | Asboblar",
+  "tools.timeZones.metadata.title": "Dunyo vaqt mintaqalari | Asboblar",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "Afrika",
   "tools.timeZones.regions.america": "Amerika",

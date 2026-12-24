@@ -19121,7 +19121,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone}, non disponible dans ce navigateur",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "Carte mondiale en direct des fuseaux horaires avec l’heure locale actuelle et le décalage UTC de chaque fuseau horaire IANA.",
-  "tools.timeZones.metadata.title": "Fuseaux horaires mondiaux | Outils",
+  "tools.timeZones.metadata.title": "Fuseaux horaires du monde | Outils",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "Afrique",
   "tools.timeZones.regions.america": "Amériques",

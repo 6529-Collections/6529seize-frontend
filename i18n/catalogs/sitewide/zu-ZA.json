@@ -22496,7 +22496,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone}, ayitholakali kulesi siphequluli",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "Imephu yomhlaba ebukhoma yezifunda zesikhathi enesikhathi sendawo samanje kanye nesihambiseli se-UTC kuzo zonke izifunda zesikhathi ze-IANA.",
-  "tools.timeZones.metadata.title": "Izifunda Zesikhathi Zomhlaba | Amathuluzi",
+  "tools.timeZones.metadata.title": "Izindawo Zesikhathi Zomhlaba | Amathuluzi",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "Afrika",
   "tools.timeZones.regions.america": "Amelika",

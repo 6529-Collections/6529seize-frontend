@@ -22496,7 +22496,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone}, આ બ્રાઉઝરમાં ઉપલબ્ધ નથી",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "દરેક IANA ટાઇમ ઝોનમાં વર્તમાન સ્થાનિક સમય અને UTC ઑફસેટ સાથે ટાઇમ ઝોનનો જીવંત વિશ્વ નકશો.",
-  "tools.timeZones.metadata.title": "વિશ્વ ટાઇમ ઝોન | સાધનો",
+  "tools.timeZones.metadata.title": "વિશ્વના ટાઇમ ઝોન | સાધનો",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "આફ્રિકા",
   "tools.timeZones.regions.america": "અમેરિકા",

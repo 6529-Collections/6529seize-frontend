@@ -69,8 +69,8 @@ export default function SmallScreenHeader({
         <div
           className={
             locale === "en-US" || locale === "en-GB"
-              ? "tw-ml-auto tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-justify-end tw-gap-[min(0.75rem,12px)]"
-              : "tw-ml-auto tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-justify-end tw-gap-0.5 sm:tw-gap-[min(0.75rem,12px)]"
+              ? "tw-ms-auto tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-justify-end tw-gap-[min(0.75rem,12px)]"
+              : "tw-ms-auto tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-justify-end tw-gap-0.5 sm:tw-gap-[min(0.75rem,12px)]"
           }
         >
           {isHomeRoute && <NetworkHealthCTA />}

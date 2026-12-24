@@ -19121,7 +19121,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone}, no disponible en este navegador",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "Mapa mundial en directo de zonas horarias con la hora local actual y la diferencia respecto a UTC en cada zona horaria IANA.",
-  "tools.timeZones.metadata.title": "Zonas horarias del mundo | Herramientas",
+  "tools.timeZones.metadata.title": "Husos horarios del mundo | Herramientas",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "África",
   "tools.timeZones.regions.america": "América",

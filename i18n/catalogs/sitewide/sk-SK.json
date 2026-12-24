@@ -22496,7 +22496,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone}, v tomto prehliadači nie je dostupné",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "Živá mapa sveta s časovými pásmami a aktuálnym miestnym časom a posunom od UTC v každom časovom pásme IANA.",
-  "tools.timeZones.metadata.title": "Časové pásma sveta | Nástroje",
+  "tools.timeZones.metadata.title": "Svetové časové pásma | Nástroje",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "Afrika",
   "tools.timeZones.regions.america": "Amerika",

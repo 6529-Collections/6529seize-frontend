@@ -250,6 +250,7 @@ describe("MigratedWordPressArticlePage", () => {
 
     expect(screen.queryByRole("main")).not.toBeInTheDocument();
     expect(container.firstElementChild).toHaveAttribute("lang", "en-US");
+    expect(container.firstElementChild).toHaveAttribute("dir", "ltr");
     expect(container.firstElementChild).toHaveAttribute(
       "data-content-source",
       "migrated-wordpress"
@@ -302,6 +303,7 @@ describe("MigratedWordPressArticlePage", () => {
 
     expect(screen.queryByRole("main")).not.toBeInTheDocument();
     expect(container.firstElementChild).toHaveAttribute("lang", "en-US");
+    expect(container.firstElementChild).toHaveAttribute("dir", "ltr");
     expect(container.firstElementChild).toHaveAttribute(
       "data-content-source",
       "migrated-wordpress"

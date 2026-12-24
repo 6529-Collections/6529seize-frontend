@@ -20,7 +20,12 @@ export default function AboutPrivacyPolicy() {
   const emphasized = (clause: MessageKey, label: MessageKey) =>
     tRich(locale, clause, { part1: <b key="part1">{t(locale, label)}</b> });
   return (
-    <Container lang={locale} fluid horizontalPadding={false}>
+    <Container
+      lang={locale}
+      dir={view.documentDirection}
+      fluid
+      horizontalPadding={false}
+    >
       <AboutLegalHeader
         view={view}
         title={t(locale, "about.contents.pages.privacyPolicy")}

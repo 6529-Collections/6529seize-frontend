@@ -19121,7 +19121,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone}, in diesem Browser nicht verfügbar",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "Live-Weltkarte der Zeitzonen mit der aktuellen Ortszeit und dem UTC-Versatz in jeder IANA-Zeitzone.",
-  "tools.timeZones.metadata.title": "Weltzeitzonen | Tools",
+  "tools.timeZones.metadata.title": "Weltweite Zeitzonen | Tools",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "Afrika",
   "tools.timeZones.regions.america": "Amerika",

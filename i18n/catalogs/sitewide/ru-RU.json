@@ -22496,7 +22496,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone}, недоступно в этом браузере",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "Живая карта часовых поясов мира с текущим местным временем и смещением от UTC для каждого часового пояса IANA.",
-  "tools.timeZones.metadata.title": "Часовые пояса мира | Инструменты",
+  "tools.timeZones.metadata.title": "Мировые часовые пояса | Инструменты",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "Африка",
   "tools.timeZones.regions.america": "Америка",

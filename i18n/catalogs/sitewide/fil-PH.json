@@ -22496,7 +22496,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone}, hindi available sa browser na ito",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "Live na mapa ng mundo ng mga time zone na may kasalukuyang lokal na oras at UTC offset sa bawat IANA time zone.",
-  "tools.timeZones.metadata.title": "Mga Time Zone sa Mundo | Mga Tool",
+  "tools.timeZones.metadata.title": "Mga Sona ng Oras sa Mundo | Mga Tool",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "Aprika",
   "tools.timeZones.regions.america": "Amerika",

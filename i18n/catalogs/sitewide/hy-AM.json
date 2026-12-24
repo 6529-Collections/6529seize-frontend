@@ -22496,7 +22496,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone}, հասանելի չէ այս զննարկիչում",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "Ժամային գոտիների կենդանի համաշխարհային քարտեզ՝ ընթացիկ տեղական ժամով և UTC շեղումով յուրաքանչյուր IANA ժամային գոտում։",
-  "tools.timeZones.metadata.title": "Աշխարհի ժամային գոտիներ | Գործիքներ",
+  "tools.timeZones.metadata.title": "Աշխարհի ժամային գոտիները | Գործիքներ",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "Աֆրիկա",
   "tools.timeZones.regions.america": "Ամերիկաներ",

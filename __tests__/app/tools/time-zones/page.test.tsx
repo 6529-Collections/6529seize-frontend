@@ -217,7 +217,7 @@ describe("World Time Zones page", () => {
     try {
       act(() => setLanguagePreference("es-ES"));
       expect(useSetTitle).toHaveBeenLastCalledWith(
-        "Zonas horarias del mundo | Herramientas"
+        "Husos horarios del mundo | Herramientas"
       );
       expect(
         screen.getByRole("heading", {

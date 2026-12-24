@@ -385,7 +385,7 @@ function WebSidebarUser({
             />
             {hasUnreadOnOtherConnectedProfiles && (
               <div
-                className="tw-absolute tw-right-[-6px] tw-top-[-6px] tw-size-3 tw-rounded-full tw-bg-indigo-500 tw-shadow-sm"
+                className="tw-absolute tw-end-[-6px] tw-top-[-6px] tw-size-3 tw-rounded-full tw-bg-indigo-500 tw-shadow-sm"
                 aria-hidden="true"
               />
             )}
@@ -394,7 +394,7 @@ function WebSidebarUser({
             <>
               <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-items-start tw-justify-between tw-whitespace-nowrap">
                 <div
-                  className={`-tw-mt-0.5 tw-mb-1 tw-w-full tw-overflow-hidden tw-text-left tw-text-md tw-font-medium tw-leading-tight tw-text-white ${
+                  className={`-tw-mt-0.5 tw-mb-1 tw-w-full tw-overflow-hidden tw-text-start tw-text-md tw-font-medium tw-leading-tight tw-text-white ${
                     shouldTruncate ? "tw-max-w-[8rem] tw-truncate" : ""
                   }`}
                 >
