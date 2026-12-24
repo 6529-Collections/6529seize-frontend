@@ -1,10 +1,9 @@
+import { museumText } from "@/components/museum/catalogue/museumText";
 import { MuseumMarkdown } from "@/components/museum/MuseumMarkdown";
 import {
   TextContents,
   textHeadings,
 } from "@/components/museum/catalogue/TextContents";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import {
   layoutOnchainText,
   type OnchainTextLayout,
@@ -12,8 +11,6 @@ import {
 import { withEditorialFieldsAtFoot } from "./editorialFields";
 import { plainHeading } from "./museumText";
 import type { TextLinkResolver } from "./textLinks";
-
-const locale = DEFAULT_LOCALE;
 
 const NOTE_ID_PREFIX = "note-";
 /** One reading text per page: its section headings take this prefix. */
@@ -87,7 +84,10 @@ export function ReadingText({
     <div className="tw-max-w-3xl">
       <div className={`tw-space-y-4 ${NOTE_REFERENCES}`}>
         {subtitle && layout.subtitle !== null ? (
-          <p className="tw-m-0 tw-text-lg tw-leading-8 tw-text-iron-100">
+          <p
+            lang="en-US"
+            className="tw-m-0 tw-text-lg tw-leading-8 tw-text-iron-100"
+          >
             {plainHeading(layout.subtitle)}
           </p>
         ) : null}
@@ -103,7 +103,7 @@ export function ReadingText({
           <>
             {layout.notesHeaded ? null : (
               <h3 className="tw-m-0 tw-mt-8 tw-text-xl tw-font-semibold tw-text-white">
-                {t(locale, "museum.catalogue.decisions.text.notes")}
+                {museumText("museum.catalogue.decisions.text.notes")}
               </h3>
             )}
             <ol
@@ -126,7 +126,7 @@ export function ReadingText({
       {layout.history === null ? null : (
         <details className="tw-mt-10 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-4">
           <summary className="tw-min-h-11 tw-cursor-pointer tw-py-2 tw-text-sm tw-font-medium tw-text-primary-300 focus-visible:tw-rounded-sm focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400">
-            {t(locale, "museum.catalogue.decisions.text.history")}
+            {museumText("museum.catalogue.decisions.text.history")}
           </summary>
           <div className={`tw-mt-4 tw-text-iron-300 ${APPARATUS}`}>
             {markdown(layout.history)}

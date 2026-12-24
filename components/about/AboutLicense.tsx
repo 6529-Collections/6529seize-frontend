@@ -32,7 +32,12 @@ export default function AboutLicense() {
   const view = useLegalView(legalKeys);
   const { locale } = view;
   return (
-    <Container lang={locale} fluid horizontalPadding={false}>
+    <Container
+      lang={locale}
+      dir={view.documentDirection}
+      fluid
+      horizontalPadding={false}
+    >
       <AboutLegalHeader
         view={view}
         title={t(locale, "about.contents.pages.license")}

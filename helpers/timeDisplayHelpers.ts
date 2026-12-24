@@ -90,22 +90,31 @@ function shortElapsed(
   });
 }
 
-export const getTimeAgoShort = (
+interface ShortTimeLabel {
+  readonly kind: "duration" | "calendar" | "now";
+  readonly text: string;
+}
+
+function duration(text: string): ShortTimeLabel {
+  return { kind: "duration", text };
+}
+
+export const getTimeAgoShortParts = (
   milliseconds: number,
   referenceTime: number = Date.now(),
   alwaysRelative: boolean = false,
   { locale = DEFAULT_LOCALE, timeZone }: TimeAgoShortOptions = {}
-): string => {
+): ShortTimeLabel => {
   const timeDifference = referenceTime - milliseconds;
   const seconds = Math.floor(timeDifference / 1000);
   const minutes = Math.floor(seconds / 60);
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
   if (alwaysRelative) {
-    if (days > 0) return `${days}d`;
-    if (hours > 0) return `${hours}h`;
-    if (minutes > 0) return `${minutes}m`;
-    return "<1m";
+    if (days > 0) return duration(`${days}d`);
+    if (hours > 0) return duration(`${hours}h`);
+    if (minutes > 0) return duration(`${minutes}m`);
+    return duration("<1m");
   }
   if (days > 0) {
     // "Yesterday" is the previous calendar day in the zone, not 24-48 hours of
@@ -116,20 +125,30 @@ export const getTimeAgoShort = (
       getCalendarDayIndex(referenceTime, timeZone) -
       getCalendarDayIndex(milliseconds, timeZone);
     if (calendarDays === 1) {
-      return capitalizeFirst(formatRelativeTime(locale, -1, "day"), locale);
+      return {
+        kind: "calendar",
+        text: capitalizeFirst(formatRelativeTime(locale, -1, "day"), locale),
+      };
     }
     if (calendarDays > 1) {
-      return formatDate(locale, milliseconds, {
-        month: "short",
-        day: "numeric",
-        timeZone,
-      });
+      return {
+        kind: "calendar",
+        text: formatDate(locale, milliseconds, {
+          month: "short",
+          day: "numeric",
+          timeZone,
+        }),
+      };
     }
   }
-  if (hours > 0) return shortElapsed(locale, hours, "hour");
-  if (minutes > 0) return shortElapsed(locale, minutes, "minute");
-  return justNow(locale);
+  if (hours > 0) return duration(shortElapsed(locale, hours, "hour"));
+  if (minutes > 0) return duration(shortElapsed(locale, minutes, "minute"));
+  return { kind: "now", text: justNow(locale) };
 };
+
+export const getTimeAgoShort = (
+  ...args: Parameters<typeof getTimeAgoShortParts>
+): string => getTimeAgoShortParts(...args).text;
 
 interface TimeUntilPart {
   readonly value: number;

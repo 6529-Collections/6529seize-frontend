@@ -1,3 +1,7 @@
+import {
+  museumDay,
+  museumText,
+} from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -23,7 +27,7 @@ import {
 import { layoutText, ReadingText } from "../../_reading/ReadingText";
 import { textLinkResolver } from "../../_reading/textLinks";
 import { plainHeading } from "../../_reading/museumText";
-import { essayDescription, essayPublishedOn } from "../essayList";
+import { essayDescription, essayPublicationDay } from "../essayList";
 
 const locale = DEFAULT_LOCALE;
 
@@ -81,25 +85,25 @@ export default async function EssayPage({ params }: EssayPageProps) {
   if (loaded.status === "unavailable") {
     return (
       <ReadingUnavailable
-        title={t(locale, "museum.catalogue.essays.title")}
+        title={museumText("museum.catalogue.essays.title")}
         retryHref={museumRoutes.essays}
       />
     );
   }
   const { catalogue, essay } = loaded;
   const layout = layoutText(essay.text.markdown);
-  const published = essayPublishedOn(essay);
+  const published = museumDay(essayPublicationDay(essay));
 
   return (
     <ReadingPage>
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
           {
-            label: t(locale, "museum.catalogue.essays.title"),
+            labelKey: "museum.catalogue.essays.title",
             href: museumRoutes.essays,
           },
           { label: essay.title, href: essay.href },
@@ -107,17 +111,20 @@ export default async function EssayPage({ params }: EssayPageProps) {
       />
       <article>
         <ReadingHeader
-          eyebrow={t(locale, "museum.catalogue.essays.eyebrow")}
+          eyebrow={museumText("museum.catalogue.essays.eyebrow")}
           title={essay.title}
         >
           {layout.subtitle === null ? null : (
-            <p className="tw-m-0 tw-mt-4 tw-text-lg tw-leading-8 tw-text-iron-200 sm:tw-text-xl sm:tw-leading-9">
+            <p
+              lang="en-US"
+              className="tw-m-0 tw-mt-4 tw-text-lg tw-leading-8 tw-text-iron-200 sm:tw-text-xl sm:tw-leading-9"
+            >
               {plainHeading(layout.subtitle)}
             </p>
           )}
           {published === null ? null : (
             <p className="tw-m-0 tw-mt-4 tw-text-sm tw-leading-6 tw-text-iron-400">
-              {t(locale, "museum.catalogue.essays.published", {
+              {museumText("museum.catalogue.essays.published", {
                 date: published,
               })}
             </p>
@@ -132,7 +139,7 @@ export default async function EssayPage({ params }: EssayPageProps) {
         {essay.about.length === 0 ? null : (
           <ReadingSection
             id="about"
-            heading={t(locale, "museum.catalogue.essays.about")}
+            heading={museumText("museum.catalogue.essays.about")}
           >
             <LinkList links={essay.about} linkClassName={LIST_LINK} />
           </ReadingSection>

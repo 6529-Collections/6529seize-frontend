@@ -40,6 +40,7 @@ it("keeps SSR independent of local choices and reacts without pinning links", ()
     </LocalizedRoute>
   );
   expect(renderToString(route)).toContain('lang="en-US"');
+  expect(renderToString(route)).toContain('dir="ltr"');
   const { container } = render(route);
   expect(screen.queryByRole("main")).not.toBeInTheDocument();
   expect(container.firstElementChild).toHaveAttribute("lang", "fr-FR");

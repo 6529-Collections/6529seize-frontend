@@ -1,5 +1,6 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import {
   AdjustmentsHorizontalIcon,
   XMarkIcon,
@@ -8,7 +9,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { QUIET_BUTTON, TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
@@ -26,11 +26,8 @@ import {
   type Filters,
   type SquiggleRow,
 } from "./explorerModel";
-
 import { FilterPanel, SortSelect } from "./ExplorerFilters";
 import { GRID_PAGE, SquiggleGrid, SquiggleGridSkeleton } from "./ExplorerGrid";
-
-const locale = DEFAULT_LOCALE;
 
 type Loaded =
   | { readonly state: "pending" }
@@ -70,7 +67,8 @@ function countText(
   loading: boolean,
   active: number,
   shown: number,
-  total: number
+  total: number,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string {
   if (loading) return " ";
   if (active === 0) {
@@ -88,7 +86,8 @@ function countText(
 function showingText(
   loading: boolean,
   limit: number,
-  results: number
+  results: number,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string | null {
   if (loading || results <= GRID_PAGE) return null;
   if (limit >= results) {
@@ -114,6 +113,8 @@ function Results({
   limit: number;
   onMore: () => void;
 }>) {
+  const locale = useBrowserLocale();
+
   if (loading) return <SquiggleGridSkeleton />;
   if (shown.length === 0) {
     return (
@@ -131,6 +132,8 @@ function Results({
  * filtered view can be shared and the Back button returns to it.
  */
 export function SquiggleExplorer() {
+  const locale = useBrowserLocale();
+
   const [loaded, retry] = useSquiggleIndex();
   const router = useRouter();
   const pathname = usePathname();
@@ -185,7 +188,7 @@ export function SquiggleExplorer() {
   const minDay = minted.length > 0 ? dayOf(Math.min(...minted)) : "2020-11-27";
   const maxDay = minted.length > 0 ? dayOf(Math.max(...minted)) : "2026-12-31";
   const active = activeFilterCount(filters);
-  const showing = showingText(index === null, limit, shown.length);
+  const showing = showingText(index === null, limit, shown.length, locale);
   const filtersLabel = t(locale, "museum.squiggle.explorer.filters");
   const panel = (prefix: string) => (
     <FilterPanel
@@ -268,7 +271,13 @@ export function SquiggleExplorer() {
               className="tw-m-0 tw-flex tw-flex-wrap tw-gap-x-3 tw-text-sm tw-tabular-nums tw-text-iron-300"
             >
               <span>
-                {countText(index === null, active, shown.length, rows.length)}
+                {countText(
+                  index === null,
+                  active,
+                  shown.length,
+                  rows.length,
+                  locale
+                )}
               </span>
               {showing === null ? null : (
                 <span className="tw-text-iron-400">{showing}</span>
@@ -290,7 +299,7 @@ export function SquiggleExplorer() {
               {active === 0
                 ? filtersLabel
                 : t(locale, "museum.squiggle.explorer.filtersCount", {
-                    count: active,
+                    count: formatInteger(locale, active),
                   })}
             </button>
             <SortSelect

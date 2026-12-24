@@ -1171,6 +1171,84 @@ test("Active Votes keeps full-height artwork and every metric visible at respons
   );
 });
 
+test.describe("Localized Wave cards", () => {
+  test.use({ locale: "de-DE" });
+
+  test("keeps all scores visible at 320px with 200% text @smoke @medium @large", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await installComingUpFixture(page);
+    await installCompletedMintStatus(page);
+    const data = [
+      { name: "Atlas", rep: 2_100_001 },
+      { name: "Orion", rep: 273_456 },
+    ].map(({ name, rep }) => ({
+      id: `wave-scores-${name}`,
+      name,
+      description_drop: { contents: name, media: [] },
+      last_drop_time: Date.now(),
+      total_drops_count: 104472,
+      wave_score: { visibility_score: 97, hotness_score: 99 },
+      wave_rep: { total_rep: rep },
+    }));
+    await page.route("**/api/v2/waves?*", (route) =>
+      route.fulfill({
+        json: { count: data.length, page: 1, next: false, data },
+      })
+    );
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const atlas = page.getByRole("link", {
+      name: /^Wave Atlas ansehen\..*Wave-REP positiv 2\.100\.001$/,
+    });
+    const orion = page.getByRole("link", {
+      name: /^Wave Orion ansehen\..*Wave-REP positiv 273\.456$/,
+    });
+    await expect(atlas).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(atlas.getByText("+2,1 Mio.", { exact: true })).toBeVisible();
+    await expect(orion.getByText("+273.456", { exact: true })).toBeVisible();
+    await expect(orion.getByText("+273.456", { exact: true })).toHaveCSS(
+      "overflow-wrap",
+      "anywhere"
+    );
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = "200%";
+      await document.fonts.ready;
+    });
+    for (const card of [atlas, orion]) {
+      const metrics = await card.evaluate((link) => {
+        const bounds = link.getBoundingClientRect();
+        return Array.from(
+          link.querySelectorAll(".explore-wave-card-metrics [aria-label]"),
+          (metric) => {
+            const range = document.createRange();
+            range.selectNodeContents(metric);
+            const rect = range.getBoundingClientRect();
+            return {
+              name: metric.getAttribute("aria-label"),
+              width: rect.width,
+              clearance: Math.min(
+                rect.left - bounds.left,
+                bounds.right - rect.right,
+                rect.top - bounds.top,
+                bounds.bottom - rect.bottom
+              ),
+            };
+          }
+        );
+      });
+      expect(metrics).toHaveLength(3);
+      for (const metric of metrics) {
+        expect(metric.width).toBeGreaterThan(0);
+        expect(
+          metric.clearance,
+          metric.name ?? "Wave score"
+        ).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+});
+
 test.describe("Home Page @smoke @medium @large", () => {
   test.beforeEach(async ({ page }) => {
     // Layout and hover assertions must not depend on a live voting round.
@@ -2823,7 +2901,7 @@ test.describe("Sidebar language preference", () => {
     await englishTrigger.focus();
     await page.keyboard.press("Enter");
     await expect(automatic).toBeVisible();
-    await expect(choices.getByRole("option")).toHaveCount(71);
+    await expect(choices.getByRole("option")).toHaveCount(72);
     await expect(
       choices.getByRole("option", { name: "हिन्दी", exact: true })
     ).toHaveAttribute("lang", "hi-IN");
@@ -2874,13 +2952,79 @@ test.describe("Sidebar language preference", () => {
     ).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await uzbekTrigger.click();
+    await expect(choices).toHaveAttribute("dir", "ltr");
+    await expect(choices).toHaveAttribute("lang", "uz-Latn-UZ");
     await expect(uzbek).toHaveAttribute("aria-selected", "true");
     await expect(options.nth(29)).toHaveAccessibleName("Oʻzbekcha");
+
+    const persian = choices.getByRole("option", { name: "فارسی", exact: true });
+    await expect(persian).toHaveAttribute("lang", "fa-IR");
+    await expect(
+      choices.getByRole("option", { name: "فارسی", exact: true }).locator("bdi")
+    ).toHaveAttribute("dir", "rtl");
+    await persian.click();
+    const persianTrigger = page.getByRole("button", {
+      name: "زبان فارسی آزمایشی",
+      exact: true,
+    });
+    await expect(persianTrigger).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(persianTrigger).toHaveAttribute("dir", "rtl");
+    await expect(page.locator("html")).toHaveAttribute("lang", "fa-IR");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    const sidebar = page.getByRole("group", {
+      name: "نوار کناری اصلی",
+      exact: true,
+    });
+    await expect(sidebar).toBeInViewport();
+    const railToggle = sidebar.getByRole("button", {
+      name: "ناوبری اصلی",
+      exact: true,
+    });
+    await expect(railToggle).toBeInViewport();
+    await expect
+      .poll(() =>
+        railToggle.evaluate((button) => {
+          const rail = button.closest('[role="group"]');
+          if (!rail) return false;
+          const bounds = rail.getBoundingClientRect();
+          return (
+            button.getBoundingClientRect().right <=
+            bounds.left + bounds.width / 2
+          );
+        })
+      )
+      .toBe(true);
+    await expect
+      .poll(() =>
+        sidebar.evaluate((node) => {
+          const bounds = node.getBoundingClientRect();
+          return (
+            bounds.right > document.documentElement.clientWidth / 2 &&
+            bounds.left >= -1 &&
+            bounds.right <= document.documentElement.clientWidth + 1
+          );
+        })
+      )
+      .toBe(true);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "درباره 6529" })
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await persianTrigger.click();
+    await expect(choices).toHaveAttribute("dir", "rtl");
+    await expect(choices).toHaveAttribute("lang", "fa-IR");
+    await expect(persian).toHaveAttribute("aria-selected", "true");
+    await expect(
+      choices
+        .getByRole("option", { name: "Français", exact: true })
+        .locator("bdi")
+    ).toHaveAttribute("dir", "ltr");
     await choices
       .getByRole("option", { name: "Français", exact: true })
       .click();
     await expect(frenchTrigger).toHaveAccessibleName("Langue Français Bêta");
     await expect(frenchHeading).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
 
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(frenchHeading).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { RouteLanguageContext } from "./RouteLanguageContext";
+import { textDirection } from "@/i18n/direction";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   DEFAULT_LOCALE,
@@ -79,7 +80,7 @@ export function LocalizedRouteProvider({
   );
 
   return Element ? (
-    <Element {...attributes} lang={language}>
+    <Element {...attributes} lang={language} dir={textDirection(language)}>
       {content}
     </Element>
   ) : (

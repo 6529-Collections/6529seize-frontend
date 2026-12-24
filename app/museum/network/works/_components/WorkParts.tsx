@@ -1,29 +1,27 @@
-import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
+import {
+  museumDay,
+  museumText,
+} from "@/components/museum/catalogue/museumText";
+import { MuseumLabel } from "@/components/museum/catalogue/MuseumLanguage";
+import type { ReactNode } from "react";
 import { RecordProof } from "@/components/museum/catalogue/RecordProof";
 import { FOCUS_RING } from "@/components/museum/catalogue/styles";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+
 import type {
-  CatalogueLink,
   CataloguePlatformProject,
   CatalogueRecordLine,
   CatalogueSource,
   RecordProof as Proof,
 } from "@/lib/museum/catalogue/types";
-import {
-  formatCatalogueDate,
-  platformProjectParts,
-  recordLineLabel,
-} from "../_lib/workFacts";
+import { RECORD_KIND_KEYS } from "../_lib/workFacts";
+import { ProjectWords } from "./WorkDetailText";
+export { LinkList } from "./WorkDetailText";
 import { CatalogueTextBody, catalogueTextLayout } from "./CatalogueTextBody";
 
 /**
  * Layout pieces the Work and Series pages share, in the visual language of
  * the on-chain Museum pages.
  */
-
-const locale = DEFAULT_LOCALE;
 
 const SECTION_HEADING =
   "tw-m-0 tw-mb-6 tw-scroll-mt-24 tw-break-words tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-iron-50";
@@ -47,7 +45,7 @@ export function Section({
   nestedHeadings = true,
 }: Readonly<{
   id: string;
-  title: string;
+  title: ReactNode;
   children: ReactNode;
   nestedHeadings?: boolean;
 }>) {
@@ -71,7 +69,7 @@ const RECORD_GRID =
   "tw-m-0 tw-grid tw-grid-cols-1 tw-gap-x-6 tw-gap-y-1 tw-text-sm tw-leading-6 sm:tw-grid-cols-[minmax(7rem,9rem)_minmax(0,1fr)] sm:tw-gap-y-2";
 
 export interface Fact {
-  readonly label: string;
+  readonly label: ReactNode;
   readonly value: ReactNode;
 }
 
@@ -80,7 +78,7 @@ function FactList({ facts }: Readonly<{ facts: readonly Fact[] }>) {
   return (
     <dl className={RECORD_GRID}>
       {facts.map((fact, index) => (
-        <div key={fact.label} className="tw-contents">
+        <div key={index} className="tw-contents">
           <dt
             className={`tw-text-iron-400 sm:tw-mt-0 ${index === 0 ? "" : "tw-mt-2"}`}
           >
@@ -95,35 +93,6 @@ function FactList({ facts }: Readonly<{ facts: readonly Fact[] }>) {
   );
 }
 
-/**
- * A platform project in words, its contract's address short on screen and
- * in full on hover and for screen readers.
- */
-function ProjectWords({
-  project,
-}: Readonly<{ project: CataloguePlatformProject }>) {
-  const parts = platformProjectParts<ReactNode>(
-    project,
-    (short, full) => (
-      <>
-        <span aria-hidden="true" title={full}>
-          {short}
-        </span>
-        <span className="tw-sr-only"> {full}</span>
-      </>
-    ),
-    { wholeUnits: true }
-  );
-  return (
-    <>
-      {parts.map((part, index) => (
-        // The parts are a fixed template's pieces, in order.
-        <Fragment key={index}>{part}</Fragment>
-      ))}
-    </>
-  );
-}
-
 /** The Record block's Project row; none when the record names no project. */
 export function projectFacts(
   project: CataloguePlatformProject | null | undefined
@@ -131,7 +100,7 @@ export function projectFacts(
   if (project === null || project === undefined) return [];
   return [
     {
-      label: t(locale, "museum.catalogue.work.record.project"),
+      label: museumText("museum.catalogue.work.record.project"),
       value: <ProjectWords project={project} />,
     },
   ];
@@ -149,56 +118,6 @@ export function ProjectLine({
   );
 }
 
-type ListPart =
-  | { readonly kind: "link"; readonly link: CatalogueLink }
-  | { readonly kind: "separator"; readonly value: string };
-
-/** The list format's pieces, each name paired with its link, in order. */
-function linkListParts(links: readonly CatalogueLink[]): ListPart[] {
-  const parts = new Intl.ListFormat(locale, {
-    style: "long",
-    type: "conjunction",
-  }).formatToParts(links.map((link) => link.label));
-  const result: ListPart[] = [];
-  let element = 0;
-  for (const part of parts) {
-    if (part.type === "element") {
-      const link = links[element];
-      element += 1;
-      if (link !== undefined) result.push({ kind: "link", link });
-    } else {
-      result.push({ kind: "separator", value: part.value });
-    }
-  }
-  return result;
-}
-
-/** Links as a list in words ("Casey Reas and Joshua Davis"), each name a link. */
-export function LinkList({
-  links,
-  className,
-}: Readonly<{ links: readonly CatalogueLink[]; className: string }>) {
-  return (
-    <>
-      {linkListParts(links).map((part, index) =>
-        part.kind === "separator" ? (
-          // The separators are the list format's pieces, in order.
-          <Fragment key={`separator-${index}`}>{part.value}</Fragment>
-        ) : (
-          <Link
-            key={`${part.link.href}-${index}`}
-            href={part.link.href}
-            prefetch={false}
-            className={className}
-          >
-            {part.link.label}
-          </Link>
-        )
-      )}
-    </>
-  );
-}
-
 /** Work cards need room for both the caption and the holding status. */
 export function WorkGrid({ children }: Readonly<{ children: ReactNode }>) {
   return (
@@ -210,13 +129,18 @@ export function WorkGrid({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-function lineSummary(line: CatalogueRecordLine): string {
-  const label = line.text?.title ?? recordLineLabel(line);
+export function recordLabel(line: CatalogueRecordLine) {
+  return line.kind === "other" || line.text !== null
+    ? line.label
+    : museumText(RECORD_KIND_KEYS[line.kind]);
+}
+function lineSummary(line: CatalogueRecordLine) {
+  const label = line.text?.title ?? recordLabel(line);
   return line.date === null
     ? label
-    : t(locale, "museum.catalogue.work.record.lineDated", {
+    : museumText("museum.catalogue.work.record.lineDated", {
         label,
-        date: formatCatalogueDate(line.date),
+        date: museumDay(line.date) ?? line.date,
       });
 }
 
@@ -275,13 +199,14 @@ export function RecordBlock({
       className="tw-mt-16 tw-min-w-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-10"
     >
       <h2 id="record" className={SECTION_HEADING}>
-        {t(locale, "museum.catalogue.work.record.heading")}
+        {museumText("museum.catalogue.work.record.heading")}
       </h2>
       <div className="tw-max-w-4xl tw-space-y-8">
         <FactList facts={facts} />
         {lines.length === 0 ? null : (
-          <ul
-            aria-label={t(locale, "museum.catalogue.work.record.lines")}
+          <MuseumLabel
+            as="ul"
+            labelName="recordLines"
             className="tw-m-0 tw-list-none tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-p-0"
           >
             {lines.map((line, index) => (
@@ -292,7 +217,7 @@ export function RecordBlock({
                 source={source}
               />
             ))}
-          </ul>
+          </MuseumLabel>
         )}
         <RecordProof proof={proof} source={source} intro />
       </div>
@@ -310,17 +235,17 @@ export function CatalogueUnavailable({
       className="tw-max-w-3xl tw-rounded-2xl tw-border tw-border-solid tw-border-yellow-400/30 tw-bg-yellow-400/10 tw-p-6"
     >
       <h1 className="tw-m-0 tw-text-2xl tw-font-semibold tw-text-iron-50">
-        {t(locale, "museum.catalogue.collection.unavailable.heading")}
+        {museumText("museum.catalogue.collection.unavailable.heading")}
       </h1>
       <p className="tw-m-0 tw-mt-3 tw-text-base tw-leading-7 tw-text-iron-200">
-        {t(locale, "museum.catalogue.collection.unavailable.body")}
+        {museumText("museum.catalogue.collection.unavailable.body")}
       </p>
       {/* A plain link: the page reads the registry again on the server. */}
       <a
         href={retryHref}
         className={`tw-mt-5 tw-inline-flex tw-min-h-11 tw-items-center tw-rounded-md tw-border tw-border-solid tw-border-iron-500 tw-px-4 tw-text-sm tw-font-medium tw-text-iron-50 tw-no-underline hover:tw-border-primary-400 ${FOCUS_RING}`}
       >
-        {t(locale, "museum.catalogue.collection.unavailable.retry")}
+        {museumText("museum.catalogue.collection.unavailable.retry")}
       </a>
     </section>
   );

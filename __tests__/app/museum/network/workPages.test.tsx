@@ -445,7 +445,9 @@ describe("Work page", () => {
       })
     );
     expect(html).toContain("CENTURY #31</h1>, 2021");
-    expect(html).toContain(">Casey Reas</a> (American, born 1972)");
+    expect(html).toContain(
+      '>Casey Reas</a> (<span lang="en-US">American, born 1972</span>)'
+    );
     expect(html).toContain("Edition of 1,000; this work is number 31");
     expect(html).toContain("Object number 6529NM.2026.001.01");
     expect(html).toContain("© Casey Reas");
@@ -573,7 +575,9 @@ describe("Work page", () => {
     // The title ends in its year, so the year is not repeated after it.
     expect(html).toContain("Ad Campaign, 1975</h1></div>");
     expect(html).toContain("In Copyright");
-    expect(html).toContain("Copyright stays with The Guy Bourdin Estate.");
+    expect(html).toMatch(
+      /<span lang="en-US"[^>]*>Copyright stays with The Guy Bourdin Estate\.<\/span>/u
+    );
     expect(html).toContain("ERC-721 token 46, contract 0xd0b6…4fb5");
     // The full ID only on request, inside a closed disclosure.
     expect(html).toMatch(
@@ -590,7 +594,7 @@ describe("Work page", () => {
       })
     );
     expect(html).toContain(
-      "About the date: The gallery&#x27;s list dates the photograph 1975; a museum dates its print 1978. Sources: "
+      'About the date: <span lang="en-US">The gallery&#x27;s list dates the photograph 1975; a museum dates its print 1978.</span> Sources: '
     );
     // A source with an https address is linked; one without is named.
     expect(html).toMatch(
@@ -598,7 +602,7 @@ describe("Work page", () => {
     );
     // The title's source, one source, then the date's.
     expect(html).toContain(
-      "About the title: The title is the token&#x27;s name. Source: "
+      'About the title: <span lang="en-US">The title is the token&#x27;s name.</span> Source: '
     );
     expect(html.indexOf("About the title")).toBeLessThan(
       html.indexOf("About the date")

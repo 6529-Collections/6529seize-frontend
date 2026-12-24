@@ -1,5 +1,6 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import Link from "next/link";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import {
@@ -7,7 +8,6 @@ import {
   LIST_LINK,
   QUIET_BUTTON,
 } from "@/components/museum/catalogue/styles";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
@@ -17,8 +17,6 @@ import type {
 } from "@/lib/museum/squiggle/script";
 import { byteKey, byteRole, ROLE_FAMILY, type RoleFamily } from "./stepModel";
 import { byteCellLabel, byteDecision } from "./stepText";
-
-const locale = DEFAULT_LOCALE;
 
 /** The top bar of a cell and the key's swatch, by family. */
 const BAR: Readonly<Record<RoleFamily, string>> = {
@@ -60,7 +58,10 @@ export function typeHref(type: SquiggleType): string {
   return `${squiggleRoutes.room("types")}#type-${type.toLowerCase()}`;
 }
 
-export function typeLinkText(type: SquiggleType): string {
+export function typeLinkText(
+  type: SquiggleType,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   return t(locale, "museum.squiggle.steps.type.link", {
     type,
     room: t(locale, "museum.squiggle.room.types"),
@@ -90,6 +91,8 @@ export function ByteGrid({
   lit: ReadonlySet<number>;
   onSelect: (index: number) => void;
 }>) {
+  const locale = useBrowserLocale();
+
   const cells = useRef<Array<HTMLButtonElement | null>>([]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -134,7 +137,12 @@ export function ByteGrid({
               type="button"
               role="radio"
               aria-checked={isSelected}
-              aria-label={byteCellLabel(params, index, original[index]!)}
+              aria-label={byteCellLabel(
+                params,
+                index,
+                original[index]!,
+                locale
+              )}
               tabIndex={isSelected ? 0 : -1}
               onClick={() => onSelect(index)}
               className={`tw-relative tw-flex tw-min-h-14 tw-min-w-0 tw-flex-col tw-items-center tw-justify-center tw-gap-0.5 tw-rounded-sm tw-border tw-border-t-[3px] tw-border-solid tw-px-0.5 tw-py-1.5 ${BAR[family]} ${cellStateClass(
@@ -215,6 +223,8 @@ export function ByteDetail({
   original: number;
   onChange: (index: number, value: number) => void;
 }>) {
+  const locale = useBrowserLocale();
+
   const inputId = useId();
   const value = params.bytes[index]!;
   // What the visitor is typing, kept until it leaves the field.
@@ -224,14 +234,14 @@ export function ByteDetail({
   return (
     <div className="tw-mt-5 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-p-4">
       <p className="tw-m-0 tw-break-words tw-text-base tw-leading-7 tw-text-iron-100">
-        {byteDecision(params, index)}
+        {byteDecision(params, index, locale)}
       </p>
       {types.length === 0 ? null : (
         <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-wrap tw-gap-x-4 tw-gap-y-1 tw-p-0 tw-text-sm">
           {types.map((type) => (
             <li key={type}>
               <Link href={typeHref(type)} className={LIST_LINK}>
-                {typeLinkText(type)}
+                {typeLinkText(type, locale)}
               </Link>
             </li>
           ))}

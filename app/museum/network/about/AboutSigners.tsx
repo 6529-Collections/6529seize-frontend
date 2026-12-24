@@ -1,5 +1,5 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/museum-catalogue";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -11,13 +11,11 @@ import {
 import { museumDate } from "@/components/museum/catalogue/museumDate";
 import { QUIET_BUTTON, TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { toLoadableImageUrl } from "@/lib/media/loadable-image-url";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import type { SafeSigner, SignersReport } from "@/lib/museum/safeSigners";
 
-const locale = DEFAULT_LOCALE;
 const FETCH_TIMEOUT_MS = 20_000;
 
 /** The placeholder's rows: one per signer the Safe had when it was drawn. */
@@ -44,8 +42,11 @@ type ReadState =
 function LastChange({
   change,
 }: Readonly<{ change: NonNullable<SignersReport["change"]> }>) {
+  const locale = useBrowserLocale();
+
   const date = museumDate(
-    new Date(Number(change.timestamp) * 1000).toISOString().slice(0, 10)
+    new Date(Number(change.timestamp) * 1000).toISOString().slice(0, 10),
+    locale
   );
   if (date === null) return null;
   return (
@@ -72,6 +73,8 @@ function LastChange({
  * stand where the signer rows and the lines after them will be.
  */
 function ReadingPlaceholder() {
+  const locale = useBrowserLocale();
+
   return (
     <>
       <p className="tw-m-0 tw-text-sm tw-leading-7 tw-text-iron-400">
@@ -159,6 +162,8 @@ function SignerRow({ signer }: Readonly<{ signer: SafeSigner }>) {
  * on the 6529 chain. The page names the Safe from the Museum's records.
  */
 export function AboutSigners({ safe }: Readonly<{ safe: Address }>) {
+  const locale = useBrowserLocale();
+
   const [state, setState] = useState<ReadState>({ kind: "reading" });
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => {

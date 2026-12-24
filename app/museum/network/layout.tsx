@@ -1,3 +1,8 @@
+import {
+  MuseumLabel,
+  MuseumLanguage,
+} from "@/components/museum/catalogue/MuseumLanguage";
+import { museumText } from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -55,22 +60,22 @@ export default async function MuseumNetworkLayout({
   ]);
 
   return (
-    <div
-      lang={DEFAULT_LOCALE}
+    <MuseumLanguage
       className={`${styles["root"] ?? ""} tailwind-scope tw-min-h-screen tw-min-w-0 tw-overflow-x-clip tw-bg-black tw-text-iron-100 [overflow-wrap:anywhere]`}
     >
       {/* Shown only where the site's rail gives way to the reading column. */}
-      <nav
-        aria-label={t(DEFAULT_LOCALE, "museum.catalogue.shell.siteNav")}
+      <MuseumLabel
+        as="nav"
+        labelName="siteNavigation"
         className={`${styles["siteLink"] ?? ""} tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4 tw-py-1`}
       >
         <Link
           href="/"
           className={`hover:tw-text-primary-200 tw-inline-flex tw-min-h-11 tw-items-center tw-text-sm tw-text-primary-300 tw-no-underline hover:tw-underline ${FOCUS_RING}`}
         >
-          {t(DEFAULT_LOCALE, "museum.catalogue.shell.siteHome")}
+          {museumText("museum.catalogue.shell.siteHome")}
         </Link>
-      </nav>
+      </MuseumLabel>
       {/*
         Narrow screens: the name on one row, the navigation under it (two
         rows on a phone), ending in Search, so the page has one search control
@@ -87,7 +92,7 @@ export default async function MuseumNetworkLayout({
               prefetch={false}
               className={`tw-inline-flex tw-min-h-11 tw-min-w-0 tw-shrink-0 tw-items-center tw-justify-self-start tw-text-base tw-font-semibold tw-tracking-tight tw-text-iron-50 tw-no-underline hover:tw-text-white ${FOCUS_RING}`}
             >
-              {t(DEFAULT_LOCALE, "museum.catalogue.shell.name")}
+              {museumText("museum.catalogue.shell.name")}
             </Link>
             <MuseumNav className="tw-row-start-2 lg:tw-row-auto lg:tw-grow lg:tw-basis-32" />
           </div>
@@ -101,6 +106,6 @@ export default async function MuseumNetworkLayout({
       </div>
       <MuseumFooter source={source} freeze={freeze} />
       <RevealHashTarget />
-    </div>
+    </MuseumLanguage>
   );
 }

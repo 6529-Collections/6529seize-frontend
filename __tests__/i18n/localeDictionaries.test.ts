@@ -6,6 +6,7 @@ import { sharedConfig } from "@/config/nextConfig";
 import {
   getBrowserLocale,
   isSupportedLocale,
+  resolveExplicitLocale,
   MESSAGE_LOCALES,
   type MessageLocale,
 } from "@/i18n/locales";
@@ -140,7 +141,16 @@ describe("server locale dictionaries", () => {
 });
 
 describe("browser locale dictionaries", () => {
-  it.each(["pa-PK", "pa-Arab", "az-IR", "uz-Arab", "kk-Latn"])(
+  it("accepts Persian as a browser preference and keeps it out of route overrides", () => {
+    setBrowserLanguages(["fa-Arab-IR", "en-US"]);
+    expect(getBrowserLocale()).toBe("fa-IR");
+    expect(isSupportedLocale("fa-IR")).toBe(false);
+    expect(
+      resolveExplicitLocale(new URLSearchParams("locale=fa-IR"))
+    ).toBeUndefined();
+  });
+
+  it.each(["pa-PK", "pa-Arab", "az-IR", "uz-Arab", "kk-Latn", "fa-Latn"])(
     "continues to the next browser preference for an unavailable script in %s",
     (language) => {
       setBrowserLanguages([language, "fr-CA"]);

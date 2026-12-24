@@ -9,6 +9,7 @@ import {
 import { setLanguagePreference } from "@/hooks/useLanguagePreference";
 import { compareLocalized } from "@/i18n/format";
 import { MESSAGE_LOCALES } from "@/i18n/locales";
+import { textDirection } from "@/i18n/direction";
 import { getMessageLocale, t } from "@/i18n/messages";
 import {
   Listbox,
@@ -104,6 +105,8 @@ export default function LanguageSelector({
           </button>
         </ListboxButton>
         <ListboxOptions
+          lang={locale}
+          dir={textDirection(locale)}
           anchor="top start"
           modal={false}
           onKeyDown={(event) => {
@@ -135,9 +138,14 @@ export default function LanguageSelector({
               ) : (
                 <LanguageFlag locale={choice} />
               )}
-              <span className="tw-min-w-0 tw-flex-1 tw-break-words">
+              <bdi
+                dir={textDirection(
+                  choice === "auto" ? automaticLanguage : choice
+                )}
+                className="tw-min-w-0 tw-flex-1 tw-break-words"
+              >
                 {choice === "auto" ? automatic : autonyms[choice]}
-              </span>
+              </bdi>
               {load && choice === requested && (
                 <span
                   lang={getMessageLocale(locale, optionKey)}

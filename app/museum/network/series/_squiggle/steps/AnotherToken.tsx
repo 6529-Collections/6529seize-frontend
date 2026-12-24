@@ -1,5 +1,5 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   useEffect,
   useEffectEvent,
@@ -9,12 +9,9 @@ import {
   type FormEvent,
 } from "react";
 import { QUIET_BUTTON } from "@/components/museum/catalogue/styles";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { LAST_TOKEN, parseTokenNumber, whole } from "./stepModel";
-
-const locale = DEFAULT_LOCALE;
 
 export interface StepToken {
   readonly id: number;
@@ -41,6 +38,8 @@ export function AnotherToken({
   resolve: (id: number) => Promise<StepToken | null>;
   onToken: (token: StepToken) => void;
 }>) {
+  const locale = useBrowserLocale();
+
   const [value, setValue] = useState("");
   const [problem, setProblem] = useState<Problem>(null);
   // Busy from the start while the address's token is looked up.
@@ -101,7 +100,7 @@ export function AnotherToken({
     void show(id);
   }
 
-  const max = whole(LAST_TOKEN);
+  const max = whole(LAST_TOKEN, locale);
 
   return (
     <section aria-labelledby={headingId} className="tw-min-w-0">

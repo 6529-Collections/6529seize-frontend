@@ -13,6 +13,7 @@ import {
   ABOUT_LEAD_TEXT_CLASS_NAME,
   ABOUT_PAGE_TITLE_CLASS_NAME,
 } from "@/components/about/AboutLayout";
+import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -227,6 +228,7 @@ function MapPlaceholder({
 
 export default function WorldTimeZonesExplorer() {
   const locale = useBrowserLocale();
+  useSetTitle(t(locale, "tools.timeZones.metadata.title"));
   const nowMs = useMinuteNow();
   const viewerTimeZone = useSyncExternalStore(
     subscribeToNothing,
@@ -310,7 +312,9 @@ export default function WorldTimeZonesExplorer() {
         <p className="tw-m-0 tw-mb-2 tw-text-label tw-font-semibold tw-uppercase tw-text-iron-400">
           {t(locale, "tools.timeZones.eyebrow")}
         </p>
-        <h1 className={ABOUT_PAGE_TITLE_CLASS_NAME}>
+        <h1
+          className={`${ABOUT_PAGE_TITLE_CLASS_NAME} [overflow-wrap:anywhere]`}
+        >
           {t(locale, "tools.timeZones.title")}
         </h1>
         <p
@@ -351,7 +355,7 @@ export default function WorldTimeZonesExplorer() {
         >
           {t(locale, "tools.timeZones.map.instructions")}
         </p>
-        <div className="tw-mt-4 tw-grid tw-gap-4 lg:tw-grid-cols-[minmax(0,1fr)_17rem]">
+        <div className="tw-mt-4 tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-[minmax(0,1fr)_17rem]">
           <div className="tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-[#0D0D0F] tw-p-2 has-[:focus-visible]:tw-ring-2 has-[:focus-visible]:tw-ring-primary-400 sm:tw-p-3">
             {mapData !== null && mapZones !== undefined ? (
               <WorldTimeZoneMap

@@ -1,15 +1,17 @@
+import {
+  museumText,
+  museumNames,
+} from "@/components/museum/catalogue/museumText";
 import Link from "next/link";
-import { formatList } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
 import type { CatalogueWork } from "@/lib/museum/catalogue/types";
 import { ArtworkViewer } from "./ArtworkViewer";
 import { captionDate } from "./captionDate";
 import { cardLiveUrl } from "./liveFrame";
-import { LiveThumbnail } from "./LiveThumbnail";
+import { LiveThumbnail, ThumbnailLink } from "./LiveThumbnail";
 import { PathLine } from "./PathLine";
 import { StatusLabel } from "./StatusLabel";
+import type { ArtworkCaption } from "./workCaption";
 
 /** The focus ring goes round the whole card, which the link covers. */
 const CARD_FOCUS =
@@ -34,28 +36,22 @@ interface WorkCardProps {
 
 type CaptionWork = Pick<CatalogueWork, "artists" | "title" | "date">;
 
-function artistNames(work: CaptionWork): string | null {
-  if (work.artists.length === 0) return null;
-  return formatList(
-    DEFAULT_LOCALE,
-    work.artists.map((artist) => artist.label)
-  );
-}
-
-/** "Artist, Title, date" as plain text, for accessible names. */
-export function workCaptionText(work: CaptionWork): string {
-  return [artistNames(work), work.title, captionDate(work)]
-    .filter((part): part is string => part !== null && part !== "")
-    .join(", ");
+/** Keep the caption's parts separate until the viewer knows the locale. */
+export function workCaptionText(work: CaptionWork): ArtworkCaption {
+  return {
+    artists: work.artists.map((artist) => artist.label),
+    title: work.title,
+    date: captionDate(work),
+  };
 }
 
 /** The caption: Artist, *Title*, date (the date only when the records set it). */
 function WorkCaption({ work }: Readonly<{ work: CaptionWork }>) {
-  const artists = artistNames(work);
+  const artists = work.artists.map((artist) => artist.label);
   const date = captionDate(work);
   return (
     <>
-      {artists === null ? null : `${artists}, `}
+      {artists.length === 0 ? null : <>{museumNames(artists)}, </>}
       <i>{work.title}</i>
       {date === null ? null : `, ${date}`}
     </>
@@ -80,7 +76,7 @@ export function NoImage({ size }: Readonly<{ size: "card" | "hero" }>) {
       <p
         className={`tw-m-0 tw-max-w-xs tw-text-center tw-text-iron-400 ${card ? "tw-text-xs tw-leading-5 sm:tw-text-sm sm:tw-leading-6" : "tw-text-base tw-leading-7"}`}
       >
-        {t(DEFAULT_LOCALE, "museum.catalogue.shell.noImage")}
+        {museumText("museum.catalogue.shell.noImage")}
       </p>
     </div>
   );
@@ -136,12 +132,7 @@ export function WorkThumbnailLink({
   return (
     <div className="tw-relative">
       <WorkThumbnail work={work} />
-      <Link
-        href={work.href}
-        prefetch={false}
-        aria-label={workCaptionText(work)}
-        className="tw-absolute tw-inset-0 tw-z-10 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400"
-      />
+      <ThumbnailLink href={work.href} caption={workCaptionText(work)} />
     </div>
   );
 }

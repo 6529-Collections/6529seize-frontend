@@ -1,12 +1,9 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { FOCUS_RING } from "@/components/museum/catalogue/styles";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import type { FrameWait } from "./SizedFrame";
-
-const locale = DEFAULT_LOCALE;
 
 /** What a frame's cover says, and the link it offers once the wait runs long. */
 export interface FrameWaitText {
@@ -26,6 +23,8 @@ export function FrameCover({
   href,
   text,
 }: Readonly<{ wait: FrameWait; href: string; text: FrameWaitText }>) {
+  const locale = useBrowserLocale();
+
   return (
     <div
       aria-live="polite"

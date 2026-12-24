@@ -1,5 +1,6 @@
 "use client";
 
+import { textDirection } from "@/i18n/direction";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { trapTabFocus } from "@/components/utils/modal/focusTrap";
@@ -221,13 +222,13 @@ function WebSidebar({
       <div
         className={
           isMobile
-            ? "tw-fixed tw-bottom-0 tw-left-0 tw-top-[var(--desktop-top-inset,0px)] tw-z-[80] focus:tw-outline-none"
-            : "tw-fixed tw-bottom-0 tw-left-0 tw-top-[var(--desktop-top-inset,0px)] tw-z-40 focus:tw-outline-none"
+            ? "tw-fixed tw-bottom-0 tw-start-0 tw-top-[var(--desktop-top-inset,0px)] tw-z-[80] focus:tw-outline-none"
+            : "tw-fixed tw-bottom-0 tw-start-0 tw-top-[var(--desktop-top-inset,0px)] tw-z-40 focus:tw-outline-none"
         }
-        style={isMobile ? undefined : { left: "var(--layout-margin, 0px)" }}
+        style={isMobile ? undefined : { insetInlineStart: "var(--layout-margin, 0px)" }}
       >
         <div
-          className="tw-group/sidebar tw-group tw-relative tw-z-50 tw-h-full tw-border-0 tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800 tw-bg-black tw-transition-[width] tw-duration-300 tw-ease-in-out focus:tw-outline-none motion-reduce:tw-transition-none"
+          className="tw-group/sidebar tw-group tw-relative tw-z-50 tw-h-full tw-border-0 tw-border-y-0 tw-border-s-0 tw-border-e tw-border-solid tw-border-iron-800 tw-bg-black tw-transition-[width] tw-duration-300 tw-ease-in-out focus:tw-outline-none motion-reduce:tw-transition-none"
           style={{
             width: sidebarWidth,
             maxWidth: isMobile ? "calc(100vw - 1.5rem)" : undefined,
@@ -357,7 +358,7 @@ function WebSidebar({
       {!isTouchScreen && (
         <ReactTooltip
           id="sidebar-tooltip"
-          place="right"
+          place={textDirection(locale) === "rtl" ? "left" : "right"}
           offset={16}
           opacity={1}
           style={{

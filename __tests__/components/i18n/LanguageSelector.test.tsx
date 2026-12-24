@@ -115,6 +115,7 @@ it("offers automatic and every supported language with its own name and script",
     "uk-UA",
     "ka-GE",
     "hy-AM",
+    "fa-IR",
     "ne-NP",
     "mr-IN",
     "hi-IN",
@@ -144,6 +145,10 @@ it("offers automatic and every supported language with its own name and script",
       (item) => item.getAttribute("data-language-option") === locale
     );
     expect(option).toHaveAttribute("lang", locale);
+    expect(option?.querySelector("bdi")).toHaveAttribute(
+      "dir",
+      locale === "fa-IR" ? "rtl" : "ltr"
+    );
     expect(option?.querySelector("svg use")).toHaveAttribute(
       "href",
       `/language-flags.svg#${locale}`
@@ -165,6 +170,7 @@ it("offers automatic and every supported language with its own name and script",
     "Norsk bokmål",
     "Монгол",
     "தமிழ்",
+    "فارسی",
   ]) {
     expect(list.getByRole("option", { name })).toBeVisible();
   }

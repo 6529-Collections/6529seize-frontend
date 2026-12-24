@@ -1,8 +1,8 @@
+import {
+  museumText,
+  museumInteger,
+} from "@/components/museum/catalogue/museumText";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
 import "@/i18n/namespaces/museum-onchain";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
@@ -11,33 +11,31 @@ import { ONCHAIN_MUSEUM_NETWORK } from "@/lib/museum/onchain/constants";
 import { registryAddressUrl, registryBlockUrl, shortenValue } from "./explorer";
 import { PAGE_COLUMN, TEXT_LINK } from "./styles";
 
-const locale = DEFAULT_LOCALE;
-
 /** "Computed from 589 records on the 6529 Provenance registry at block 9,123,456." */
-function colophonText(source: CatalogueSource): string {
+function colophonText(source: CatalogueSource) {
   const records = source.verified;
   if (source.blockNumber === null) {
-    return t(locale, "museum.catalogue.shell.footer.colophonNoBlock", {
-      records: formatInteger(locale, records),
+    return museumText("museum.catalogue.shell.footer.colophonNoBlock", {
+      records: museumInteger(records),
     });
   }
-  const block = formatInteger(locale, source.blockNumber);
+  const block = museumInteger(source.blockNumber);
   if (records === 1) {
-    return t(locale, "museum.catalogue.shell.footer.colophonOne", { block });
+    return museumText("museum.catalogue.shell.footer.colophonOne", { block });
   }
-  return t(locale, "museum.catalogue.shell.footer.colophon", {
-    records: formatInteger(locale, records),
+  return museumText("museum.catalogue.shell.footer.colophon", {
+    records: museumInteger(records),
     block,
   });
 }
 
 /** Where the pages were drawn from: the saved copy, or the test network. */
-function sourceText(source: CatalogueSource): string | null {
+function sourceText(source: CatalogueSource) {
   if (source.source === "fixture") {
-    return t(locale, "museum.catalogue.shell.footer.fixture");
+    return museumText("museum.catalogue.shell.footer.fixture");
   }
   return ONCHAIN_MUSEUM_NETWORK.testnet
-    ? t(locale, "museum.catalogue.shell.footer.testnet", {
+    ? museumText("museum.catalogue.shell.footer.testnet", {
         network: ONCHAIN_MUSEUM_NETWORK.name,
       })
     : null;
@@ -65,7 +63,7 @@ function BlockHash({
   );
   return (
     <p className="tw-m-0">
-      {tRich<ReactNode>(locale, "museum.catalogue.shell.footer.blockHash", {
+      {museumText("museum.catalogue.shell.footer.blockHash", {
         hash: link,
       })}
     </p>
@@ -86,7 +84,7 @@ function SuccessorNotice({ successor }: Readonly<{ successor: string }>) {
   );
   return (
     <p className="tw-m-0 tw-text-iron-300">
-      {tRich<ReactNode>(locale, "museum.onchain.registry.successor", {
+      {museumText("museum.onchain.registry.successor", {
         address: link,
       })}
     </p>
@@ -102,7 +100,7 @@ function FreezeNotice({
   }
   return (
     <p className="tw-m-0 tw-text-iron-300">
-      {t(locale, "museum.catalogue.shell.footer.frozen")}
+      {museumText("museum.catalogue.shell.footer.frozen")}
     </p>
   );
 }
@@ -125,7 +123,7 @@ export function MuseumFooter({
         className={`${PAGE_COLUMN} tw-flex tw-flex-col tw-gap-2 tw-py-8 tw-text-sm tw-leading-6 tw-text-iron-400`}
       >
         <p className="tw-m-0 tw-font-medium tw-text-iron-200">
-          {t(locale, "museum.catalogue.shell.name")}
+          {museumText("museum.catalogue.shell.name")}
         </p>
         {source === null ? null : (
           <>
@@ -144,20 +142,20 @@ export function MuseumFooter({
                   rel="noreferrer"
                   className={TEXT_LINK}
                 >
-                  {t(locale, "museum.catalogue.shell.footer.registryLink", {
+                  {museumText("museum.catalogue.shell.footer.registryLink", {
                     explorer: ONCHAIN_MUSEUM_NETWORK.explorerName,
                   })}
                 </a>
               )}
               <Link href="/provenance" prefetch={false} className={TEXT_LINK}>
-                {t(locale, "museum.catalogue.shell.footer.provenanceLink")}
+                {museumText("museum.catalogue.shell.footer.provenanceLink")}
               </Link>
               <Link
                 href={museumRoutes.faq}
                 prefetch={false}
                 className={TEXT_LINK}
               >
-                {t(locale, "museum.catalogue.shell.footer.faqLink")}
+                {museumText("museum.catalogue.shell.footer.faqLink")}
               </Link>
             </p>
           </>

@@ -1,5 +1,7 @@
+import "@/i18n/namespaces/museum-catalogue";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { formatInteger, formatList, formatUtcDate } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import type {
@@ -8,8 +10,6 @@ import type {
 } from "@/lib/museum/catalogue/standardsExport";
 
 /* The words of the "In museum standards" section: dates and summaries. */
-
-const locale = DEFAULT_LOCALE;
 
 const QUALIFIER_KEYS: Readonly<Record<string, MessageKey>> = {
   "~": "museum.catalogue.standards.date.approximate",
@@ -42,7 +42,10 @@ function edtfParts(value: string): {
 }
 
 /** One EDTF date (not an interval) in words, or null for a form shown only as stored. */
-function edtfDateText(value: string): string | null {
+function edtfDateText(
+  value: string,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string | null {
   const parts = edtfParts(value);
   if (parts === null) return null;
   const { year, month, day, qualifier } = parts;
@@ -72,12 +75,15 @@ function edtfDateText(value: string): string | null {
  * "March 2021", "1950s", "2019–2021". Null for a form the site does not put
  * into words; the page then shows the EDTF value as stored.
  */
-export function readableEdtf(edtf: string): string | null {
+export function readableEdtf(
+  edtf: string,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string | null {
   const value = edtf.trim();
-  if (!value.includes("/")) return edtfDateText(value);
+  if (!value.includes("/")) return edtfDateText(value, locale);
   const [first = "", second = ""] = value.split("/", 2);
-  const start = first === ".." ? null : edtfDateText(first);
-  const end = second === ".." ? null : edtfDateText(second);
+  const start = first === ".." ? null : edtfDateText(first, locale);
+  const end = second === ".." ? null : edtfDateText(second, locale);
   if ((first !== ".." && start === null) || (second !== ".." && end === null))
     return null;
   if (start !== null && end !== null)
@@ -99,7 +105,11 @@ type FactName =
   | "digests"
   | "preservationEvents";
 
-function fact(name: FactName, value: number): string {
+function fact(
+  name: FactName,
+  value: number,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   if (value === 1)
     return t(locale, `museum.catalogue.standards.fact.${name}One`);
   return t(locale, `museum.catalogue.standards.fact.${name}`, {
@@ -107,12 +117,15 @@ function fact(name: FactName, value: number): string {
   });
 }
 
-function facts(entries: readonly (readonly [FactName, number])[]): string {
+function facts(
+  entries: readonly (readonly [FactName, number])[],
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   return formatList(
     locale,
     entries
       .filter(([, value]) => value > 0)
-      .map(([name, value]) => fact(name, value))
+      .map(([name, value]) => fact(name, value, locale))
   );
 }
 
@@ -130,16 +143,22 @@ const CLASS_KEYS: Readonly<Record<string, MessageKey>> = {
 };
 
 /** A few facts the document states, as one sentence; null when there is nothing to say. */
-export function summaryText(summary: StandardSummary): string | null {
+export function summaryText(
+  summary: StandardSummary,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string | null {
   switch (summary.kind) {
     case "linkedArt": {
       const key = CLASS_KEYS[summary.type];
       if (key === undefined) return null;
       const subject = t(locale, key);
-      const list = facts([
-        ["classifications", summary.classifications],
-        ["identifiers", summary.identifiers],
-      ]);
+      const list = facts(
+        [
+          ["classifications", summary.classifications],
+          ["identifiers", summary.identifiers],
+        ],
+        locale
+      );
       return list === ""
         ? t(locale, "museum.catalogue.standards.summary.linkedArtPlain", {
             subject,
@@ -151,28 +170,34 @@ export function summaryText(summary: StandardSummary): string | null {
     }
     case "iiif": {
       if (summary.images === 0) return null;
-      const images = fact("images", summary.images);
+      const images = fact("images", summary.images, locale);
       return summary.fields === 0
         ? t(locale, "museum.catalogue.standards.summary.iiifPlain", { images })
         : t(locale, "museum.catalogue.standards.summary.iiif", {
             images,
-            fields: fact("fields", summary.fields),
+            fields: fact("fields", summary.fields, locale),
           });
     }
     case "lido": {
-      const list = facts([
-        ["events", summary.events],
-        ["files", summary.files],
-      ]);
+      const list = facts(
+        [
+          ["events", summary.events],
+          ["files", summary.files],
+        ],
+        locale
+      );
       return list === ""
         ? t(locale, "museum.catalogue.standards.summary.lidoPlain")
         : t(locale, "museum.catalogue.standards.summary.lido", { facts: list });
     }
     case "premis": {
-      const list = facts([
-        ["digests", summary.files],
-        ["preservationEvents", summary.events],
-      ]);
+      const list = facts(
+        [
+          ["digests", summary.files],
+          ["preservationEvents", summary.events],
+        ],
+        locale
+      );
       return list === ""
         ? null
         : t(locale, "museum.catalogue.standards.summary.premis", {
@@ -183,7 +208,10 @@ export function summaryText(summary: StandardSummary): string | null {
 }
 
 /** The standard's name, its one-line explanation and the name of its document. */
-export function standardWords(kind: StandardKind): {
+export function standardWords(
+  kind: StandardKind,
+  locale: MessageLocale = DEFAULT_LOCALE
+): {
   readonly name: string;
   readonly about: string;
   readonly document: string;

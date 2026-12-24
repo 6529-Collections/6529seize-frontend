@@ -1,5 +1,6 @@
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { formatInteger, formatNumber } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+
 import {
   controlPoints,
   curvePoint,
@@ -16,8 +17,6 @@ import { SQUIGGLE_COUNT } from "@/lib/museum/squiggle/tokenSet";
  * the values the script derives from it. Pure, so tests can check every
  * number the room shows.
  */
-
-const locale = DEFAULT_LOCALE;
 
 /** #6529's hash, for when the token set cannot be read. */
 export const MUSEUM_HASH_FALLBACK =
@@ -380,11 +379,18 @@ export function hueRun(params: SquiggleParams): {
 }
 
 /** A number with at most `digits` decimals, trailing zeros dropped. */
-export function decimal(value: number, digits: number): string {
+export function decimal(
+  value: number,
+  digits: number,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   return formatNumber(locale, value, { maximumFractionDigits: digits });
 }
 
-export function whole(value: number): string {
+export function whole(
+  value: number,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   return formatInteger(locale, value);
 }
 

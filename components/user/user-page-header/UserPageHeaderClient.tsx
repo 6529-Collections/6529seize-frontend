@@ -17,13 +17,13 @@ import { amIUser } from "@/helpers/Helpers";
 import { useContentModeratorAccess } from "@/hooks/content-moderation/useContentModeratorAccess";
 import { useProfileBlockState } from "@/hooks/content-moderation/useProfileBlockState";
 import { usePublicProfileModerationStatus } from "@/hooks/content-moderation/usePublicProfileModerationStatus";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 import { useIdentity } from "@/hooks/useIdentity";
 import RatingDisplaySource from "../rep/RatingDisplaySource";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { getMessageLocale, t } from "@/i18n/messages";
 import { toProfileIdentitySegment } from "@/helpers/profile-identity-segment";
 import { commonApiFetch } from "@/services/api/common-api";
 
@@ -85,6 +85,27 @@ type WebsiteAction = Readonly<{
   handle: string;
 }>;
 
+function ProfileWebsiteLink({
+  action,
+  className,
+}: Readonly<{ action: WebsiteAction; className: string }>) {
+  const locale = useBrowserLocale();
+  return (
+    <ButtonLink
+      variant="secondary"
+      className={className}
+      href={action.href}
+      lang={getMessageLocale(locale, "profileCms.header.openWebsite")}
+      aria-label={t(locale, "profileCms.header.openWebsite", {
+        handle: action.handle,
+      })}
+    >
+      <WebsiteIcon />
+      <span>{t(locale, "profileCms.header.website")}</span>
+    </ButtonLink>
+  );
+}
+
 type ProfileHeaderActionColumnProps = Readonly<{
   isApp: boolean;
   editProfileButton: ReactNode;
@@ -129,17 +150,10 @@ function ProfileHeaderActionColumn({
           </div>
         ) : null}
         {websiteAction ? (
-          <ButtonLink
-            variant="secondary"
+          <ProfileWebsiteLink
+            action={websiteAction}
             className={isApp ? "tw-hidden" : "tw-hidden lg:tw-inline-flex"}
-            href={websiteAction.href}
-            aria-label={t(DEFAULT_LOCALE, "profileCms.header.openWebsite", {
-              handle: websiteAction.handle,
-            })}
-          >
-            <WebsiteIcon />
-            <span>{t(DEFAULT_LOCALE, "profileCms.header.website")}</span>
-          </ButtonLink>
+          />
         ) : null}
         {followHandle ? (
           <ProfileHeaderRelationshipActions
@@ -324,17 +338,10 @@ function ProfileHeaderContent({
           <div
             className={`tw-mb-4 tw-flex tw-flex-wrap tw-items-center tw-gap-2 ${isApp ? "" : PROFILE_MOBILE_ONLY_CLASS}`}
           >
-            <ButtonLink
-              variant="secondary"
-              href={websiteAction.href}
+            <ProfileWebsiteLink
+              action={websiteAction}
               className={PROFILE_MOBILE_ACTION_CLASS}
-              aria-label={t(DEFAULT_LOCALE, "profileCms.header.openWebsite", {
-                handle: websiteAction.handle,
-              })}
-            >
-              <WebsiteIcon />
-              <span>{t(DEFAULT_LOCALE, "profileCms.header.website")}</span>
-            </ButtonLink>
+            />
           </div>
         ) : null}
 
@@ -446,6 +453,7 @@ export default function UserPageHeaderClient({
   cmsWebsiteHref: initialCmsWebsiteHref,
   initialDocument = null,
 }: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const params = useParams();
   const router = useRouter();
   const { isApp } = useDeviceInfo();
@@ -580,52 +588,34 @@ export default function UserPageHeaderClient({
     switch (profileBlockConfirmation) {
       case "block":
         return {
-          title: t(DEFAULT_LOCALE, "contentModeration.block.confirmTitle", {
+          title: t(locale, "contentModeration.block.confirmTitle", {
             profile: confirmationProfileLabel,
           }),
-          message: t(
-            DEFAULT_LOCALE,
-            "contentModeration.report.blockDescription"
-          ),
-          confirmText: t(
-            DEFAULT_LOCALE,
-            "contentModeration.actions.blockProfile"
-          ),
+          message: t(locale, "contentModeration.report.blockDescription"),
+          confirmText: t(locale, "contentModeration.actions.blockProfile"),
           confirmVariant: "destructive" as const,
         };
       case "unblock":
         return {
-          title: t(DEFAULT_LOCALE, "contentModeration.unblock.confirmTitle", {
+          title: t(locale, "contentModeration.unblock.confirmTitle", {
             profile: confirmationProfileLabel,
           }),
-          message: t(
-            DEFAULT_LOCALE,
-            "contentModeration.unblock.confirmDescription"
-          ),
-          confirmText: t(DEFAULT_LOCALE, "contentModeration.actions.unblock"),
+          message: t(locale, "contentModeration.unblock.confirmDescription"),
+          confirmText: t(locale, "contentModeration.actions.unblock"),
           confirmVariant: "primary" as const,
         };
       case "suspend":
         return {
-          title: t(DEFAULT_LOCALE, "contentModeration.moderator.suspend"),
-          message: t(
-            DEFAULT_LOCALE,
-            "contentModeration.moderator.confirmSuspend"
-          ),
-          confirmText: t(DEFAULT_LOCALE, "contentModeration.moderator.suspend"),
+          title: t(locale, "contentModeration.moderator.suspend"),
+          message: t(locale, "contentModeration.moderator.confirmSuspend"),
+          confirmText: t(locale, "contentModeration.moderator.suspend"),
           confirmVariant: "destructive" as const,
         };
       case "reinstate":
         return {
-          title: t(DEFAULT_LOCALE, "contentModeration.moderator.reinstate"),
-          message: t(
-            DEFAULT_LOCALE,
-            "contentModeration.moderator.confirmReinstate"
-          ),
-          confirmText: t(
-            DEFAULT_LOCALE,
-            "contentModeration.moderator.reinstate"
-          ),
+          title: t(locale, "contentModeration.moderator.reinstate"),
+          message: t(locale, "contentModeration.moderator.confirmReinstate"),
+          confirmText: t(locale, "contentModeration.moderator.reinstate"),
           confirmVariant: "primary" as const,
         };
       case null:
@@ -754,7 +744,7 @@ export default function UserPageHeaderClient({
         title={confirmationCopy.title}
         message={confirmationCopy.message}
         confirmText={confirmationCopy.confirmText}
-        cancelText={t(DEFAULT_LOCALE, "contentModeration.report.cancel")}
+        cancelText={t(locale, "contentModeration.report.cancel")}
         isConfirming={isProfileActionPending}
         confirmVariant={confirmationCopy.confirmVariant}
       />

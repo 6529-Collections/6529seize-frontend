@@ -173,7 +173,7 @@ describe("desktop logo overlay", () => {
       expect(link).toHaveClass(
         "tw-relative",
         "tw-size-10",
-        "tw-ml-5",
+        "tw-ms-5",
         "focus-visible:tw-ring-2"
       );
       expect(logo).toHaveAttribute("width", "40");
@@ -185,6 +185,8 @@ describe("desktop logo overlay", () => {
         name: "Primary navigation",
       });
       expect(toggle).toHaveAttribute("aria-expanded", String(!collapsed));
+      expect(toggle).toHaveClass("tw-end-0");
+      expect(toggle.querySelector("svg")).toHaveClass("rtl:-tw-scale-x-100");
       await user.tab();
       expect(link).toHaveFocus();
       await user.tab();

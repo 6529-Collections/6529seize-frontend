@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AnimatedArtwork } from "@/components/museum/catalogue/AnimatedArtwork";
 import type { VerifiedImageState } from "@/components/museum/catalogue/verifiedImage";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import type { CatalogueImage } from "@/lib/museum/catalogue/types";
 import {
   MAX_PAIN_ANIMATION_ALT,
@@ -94,6 +96,19 @@ beforeEach(() => {
 });
 
 describe("AnimatedArtwork", () => {
+  it("uses the selected digits for frame counts and pixel limits", async () => {
+    await loadLocaleMessages("bn-BD");
+    show("confirmed_by_flash_review");
+    try {
+      act(() => saveLanguagePreference("bn-BD"));
+      expect(shownLabel()).toContain("৮");
+      expect(screen.getByText(/৪৪৮/u)).toHaveAttribute("aria-hidden", "true");
+      expect(gifRequested()).toBe(false);
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
+  });
+
   it("shows the still with its label and Full screen while the record holds the animation back", () => {
     show("provisional_pending_flash_review");
     expect(screen.getByRole("img", { name: still.altText })).toBeTruthy();

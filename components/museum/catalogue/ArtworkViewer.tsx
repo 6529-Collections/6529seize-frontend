@@ -1,8 +1,8 @@
 "use client";
-
+import type { ArtworkCaption } from "./workCaption";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ArrowsPointingOutIcon } from "@heroicons/react/24/outline";
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
 import type { CatalogueImage } from "@/lib/museum/catalogue/types";
@@ -10,12 +10,10 @@ import { ArtworkZoomDialog } from "./ArtworkZoomDialog";
 import { QUIET_BUTTON } from "./styles";
 import { useVerifiedImage, type VerifiedImageState } from "./verifiedImage";
 
-const locale = DEFAULT_LOCALE;
-
 interface ArtworkViewerProps {
   readonly image: CatalogueImage;
   /** Caption text for the dialog's accessible name: "Artist, Title, date". */
-  readonly caption: string;
+  readonly caption: ArtworkCaption;
   /** The work's copyright line, set under the full-screen caption. */
   readonly copyright?: string | null;
   /** `hero` fills the page width; `card` is a thumbnail. */
@@ -52,6 +50,8 @@ function FrameMessage({
   compact: boolean;
   onRetry: () => void;
 }>) {
+  const locale = useBrowserLocale();
+
   if (state.kind !== "unavailable" && state.kind !== "mismatch") return null;
   const text =
     state.kind === "unavailable"
@@ -151,13 +151,15 @@ function HeroViewer({
   children,
 }: Readonly<{
   image: CatalogueImage;
-  caption: string;
+  caption: ArtworkCaption;
   copyright: string | null;
   priority: boolean;
   stage: ReactElement | null;
   fullScreen: boolean;
   children: ReactNode;
 }>) {
+  const locale = useBrowserLocale();
+
   const frame = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);

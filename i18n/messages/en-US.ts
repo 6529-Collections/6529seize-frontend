@@ -3334,6 +3334,7 @@ export const EN_US_ROOT_MESSAGES = {
   "mappingTools.dropFile": "Drag and drop your file here, or click to upload",
   "mappingTools.uploadCsvFile": "Upload CSV file",
   "mappingTools.uploadFile": "Upload File",
+  "navigation.serviceStatus": "Status",
   "navigation.sidebar.closeOverlay": "Close menu overlay",
   "navigation.sidebar.desktop": "Desktop navigation",
   "navigation.sidebar.primary": "Primary sidebar",
@@ -4233,8 +4234,12 @@ export const EN_US_ROOT_MESSAGES = {
     "The profile comes from 6529 profile data. It is not part of the transaction: check the address itself.",
   "browserConnector.tx.transfer.contract":
     "This address is a contract. If it cannot handle NFTs, they can be lost. Send only if you know this contract accepts them.",
+  "browserConnector.tx.transfer.codeChecking":
+    "Checking whether this address is a contract. Send only if you know this address can receive these NFTs.",
   "browserConnector.tx.transfer.codeUnavailable":
     "It could not be checked whether this address is a contract.",
+  "browserConnector.tx.transfer.codeCheckFailed":
+    "We couldn’t check whether this address is a contract. You could lose your NFTs. Send only if you know this address can receive them.",
   "browserConnector.tx.transfer.confirm":
     "I checked that this is the right recipient. Transfers cannot be undone.",
   "browserConnector.tx.sender.checking":
@@ -4245,6 +4250,10 @@ export const EN_US_ROOT_MESSAGES = {
     "This wallet is neither a publisher nor the owner of this registry, so the transaction would fail. Start again from 6529 Desktop with an authorized wallet.",
   "browserConnector.tx.sender.unavailable":
     "It could not be checked whether this wallet may publish. You can check again or send it anyway.",
+  "browserConnector.tx.sender.checkUnavailable":
+    "We couldn’t check whether this wallet may publish. You can check again.",
+  "browserConnector.tx.sender.confirmUnavailable":
+    "I want to continue without checking this wallet’s permission to publish.",
   "browserConnector.tx.provenance.none": "None",
   "browserConnector.tx.provenance.digest": "Hash",
   "browserConnector.tx.provenance.digestValue": "{algorithm} {digest}",
@@ -4305,12 +4314,17 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.tx.check.details": "Details",
   "browserConnector.tx.check.again": "Check again",
   "browserConnector.tx.check.sendAnyway": "Send anyway",
+  "browserConnector.tx.check.cannotSimulate":
+    "This transaction could not be checked right now.",
+  "browserConnector.tx.check.withoutSimulation": "Continue without simulation",
   "browserConnector.tx.price.checking": "Checking the current price…",
   "browserConnector.tx.price.ok": "The amount matches the current price.",
   "browserConnector.tx.price.mismatch":
     "The amount does not match the current price. Start again from 6529 Desktop.",
   "browserConnector.tx.price.unavailable":
     "The current price could not be read. Check that the amount is right before you send.",
+  "browserConnector.tx.price.confirmUnavailable":
+    "I want to continue without checking the current mint price.",
   "browserConnector.tx.tooLate":
     "Less than a minute is left for this request. Start again from 6529 Desktop.",
   "browserConnector.tx.safety":

@@ -34,8 +34,10 @@ switch to US English. Press Escape to close it without changing languages.
 Choose `Automatic (browser language)` to follow your browser preferences.
 The site uses the first supported match, or US English if none match.
 
-The picker offers 70 choices. Find your language by its native name.
-For example, look for Cymraeg for Welsh or Norsk bokmål for Norwegian Bokmål.
+The list has 71 languages and regional variants plus `Automatic`.
+Find your language by its native name.
+Choose فارسی for Persian. The sidebar moves to the right. Look for Cymraeg
+for Welsh or Norsk bokmål for Norwegian Bokmål.
 
 The choices below are grouped by their English names.
 
@@ -46,7 +48,7 @@ The choices below are grouped by their English names.
   Galician, Georgian, German, Greek, Gujarati, Hindi, Hungarian, Icelandic,
   Indonesian, Italian, Japanese, Javanese, Kannada, Kazakh, Korean and Kyrgyz.
 - **L–R**. Lao, Latvian, Macedonian, Malay, Malayalam, Maltese, Marathi,
-  Mongolian (Cyrillic), Nepali, Norwegian Bokmål, Odia, Polish, Portuguese
+  Mongolian (Cyrillic), Nepali, Norwegian Bokmål, Odia, Persian, Polish, Portuguese
   (Brazil), Punjabi, Romanian and Russian.
 - **S–Z**. Serbian (Cyrillic), Sinhala, Slovak, Slovenian, Spanish, Swahili,
   Swedish, Tamil, Telugu, Thai, Turkish, Ukrainian, Uzbek, Vietnamese, Welsh
@@ -68,6 +70,10 @@ and header search uses Japanese.
 The web sidebar and the About and Tools indexes use your display language
 where translations exist. A link can open an article in English even when
 the link label appears in your preferred language.
+
+The Network Museum (`/museum/network`) uses your display language for
+navigation, search and translated guide text. Artwork titles and original
+records keep their published wording.
 
 Some pages start in English while translations load. If loading fails, the
 previous language or US English can stay on screen. Some labels, articles and

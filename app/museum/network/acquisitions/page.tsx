@@ -1,8 +1,14 @@
+import { SelectedWorks, ArtistNames } from "./_components/AcquisitionWords";
+import {
+  museumDay,
+  museumText,
+} from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
+import { AcquisitionLabel } from "@/components/museum/catalogue/PathLine";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { LIST_LINK } from "@/components/museum/catalogue/styles";
 import { WorkThumbnailLink } from "@/components/museum/catalogue/WorkCard";
@@ -13,14 +19,12 @@ import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import type { CatalogueAcquisition } from "@/lib/museum/catalogue/types";
 import {
   CatalogueUnavailable,
-  formatRecordDate,
   PageHeader,
 } from "../artists/_components/CatalogueParts";
 import { RichMessage } from "../_reading/ReadingParts";
 import {
   PATH_KEYS,
-  selectedWorksNote,
-  shortArtistList,
+  selectedCount,
   shownDate,
   sortNewestFirst,
   thumbnailWorks,
@@ -49,7 +53,7 @@ function CardDate({
 }: Readonly<{ acquisition: CatalogueAcquisition }>) {
   const date = shownDate(acquisition);
   if (date === null) return null;
-  const time = <time dateTime={date}>{formatRecordDate(date)}</time>;
+  const time = <time dateTime={date}>{museumDay(date) ?? date}</time>;
   const kind = acquisition.entry?.kind;
   return (
     <span className="tw-text-iron-400">
@@ -68,7 +72,9 @@ function CardDate({
 function AcquisitionCard({
   acquisition,
 }: Readonly<{ acquisition: CatalogueAcquisition }>) {
-  const selectedNote = selectedWorksNote(locale, acquisition);
+  const selected = selectedCount(acquisition);
+  const selectedNote =
+    selected === 0 ? null : <SelectedWorks count={selected} />;
   const thumbnails = thumbnailWorks(acquisition.works);
   const artists = acquisition.artists.map((artist) => artist.label);
   return (
@@ -90,7 +96,9 @@ function AcquisitionCard({
           <StatusLabel status={acquisition.status} />
         )}
         {acquisition.path === null ? null : (
-          <span>{t(locale, PATH_KEYS[acquisition.path])}</span>
+          <span>
+            <AcquisitionLabel labelKey={PATH_KEYS[acquisition.path]} />
+          </span>
         )}
         {selectedNote === null ? null : (
           <span className="tw-text-iron-300">{selectedNote}</span>
@@ -99,7 +107,7 @@ function AcquisitionCard({
       </p>
       {artists.length === 0 ? null : (
         <p className="tw-m-0 tw-break-words tw-text-base tw-leading-7 tw-text-iron-100">
-          {shortArtistList(locale, artists)}
+          <ArtistNames names={artists} />
         </p>
       )}
       {/* Leave a separate tap target around the centered Play button when motion is reduced. */}
@@ -132,16 +140,16 @@ export default async function MuseumAcquisitionsPage() {
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
           {
-            label: t(locale, "museum.catalogue.acquisitions.title"),
+            labelKey: "museum.catalogue.acquisitions.title",
             href: museumRoutes.acquisitions,
           },
         ]}
       />
-      <PageHeader title={t(locale, "museum.catalogue.acquisitions.title")} />
+      <PageHeader title={museumText("museum.catalogue.acquisitions.title")} />
       {acquisitions.length === 0 ? null : (
         // Each card is as tall as what it holds: a one-work acquisition is
         // not stretched to the height of its neighbour.

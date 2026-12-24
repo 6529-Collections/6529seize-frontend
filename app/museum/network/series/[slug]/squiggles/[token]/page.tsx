@@ -1,8 +1,18 @@
+import {
+  museumUnixDay,
+  museumLabel,
+  museumText,
+  museumInteger,
+} from "@/components/museum/catalogue/museumText";
+import {
+  MuseumLabel,
+  MuseumLabelLink,
+} from "@/components/museum/catalogue/MuseumLanguage";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import {
   ethereumAddressUrl,
@@ -13,9 +23,8 @@ import {
   LIST_LINK,
   TEXT_LINK,
 } from "@/components/museum/catalogue/styles";
-import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t, tRich, type MessageKey } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { ipfsGatewayHref } from "@/lib/museum/catalogue/sourceFiles";
@@ -24,12 +33,7 @@ import {
   tokenFromSegment,
 } from "@/lib/museum/squiggle/exhibition";
 import { squiggleFacts } from "@/lib/museum/squiggle/facts";
-import {
-  etherFromWei,
-  shortHex,
-  unixDay,
-  unixTime,
-} from "@/lib/museum/squiggle/format";
+import { etherFromWei, shortHex, unixDay } from "@/lib/museum/squiggle/format";
 import { MUSEUM_TOKEN } from "@/lib/museum/squiggle/tokenSet";
 import {
   tokenHoldings,
@@ -41,6 +45,7 @@ import { getSquiggleTokenSet } from "@/lib/museum/squiggle/tokenSet.server";
 import { officialTraitRows } from "@/lib/museum/squiggle/traits";
 import { squiggleViewerUrl } from "@/lib/museum/squiggle/viewer";
 import { explorerHref } from "../../../_squiggle/explorerModel";
+import { SquiggleEther, SquiggleTime } from "../../../_squiggle/SquiggleValues";
 import { LiveSquiggle } from "../../../_squiggle/LiveSquiggle";
 import { roomName, RoomShell } from "../../../_squiggle/RoomShell";
 import {
@@ -94,7 +99,7 @@ export async function generateMetadata({
 function Row({
   label,
   children,
-}: Readonly<{ label: string; children: React.ReactNode }>) {
+}: Readonly<{ label: React.ReactNode; children: React.ReactNode }>) {
   return (
     <div className="tw-grid tw-min-w-0 tw-grid-cols-1 tw-gap-x-5 @[20rem]/facts:tw-grid-cols-[minmax(6.5rem,8rem)_minmax(0,1fr)]">
       <dt className="tw-text-iron-400">{label}</dt>
@@ -121,31 +126,22 @@ function Rich({
   messageKey: MessageKey;
   params: Readonly<Record<string, ReactNode>>;
 }>) {
-  const parts = tRich<ReactNode>(locale, messageKey, params);
-  return (
-    <>
-      {parts.map((part, index) => (
-        // The parts are the message's fixed order; they have no other identity.
-        <Fragment key={index}>{part}</Fragment>
-      ))}
-    </>
-  );
+  return museumText(messageKey, params);
 }
 
 /** One accession: the museum, its number (or year) and its credit line. */
-function holdingText(holding: TokenHolding): string {
-  const museum = t(
-    locale,
+function holdingText(holding: TokenHolding) {
+  const museum = museumText(
     `museum.squiggle.lore.museums.${holding.museum}.name`
   );
-  const credit = t(locale, holding.credit);
+  const credit = museumText(holding.credit);
   return holding.accession === null
-    ? t(locale, "museum.squiggle.token.holdingYear", {
+    ? museumText("museum.squiggle.token.holdingYear", {
         museum,
         year: holding.year,
         credit,
       })
-    : t(locale, "museum.squiggle.token.holding", {
+    : museumText("museum.squiggle.token.holding", {
         museum,
         accession: holding.accession,
         credit,
@@ -171,7 +167,7 @@ function TokenPlaces({
       {holdings.length === 0 ? null : (
         <section aria-labelledby="squiggle-holdings">
           <h2 id="squiggle-holdings" className={EYEBROW}>
-            {t(locale, "museum.squiggle.token.holdingsHeading")}
+            {museumText("museum.squiggle.token.holdingsHeading")}
           </h2>
           <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0 tw-text-base tw-leading-7 tw-text-iron-100">
             {holdings.map((holding) => (
@@ -184,8 +180,7 @@ function TokenPlaces({
                   className={TEXT_LINK}
                   rel="noopener noreferrer"
                 >
-                  {t(
-                    locale,
+                  {museumText(
                     `museum.squiggle.lore.museums.${holding.museum}.record`
                   )}
                 </a>
@@ -197,7 +192,7 @@ function TokenPlaces({
       {mentions.length === 0 ? null : (
         <section aria-labelledby="squiggle-mentions">
           <h2 id="squiggle-mentions" className={EYEBROW}>
-            {t(locale, "museum.squiggle.token.mentionsHeading")}
+            {museumText("museum.squiggle.token.mentionsHeading")}
           </h2>
           <ul className="tw-m-0 tw-mt-1 tw-flex tw-list-none tw-flex-wrap tw-gap-x-6 tw-p-0 tw-text-base tw-text-iron-300">
             {mentions.map(({ room, note }) => {
@@ -218,8 +213,7 @@ function TokenPlaces({
                       messageKey="museum.squiggle.token.mentionNote"
                       params={{
                         room: link,
-                        note: t(
-                          locale,
+                        note: museumText(
                           `museum.squiggle.token.mention.${note}`
                         ),
                       }}
@@ -238,7 +232,7 @@ function TokenPlaces({
 function SubHeading({
   id,
   children,
-}: Readonly<{ id: string; children: string }>) {
+}: Readonly<{ id: string; children: React.ReactNode }>) {
   return (
     <h2
       id={id}
@@ -279,17 +273,18 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
       <header className="tw-mb-8 tw-flex tw-flex-wrap tw-items-end tw-justify-between tw-gap-4">
         <div className="tw-min-w-0">
           <h1 className="tw-m-0 tw-break-words tw-text-3xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-4xl">
-            {t(locale, "museum.squiggle.token.title", { number: id })}
+            {museumText("museum.squiggle.token.title", { number: id })}
           </h1>
           <p className="tw-m-0 tw-mt-2 tw-text-base tw-text-iron-300">
-            {t(locale, "museum.squiggle.token.byline", {
+            {museumText("museum.squiggle.token.byline", {
               type: traits.type,
-              date: unixDay(mint.unix),
+              date: museumUnixDay(mint.unix),
             })}
           </p>
         </div>
-        <nav
-          aria-label={t(locale, "museum.squiggle.token.neighbours")}
+        <MuseumLabel
+          as="nav"
+          labelName="neighbours"
           className="tw-flex tw-flex-wrap tw-gap-2"
         >
           {previous === null ? null : (
@@ -312,16 +307,16 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
               <span aria-hidden="true">&nbsp;→</span>
             </Link>
           )}
-        </nav>
+        </MuseumLabel>
       </header>
 
       {held ? (
         <p className="tw-m-0 tw-mb-6 tw-inline-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1 tw-rounded-full tw-border tw-border-solid tw-border-primary-400/60 tw-px-4 tw-py-2 tw-text-sm tw-text-iron-100">
           <span className="tw-font-semibold">
-            {t(locale, "museum.squiggle.explorer.inCollection")}
+            {museumText("museum.squiggle.explorer.inCollection")}
           </span>
           <Link href={museumRoutes.work(MUSEUM_WORK_ID)} className={TEXT_LINK}>
-            {t(locale, "museum.squiggle.token.workPage")}
+            {museumText("museum.squiggle.token.workPage")}
           </Link>
         </p>
       ) : null}
@@ -329,18 +324,18 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
       <div className="tw-grid tw-min-w-0 tw-gap-10 lg:tw-grid-cols-[minmax(0,3fr)_minmax(18rem,2fr)]">
         <LiveSquiggle
           src={squiggleViewerUrl(id, token.hash)}
-          title={t(locale, "museum.squiggle.live.frameTitle", { number: id })}
+          title={museumLabel("museum.squiggle.live.frameTitle", { number: id })}
         />
         <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-10">
           <section aria-labelledby="squiggle-mint">
             <SubHeading id="squiggle-mint">
-              {t(locale, "museum.squiggle.token.mint")}
+              {museumText("museum.squiggle.token.mint")}
             </SubHeading>
             <dl className={FACT_GRID}>
-              <Row label={t(locale, "museum.squiggle.token.minted")}>
-                {`${unixDay(mint.unix)}, ${unixTime(mint.unix)}`}
+              <Row label={museumText("museum.squiggle.token.minted")}>
+                {museumUnixDay(mint.unix)}, <SquiggleTime unix={mint.unix} />
               </Row>
-              <Row label={t(locale, "museum.squiggle.token.transaction")}>
+              <Row label={museumText("museum.squiggle.token.transaction")}>
                 <a
                   href={ethereumTransactionUrl(mint.transaction)}
                   className={`${TEXT_LINK} tw-font-mono tw-text-xs`}
@@ -349,12 +344,13 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
                   {shortHex(mint.transaction, 10, 8)}
                 </a>
                 <span className="tw-text-iron-500">
-                  {` ${t(locale, "museum.squiggle.token.block", {
-                    block: formatInteger(locale, mint.block),
-                  })}`}
+                  {" "}
+                  {museumText("museum.squiggle.token.block", {
+                    block: museumInteger(mint.block),
+                  })}
                 </span>
               </Row>
-              <Row label={t(locale, "museum.squiggle.token.sender")}>
+              <Row label={museumText("museum.squiggle.token.sender")}>
                 <a
                   href={ethereumAddressUrl(mint.sender)}
                   className={`${TEXT_LINK} tw-font-mono tw-text-xs`}
@@ -364,7 +360,7 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
                 </a>
               </Row>
               {mint.recipient === mint.sender ? null : (
-                <Row label={t(locale, "museum.squiggle.token.recipient")}>
+                <Row label={museumText("museum.squiggle.token.recipient")}>
                   <a
                     href={ethereumAddressUrl(mint.recipient)}
                     className={`${TEXT_LINK} tw-font-mono tw-text-xs`}
@@ -374,15 +370,17 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
                   </a>
                 </Row>
               )}
-              <Row label={t(locale, "museum.squiggle.token.paid")}>
-                {t(locale, "museum.squiggle.token.ether", {
-                  amount: etherFromWei(mint.valueWei),
+              <Row label={museumText("museum.squiggle.token.paid")}>
+                {museumText("museum.squiggle.token.ether", {
+                  amount: (
+                    <SquiggleEther amount={etherFromWei(mint.valueWei)} />
+                  ),
                 })}
               </Row>
-              <Row label={t(locale, "museum.squiggle.explorer.phase")}>
-                {t(locale, `museum.squiggle.phase.${token.phase}`)}
+              <Row label={museumText("museum.squiggle.explorer.phase")}>
+                {museumText(`museum.squiggle.phase.${token.phase}`)}
               </Row>
-              <Row label={t(locale, "museum.squiggle.token.hash")}>
+              <Row label={museumText("museum.squiggle.token.hash")}>
                 <span className="tw-break-all tw-font-mono tw-text-xs tw-leading-5 tw-text-iron-200">
                   {token.hash}
                 </span>
@@ -408,7 +406,7 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
 
           <section aria-labelledby="squiggle-official">
             <SubHeading id="squiggle-official">
-              {t(locale, "museum.squiggle.token.official")}
+              {museumText("museum.squiggle.token.official")}
             </SubHeading>
             <dl className={FACT_GRID}>
               {officialTraitRows(traits).map(([name, value]) => {
@@ -418,17 +416,14 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
                     {href === undefined ? (
                       value
                     ) : (
-                      <Link
+                      <MuseumLabelLink
                         href={href}
                         className={TALL_LINK}
-                        aria-label={t(
-                          locale,
-                          "museum.squiggle.token.traitLink",
-                          { value, trait: name }
-                        )}
+                        labelName="traitLink"
+                        labelValues={{ value, trait: name }}
                       >
                         <span className="tw-min-w-0">{value}</span>
-                      </Link>
+                      </MuseumLabelLink>
                     )}
                   </Row>
                 );
@@ -438,11 +433,11 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
 
           <section aria-labelledby="squiggle-community">
             <SubHeading id="squiggle-community">
-              {t(locale, "museum.squiggle.token.community")}
+              {museumText("museum.squiggle.token.community")}
             </SubHeading>
             {community.length === 0 ? (
               <p className="tw-m-0 tw-text-sm tw-text-iron-400">
-                {t(locale, "museum.squiggle.token.communityNone", {
+                {museumText("museum.squiggle.token.communityNone", {
                   number: id,
                 })}
               </p>
@@ -450,25 +445,26 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
               <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-x-5 tw-p-0 tw-text-sm">
                 {community.map((name) => (
                   <li key={name}>
-                    <Link
+                    <MuseumLabelLink
                       href={explorerHref({ names: new Set([name]) })}
                       className={`${LIST_LINK} tw-inline-flex tw-min-h-11 tw-items-center`}
-                      aria-label={t(locale, "museum.squiggle.token.nameLink", {
+                      labelName="nameLink"
+                      labelValues={{
                         name,
-                      })}
+                      }}
                     >
                       {name}
-                    </Link>
+                    </MuseumLabelLink>
                   </li>
                 ))}
               </ul>
             )}
             <p className="tw-m-0 tw-mt-3 tw-text-xs tw-leading-5 tw-text-iron-500">
-              {t(locale, "museum.squiggle.token.communitySource")}
+              {museumText("museum.squiggle.token.communitySource")}
             </p>
             {sameTraits.length === 0 ? null : (
               <p className="tw-m-0 tw-mt-4 tw-text-sm tw-text-iron-200">
-                {t(locale, "museum.squiggle.token.sameTraits")}{" "}
+                {museumText("museum.squiggle.token.sameTraits")}{" "}
                 {sameTraits.map((other, index) => (
                   <span key={other}>
                     {index === 0 ? "" : ", "}

@@ -2,8 +2,6 @@ import { AboutSection } from "@/types/enums";
 import NftPurchasingGate from "@/components/common/NftPurchasingGate";
 
 // Section components
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import {
   AboutCol as Col,
   AboutContainer as Container,
@@ -32,11 +30,7 @@ import AboutTermsOfService from "./AboutTermsOfService";
 import EULAReferenceArticle from "./EULAReferenceArticle";
 import { AboutContentsDropdown } from "./AboutContentsDropdown";
 import AboutDocumentTitle from "./AboutDocumentTitle";
-import {
-  getAboutSectionDocumentTitle,
-  isAboutFeatureSection,
-  isAboutLegalSection,
-} from "./about.routes";
+import { isAboutFeatureSection, isAboutLegalSection } from "./about.routes";
 
 const ABOUT_LEGAL_CONTENT_CLASS = [
   `tw-mx-auto tw-w-full tw-max-w-3xl tw-break-words tw-px-1 tw-pb-12 tw-pt-4 tw-text-base tw-font-normal tw-leading-7 tw-text-iron-300 sm:tw-px-3 sm:tw-pt-8 ${ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS}`,
@@ -50,7 +44,7 @@ const ABOUT_LEGAL_CONTENT_CLASS = [
   "[&_ol]:tw-my-5 [&_ol]:tw-pl-6 [&_p]:tw-mb-5 [&_p]:tw-text-base [&_p]:tw-leading-7 [&_p]:tw-text-iron-300 [&_ul]:tw-my-5 [&_ul]:tw-pl-6",
 ].join(" ");
 
-// Server Component: static sections (legal, FAQ, tech, ...) render on the server
+// Server Component: static sections render on the server
 // and ship no client JS. Only sections that need hooks, effects or browser APIs
 // are client leaves ("use client" in their own file). Minting and Subscriptions
 // stay client leaves behind NftPurchasingGate: their copy is never in the
@@ -76,19 +70,14 @@ export default function About({ section }: { readonly section: AboutSection }) {
 }
 
 function AboutContent({ section }: { readonly section: AboutSection }) {
-  const locale = DEFAULT_LOCALE;
-  const sectionTitle = getAboutSectionDocumentTitle(section, locale);
   const usesFeatureLayout = isAboutFeatureSection(section);
   const usesLegalLayout = isAboutLegalSection(section);
   const usesFullWidthLayout = usesFeatureLayout || usesLegalLayout;
-  const documentTitle = t(locale, "about.contents.documentTitle", {
-    section: sectionTitle,
-  });
 
   if (section === AboutSection.MEMES) {
     return (
       <div className="tw-min-h-[calc(100dvh-100px)]">
-        <AboutDocumentTitle title={documentTitle} />
+        <AboutDocumentTitle section={section} />
         <AboutContentsDropdown
           className="tw-mx-auto tw-w-full tw-max-w-[1400px] tw-px-4 sm:tw-px-6 lg:tw-px-8"
           currentSection={section}
@@ -105,7 +94,7 @@ function AboutContent({ section }: { readonly section: AboutSection }) {
       fluid={section === AboutSection.TECH || usesFullWidthLayout}
       className="tw-pt-2"
     >
-      <AboutDocumentTitle title={documentTitle} />
+      <AboutDocumentTitle section={section} />
       <Row>
         <Col>
           <AboutContentsDropdown

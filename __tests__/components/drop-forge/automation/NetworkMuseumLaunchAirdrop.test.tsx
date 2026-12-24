@@ -155,7 +155,7 @@ it("sends a single independent Museum copy with a named manual category", () => 
     screen.queryByRole("button", { name: /airdrop to team/i })
   ).not.toBeInTheDocument();
   fireEvent.click(
-    screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
+    screen.getByRole("button", { name: "Airdrop to Network Museum ×1" })
   );
   expect(write).toHaveBeenCalledWith({
     entries: [allocation],
@@ -184,7 +184,7 @@ it("disables the Museum send after completion", () => {
     true
   );
   const button = screen.getByRole("button", {
-    name: "Airdrop Network Museum ×1",
+    name: "Airdrop to Network Museum ×1",
   });
   expect(button).toBeDisabled();
   fireEvent.click(button);
@@ -214,7 +214,7 @@ it("restores the completion control after a verified receipt is persisted", asyn
   });
   expect(runAirdropWrite).not.toHaveBeenCalled();
   expect(
-    screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
+    screen.getByRole("button", { name: "Airdrop to Network Museum ×1" })
   ).toBeDisabled();
   expect(
     await screen.findByLabelText("Network Museum completed")
@@ -229,7 +229,7 @@ it("can save a missing completion flag after reloading a verified plan", async (
     "completedManually"
   );
   expect(
-    screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
+    screen.getByRole("button", { name: "Airdrop to Network Museum ×1" })
   ).toBeDisabled();
   fireEvent.click(
     screen.getByRole("button", { name: "Save Network Museum completion" })
@@ -267,7 +267,7 @@ it("offers completion retry with a confirmed receipt after an earlier transfer r
     expect(save).toBeEnabled();
   });
   expect(
-    screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
+    screen.getByRole("button", { name: "Airdrop to Network Museum ×1" })
   ).toBeDisabled();
   fireEvent.click(save);
   await waitFor(() => expect(save).not.toBeInTheDocument());
@@ -283,7 +283,7 @@ it("keeps sending disabled while the recorded Museum transaction needs review", 
   );
   expect(screen.getByText("Needs review")).toBeVisible();
   expect(
-    screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
+    screen.getByRole("button", { name: "Airdrop to Network Museum ×1" })
   ).toBeDisabled();
   expect(runAirdropWrite).not.toHaveBeenCalled();
 });
@@ -333,7 +333,7 @@ it.each([
         screen.getByRole("link", { name: /^View Tx .* on Etherscan/ })
       ).toHaveAttribute("href", `https://etherscan.io/tx/${transactionHash}`);
     expect(
-      screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
+      screen.getByRole("button", { name: "Airdrop to Network Museum ×1" })
     ).toBeDisabled();
     expect(
       screen.getByRole("button", { name: /airdrop to artist/i })

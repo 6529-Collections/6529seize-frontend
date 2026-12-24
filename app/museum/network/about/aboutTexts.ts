@@ -1,3 +1,7 @@
+import {
+  type DisplayLink,
+  museumText,
+} from "@/components/museum/catalogue/museumText";
 import { compareLocalized } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -55,7 +59,7 @@ interface WorksGroup {
     | "questions";
   readonly term: MessageKey;
   readonly body: MessageKey;
-  readonly links: readonly CatalogueLink[];
+  readonly links: readonly DisplayLink[];
 }
 
 const byTitle = (left: { title: string }, right: { title: string }) =>
@@ -154,7 +158,7 @@ export function howTheMuseumWorks(
           ? []
           : [
               {
-                label: t(locale, "museum.catalogue.about.standards.link"),
+                label: museumText("museum.catalogue.about.standards.link"),
                 href: museumRoutes.aboutStandards,
               },
             ],
@@ -165,7 +169,7 @@ export function howTheMuseumWorks(
       body: "museum.catalogue.about.page.works.questions.body",
       links: [
         {
-          label: t(locale, "museum.catalogue.about.page.works.questions.link"),
+          label: museumText("museum.catalogue.about.page.works.questions.link"),
           href: museumRoutes.faq,
         },
       ],
@@ -178,7 +182,7 @@ export function howTheMuseumWorks(
 interface WorksLine {
   readonly term: string;
   readonly markdown: string;
-  readonly links: readonly CatalogueLink[];
+  readonly links: readonly DisplayLink[];
 }
 
 /**

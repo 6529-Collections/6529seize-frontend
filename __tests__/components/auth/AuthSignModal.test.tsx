@@ -38,7 +38,7 @@ describe("AuthSignModal onboarding", () => {
     ).toHaveAccessibleDescription(
       "Sign a message to confirm this address is yours."
     );
-    expect(screen.getByText(mockAddress)).toBeInTheDocument();
+    expect(screen.getByText(mockAddress)).toHaveAttribute("dir", "ltr");
     expect(screen.getByText("No transaction or gas fees.")).toBeInTheDocument();
     expect(screen.queryByText(/JWT|SIWE|Version 1/u)).not.toBeInTheDocument();
     expect(

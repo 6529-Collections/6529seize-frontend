@@ -1,6 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { ArtworkViewer } from "@/components/museum/catalogue/ArtworkViewer";
 import type { VerifiedImageState } from "@/components/museum/catalogue/verifiedImage";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import type { CatalogueImage } from "@/lib/museum/catalogue/types";
 
 const mockRetry = jest.fn();
@@ -59,6 +61,48 @@ describe("ArtworkViewer", () => {
       )
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("keeps the original caption and credits keyboard accessible beside localized zoom controls", async () => {
+    await loadLocaleMessages("de-DE");
+    mockState = { kind: "verified", url: "blob:seymour", width: 1280 };
+    const caption =
+      "Sebastião Salgado, Nova Esperança community, Rio Gregório Yawanawá Indigenous Territory, Acre, 2016";
+    const credit = "© Museum collection, ".repeat(10).trim();
+    saveLanguagePreference("de-DE");
+    try {
+      render(
+        <ArtworkViewer
+          image={image}
+          caption={caption}
+          copyright={credit}
+          size="hero"
+        />
+      );
+      const open = screen.getByRole("button", { name: "Vollbild" });
+      fireEvent.click(open);
+      const dialog = within(screen.getByRole("dialog"));
+      const close = dialog.getByRole("button", { name: "Schließen" });
+      expect(close).toHaveFocus();
+      const details = dialog.getByRole("region", { name: caption });
+      expect(details).toHaveAttribute("tabindex", "0");
+      details.focus();
+      expect(details).toHaveFocus();
+      expect(within(details).getByText(credit)).toBeVisible();
+      const stage = dialog.getByRole("group");
+      stage.focus();
+      fireEvent.keyDown(stage, { key: "+" });
+      expect(dialog.getByRole("status")).toHaveTextContent("150 %");
+      fireEvent.click(
+        dialog.getByRole("button", { name: "An Bildschirm anpassen" })
+      );
+      expect(dialog.getByRole("status")).toHaveTextContent("100 %");
+      fireEvent.click(close);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(open).toHaveFocus();
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
   });
 
   it("shows the verified image with Full screen under it; cards fill their frame", () => {

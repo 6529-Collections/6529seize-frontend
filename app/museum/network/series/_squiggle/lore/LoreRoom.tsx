@@ -1,5 +1,11 @@
+import {
+  museumCount,
+  museumUnixDay,
+  museumText,
+  museumInteger,
+} from "@/components/museum/catalogue/museumText";
 import Link from "next/link";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { ethereumAddressUrl } from "@/components/museum/catalogue/explorer";
 import {
   FOCUS_RING,
@@ -7,11 +13,9 @@ import {
   SCROLL_AREA,
   TEXT_LINK,
 } from "@/components/museum/catalogue/styles";
-import { formatInteger } from "@/i18n/format";
-import { t, type MessageKey } from "@/i18n/messages";
+import type { MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
-import { unixDay } from "@/lib/museum/squiggle/format";
 import { proseCount } from "../numbers/numbersText";
 import {
   HOLDINGS,
@@ -26,7 +30,6 @@ import {
   descriptionSource,
   external,
   Kind,
-  locale,
   mintSource,
   pauseSource,
   rich,
@@ -98,11 +101,11 @@ function TokenLinks({
 }
 
 function recordLabel(
-  record: string,
-  museum: string,
+  record: ReactNode,
+  museum: ReactNode,
   tokens: readonly number[]
-): string {
-  return t(locale, "museum.squiggle.lore.museums.recordLabel", {
+): ReactNode {
+  return museumText("museum.squiggle.lore.museums.recordLabel", {
     record,
     museum,
     tokens: tokens.map((id) => `#${id}`).join(", "),
@@ -119,11 +122,11 @@ export interface MuseumWorkRow {
 /** One accession, as both the table and the phone list show it. */
 interface AccessionRow {
   readonly key: string;
-  readonly accession: string;
+  readonly accession: ReactNode;
   readonly tokens: readonly number[];
-  readonly credit: string;
-  readonly record: string;
-  readonly recordLabel: string;
+  readonly credit: ReactNode;
+  readonly record: ReactNode;
+  readonly recordLabel: ReactNode;
   readonly href: string;
   /** The Museum's own work page, linked inside the site. */
   readonly internal: boolean;
@@ -131,7 +134,7 @@ interface AccessionRow {
 
 interface MuseumEntry {
   readonly key: string;
-  readonly name: string;
+  readonly name: ReactNode;
   readonly rows: readonly AccessionRow[];
 }
 
@@ -139,8 +142,8 @@ interface MuseumEntry {
 function museumEntries(museumWork: MuseumWorkRow | null): MuseumEntry[] {
   const entries: MuseumEntry[] = HOLDINGS.map((holding) => {
     const keys = HOLDING_KEYS[holding.museum];
-    const name = t(locale, keys.name);
-    const record = t(locale, keys.record);
+    const name = museumText(keys.name);
+    const record = museumText(keys.record);
     return {
       key: holding.museum,
       name,
@@ -148,11 +151,11 @@ function museumEntries(museumWork: MuseumWorkRow | null): MuseumEntry[] {
         key: row.accession ?? row.tokens.join("-"),
         accession:
           row.accession ??
-          t(locale, "museum.squiggle.lore.museums.yearOnly", {
+          museumText("museum.squiggle.lore.museums.yearOnly", {
             year: row.year,
           }),
         tokens: row.tokens,
-        credit: t(locale, row.credit),
+        credit: museumText(row.credit),
         record,
         recordLabel: recordLabel(record, name, row.tokens),
         href: row.href,
@@ -161,8 +164,8 @@ function museumEntries(museumWork: MuseumWorkRow | null): MuseumEntry[] {
     };
   });
   if (museumWork !== null) {
-    const name = t(locale, "museum.squiggle.lore.museums.nm.name");
-    const record = t(locale, "museum.squiggle.lore.museums.nm.record");
+    const name = museumText("museum.squiggle.lore.museums.nm.name");
+    const record = museumText("museum.squiggle.lore.museums.nm.record");
     entries.push({
       key: "nm",
       name,
@@ -187,18 +190,19 @@ function RecordLink({
   row,
   className,
 }: Readonly<{ row: AccessionRow; className: string }>) {
+  const label = (
+    <>
+      <span aria-hidden="true">{row.record}</span>
+      <span className="tw-sr-only">{row.recordLabel}</span>
+    </>
+  );
   return row.internal ? (
-    <Link href={row.href} className={className} aria-label={row.recordLabel}>
-      {row.record}
+    <Link href={row.href} className={className}>
+      {label}
     </Link>
   ) : (
-    <a
-      href={row.href}
-      className={className}
-      rel="noopener noreferrer"
-      aria-label={row.recordLabel}
-    >
-      {row.record}
+    <a href={row.href} className={className} rel="noopener noreferrer">
+      {label}
     </a>
   );
 }
@@ -206,7 +210,7 @@ function RecordLink({
 function MuseumRowHeader({
   name,
   rows,
-}: Readonly<{ name: string; rows: number }>) {
+}: Readonly<{ name: ReactNode; rows: number }>) {
   return (
     <th
       scope="rowgroup"
@@ -250,21 +254,21 @@ function MuseumList({
               className="tw-m-0 tw-mt-3 tw-grid tw-grid-cols-[repeat(auto-fit,minmax(min(100%,max(8rem,45%)),1fr))] tw-gap-x-3 tw-text-sm tw-leading-6 tw-text-iron-200"
             >
               <dt className={LIST_LABEL}>
-                {t(locale, "museum.squiggle.lore.museums.col.accession")}
+                {museumText("museum.squiggle.lore.museums.col.accession")}
               </dt>
               <dd className="tw-m-0 tw-tabular-nums">{row.accession}</dd>
               <dt className={LIST_LABEL_TALL}>
-                {t(locale, "museum.squiggle.lore.museums.col.tokens")}
+                {museumText("museum.squiggle.lore.museums.col.tokens")}
               </dt>
               <dd className="tw-m-0">
                 <TokenLinks tokens={row.tokens} touch />
               </dd>
               <dt className={LIST_LABEL}>
-                {t(locale, "museum.squiggle.lore.museums.col.credit")}
+                {museumText("museum.squiggle.lore.museums.col.credit")}
               </dt>
               <dd className="tw-m-0">{row.credit}</dd>
               <dt className={LIST_LABEL_TALL}>
-                {t(locale, "museum.squiggle.lore.museums.col.record")}
+                {museumText("museum.squiggle.lore.museums.col.record")}
               </dt>
               <dd className="tw-m-0">
                 <RecordLink
@@ -291,14 +295,14 @@ function MuseumTable({
       className="tw-min-w-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-10"
     >
       <h2 id="lore-museums" className={HEADING}>
-        {t(locale, "museum.squiggle.lore.museums.heading")}
+        {museumText("museum.squiggle.lore.museums.heading")}
       </h2>
       <p
         id={captionId}
         className="tw-m-0 tw-mb-4 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300"
       >
         <Kind kind="museum" />
-        {t(locale, "museum.squiggle.lore.museums.caption")}
+        {museumText("museum.squiggle.lore.museums.caption")}
       </p>
       <MuseumList entries={entries} captionId={captionId} />
       {/* From the small breakpoint up, a table. Where it is wider than the
@@ -318,19 +322,19 @@ function MuseumTable({
           <thead>
             <tr>
               <th scope="col" className={`${HEAD_CELL} tw-w-[12rem]`}>
-                {t(locale, "museum.squiggle.lore.museums.col.museum")}
+                {museumText("museum.squiggle.lore.museums.col.museum")}
               </th>
               <th scope="col" className={`${HEAD_CELL} tw-w-[9.5rem]`}>
-                {t(locale, "museum.squiggle.lore.museums.col.accession")}
+                {museumText("museum.squiggle.lore.museums.col.accession")}
               </th>
               <th scope="col" className={`${HEAD_CELL} tw-w-[12rem]`}>
-                {t(locale, "museum.squiggle.lore.museums.col.tokens")}
+                {museumText("museum.squiggle.lore.museums.col.tokens")}
               </th>
               <th scope="col" className={HEAD_CELL}>
-                {t(locale, "museum.squiggle.lore.museums.col.credit")}
+                {museumText("museum.squiggle.lore.museums.col.credit")}
               </th>
               <th scope="col" className={`${HEAD_CELL} tw-w-[10rem] tw-pr-0`}>
-                {t(locale, "museum.squiggle.lore.museums.col.record")}
+                {museumText("museum.squiggle.lore.museums.col.record")}
               </th>
             </tr>
           </thead>
@@ -363,11 +367,11 @@ function MuseumTable({
         </table>
       </div>
       <p className="tw-m-0 tw-mt-4 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-400">
-        {t(locale, "museum.squiggle.lore.museums.momaNote")}
+        {museumText("museum.squiggle.lore.museums.momaNote")}
       </p>
       <div className="tw-mt-4">
         <CrossLink href={`${squiggleRoutes.room("snowfro")}#snowfro-museums`}>
-          {t(locale, "museum.squiggle.lore.museums.snowfroLink")}
+          {museumText("museum.squiggle.lore.museums.snowfroLink")}
         </CrossLink>
       </div>
     </section>
@@ -392,7 +396,7 @@ export function LoreRoom({
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-14">
       <Story
         id="lore-pause"
-        heading={t(locale, "museum.squiggle.lore.pause.heading")}
+        heading={museumText("museum.squiggle.lore.pause.heading")}
         sources={[
           ...(pause === undefined ? [] : [pauseSource(pause)]),
           descriptionSource(),
@@ -400,39 +404,39 @@ export function LoreRoom({
       >
         {pause === undefined ? null : (
           <p>
-            {t(locale, "museum.squiggle.lore.pause.chain", {
-              date: unixDay(pause.unix),
-              block: formatInteger(locale, pause.block),
-              minted: formatInteger(locale, pause.publicCount),
-              total: formatInteger(locale, pause.total),
+            {museumText("museum.squiggle.lore.pause.chain", {
+              date: museumUnixDay(pause.unix),
+              block: museumInteger(pause.block),
+              minted: museumInteger(pause.publicCount),
+              total: museumInteger(pause.total),
             })}
           </p>
         )}
-        <p>{t(locale, "museum.squiggle.lore.pause.description")}</p>
+        <p>{museumText("museum.squiggle.lore.pause.description")}</p>
         {pause === undefined ? null : (
           <p>
-            {t(locale, "museum.squiggle.lore.pause.after", {
-              count: formatInteger(locale, pause.reservedCount),
-              date: unixDay(pause.lastMintUnix),
+            {museumText("museum.squiggle.lore.pause.after", {
+              count: museumInteger(pause.reservedCount),
+              date: museumUnixDay(pause.lastMintUnix),
             })}
           </p>
         )}
         <CrossLink href={`${squiggleRoutes.room("snowfro")}#snowfro-pause`}>
-          {t(locale, "museum.squiggle.lore.pause.snowfroLink")}
+          {museumText("museum.squiggle.lore.pause.snowfroLink")}
         </CrossLink>
       </Story>
 
       <Story
         id="lore-signature"
-        heading={t(locale, "museum.squiggle.lore.signature.heading")}
+        heading={museumText("museum.squiggle.lore.signature.heading")}
         sources={[descriptionSource(), textSource(LORE_SOURCES.coindesk)]}
       >
-        <p>{t(locale, "museum.squiggle.lore.signature.p1")}</p>
+        <p>{museumText("museum.squiggle.lore.signature.p1")}</p>
       </Story>
 
       <Story
         id="lore-squiggledao"
-        heading={t(locale, "museum.squiggle.lore.dao.heading")}
+        heading={museumText("museum.squiggle.lore.dao.heading")}
         sources={[
           textSource(LORE_SOURCES.daoAbout),
           textSource(LORE_SOURCES.daoTreasury),
@@ -444,7 +448,7 @@ export function LoreRoom({
           ? {}
           : { figures: [<TokenFigure key={dao.id} token={dao} />] })}
       >
-        <p>{t(locale, "museum.squiggle.lore.dao.p1")}</p>
+        <p>{museumText("museum.squiggle.lore.dao.p1")}</p>
         <p>
           {rich("museum.squiggle.lore.dao.liveMint", {
             token: tokenLink(9139),
@@ -458,11 +462,11 @@ export function LoreRoom({
                   : "museum.squiggle.lore.dao.mintOther",
                 {
                   token: tokenLink(dao.id),
-                  date: unixDay(dao.mintUnix),
+                  date: museumUnixDay(dao.mintUnix),
                   address: external(
                     ethereumAddressUrl(dao.recipient),
                     dao.recipient === SQUIGGLEDAO_TREASURY
-                      ? t(locale, "museum.squiggle.lore.dao.treasuryName")
+                      ? museumText("museum.squiggle.lore.dao.treasuryName")
                       : `${dao.recipient.slice(0, 8)}…${dao.recipient.slice(-6)}`
                   ),
                 }
@@ -470,12 +474,12 @@ export function LoreRoom({
             </>
           )}
         </p>
-        <p>{t(locale, "museum.squiggle.lore.dao.media")}</p>
+        <p>{museumText("museum.squiggle.lore.dao.media")}</p>
       </Story>
 
       <Story
         id="lore-curated-traits"
-        heading={t(locale, "museum.squiggle.lore.curated.heading")}
+        heading={museumText("museum.squiggle.lore.curated.heading")}
         sources={[
           textSource(LORE_SOURCES.curatedTraits),
           textSource(LORE_SOURCES.times015),
@@ -488,17 +492,17 @@ export function LoreRoom({
                 href={`${squiggleRoutes.room("types")}#spectrums`}
                 className={TEXT_LINK}
               >
-                {t(locale, "museum.squiggle.lore.curated.spectrums")}
+                {museumText("museum.squiggle.lore.curated.spectrums")}
               </Link>
             ),
           })}
         </p>
-        <p>{t(locale, "museum.squiggle.lore.curated.p2")}</p>
+        <p>{museumText("museum.squiggle.lore.curated.p2")}</p>
       </Story>
 
       <Story
         id="lore-hyper-pipes"
-        heading={t(locale, "museum.squiggle.lore.hyperPipes.heading")}
+        heading={museumText("museum.squiggle.lore.hyperPipes.heading")}
         sources={[
           textSource(LORE_SOURCES.podcast),
           ...(firstHyperPipe === undefined ? [] : [mintSource(firstHyperPipe)]),
@@ -511,19 +515,22 @@ export function LoreRoom({
               )),
             })}
       >
-        <p>{t(locale, "museum.squiggle.lore.hyperPipes.p1")}</p>
+        <p>{museumText("museum.squiggle.lore.hyperPipes.p1")}</p>
         {firstHyperPipe === undefined ? null : (
           <p>
             {rich("museum.squiggle.lore.hyperPipes.first", {
               token: tokenLink(firstHyperPipe.id),
-              date: unixDay(firstHyperPipe.mintUnix),
+              date: museumUnixDay(firstHyperPipe.mintUnix),
             })}
           </p>
         )}
         {chain === null || chain.hyperPipeCount === 0 ? null : (
           <CrossLink href={HYPER_PIPES_HREF}>
-            {t(locale, "museum.squiggle.lore.hyperPipes.all", {
-              count: proseCount(chain.hyperPipeCount),
+            {museumText("museum.squiggle.lore.hyperPipes.all", {
+              count: museumCount(
+                chain.hyperPipeCount,
+                proseCount(chain.hyperPipeCount)
+              ),
             })}
           </CrossLink>
         )}
