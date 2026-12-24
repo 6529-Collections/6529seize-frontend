@@ -43,11 +43,14 @@ const liabilityAmounts: Partial<Record<MessageLocale, RegExp>> = {
 };
 
 const releaseCitations: Partial<Record<MessageLocale, string>> = {
+  ar: "المادة 1542",
   "ca-ES": "secció 1542",
   "fa-IR": "ماده 1542",
   "fr-FR": "article 1542",
+  "he-IL": "סעיף 1542",
   "hu-HU": "1542. szakasza",
   "ja-JP": "第1542条",
+  "ur-PK": "دفعہ 1542",
   "zh-Hant": "第 1542 條",
 };
 

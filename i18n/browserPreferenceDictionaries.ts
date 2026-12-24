@@ -67,6 +67,9 @@ import type * as SqALDictionary from "@/i18n/messages/sq-AL";
 import type * as TaINDictionary from "@/i18n/messages/ta-IN";
 import type * as ZuZADictionary from "@/i18n/messages/zu-ZA";
 import type * as FaIRDictionary from "@/i18n/messages/fa-IR";
+import type * as ArDictionary from "@/i18n/messages/ar";
+import type * as HeILDictionary from "@/i18n/messages/he-IL";
+import type * as UrPKDictionary from "@/i18n/messages/ur-PK";
 import type * as ZhHansDictionary from "@/i18n/messages/zh-Hans";
 import type * as ZhHantDictionary from "@/i18n/messages/zh-Hant";
 
@@ -339,5 +342,16 @@ export const preferenceDictionaries: Record<
   get "fa-IR"() {
     return (require("@/i18n/messages/fa-IR") as typeof FaIRDictionary)
       .FA_IR_MESSAGES;
+  },
+  get ar() {
+    return (require("@/i18n/messages/ar") as typeof ArDictionary).AR_MESSAGES;
+  },
+  get "he-IL"() {
+    return (require("@/i18n/messages/he-IL") as typeof HeILDictionary)
+      .HE_IL_MESSAGES;
+  },
+  get "ur-PK"() {
+    return (require("@/i18n/messages/ur-PK") as typeof UrPKDictionary)
+      .UR_PK_MESSAGES;
   },
 };
