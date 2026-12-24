@@ -13,6 +13,7 @@ import { useSeizeConnectContext } from "../auth/SeizeConnectContext";
 import UserLevel from "../user/utils/level/UserLevel";
 import AppSidebarConnectedAccounts from "./AppSidebarConnectedAccounts";
 import AppSidebarUserStats from "./AppSidebarUserStats";
+import ActiveProfileWallet from "./user/connected/ActiveProfileWallet";
 
 interface AppSidebarUserInfoProps {
   readonly onNavigate?: (() => void) | undefined;
@@ -183,6 +184,7 @@ export default function AppSidebarUserInfo({
               {shortenAddress(address)}
             </button>
           )}
+          {address && <ActiveProfileWallet profile={profile} />}
         </div>
         <AppSidebarConnectedAccounts onNavigate={onNavigate} />
       </div>

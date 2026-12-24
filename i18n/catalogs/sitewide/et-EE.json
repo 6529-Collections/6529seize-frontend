@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Sinu xTDH kirjet ei saanud luua. Proovi uuesti.",
   "xtdh.record.downloadPreparing": "Sinu kirje ettevalmistamine…",
   "xtdh.record.label": "Sinu xTDH kirje",
-  "xtdh.record.text": "xTDH on kasutusest kõrvaldatud."
+  "xtdh.record.text": "xTDH on kasutusest kõrvaldatud.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

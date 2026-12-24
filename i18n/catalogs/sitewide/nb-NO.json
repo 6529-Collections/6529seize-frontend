@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "xTDH-oppføringen din kunne ikke opprettes. Prøv igjen.",
   "xtdh.record.downloadPreparing": "Forbereder oppføringen din…",
   "xtdh.record.label": "xTDH-oppføringen din",
-  "xtdh.record.text": "xTDH er avviklet."
+  "xtdh.record.text": "xTDH er avviklet.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

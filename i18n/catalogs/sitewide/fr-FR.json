@@ -22677,5 +22677,10 @@
   "xtdh.record.downloadError": "Votre enregistrement xTDH n'a pas pu être créé. Réessayez.",
   "xtdh.record.downloadPreparing": "Préparation de votre relevé…",
   "xtdh.record.label": "Votre enregistrement xTDH",
-  "xtdh.record.text": "xTDH est retiré."
+  "xtdh.record.text": "xTDH est retiré.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

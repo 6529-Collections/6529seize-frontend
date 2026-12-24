@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Таны xTDH бүртгэлийг үүсгэж чадсангүй. Дахин оролдоно уу.",
   "xtdh.record.downloadPreparing": "Бүртгэлийг бэлтгэж байна…",
   "xtdh.record.label": "Таны xTDH бүртгэл",
-  "xtdh.record.text": "xTDH-ийг хүчингүй болгосон."
+  "xtdh.record.text": "xTDH-ийг хүчингүй болгосон.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

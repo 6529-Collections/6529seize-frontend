@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "ਤੁਹਾਡਾ xTDH ਰਿਕਾਰਡ ਤਿਆਰ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   "xtdh.record.downloadPreparing": "ਤੁਹਾਡਾ ਰਿਕਾਰਡ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ…",
   "xtdh.record.label": "ਤੁਹਾਡਾ xTDH ਰਿਕਾਰਡ",
-  "xtdh.record.text": "xTDH ਸੇਵਾਮੁਕਤ ਹੋ ਗਿਆ ਹੈ।"
+  "xtdh.record.text": "xTDH ਸੇਵਾਮੁਕਤ ਹੋ ਗਿਆ ਹੈ।",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

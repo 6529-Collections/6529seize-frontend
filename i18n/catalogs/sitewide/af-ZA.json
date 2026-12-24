@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Jou xTDH-rekord kon nie gemaak word nie. Probeer weer.",
   "xtdh.record.downloadPreparing": "Berei jou rekord voor…",
   "xtdh.record.label": "Jou xTDH-rekord",
-  "xtdh.record.text": "xTDH is uit diens gestel."
+  "xtdh.record.text": "xTDH is uit diens gestel.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "మీ xTDH రికార్డ్‌ను తయారు చేయలేకపోయాము. మళ్లీ ప్రయత్నించండి.",
   "xtdh.record.downloadPreparing": "మీ రికార్డ్‌ను సిద్ధం చేస్తోంది…",
   "xtdh.record.label": "మీ xTDH రికార్డ్",
-  "xtdh.record.text": "xTDH రిటైర్ చేయబడింది."
+  "xtdh.record.text": "xTDH రిటైర్ చేయబడింది.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

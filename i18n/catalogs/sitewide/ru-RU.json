@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Не удалось создать вашу запись xTDH. Попробуйте ещё раз.",
   "xtdh.record.downloadPreparing": "Подготовка записи…",
   "xtdh.record.label": "Ваша запись xTDH",
-  "xtdh.record.text": "xTDH выведен из обращения."
+  "xtdh.record.text": "xTDH выведен из обращения.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

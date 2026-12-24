@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "ບໍ່ສາມາດສ້າງບັນທຶກ xTDH ຂອງທ່ານໄດ້. ລອງອີກຄັ້ງ.",
   "xtdh.record.downloadPreparing": "ກຳລັງກະກຽມບັນທຶກຂອງທ່ານ…",
   "xtdh.record.label": "ບັນທຶກ xTDH ຂອງທ່ານ",
-  "xtdh.record.text": "xTDH ຖືກຍົກເລີກແລ້ວ."
+  "xtdh.record.text": "xTDH ຖືກຍົກເລີກແລ້ວ.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "ನಿಮ್ಮ xTDH ದಾಖಲೆಯನ್ನು ರಚಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "xtdh.record.downloadPreparing": "ನಿಮ್ಮ ದಾಖಲೆಯನ್ನು ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ…",
   "xtdh.record.label": "ನಿಮ್ಮ xTDH ದಾಖಲೆ",
-  "xtdh.record.text": "xTDH ನಿಲ್ಲಿಸಲಾಗಿದೆ."
+  "xtdh.record.text": "xTDH ನಿಲ್ಲಿಸಲಾಗಿದೆ.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

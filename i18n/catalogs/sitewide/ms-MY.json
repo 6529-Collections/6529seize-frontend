@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Rekod xTDH anda tidak dapat dijana. Cuba lagi.",
   "xtdh.record.downloadPreparing": "Sedang menyediakan rekod anda…",
   "xtdh.record.label": "Rekod xTDH anda",
-  "xtdh.record.text": "xTDH telah ditamatkan."
+  "xtdh.record.text": "xTDH telah ditamatkan.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

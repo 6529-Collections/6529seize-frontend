@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "আপোনাৰ xTDH ৰেকৰ্ড তৈয়াৰ কৰিব পৰা নগ'ল। পুনৰ চেষ্টা কৰক।",
   "xtdh.record.downloadPreparing": "আপোনাৰ ৰেকৰ্ড প্ৰস্তুত কৰি আছে…",
   "xtdh.record.label": "আপোনাৰ xTDH ৰেকৰ্ড",
-  "xtdh.record.text": "xTDH অৱসৰ লোৱা হৈছে।"
+  "xtdh.record.text": "xTDH অৱসৰ লোৱা হৈছে।",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

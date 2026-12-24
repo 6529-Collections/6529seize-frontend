@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "xTDHレコードを作成できませんでした。もう一度お試しください。",
   "xtdh.record.downloadPreparing": "記録を準備中…",
   "xtdh.record.label": "あなたのxTDHレコード",
-  "xtdh.record.text": "xTDHは廃止されました。"
+  "xtdh.record.text": "xTDHは廃止されました。",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

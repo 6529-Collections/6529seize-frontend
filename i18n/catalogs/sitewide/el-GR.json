@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Δεν ήταν δυνατή η δημιουργία του αρχείου xTDH σου. Δοκίμασε ξανά.",
   "xtdh.record.downloadPreparing": "Προετοιμασία του αρχείου σου…",
   "xtdh.record.label": "Το αρχείο xTDH σου",
-  "xtdh.record.text": "Το xTDH έχει καταργηθεί."
+  "xtdh.record.text": "Το xTDH έχει καταργηθεί.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

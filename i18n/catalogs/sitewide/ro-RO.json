@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Înregistrarea ta xTDH nu a putut fi creată. Încearcă din nou.",
   "xtdh.record.downloadPreparing": "Se pregătește înregistrarea…",
   "xtdh.record.label": "Înregistrarea ta xTDH",
-  "xtdh.record.text": "xTDH este retras."
+  "xtdh.record.text": "xTDH este retras.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

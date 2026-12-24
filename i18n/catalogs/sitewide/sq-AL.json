@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Regjistri yt i xTDH nuk mund të krijohej. Provo përsëri.",
   "xtdh.record.downloadPreparing": "Po përgatitet regjistri yt…",
   "xtdh.record.label": "Regjistri yt i xTDH",
-  "xtdh.record.text": "xTDH është tërhequr."
+  "xtdh.record.text": "xTDH është tërhequr.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Tavu xTDH reģistru neizdevās izveidot. Mēģini vēlreiz.",
   "xtdh.record.downloadPreparing": "Sagatavo tavu reģistru…",
   "xtdh.record.label": "Tavs xTDH reģistrs",
-  "xtdh.record.text": "xTDH ir izbeigts."
+  "xtdh.record.text": "xTDH ir izbeigts.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

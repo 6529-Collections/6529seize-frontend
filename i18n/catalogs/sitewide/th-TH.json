@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "ไม่สามารถสร้างบันทึก xTDH ของคุณได้ ลองอีกครั้ง",
   "xtdh.record.downloadPreparing": "กำลังเตรียมบันทึกของคุณ…",
   "xtdh.record.label": "บันทึก xTDH ของคุณ",
-  "xtdh.record.text": "xTDH เลิกใช้แล้ว"
+  "xtdh.record.text": "xTDH เลิกใช้แล้ว",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

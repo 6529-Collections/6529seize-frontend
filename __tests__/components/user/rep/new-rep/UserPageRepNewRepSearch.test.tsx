@@ -581,7 +581,9 @@ describe("UserPageRepNewRepSearch", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Couldn't update this REP rating.");
+    expect(within(alert).getByRole("heading")).toHaveTextContent(
+      "Check your connected wallet"
+    );
     expect(alert).toHaveTextContent(
       "Connect a wallet linked to your profile, then try again. Your REP draft is still here."
     );

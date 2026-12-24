@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "आपका xTDH रिकॉर्ड नहीं बनाया जा सका। फिर से प्रयास करें।",
   "xtdh.record.downloadPreparing": "आपका रिकॉर्ड तैयार हो रहा है…",
   "xtdh.record.label": "आपका xTDH रिकॉर्ड",
-  "xtdh.record.text": "xTDH सेवानिवृत्त है।"
+  "xtdh.record.text": "xTDH सेवानिवृत्त है।",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

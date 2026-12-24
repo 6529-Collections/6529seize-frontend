@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Ekki tókst að búa til xTDH-skrána þína. Reyndu aftur.",
   "xtdh.record.downloadPreparing": "Undirbý skrána þína…",
   "xtdh.record.label": "xTDH-skráin þín",
-  "xtdh.record.text": "xTDH er hætt."
+  "xtdh.record.text": "xTDH er hætt.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

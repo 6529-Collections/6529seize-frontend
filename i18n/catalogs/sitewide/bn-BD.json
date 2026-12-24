@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "আপনার xTDH রেকর্ড তৈরি করা যায়নি। আবার চেষ্টা করুন।",
   "xtdh.record.downloadPreparing": "আপনার রেকর্ড প্রস্তুত হচ্ছে…",
   "xtdh.record.label": "আপনার xTDH রেকর্ড",
-  "xtdh.record.text": "xTDH আর চালু নেই।"
+  "xtdh.record.text": "xTDH আর চালু নেই।",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

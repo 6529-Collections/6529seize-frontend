@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Ir-rekord xTDH tiegħek ma setax jinħoloq. Erġa' pprova.",
   "xtdh.record.downloadPreparing": "Qed nipprepara r-rekord tiegħek…",
   "xtdh.record.label": "Ir-rekord xTDH tiegħek",
-  "xtdh.record.text": "xTDH huwa rtirat."
+  "xtdh.record.text": "xTDH huwa rtirat.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

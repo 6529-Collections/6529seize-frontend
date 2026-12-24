@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Ձեր xTDH գրառումը չհաջողվեց ստեղծել։ Փորձեք կրկին։",
   "xtdh.record.downloadPreparing": "Ձեր գրառումը պատրաստվում է…",
   "xtdh.record.label": "Ձեր xTDH գրառումը",
-  "xtdh.record.text": "xTDH-ն հանվել է գործածությունից։"
+  "xtdh.record.text": "xTDH-ն հանվել է գործածությունից։",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

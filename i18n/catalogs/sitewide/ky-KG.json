@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "xTDH жазууңузду түзүү мүмкүн болбоду. Кайталап көрүңүз.",
   "xtdh.record.downloadPreparing": "Жазууңуз даярдалып жатат…",
   "xtdh.record.label": "xTDH жазууңуз",
-  "xtdh.record.text": "xTDH колдонуудан чыгарылды."
+  "xtdh.record.text": "xTDH колдонуудан чыгарылды.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

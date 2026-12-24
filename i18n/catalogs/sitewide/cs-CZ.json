@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Váš záznam xTDH se nepodařilo vytvořit. Zkuste to znovu.",
   "xtdh.record.downloadPreparing": "Připravujeme váš záznam…",
   "xtdh.record.label": "Váš záznam xTDH",
-  "xtdh.record.text": "xTDH je vyřazeno z provozu."
+  "xtdh.record.text": "xTDH je vyřazeno z provozu.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Hindi magawa ang xTDH record mo. Subukan ulit.",
   "xtdh.record.downloadPreparing": "Inihahanda ang record mo…",
   "xtdh.record.label": "Ang xTDH record mo",
-  "xtdh.record.text": "Retirado na ang xTDH."
+  "xtdh.record.text": "Retirado na ang xTDH.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

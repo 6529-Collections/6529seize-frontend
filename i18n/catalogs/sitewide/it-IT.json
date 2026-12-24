@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Non è stato possibile creare il tuo record xTDH. Riprova.",
   "xtdh.record.downloadPreparing": "Preparazione del tuo record…",
   "xtdh.record.label": "Il tuo record xTDH",
-  "xtdh.record.text": "xTDH è stato ritirato."
+  "xtdh.record.text": "xTDH è stato ritirato.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

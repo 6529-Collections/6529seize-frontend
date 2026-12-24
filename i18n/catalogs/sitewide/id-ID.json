@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Catatan xTDH Anda tidak dapat dibuat. Coba lagi.",
   "xtdh.record.downloadPreparing": "Menyiapkan catatan Anda…",
   "xtdh.record.label": "Catatan xTDH Anda",
-  "xtdh.record.text": "xTDH telah dihentikan."
+  "xtdh.record.text": "xTDH telah dihentikan.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

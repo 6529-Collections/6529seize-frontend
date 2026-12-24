@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "သင့် xTDH မှတ်တမ်းကို ပြုလုပ်၍ မရပါ။ ထပ်စမ်းကြည့်ပါ။",
   "xtdh.record.downloadPreparing": "သင့်မှတ်တမ်းကို ပြင်ဆင်နေသည်…",
   "xtdh.record.label": "သင့် xTDH မှတ်တမ်း",
-  "xtdh.record.text": "xTDH ကို ရပ်ဆိုင်းလိုက်ပြီဖြစ်သည်။"
+  "xtdh.record.text": "xTDH ကို ရပ်ဆိုင်းလိုက်ပြီဖြစ်သည်။",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

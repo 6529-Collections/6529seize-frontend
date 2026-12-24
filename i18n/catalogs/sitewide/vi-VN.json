@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Không thể tạo bản ghi xTDH của bạn. Hãy thử lại.",
   "xtdh.record.downloadPreparing": "Đang chuẩn bị bản ghi của bạn…",
   "xtdh.record.label": "Bản ghi xTDH của bạn",
-  "xtdh.record.text": "xTDH đã ngừng hoạt động."
+  "xtdh.record.text": "xTDH đã ngừng hoạt động.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

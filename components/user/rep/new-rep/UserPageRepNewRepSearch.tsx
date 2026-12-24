@@ -29,7 +29,9 @@ import UserPageRepNewRepSearchDropdown from "./UserPageRepNewRepSearchDropdown";
 import { RepSearchState } from "./rep-search-types";
 import CircleLoader from "@/components/distribution-plan-tool/common/CircleLoader";
 import Button from "@/components/utils/button/Button";
-import UserPageRepNewRepError from "./UserPageRepNewRepError";
+import UserPageRepNewRepError, {
+  type GrantRepErrorField,
+} from "./UserPageRepNewRepError";
 import {
   QueryKey,
   ReactQueryWrapperContext,
@@ -171,7 +173,7 @@ function GrantRepForm({
 
   const [formError, setError] = useState<{
     readonly message: string;
-    readonly field: "category" | "save";
+    readonly field: GrantRepErrorField;
     readonly showDetails: boolean;
   } | null>(null);
   const [debouncedValue, setDebouncedValue] = useState<string>("");
@@ -429,7 +431,7 @@ function GrantRepForm({
     } catch (error: unknown) {
       setError({
         message: grantRep.failureDescription(error, "inline"),
-        field: "save",
+        field: grantRep.failureField(error),
         showDetails: false,
       });
     } finally {

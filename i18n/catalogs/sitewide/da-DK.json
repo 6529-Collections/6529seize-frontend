@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Din xTDH-oversigt kunne ikke oprettes. Prøv igen.",
   "xtdh.record.downloadPreparing": "Forbereder din oversigt…",
   "xtdh.record.label": "Din xTDH-oversigt",
-  "xtdh.record.text": "xTDH er udfaset."
+  "xtdh.record.text": "xTDH er udfaset.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

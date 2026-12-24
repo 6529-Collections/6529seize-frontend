@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "xTDH-tietuettasi ei voitu luoda. Yritä uudelleen.",
   "xtdh.record.downloadPreparing": "Valmistellaan tietuettasi…",
   "xtdh.record.label": "xTDH-tietueesi",
-  "xtdh.record.text": "xTDH on poistettu käytöstä."
+  "xtdh.record.text": "xTDH on poistettu käytöstä.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

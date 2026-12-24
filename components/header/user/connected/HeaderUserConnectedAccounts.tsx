@@ -14,6 +14,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useIdentity } from "@/hooks/useIdentity";
 import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import ActiveProfileWallet from "./ActiveProfileWallet";
 
 interface ConnectedAccountItem {
   readonly address: string;
@@ -143,23 +144,39 @@ function ConnectedAccountRow({
 
   const rowClassName = `tw-group tw-relative tw-flex tw-h-full tw-w-full tw-select-none tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-px-3 tw-py-2.5 tw-text-left tw-text-white tw-transition tw-duration-300 tw-ease-out ${getDropdownOptionStateClasses(showActiveState && account.isActive)}`;
 
+  // Outside the row: the row's accessible name replaces the text inside it.
+  const activeWallet = account.isActive && (
+    <ActiveProfileWallet
+      profile={profile}
+      className="tw-pb-1 tw-pl-14 tw-pr-3"
+    />
+  );
+
   if (!showActiveState) {
-    return <div className={rowClassName}>{rowContent}</div>;
+    return (
+      <>
+        <div className={rowClassName}>{rowContent}</div>
+        {activeWallet}
+      </>
+    );
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(account.address)}
-      disabled={actionsDisabled}
-      className={`${rowClassName} tw-cursor-pointer focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400 disabled:tw-cursor-wait disabled:tw-opacity-50`}
-      aria-label={t(locale, "headerUserMenu.switchToProfile", {
-        profile: label,
-        wallet: walletLabel,
-      })}
-    >
-      {rowContent}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => onSelect(account.address)}
+        disabled={actionsDisabled}
+        className={`${rowClassName} tw-cursor-pointer focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400 disabled:tw-cursor-wait disabled:tw-opacity-50`}
+        aria-label={t(locale, "headerUserMenu.switchToProfile", {
+          profile: label,
+          wallet: walletLabel,
+        })}
+      >
+        {rowContent}
+      </button>
+      {activeWallet}
+    </>
   );
 }
 

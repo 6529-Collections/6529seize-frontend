@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Tvoj xTDH zapis nije mogao biti izrađen. Pokušaj ponovo.",
   "xtdh.record.downloadPreparing": "Pripremamo tvoj zapis…",
   "xtdh.record.label": "Tvoj xTDH zapis",
-  "xtdh.record.text": "xTDH je ukinut."
+  "xtdh.record.text": "xTDH je ukinut.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

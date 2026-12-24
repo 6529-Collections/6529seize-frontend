@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "നിങ്ങളുടെ xTDH റെക്കോർഡ് ഉണ്ടാക്കാൻ കഴിഞ്ഞില്ല. വീണ്ടും ശ്രമിക്കുക.",
   "xtdh.record.downloadPreparing": "നിങ്ങളുടെ റെക്കോർഡ് തയ്യാറാക്കുന്നു…",
   "xtdh.record.label": "നിങ്ങളുടെ xTDH റെക്കോർഡ്",
-  "xtdh.record.text": "xTDH ഇപ്പോൾ പ്രവർത്തനരഹിതമാണ്."
+  "xtdh.record.text": "xTDH ഇപ്പോൾ പ്രവർത്തനരഹിതമാണ്.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

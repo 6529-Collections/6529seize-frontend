@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "ඔබගේ xTDH වාර්තාව සෑදිය නොහැකි විය. නැවත උත්සාහ කරන්න.",
   "xtdh.record.downloadPreparing": "ඔබගේ වාර්තාව සූදානම් කරමින්…",
   "xtdh.record.label": "ඔබගේ xTDH වාර්තාව",
-  "xtdh.record.text": "xTDH විශ්‍රාම ගොස් ඇත."
+  "xtdh.record.text": "xTDH විශ්‍රාම ගොස් ඇත.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

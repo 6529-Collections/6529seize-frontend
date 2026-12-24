@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Não foi possível criar seu registro xTDH. Tente novamente.",
   "xtdh.record.downloadPreparing": "Preparando seu registro…",
   "xtdh.record.label": "Seu registro xTDH",
-  "xtdh.record.text": "O xTDH foi descontinuado."
+  "xtdh.record.text": "O xTDH foi descontinuado.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

@@ -227,6 +227,11 @@ show the profile-creation welcome.
   Typing filters your assigned categories; after selection, all assigned pills
   remain available. Short lists fit their content without reserving an empty
   second row; longer lists use the dialog's content scroll area.
+- Once ratings are on the 6529 Network, Grant Rep and Rate NIC show the
+  connected wallet. They warn you before you fill anything in if no wallet is
+  connected or the wallet isn't one of your active profile's. If a Grant Rep
+  save fails because of the wallet, the error is headed
+  `Check your connected wallet`.
 - If saving asks you to connect your wallet, connect a wallet on your signed-in
   profile. Signing in by scanning the Connect Device QR code alone does not
   provide a signer for REP on the 6529 Network. Your draft stays in the dialog.
@@ -251,7 +256,7 @@ show the profile-creation welcome.
   takes `& - _`, so an assigned category with them can still be picked, but a
   new name can't use them. Grant Rep says what's wrong as you type, for example
   `Start with a letter or a number.` or `Use plain letters A to Z and numbers 0
-  to 9, for example n for ñ.`, and never checks or saves a name the network
+to 9, for example n for ñ.`, and never checks or saves a name the network
   would refuse.
 - Existing ratings load in the background without a visible loading row. You can
   search and enter an amount while waiting. Assigned category pills appear when

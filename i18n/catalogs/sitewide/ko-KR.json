@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "xTDH 기록을 만들지 못했어요. 다시 시도하세요.",
   "xtdh.record.downloadPreparing": "기록 준비 중…",
   "xtdh.record.label": "내 xTDH 기록",
-  "xtdh.record.text": "xTDH는 종료됐어요."
+  "xtdh.record.text": "xTDH는 종료됐어요.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }

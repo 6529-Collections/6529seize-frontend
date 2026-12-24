@@ -25055,5 +25055,10 @@
   "xtdh.record.downloadError": "Rekor xTDH sampeyan ora bisa digawe. Nyuwun coba maneh.",
   "xtdh.record.downloadPreparing": "Nyiapake rekor sampeyan…",
   "xtdh.record.label": "Rekor xTDH sampeyan",
-  "xtdh.record.text": "xTDH wis ora digunakake."
+  "xtdh.record.text": "xTDH wis ora digunakake.",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch": "This wallet isn't one of the active profile's wallets.",
+  "rep.categories.grant.errors.walletTitle": "Check your connected wallet"
 }
