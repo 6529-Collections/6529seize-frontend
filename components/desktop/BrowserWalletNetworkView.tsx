@@ -149,12 +149,14 @@ const namesMinHeight = (network: NetworkSignature): string =>
   NAMES_MIN_HEIGHT[Math.min(expectedNameLines(network), 4)] ??
   NAMES_MIN_HEIGHT[4];
 
+const RATING_SET = 0x0701;
+
 /** Operation codes a session key's grant may list, and their names. */
 const GRANT_OP_KEYS = {
   258: "browserConnector.network.grantOp.identity",
   1542: "browserConnector.network.grantOp.vote",
   1544: "browserConnector.network.grantOp.poll",
-  1793: "browserConnector.network.grantOp.rating",
+  [RATING_SET]: "browserConnector.network.grantOp.rating",
 } as const;
 
 function grantOpNames(locale: Locale, ops: readonly number[]): string {
@@ -691,6 +693,18 @@ export default function BrowserWalletNetworkView({
               date: formatDate(locale, Number(grant.expiresAtMs), DATE_TIME),
               budget: formatFake6529(locale, grant.feeBudget, true),
             })}
+          </p>
+          <p className="tw-m-0 [overflow-wrap:anywhere]">
+            {t(
+              locale,
+              grant.ops.includes(RATING_SET)
+                ? "browserConnector.network.grantRatingBudgets"
+                : "browserConnector.network.grantRatingBudgetsInactive",
+              {
+                rep: formatDecimalString(locale, grant.repBudget.toString()),
+                nic: formatDecimalString(locale, grant.nicBudget.toString()),
+              }
+            )}
           </p>
           <p className="tw-m-0">
             {t(locale, "browserConnector.network.grantOff")}

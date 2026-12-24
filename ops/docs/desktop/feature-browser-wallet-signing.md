@@ -33,11 +33,12 @@ the website alone does not change what an installed app can sign.
 - Creating your identity, claiming or changing its handle, and saving your
   identity details.
 - REP and NIC ratings of identities, and REP on waves.
-- Giving this computer a session key (it then signs changes to your identity
-  details, ratings, votes and poll answers without asking your wallet each
-  time), and turning it off. The page shows the key; approve it only right after
-  you chose **Give this browser a key** (or **Add votes to this browser**) in
-  6529 Desktop.
+- Giving this computer a session key or turning it off. A session key can
+  sign changes to your identity details, ratings, votes and poll answers
+  without asking your wallet each time. Approve a key only if 6529 Desktop
+  created it on this computer after you chose **Give this browser a key** or
+  **Add votes to this browser**. If someone sent you the key or you're unsure,
+  decline the request.
 - Votes, poll answers, and submitting or withdrawing entries on waves that
   moved to the 6529 Network.
 - Editing an entry in its first 15 minutes on such a wave.
@@ -121,11 +122,12 @@ or above the fee cap. Then nothing is signed, and the page says to start the
 settle again in 6529 Desktop. A settle signed by a session key, or any key
 other than the wallet's, is refused too.
 
-When you give this computer a session key, the page also shows which actions
-the key can sign, until when, the fee budget it can spend, and the whole key
-with **Copy key**. It says where to turn the key off sooner: your 6529 Network
-identity in 6529 Desktop, **Turn off** under **Sign on this browser**. A session
-key's fee budget must be in $fake6529.
+When you give this computer a session key, the page shows which actions
+the key can sign, when it expires and its fee budget. Check the separate
+REP and NIC budgets too. If the key cannot sign ratings, the page says so
+next to those limits. Use **Copy key** to copy the whole key. To turn it off
+sooner, open your 6529 Network identity in 6529 Desktop and choose **Turn off**
+under **Sign on this browser**. The fee budget must be in $fake6529.
 
 After you sign, the page says what you signed and that 6529 Desktop now sends it
 to the 6529 Network. When the page refuses a request, it says that nothing was
@@ -384,24 +386,32 @@ For a transaction, the browser page shows:
 - Everything the transaction sends: every decoded value and the call data.
 - A check that the transaction would go through now. If it would fail, Send is
   not offered. Use **Check again**, for example once a mint window opens. If the
-  check cannot run, you can **Check again** or **Send anyway**.
-- For a mint, whether the amount matches the current price; if it does not,
-  Send is not offered.
+  simulation cannot run, choose **Check again** or **Send anyway**. For mints
+  and publishing, the second option is **Continue without simulation**.
+- For a mint, whether the amount matches the current price. If it differs,
+  you can't send. A mint over 1 ETH also shows a high-value warning.
 - For a high-impact transaction (a delegation that lets another wallet act for
   you, acting as a delegation manager, minting for another wallet, a top-up
   over 1 ETH), what it changes and an **I understand** box you tick before
   **Send in wallet**.
 - For an NFT transfer, the recipient's full address in groups of four
-  characters, the 6529 profile it belongs to (from 6529 profile data, not part
-  of the transaction), a warning when the address is a contract, and a box
-  ("I checked that this is the right recipient. Transfers cannot be undone.")
-  you tick before **Send in wallet**.
+  characters. The page also looks up the recipient's 6529 profile.
+  The transaction identifies the recipient by address alone.
+  The page shows when it's checking for a contract and warns
+  you if it finds one or can't finish the check. Send only if you know the
+  address can receive these NFTs. Tick the box to confirm the recipient
+  before **Send in wallet**. Transfers cannot be undone.
 - For provenance publishing, the release and every record (subject, record
   type, schema, content hash, CID, the version it follows, with 0 marked as a
   new subject, and the effective time the publisher states), the release header
   when opening, or the expected record count when sealing; and a check that your
   wallet is a publisher or the owner of the registry. If it is neither, Send is
   not offered.
+
+If the page cannot read the mint price or check your permission to publish,
+choose **Check again** or tick the box for that missing check. Continuing
+without a simulation still requires that separate confirmation. **Check again**
+clears the confirmations for unavailable checks.
 
 The request waits for five minutes. With less than 45 seconds left, Send is not
 offered; start again from 6529 Desktop. After you send, the page shows the
@@ -437,7 +447,9 @@ executes it. A 6529 Desktop build that does not sign Safe transactions shows
    as `A1B-2C3`, and your browser opens a **Sign for 6529 Desktop** page.
 2. In the browser, check that the page shows the same request code. The page
    shows what you are about to sign in plain words, and **Everything you sign**
-   lists every signed field. For a drop or a decision the dialog and the page
+   lists every signed field. For a submission to The Memes, **Notice from the
+   requester** shows the text the requester supplied with the submission.
+   For a drop or a decision the dialog and the page
    also show a **Content fingerprint** such as `2c26b46b…6266e7ae`; check that
    they match. When 6529 Desktop sends the content, the page shows it (the
    wave, the text, media, quoted drops, metadata and any wave terms; or your

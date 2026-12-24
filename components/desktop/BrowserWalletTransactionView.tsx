@@ -35,6 +35,7 @@ import { formatDecodedValue } from "./walletTransactionFormat";
 import BrowserWalletTransferRecipient from "./BrowserWalletTransferRecipient";
 
 type Locale = ReturnType<typeof useBrowserLocale>;
+type ReadClient = ReturnType<typeof usePublicClient>;
 type MessageKey = Parameters<typeof t>[1];
 type TransactionRequest = Extract<
   WalletRequest,
@@ -115,8 +116,11 @@ async function runCallCheck(
  * read client (not the wallet), before Send is offered. `round` runs it
  * again.
  */
-function useCallCheck(request: TransactionRequest, round: number): CallCheck {
-  const client = usePublicClient({ chainId: request.chainId });
+function useCallCheck(
+  client: ReadClient,
+  request: TransactionRequest,
+  round: number
+): CallCheck {
   const { transaction } = request;
   const result = useCheckResult(
     requestKey(request),
@@ -147,11 +151,11 @@ async function runPriceCheck(
 
 /** For a mint, whether the value equals the current price on chain. */
 function usePriceCheck(
+  client: ReadClient,
   request: TransactionRequest,
   description: TransactionDescription,
   round: number
 ): PriceCheck {
-  const client = usePublicClient({ chainId: request.chainId });
   const readable = hasReadablePrice(description);
   const result = useCheckResult(
     requestKey(request),
@@ -186,11 +190,11 @@ async function runSenderCheck(
  * publisher key or the registry's owner now (read from the chain).
  */
 function useSenderCheck(
+  client: ReadClient,
   request: TransactionRequest,
   description: TransactionDescription,
   round: number
 ): SenderCheck {
-  const client = usePublicClient({ chainId: request.chainId });
   const needed = isPublisherCall(description);
   const result = useCheckResult(
     requestKey(request),
@@ -296,31 +300,61 @@ function priceCheckMessage(locale: Locale, check: PriceCheck): string | null {
   }
 }
 
+function checkAllowsSend(
+  kind: CallCheck["kind"] | PriceCheck["kind"] | SenderCheck["kind"],
+  confirmed: boolean
+): boolean {
+  return (
+    kind === "ok" || kind === "none" || (kind === "unavailable" && confirmed)
+  );
+}
+
 /** Whether Send may be offered, given every check and confirmation. */
 function canSendTransaction(state: {
   readonly call: CallCheck["kind"];
-  readonly sendAnyway: boolean;
+  readonly withoutSimulation: boolean;
   readonly price: PriceCheck["kind"];
+  readonly withoutPrice: boolean;
   readonly sender: SenderCheck["kind"];
+  readonly withoutAuthorizationCheck: boolean;
   readonly highImpact: boolean;
   readonly understood: boolean;
   readonly tooLate: boolean;
 }): boolean {
-  if (state.tooLate) return false;
-  if (state.call === "checking" || state.call === "reverted") return false;
-  if (state.price === "checking" || state.price === "mismatch") return false;
-  if (state.sender === "checking" || state.sender === "denied") return false;
-  // A check that could not run needs the user's explicit "Send anyway".
-  if (
-    (state.call === "unavailable" ||
-      state.price === "unavailable" ||
-      state.sender === "unavailable") &&
-    !state.sendAnyway
-  ) {
-    return false;
-  }
-  if (state.highImpact && !state.understood) return false;
-  return true;
+  return (
+    !state.tooLate &&
+    (!state.highImpact || state.understood) &&
+    checkAllowsSend(state.call, state.withoutSimulation) &&
+    checkAllowsSend(state.price, state.withoutPrice) &&
+    checkAllowsSend(state.sender, state.withoutAuthorizationCheck)
+  );
+}
+
+function CheckConfirmation({
+  checked,
+  onChange,
+  label,
+}: {
+  readonly checked: boolean;
+  readonly onChange: (next: boolean) => void;
+  readonly label: string;
+}) {
+  const id = useId();
+  return (
+    <label
+      htmlFor={id}
+      className="tw-flex tw-min-h-11 tw-items-center tw-gap-2 tw-font-semibold"
+    >
+      <input
+        id={id}
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="tw-size-5 tw-shrink-0"
+      />
+      {label}
+    </label>
+  );
 }
 
 const CHECK_BUTTON_CLASS =
@@ -348,22 +382,30 @@ export default function BrowserWalletTransactionView({
   readonly children: (canSend: boolean, describedBy: string) => ReactNode;
 }) {
   const [round, setRound] = useState(0);
-  const call = useCallCheck(request, round);
-  const price = usePriceCheck(request, description, round);
-  const sender = useSenderCheck(request, description, round);
+  const client = usePublicClient({ chainId: request.chainId });
+  const call = useCallCheck(client, request, round);
+  const price = usePriceCheck(client, request, description, round);
+  const sender = useSenderCheck(client, request, description, round);
   const tooLate = useTooLate(expiresAt);
-  // Both belong to this request: a new request starts unconfirmed.
   const [understood, setUnderstood] = useScopedFlag(requestKey(request));
-  const [sendAnyway, setSendAnyway] = useScopedFlag(requestKey(request));
+  const checkKey = JSON.stringify([requestKey(request), client?.uid, round]);
+  const [withoutSimulation, setWithoutSimulation] = useScopedFlag(checkKey);
+  const [withoutPrice, setWithoutPrice] = useScopedFlag(checkKey);
+  const [withoutAuthorizationCheck, setWithoutAuthorizationCheck] =
+    useScopedFlag(checkKey);
   const understandId = useId();
   const checksId = useId();
   const transfer = description.risk === "transfer";
+  const largeMint =
+    hasReadablePrice(description) && description.value > 10n ** 18n;
   const testNetwork = description.chainId === SEPOLIA;
   const canSend = canSendTransaction({
     call: call.kind,
-    sendAnyway,
+    withoutSimulation,
     price: price.kind,
+    withoutPrice,
     sender: sender.kind,
+    withoutAuthorizationCheck,
     // A transfer's recipient box counts as its confirmation.
     highImpact: description.risk !== "normal",
     understood,
@@ -375,6 +417,11 @@ export default function BrowserWalletTransactionView({
     call.kind === "unavailable" ||
     price.kind === "unavailable" ||
     sender.kind === "unavailable";
+  const refused =
+    call.kind === "reverted" ||
+    price.kind === "mismatch" ||
+    sender.kind === "denied";
+  const canConfirm = !refused && !tooLate;
   const contractAddress = formatAddress(description.to);
 
   return (
@@ -463,11 +510,16 @@ export default function BrowserWalletTransactionView({
           description={description}
         />
       )}
-      {description.risk === "high" && (
+      {(description.risk === "high" || largeMint) && (
         <div className="tw-flex tw-flex-col tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-amber-400/60 tw-bg-amber-950/40 tw-p-3 tw-text-amber-100">
           <p className="tw-m-0 tw-font-semibold">
             {t(locale, "browserConnector.tx.highImpact")}
           </p>
+          {largeMint && (
+            <p className="tw-m-0">
+              {t(locale, "browserConnector.tx.effect.largeValue")}
+            </p>
+          )}
           {description.effects.length > 0 && (
             <ul className="tw-m-0 tw-flex tw-flex-col tw-gap-1 tw-pl-5">
               {description.effects.map((effect) => (
@@ -477,19 +529,13 @@ export default function BrowserWalletTransactionView({
               ))}
             </ul>
           )}
-          <label
-            htmlFor={understandId}
-            className="tw-flex tw-min-h-11 tw-items-center tw-gap-2 tw-font-semibold"
-          >
-            <input
-              id={understandId}
-              type="checkbox"
+          {description.risk === "high" && (
+            <CheckConfirmation
               checked={understood}
-              onChange={(event) => setUnderstood(event.target.checked)}
-              className="tw-size-5"
+              onChange={setUnderstood}
+              label={t(locale, "browserConnector.tx.understand")}
             />
-            {t(locale, "browserConnector.tx.understand")}
-          </label>
+          )}
         </div>
       )}
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
@@ -571,28 +617,38 @@ export default function BrowserWalletTransactionView({
               </p>
             </details>
           )}
-        {(call.kind === "reverted" ||
-          price.kind === "mismatch" ||
-          sender.kind === "denied" ||
-          unavailable) && (
+        {(refused || unavailable) && (
           <button
             type="button"
             className={CHECK_BUTTON_CLASS}
-            onClick={() => {
-              setSendAnyway(false);
-              setRound((value) => value + 1);
-            }}
+            onClick={() => setRound((value) => value + 1)}
           >
             {t(locale, "browserConnector.tx.check.again")}
           </button>
         )}
-        {unavailable && !sendAnyway && (
+        {canConfirm && price.kind === "unavailable" && (
+          <CheckConfirmation
+            checked={withoutPrice}
+            onChange={setWithoutPrice}
+            label={t(locale, "browserConnector.tx.price.confirmUnavailable")}
+          />
+        )}
+        {canConfirm && sender.kind === "unavailable" && (
+          <CheckConfirmation
+            checked={withoutAuthorizationCheck}
+            onChange={setWithoutAuthorizationCheck}
+            label={t(locale, "browserConnector.tx.sender.confirmUnavailable")}
+          />
+        )}
+        {canConfirm && call.kind === "unavailable" && !withoutSimulation && (
           <button
             type="button"
             className={CHECK_BUTTON_CLASS}
-            onClick={() => setSendAnyway(true)}
+            onClick={() => setWithoutSimulation(true)}
           >
-            {t(locale, "browserConnector.tx.check.sendAnyway")}
+            {price.kind !== "none" || sender.kind !== "none"
+              ? t(locale, "browserConnector.tx.check.withoutSimulation")
+              : t(locale, "browserConnector.tx.check.sendAnyway")}
           </button>
         )}
       </div>

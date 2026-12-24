@@ -169,9 +169,12 @@ describe("BrowserWalletRequestPanel: NFT transfers", () => {
     );
     expect(within(address).getByText("Ab58")).toBeInTheDocument();
     expect(within(address).getByText("eC9B")).toBeInTheDocument();
-    expect(
-      await screen.findByText("6529 profile: recipient6529")
-    ).toBeInTheDocument();
+    const profile = await screen.findByText("6529 profile:");
+    expect(profile).toHaveTextContent(/^6529 profile: recipient6529$/);
+    expect(within(profile).getByText("recipient6529")).toHaveAttribute(
+      "dir",
+      "auto"
+    );
     expect(commonApiFetch).toHaveBeenCalledWith({
       endpoint: `identities/${RECIPIENT}`,
     });

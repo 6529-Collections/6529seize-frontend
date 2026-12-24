@@ -288,6 +288,29 @@ describe("6529 Network signatures", () => {
     );
   });
 
+  it("keeps the individual rating limits from the grant as exact integers", () => {
+    const grant = vector("capability-grant");
+    const payload = JSON.parse(grant.params[1]) as {
+      message: {
+        body: { budgets: [{ limit: string }, { limit: string }, unknown] };
+      };
+    };
+    const [rep, nic] = payload.message.body.budgets;
+    rep.limit = "9007199254740993";
+    nic.limit = "42000";
+    const described = describeVector({
+      ...grant,
+      params: [grant.params[0], JSON.stringify(payload)],
+    });
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network.grant).toMatchObject({
+      repBudget: 9_007_199_254_740_993n,
+      nicBudget: 42_000n,
+    });
+  });
+
   it("states what a session-key grant allows", () => {
     const described = describeVector(vector("capability-grant"));
     if (!described.ok || described.value.kind !== "network") {
@@ -296,6 +319,8 @@ describe("6529 Network signatures", () => {
     expect(described.value.network.grant).toEqual({
       ops: [0x0102, 0x0606, 0x0608, 0x0701],
       expiresAtMs: 1_800_000_000_000n + 30n * 86_400_000n,
+      repBudget: 576_460_752_303_423_488n,
+      nicBudget: 576_460_752_303_423_488n,
       feeBudget: 900_000_000_000_000_000n,
       feeAsset:
         "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
