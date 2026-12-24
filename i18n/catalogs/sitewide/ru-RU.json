@@ -18254,7 +18254,7 @@
   "subscriptions.topUp.remainingEpoch": "Остаток эпохи {number}",
   "subscriptions.topUp.remainingEra": "Остаток эры {number}",
   "subscriptions.topUp.remainingPeriod": "Остаток периода {number}",
-  "subscriptions.topUp.remainingSeason": "Остаток SZN {number}",
+  "subscriptions.topUp.remainingSeason": "Остаток сезона {number}",
   "subscriptions.topUp.remainingYear": "Остаток года {number}",
   "subscriptions.topUp.sendingTo": "Отправка на адрес",
   "subscriptions.topUp.showDeepTime": "Показать Deep Time Subscriptions",

@@ -18253,7 +18253,7 @@
   "subscriptions.topUp.remainingEon": "Eon {number} ၏ ကျန်ရှိသောအပိုင်း",
   "subscriptions.topUp.remainingEpoch": "Epoch {number} ၏ ကျန်ရှိသောအပိုင်း",
   "subscriptions.topUp.remainingEra": "Era {number} ၏ ကျန်ရှိသောအပိုင်း",
-  "subscriptions.topUp.remainingPeriod": "Period {number} ၏ ကျန်ရှိသောအပိုင်း",
+  "subscriptions.topUp.remainingPeriod": "ကာလ {number} ၏ ကျန်ရှိသောအပိုင်း",
   "subscriptions.topUp.remainingSeason": "SZN {number} ၏ ကျန်ရှိသောအပိုင်း",
   "subscriptions.topUp.remainingYear": "နှစ် {number} ၏ ကျန်ရှိသောအပိုင်း",
   "subscriptions.topUp.sendingTo": "လက်ခံမည့်နေရာ",

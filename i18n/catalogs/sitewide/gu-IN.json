@@ -18251,7 +18251,7 @@
   "subscriptions.topUp.recommended": "ભલામણ કરેલ",
   "subscriptions.topUp.remaining": "બાકી {period} {number}",
   "subscriptions.topUp.remainingEon": "યુગ {number} નો બાકી ભાગ",
-  "subscriptions.topUp.remainingEpoch": "યુગખંડ {number} નો બાકી ભાગ",
+  "subscriptions.topUp.remainingEpoch": "EPOCH {number} નો બાકી ભાગ",
   "subscriptions.topUp.remainingEra": "કાળ {number} નો બાકી ભાગ",
   "subscriptions.topUp.remainingPeriod": "સમયગાળો {number} નો બાકી ભાગ",
   "subscriptions.topUp.remainingSeason": "SZN {number} નો બાકી ભાગ",

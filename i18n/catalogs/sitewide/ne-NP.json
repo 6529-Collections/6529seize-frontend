@@ -18253,7 +18253,7 @@
   "subscriptions.topUp.remainingEon": "Eon {number} को बाँकी भाग",
   "subscriptions.topUp.remainingEpoch": "Epoch {number} को बाँकी भाग",
   "subscriptions.topUp.remainingEra": "Era {number} को बाँकी भाग",
-  "subscriptions.topUp.remainingPeriod": "Period {number} को बाँकी भाग",
+  "subscriptions.topUp.remainingPeriod": "अवधि {number} को बाँकी भाग",
   "subscriptions.topUp.remainingSeason": "SZN {number} को बाँकी भाग",
   "subscriptions.topUp.remainingYear": "वर्ष {number} को बाँकी भाग",
   "subscriptions.topUp.sendingTo": "पठाउँदै",

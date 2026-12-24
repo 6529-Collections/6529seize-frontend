@@ -18250,7 +18250,7 @@
   "subscriptions.topUp.other": "Outro",
   "subscriptions.topUp.recommended": "Recomendado",
   "subscriptions.topUp.remaining": "Restante {period} {number}",
-  "subscriptions.topUp.remainingEon": "Resto do eon {number}",
+  "subscriptions.topUp.remainingEon": "Resto do eón {number}",
   "subscriptions.topUp.remainingEpoch": "Resto da época {number}",
   "subscriptions.topUp.remainingEra": "Resto da era {number}",
   "subscriptions.topUp.remainingPeriod": "Resto do período {number}",

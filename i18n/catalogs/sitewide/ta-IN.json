@@ -18254,7 +18254,7 @@
   "subscriptions.topUp.remainingEpoch": "யுகம் {number}-இன் மீதமுள்ள பகுதி",
   "subscriptions.topUp.remainingEra": "சகாப்தம் {number}-இன் மீதமுள்ள பகுதி",
   "subscriptions.topUp.remainingPeriod": "காலம் {number}-இன் மீதமுள்ள பகுதி",
-  "subscriptions.topUp.remainingSeason": "SZN {number}-இன் மீதமுள்ள பகுதி",
+  "subscriptions.topUp.remainingSeason": "பருவம் (SZN) {number}-இன் மீதமுள்ள பகுதி",
   "subscriptions.topUp.remainingYear": "ஆண்டு {number}-இன் மீதமுள்ள பகுதி",
   "subscriptions.topUp.sendingTo": "அனுப்பப்படும் முகவரி",
   "subscriptions.topUp.showDeepTime": "Deep Time சந்தாக்களைக் காட்டு",

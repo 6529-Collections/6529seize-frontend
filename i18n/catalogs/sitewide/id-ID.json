@@ -18251,7 +18251,7 @@
   "subscriptions.topUp.recommended": "Direkomendasikan",
   "subscriptions.topUp.remaining": "Tersisa {period} {number}",
   "subscriptions.topUp.remainingEon": "Sisa eon {number}",
-  "subscriptions.topUp.remainingEpoch": "Sisa epoch {number}",
+  "subscriptions.topUp.remainingEpoch": "Sisa epok {number}",
   "subscriptions.topUp.remainingEra": "Sisa era {number}",
   "subscriptions.topUp.remainingPeriod": "Sisa periode {number}",
   "subscriptions.topUp.remainingSeason": "Sisa SZN {number}",
