@@ -33,6 +33,7 @@
   "chainIdentity.rating.nic": "NIC left to give",
   "chainIdentity.rating.left": "{left} of {tdh}",
   "chainIdentity.rating.unknown": "Not known yet",
+  "chainIdentity.rating.connectedWallet": "Connected wallet: {wallet}",
   "chainIdentity.rating.formNote": "On the 6529 Network your wallet, or this browser's key, signs each rating. The fee comes from your identity's $fake6529.",
   "chainIdentity.rating.formNoteWallets": "On the 6529 Network your wallet, or this browser's key, signs each rating. The fee comes from what is left on your identity if that covers it, otherwise from the wallet that signs, or for this browser's key, your identity's first wallet.",
   "chainIdentity.rating.formNoteUnknown": "On the 6529 Network your wallet, or this browser's key, signs each rating.",

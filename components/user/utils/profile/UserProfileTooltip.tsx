@@ -1,3 +1,4 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useId, useMemo } from "react";
 
 import { useAuth } from "@/components/auth/Auth";
@@ -11,7 +12,7 @@ import type {
   ApiProfileRepRatesState,
   CicStatement,
 } from "@/entities/IProfile";
-import { CLASSIFICATIONS } from "@/entities/IProfile";
+import { profileClassificationLabel } from "@/components/user/utils/profile/profileClassificationLabel";
 import type { ApiIncomingIdentitySubscriptionsPage } from "@/generated/models/ApiIncomingIdentitySubscriptionsPage";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
 import { STATEMENT_GROUP, STATEMENT_TYPE } from "@/helpers/Types";
@@ -40,6 +41,7 @@ export default function UserProfileTooltip({
   user,
   onArtistPreviewOpen,
 }: UserProfileTooltipProps) {
+  const locale = useBrowserLocale();
   const { profile } = useIdentity({
     handleOrWallet: user,
     initialProfile: null,
@@ -101,7 +103,7 @@ export default function UserProfileTooltip({
   const description =
     profile?.classification === undefined
       ? null
-      : CLASSIFICATIONS[profile.classification].title;
+      : profileClassificationLabel(locale, profile.classification);
 
   const { connectedProfile, activeProfileProxy } = useAuth();
   const onDirectMessage = useProfileDirectMessage(profile);
@@ -166,6 +168,7 @@ export default function UserProfileTooltip({
       )}
       <div className="tw-mt-3">
         <UserStatsRow
+          locale={locale}
           handle={profile?.handle ?? user}
           tdh={profile?.tdh ?? 0}
           tdh_rate={profile?.tdh_rate ?? 0}

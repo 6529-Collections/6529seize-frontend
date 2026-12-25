@@ -9,7 +9,7 @@
   "delegation.tapGuide.combineLink": "Consolidar tus carteras",
   "delegation.tapGuide.rule.label": "La única regla",
   "delegation.tapGuide.rule.text": "Nunca conectes una cartera que contenga tus NFT a un enlace que hayas visto en X o Discord.",
-  "delegation.tapGuide.rule.instead": "Usa tu cartera social para nuevos mints, reclamaciones y sitios. No contiene NFT y solo tiene un poco de ETH.",
+  "delegation.tapGuide.rule.instead": "Usa tu cartera social para nuevos mints, claims y sitios. No contiene NFT y solo tiene un poco de ETH.",
   "delegation.tapGuide.roles.title": "Tres carteras, tres funciones",
   "delegation.tapGuide.roles.description": "Da una función a cada cartera y mantenlas separadas. Si tu cartera social se compromete, tus NFT no estarán en ella.",
   "delegation.tapGuide.roles.holds": "Contiene",

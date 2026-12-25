@@ -157,6 +157,12 @@ Once you review the fee and confirm, a second signature updates the
 network pointer. A permitted browser key can sign these actions.
 Stored copies can remain public if you cancel or replace the document.
 
+If you change your website, enter a full HTTP or HTTPS address without a
+username or password. If the editor cannot verify a new picture or banner,
+choose another file or remove the image. **Save details** stays unavailable
+until you correct or clear the affected field. An unchanged field does not
+block other edits.
+
 After you select **Save details** on the Identity tab, the editor stays
 open while you review the fee and sign. When a block includes your
 update, the editor closes and you see

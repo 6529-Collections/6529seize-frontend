@@ -12,7 +12,7 @@ import Button from "@/components/utils/button/Button";
 import IconButton from "@/components/utils/button/IconButton";
 import CommonInput from "@/components/utils/input/CommonInput";
 import DropActionTooltip from "@/components/waves/drops/DropActionTooltip";
-import { formatAddress } from "@/helpers/Helpers";
+import { formatAddress, isValidEthAddress } from "@/helpers/addressFormatting";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
@@ -106,6 +106,7 @@ function SearchModal(props: Readonly<Props>) {
               </label>
               <CommonInput
                 id={inputId}
+                dir="auto"
                 ref={inputRef}
                 size="sm"
                 value={searchValue}
@@ -157,9 +158,14 @@ function SearchModal(props: Readonly<Props>) {
               {props.searchWallets.map((w) => (
                 <li
                   key={w}
-                  className="tw-flex tw-items-center tw-gap-2 tw-rounded-lg tw-bg-iron-900 tw-py-1 tw-pl-3 tw-pr-1 tw-text-sm tw-text-iron-100"
+                  className="tw-flex tw-items-center tw-gap-2 tw-rounded-lg tw-bg-iron-900 tw-py-1 tw-pe-1 tw-ps-3 tw-text-sm tw-text-iron-100"
                 >
-                  <span className="tw-min-w-0 tw-flex-1 tw-break-all">{w}</span>
+                  <bdi
+                    dir={isValidEthAddress(w) ? "ltr" : "auto"}
+                    className="tw-min-w-0 tw-flex-1 tw-break-all"
+                  >
+                    {w}
+                  </bdi>
                   <DropActionTooltip
                     content={t(locale, "identityFilter.removeTooltip")}
                   >
@@ -225,14 +231,14 @@ export function SearchWalletsDisplay(
       {hasSearchWallets &&
         searchWallets.map((sw) => (
           <span
-            className={`tw-inline-flex tw-items-stretch tw-py-1 ${
-              isDark ? "tw-mr-0" : "tw-mr-2"
+            className={`tw-inline-flex tw-max-w-full tw-items-stretch tw-py-1 ${
+              isDark ? "tw-me-0" : "tw-me-2"
             }`}
             key={sw}
           >
             <>
               <button
-                className={`tw-inline-flex tw-w-[30px] tw-items-center tw-justify-center tw-rounded-l-[5px] tw-border-0 tw-border-r tw-border-solid tw-border-[#999] tw-bg-[#333] tw-px-[5px] tw-py-[3px] tw-text-inherit tw-no-underline tw-transition hover:tw-bg-iron-500 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 ${
+                className={`tw-inline-flex tw-w-[30px] tw-shrink-0 tw-items-center tw-justify-center tw-rounded-s-[5px] tw-border-0 tw-border-e tw-border-solid tw-border-[#999] tw-bg-[#333] tw-px-[5px] tw-py-[3px] tw-text-inherit tw-no-underline tw-transition hover:tw-bg-iron-500 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 ${
                   isDark
                     ? "tw-border-white/15 tw-bg-white/[0.08] tw-text-iron-300 hover:tw-bg-white/[0.14] hover:tw-text-white"
                     : ""
@@ -262,11 +268,13 @@ export function SearchWalletsDisplay(
               </Tooltip>
             </>
             <span
-              className={`tw-mr-2 tw-inline-flex tw-items-center tw-rounded-r-[5px] tw-bg-[#333] tw-px-2.5 tw-py-[5px] ${
-                isDark ? "tw-mr-0 tw-bg-white/[0.08] tw-text-iron-100" : ""
+              className={`tw-me-2 tw-inline-flex tw-min-w-0 tw-items-center tw-break-all tw-rounded-e-[5px] tw-bg-[#333] tw-px-2.5 tw-py-[5px] ${
+                isDark ? "tw-me-0 tw-bg-white/[0.08] tw-text-iron-100" : ""
               }`}
             >
-              {sw.endsWith(".eth") ? sw : formatAddress(sw)}
+              <bdi dir={isValidEthAddress(sw) ? "ltr" : "auto"}>
+                {formatAddress(sw)}
+              </bdi>
             </span>
           </span>
         ))}
@@ -275,8 +283,8 @@ export function SearchWalletsDisplay(
           <button
             aria-label={t(locale, "identityFilter.clearSearch")}
             onClick={() => setSearchWallets([])}
-            className={`tw-mr-2.5 tw-inline-flex tw-size-9 tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-inherit tw-transition hover:tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 ${
-              isDark ? "tw-mr-0 tw-rounded-full" : ""
+            className={`tw-me-2.5 tw-inline-flex tw-size-9 tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-inherit tw-transition hover:tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 ${
+              isDark ? "tw-me-0 tw-rounded-full" : ""
             }`}
             data-tooltip-id="clear-all-display"
             type="button"

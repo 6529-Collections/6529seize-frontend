@@ -1,6 +1,6 @@
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { formatDate, formatUtcDate, selectPluralCategory } from "@/i18n/format";
-import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import type { MessageLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 
@@ -26,16 +26,18 @@ const MONTH_YEAR_FORMAT = {
 } satisfies Intl.DateTimeFormatOptions;
 
 export function getUserProfileHeaderMessage(
+  locale: MessageLocale,
   key: UserProfileHeaderMessageKey,
   params: MessageParams = {}
 ): string {
-  return t(DEFAULT_LOCALE, key, params);
+  return t(locale, key, params);
 }
 
 export function formatUserProfileHeaderMonthYear(
+  locale: MessageLocale,
   value: Date | string | number | null | undefined
 ): string {
-  return formatDate(DEFAULT_LOCALE, value, MONTH_YEAR_FORMAT);
+  return formatDate(locale, value, MONTH_YEAR_FORMAT);
 }
 
 // The header's dates, "Validator since" and the 6529 Network date: a UTC day
@@ -48,9 +50,10 @@ const HEADER_DAY_FORMAT = {
 // Formats in the same locale as getUserProfileHeaderMessage, so the date and
 // the sentence around it never come from two languages.
 export function formatUserProfileHeaderValidatorSince(
+  locale: MessageLocale,
   validatorSince: number
 ): string {
-  return formatUtcDate(DEFAULT_LOCALE, validatorSince, HEADER_DAY_FORMAT);
+  return formatUtcDate(locale, validatorSince, HEADER_DAY_FORMAT);
 }
 
 export function getUserProfileHeaderDisplayName(

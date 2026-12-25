@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import clsx from "clsx";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -11,6 +12,7 @@ export default function UserPageTabTransition({
 }: {
   readonly children: ReactNode;
 }) {
+  const locale = useBrowserLocale();
   const pathname = usePathname();
   const isPending = !!useUserPageNavigation()?.pendingTab;
 
@@ -18,7 +20,7 @@ export default function UserPageTabTransition({
     <>
       <output className="tw-sr-only">
         {isPending
-          ? getUserProfileTabsMessage("user.profile.tabs.loading")
+          ? getUserProfileTabsMessage("user.profile.tabs.loading", locale)
           : ""}
       </output>
       <div

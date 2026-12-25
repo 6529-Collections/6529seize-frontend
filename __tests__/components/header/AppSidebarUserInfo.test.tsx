@@ -35,6 +35,13 @@ jest.mock("@/components/auth/SeizeConnectContext", () => ({
   useSeizeConnectContext: jest.fn(),
 }));
 
+jest.mock("@/components/auth/useConnectedWallet", () => ({
+  useConnectedWallet: () => ({
+    wallet: "0xdd19000000000000000000000000000000c0c045",
+    isPending: false,
+  }),
+}));
+
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: jest.fn(),
 }));
@@ -73,6 +80,20 @@ function setup(options: any) {
 
 describe("AppSidebarUserInfo", () => {
   afterEach(() => jest.clearAllMocks());
+
+  it("shows a connected wallet that isn't the active profile's", () => {
+    const hot = "0xbf6c000000000000000000000000000000002be0";
+    setup({
+      address: hot,
+      profile: { handle: "maxand98", primary_wallet: hot, wallets: [] },
+    });
+    expect(screen.getByText("Connected wallet:")).toHaveTextContent(
+      /^Connected wallet: 0xdd19/i
+    );
+    expect(
+      screen.getByText("This wallet isn't one of the active profile's wallets.")
+    ).toBeInTheDocument();
+  });
 
   it("uses active profile proxy data when available", () => {
     const proxy = {

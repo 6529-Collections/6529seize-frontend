@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import PublicWaveEntry from "@/components/brain/my-stream/tabs/PublicWaveEntry";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -157,11 +157,44 @@ it("reports an expired assignment before opening a session", async () => {
   mockDirect = true;
   mockAuthenticated = true;
   renderWave();
-  fireEvent.click(await screen.findByRole("button", { name: /^P2P$/ }));
-  expect(screen.getByRole("status")).not.toBeEmptyDOMElement();
+  const trigger = await screen.findByRole("button", { name: /^P2P$/ });
+  expect(trigger).not.toHaveAttribute("aria-describedby");
+  fireEvent.click(trigger);
+  const status = screen.getByRole("status");
+  expect(status).toHaveTextContent("Disconnected");
+  expect(trigger).toHaveAttribute("aria-describedby", status.id);
+  expect(trigger).toHaveAccessibleDescription("Disconnected");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(mockSign).not.toHaveBeenCalled();
   expect(mockPeerAccount).not.toHaveBeenCalled();
+});
+
+it("keeps disconnection descriptions local to each peer control", async () => {
+  mockAvailable = false;
+  mockDirect = true;
+  mockAuthenticated = true;
+  const first = within(renderWave().container);
+  const second = within(renderWave().container);
+  const firstTrigger = await first.findByRole("button", { name: "P2P" });
+  const secondTrigger = await second.findByRole("button", { name: "P2P" });
+
+  fireEvent.click(firstTrigger);
+  expect(secondTrigger).not.toHaveAttribute("aria-describedby");
+  fireEvent.click(secondTrigger);
+  const firstStatus = first.getByRole("status");
+  const secondStatus = second.getByRole("status");
+  expect(firstStatus.id).not.toBe(secondStatus.id);
+  expect(firstTrigger).toHaveAttribute("aria-describedby", firstStatus.id);
+  expect(secondTrigger).toHaveAttribute("aria-describedby", secondStatus.id);
+
+  mockAvailable = true;
+  fireEvent.click(firstTrigger);
+  expect(await screen.findByRole("dialog")).toBeVisible();
+  expect(firstTrigger).not.toHaveAttribute("aria-describedby");
+  expect(screen.getByRole("status")).toBe(secondStatus);
+  expect(secondTrigger).toHaveAccessibleDescription("Disconnected");
+  expect(mockConnect).not.toHaveBeenCalled();
+  expect(mockSign).not.toHaveBeenCalled();
 });
 
 it("does not add controls without an assignment", () => {

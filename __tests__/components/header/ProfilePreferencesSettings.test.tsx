@@ -12,7 +12,10 @@ import {
 import { commonApiFetch, commonApiPut } from "@/services/api/common-api";
 import * as authUtils from "@/services/auth/auth.utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import DocumentLanguage from "@/components/providers/DocumentLanguage";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages, t } from "@/i18n/messages";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 jest.mock("@/components/auth/Auth", () => ({ useAuth: jest.fn() }));
@@ -164,6 +167,80 @@ describe("ProfilePreferencesSettings", () => {
       expect(radio.nextElementSibling).toHaveClass("tw-min-h-12", "tw-w-full");
     });
   });
+
+  it.each(["ar", "fa-IR", "he-IL", "ur-PK"] as const)(
+    "keeps keyboard focus and unsaved preferences through a %s language switch",
+    async (locale) => {
+      const user = userEvent.setup();
+      await loadLocaleMessages(locale);
+      const settings = (activeTab: "notifications" | "messages") => (
+        <>
+          <DocumentLanguage />
+          <ProfilePreferencesSettings activeTab={activeTab} />
+        </>
+      );
+      const view = render(settings("notifications"));
+      try {
+        const followers = await screen.findByRole("checkbox", {
+          name: "New followers",
+        });
+        followers.focus();
+        act(() => setLanguagePreference(locale));
+        expect(document.documentElement.lang).toBe(locale);
+        expect(document.documentElement.dir).toBe("rtl");
+        expect(followers).toHaveAccessibleName(
+          t(locale, "profilePreferences.notifications.category.new_followers")
+        );
+        expect(followers).toHaveFocus();
+        expect(followers).toBeChecked();
+        await user.keyboard(" ");
+        expect(followers).not.toBeChecked();
+        expect(
+          screen.getByRole("button", {
+            name: t(locale, "profilePreferences.save"),
+          })
+        ).toBeEnabled();
+
+        view.rerender(settings("messages"));
+        const criteria = screen.getByRole("radio", {
+          name: t(locale, "profilePreferences.dm.GROUP_MEMBERS.label"),
+        });
+        await user.click(criteria);
+        const save = screen.getByRole("button", {
+          name: t(locale, "profilePreferences.save"),
+        });
+        expect(save).toBeDisabled();
+        expect(save).toHaveAccessibleDescription(
+          t(locale, "profilePreferences.dm.group.required")
+        );
+        criteria.focus();
+        await user.keyboard("{ArrowDown}");
+        const nobody = screen.getByRole("radio", {
+          name: t(locale, "profilePreferences.dm.NOBODY.label"),
+        });
+        expect(nobody).toBeChecked();
+        expect(nobody).toHaveFocus();
+        expect(save).toBeEnabled();
+        expect(save).not.toHaveAccessibleDescription();
+
+        act(() => setLanguagePreference("en-US"));
+        expect(document.documentElement.dir).toBe("ltr");
+        expect(nobody).toHaveAccessibleName("Nobody");
+        expect(nobody).toHaveFocus();
+        expect(nobody).toBeChecked();
+        view.rerender(settings("notifications"));
+        expect(followers).toHaveAccessibleName("New followers");
+        expect(followers).not.toBeChecked();
+        expect(saveButton()).toBeEnabled();
+        expect(commonApiPut).not.toHaveBeenCalled();
+        expect(mockSubmit).not.toHaveBeenCalled();
+      } finally {
+        act(() => setLanguagePreference(null));
+        document.documentElement.removeAttribute("lang");
+        document.documentElement.removeAttribute("dir");
+      }
+    }
+  );
 
   it("keeps DM policy choices together in the keyboard order", async () => {
     const user = userEvent.setup();

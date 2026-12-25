@@ -59,6 +59,7 @@ const wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 const emitDropUpdate = ({
   authorHandle = "other",
   createdAt = 30,
+  serverReceivedAt,
   reason,
   serialNo,
   waveId = "wave2",
@@ -66,6 +67,7 @@ const emitDropUpdate = ({
 }: {
   readonly authorHandle?: string;
   readonly createdAt?: number;
+  readonly serverReceivedAt?: number;
   readonly reason?: string;
   readonly serialNo?: number;
   readonly waveId?: string;
@@ -86,11 +88,14 @@ const emitDropUpdate = ({
   }
 
   act(() => {
-    wsCallback(message);
+    wsCallback(message, { receivedAt: Date.now(), serverReceivedAt });
   });
 };
 
-const emitDropUpdateRef = (message: Record<string, unknown>) => {
+const emitDropUpdateRef = (
+  message: Record<string, unknown>,
+  serverReceivedAt?: number
+) => {
   const compactCallback = (useWebSocketMessage as jest.Mock).mock.calls.find(
     ([messageType]) => messageType === WsMessageType.DROP_UPDATE_REF
   )?.[1];
@@ -100,7 +105,12 @@ const emitDropUpdateRef = (message: Record<string, unknown>) => {
   }
 
   act(() => {
-    compactCallback({ author_id: "other-id", ...message });
+    const data = { author_id: "other-id", ...message };
+    if (serverReceivedAt === undefined) {
+      compactCallback(data);
+    } else {
+      compactCallback(data, { receivedAt: Date.now(), serverReceivedAt });
+    }
   });
 };
 
@@ -168,6 +178,67 @@ describe("useNewDropCounter", () => {
     ).toMatchObject({
       count: 1,
       latestDropTimestamp: 30,
+    });
+  });
+
+  it("ignores older drops replayed by boosts or edits without moving the unread boundary", () => {
+    const { result } = renderHook(
+      () => useTestNewDropCounter(null, waves, jest.fn()),
+      { wrapper }
+    );
+    expect(useWebSocketMessage).toHaveBeenCalledWith(
+      WsMessageType.DROP_UPDATE,
+      expect.any(Function),
+      { withMetadata: true }
+    );
+
+    emitDropUpdate({ serialNo: 7, createdAt: 20, serverReceivedAt: 21 });
+    expect(
+      result.current.unreadStore.getNewDropsCounts()["wave2"]
+    ).toBeUndefined();
+
+    emitDropUpdate({ serialNo: 10, createdAt: 30, serverReceivedAt: 30 });
+    emitDropUpdate({ serialNo: 10, createdAt: 30, serverReceivedAt: 31 });
+    emitDropUpdate({ serialNo: 7, createdAt: 20, serverReceivedAt: 32 });
+    emitDropUpdate({ serialNo: 11, createdAt: 40, serverReceivedAt: 35 });
+    expect(result.current.unreadStore.getNewDropsCounts()["wave2"]).toEqual({
+      count: 2,
+      latestDropTimestamp: 40,
+      firstUnreadSerialNo: 10,
+    });
+  });
+
+  it("checks a compact drop's creation time separately for its arrival and boost", async () => {
+    fetchDropByIdBatched.mockResolvedValue({
+      wave: { id: "wave2" },
+      author: { handle: "other" },
+      created_at: 2345,
+      serial_no: 23,
+    });
+    const { result } = renderHook(
+      () => useTestNewDropCounter(null, waves, jest.fn()),
+      { wrapper }
+    );
+    expect(useWebSocketMessage).toHaveBeenCalledWith(
+      WsMessageType.DROP_UPDATE_REF,
+      expect.any(Function),
+      { withMetadata: true }
+    );
+    const ref = {
+      drop_id: "large-drop",
+      wave_id: "wave2",
+      serial_no: 23,
+      update_type: WsMessageType.DROP_UPDATE,
+    };
+
+    emitDropUpdateRef(ref, 2344);
+    emitDropUpdateRef(ref, 2500);
+
+    await waitFor(() => expect(fetchDropByIdBatched).toHaveBeenCalledTimes(2));
+    expect(result.current.unreadStore.getNewDropsCounts()["wave2"]).toEqual({
+      count: 1,
+      latestDropTimestamp: 2345,
+      firstUnreadSerialNo: 23,
     });
   });
 

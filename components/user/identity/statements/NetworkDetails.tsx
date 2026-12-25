@@ -1,5 +1,5 @@
 import { useIdentityContent } from "@/components/user/identity-page/useIdentityContent";
-import { CLASSIFICATIONS } from "@/entities/IProfile";
+import { profileClassificationLabel } from "@/components/user/utils/profile/profileClassificationLabel";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -34,7 +34,7 @@ export default function NetworkDetails({
               {t(locale, "identityPage.networkClassification")}
             </dt>
             <dd className="tw-m-0">
-              {CLASSIFICATIONS[content.classification].title}
+              {profileClassificationLabel(locale, content.classification)}
             </dd>
           </div>
         )}

@@ -163,7 +163,7 @@ export default function WaveDropActionsMore({
         disabled={isOpen}
       >
         <IconButton
-          type="submit"
+          type="button"
           size={32}
           variant="ghost"
           shape="circle"

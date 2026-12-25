@@ -49,7 +49,7 @@ import { useWaveTabFocus } from "../MainStageTabTransition";
 import { useContentTab, type SetActiveContentTab } from "../ContentTabContext";
 import { SortableCurationTabOption } from "./SortableCurationTabOption";
 import MyStreamWaveCreateActionsMenu from "./tabs/MyStreamWaveCreateActionsMenu";
-import PhoneWaveTabs from "./tabs/PhoneWaveTabs";
+import PhoneWaveTabs, { useResetWaveSectionsOpen } from "./tabs/PhoneWaveTabs";
 import WaveCurationCreateButton from "./tabs/WaveCurationCreateButton";
 import MyStreamWaveCurationTabMenu from "./tabs/MyStreamWaveCurationTabMenu";
 import MobileTabsScrollControls from "./MobileTabsScrollControls";
@@ -572,12 +572,15 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
     };
   }, [activeKey, options, pendingFocus, wave.id]);
 
-  if (
+  const isHiddenChatWave =
     isChatWave &&
     !canManageCurations &&
     curations.length === 0 &&
-    standardOptions.length === 0
-  ) {
+    standardOptions.length === 0;
+
+  useResetWaveSectionsOpen(isHiddenChatWave || !phoneWaveLayout);
+
+  if (isHiddenChatWave) {
     return null;
   }
 

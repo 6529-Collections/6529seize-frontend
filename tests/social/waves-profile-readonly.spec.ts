@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { escapeRegExp } from "lodash";
 import { designatedWave } from "../../lib/wave-peer/public-assignment";
+import type { ApiDropV2PageWithoutCount } from "../../generated/models/ApiDropV2PageWithoutCount";
 import type { ApiWaveOverviewPage } from "../../generated/models/ApiWaveOverviewPage";
 import type { ApiWaveDropsFeedV2 } from "../../generated/models/ApiWaveDropsFeedV2";
 import { fetchWaveDiscoveryPage } from "./waveDiscoveryPagination";
@@ -20,6 +21,7 @@ import {
   gotoDocumentWithTransientRetry,
   gotoReadyWithApiResponse,
   RESPONSE_TIMEOUT_MS,
+  waitForApiResponse,
 } from "../support/routeReadiness";
 
 import {
@@ -1975,6 +1977,45 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
         page.getByRole("link", { name: /Profile Waves Feed/ })
       ).toHaveAttribute("href", "/waves");
     }
+  });
+
+  test("direct desktop Waves entry renders a recent Wave and settles the profile feed", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "web-desktop-chromium",
+      "Desktop opens the profile feed and recent Waves side by side."
+    );
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Read the same response the UI uses so live changes cannot race a second fetch.
+    const [response] = await Promise.all([
+      waitForApiResponse(
+        page,
+        (url) =>
+          url.pathname === "/api/v2/curated-profile-wave-drops" &&
+          url.searchParams.get("page") === "1"
+      ),
+      getFirstWaveId(page),
+    ]);
+    const { data, next } = (await response.json()) as ApiDropV2PageWithoutCount;
+    const feed = getProfileFeed(page);
+    const post = feed
+      .getByRole("article")
+      .getByRole("button", { name: /^Open Drop #\d/ })
+      .filter({ visible: true })
+      .first();
+    if (data.length === 0) {
+      const empty = feed.getByRole("status").filter({
+        hasText: EN_US_MESSAGES["waves.profileFeed.emptyTitle"],
+      });
+      // An empty first page can still lead to posts on subsequent pages.
+      await expect(next ? empty.or(post) : empty).toBeVisible({
+        timeout: RESPONSE_TIMEOUT_MS,
+      });
+      return;
+    }
+    await expect(post).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(post).toBeEnabled();
   });
 
   test("opens the Profile Waves Feed across the exact web breakpoint", async ({

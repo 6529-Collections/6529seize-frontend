@@ -415,7 +415,10 @@ test.describe("About Pages @smoke @medium @large", () => {
   });
 
   test.describe("Japanese browser language", () => {
-    test.use({ locale: "ja-JP" });
+    test.use({
+      locale: "ja-JP",
+      devRoutes: ["/about", "/about/tech", "/about/tech/wallet-authentication"],
+    });
     test("keeps Tech and the wallet guide in Japanese across navigation", async ({
       page,
     }) => {

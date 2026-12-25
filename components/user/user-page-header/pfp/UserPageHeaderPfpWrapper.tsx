@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import React, { useState } from "react";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import PencilIcon, {
@@ -19,6 +20,7 @@ export default function UserPageHeaderPfpWrapper({
   readonly profileLabel: string;
   readonly children: React.ReactNode;
 }) {
+  const locale = useBrowserLocale();
   const [isEditPfpOpen, setIsEditPfpOpen] = useState<boolean>(false);
 
   if (!canEdit) {
@@ -32,9 +34,13 @@ export default function UserPageHeaderPfpWrapper({
         type="button"
         onClick={() => setIsEditPfpOpen(true)}
         className="tw-group tw-absolute tw-inset-0 tw-hidden tw-rounded-xl tw-border-none tw-bg-transparent tw-p-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 sm:tw-block"
-        aria-label={getUserProfileHeaderMessage("user.profileHeader.pfp.edit", {
-          name: profileLabel,
-        })}
+        aria-label={getUserProfileHeaderMessage(
+          locale,
+          "user.profileHeader.pfp.edit",
+          {
+            name: profileLabel,
+          }
+        )}
       >
         <div
           aria-hidden="true"

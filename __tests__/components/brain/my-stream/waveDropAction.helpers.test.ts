@@ -1,6 +1,7 @@
 import {
   formatSubmissionWindowTime,
   getMemesSubmissionDeadlineMessage,
+  getMemesSubmissionUrgency,
   getMemesHeaderDropActionState,
 } from "@/components/brain/my-stream/waveDropAction.helpers";
 import { SubmissionStatus } from "@/hooks/useWave";
@@ -33,6 +34,22 @@ const participation = (
   maxSubmissions: null,
   startTime: BOUNDARY,
   status,
+});
+
+it("uses the supplied clock at the exact submission urgency boundaries", () => {
+  const hour = 3_600_000;
+  expect(getMemesSubmissionUrgency(null, BOUNDARY)).toBeNull();
+  expect(getMemesSubmissionUrgency(BOUNDARY, BOUNDARY - 24 * hour)).toBeNull();
+  expect(getMemesSubmissionUrgency(BOUNDARY, BOUNDARY - 6 * hour)).toBe(
+    "under-day"
+  );
+  expect(getMemesSubmissionUrgency(BOUNDARY, BOUNDARY - hour)).toBe(
+    "under-six-hours"
+  );
+  expect(getMemesSubmissionUrgency(BOUNDARY, BOUNDARY - hour + 1)).toBe(
+    "under-hour"
+  );
+  expect(getMemesSubmissionUrgency(BOUNDARY, BOUNDARY)).toBeNull();
 });
 
 describe("formatSubmissionWindowTime", () => {

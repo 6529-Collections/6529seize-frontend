@@ -1,10 +1,21 @@
+import { CollectDetailLayout } from "@/components/collect/CollectDetailActionRow";
+import { marketAmount } from "@/components/collect/market.adapters";
+import {
+  MARKET_WETH,
+  MARKET_ZERO,
+} from "@/components/collect/market-validation";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { MESSAGE_LOCALES } from "@/i18n/locales";
 import CollectInlineBuyForm from "@/components/collect/CollectInlineBuyForm";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 
 jest.mock("@/hooks/useBrowserLocale", () => ({
-  useBrowserLocale: () => "en-US",
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
+jest.mock("@/components/brain/my-stream/layout/LayoutContext", () => ({
+  useLayout: () => ({ spaces: { mobileNavSpace: 96 } }),
 }));
 jest.mock("@/components/collect/CollectRecipientPicker", () => ({
   __esModule: true,
@@ -46,6 +57,47 @@ function props(): ComponentProps<typeof CollectInlineBuyForm> {
     onPrepare: jest.fn(),
   };
 }
+it.each([false, true])(
+  "uses the French price in the buy button without changing the draft (card layout %s)",
+  (detail) => {
+    const p = props();
+    jest.mocked(useBrowserLocale).mockReturnValue("fr-FR");
+    try {
+      render(
+        <CollectDetailLayout.Provider
+          value={
+            detail
+              ? { offerAction: null, marketLink: null, stickyActions: false }
+              : null
+          }
+        >
+          <CollectInlineBuyForm {...p} amountWei="70000000000000000" />
+        </CollectDetailLayout.Provider>
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Acheter 0,07 ETH" }));
+      expect(p.onPrepare).toHaveBeenCalledWith(p.draft);
+      expect(p.onChange).not.toHaveBeenCalled();
+    } finally {
+      jest.mocked(useBrowserLocale).mockReturnValue("en-US");
+    }
+  }
+);
+
+it("keeps all 18 decimal places and the listing currency", () => {
+  expect(marketAmount("1234000000000000000001", MARKET_WETH, "fr-FR")).toBe(
+    "1\u202f234,000000000000000001 WETH"
+  );
+  expect(marketAmount("1", MARKET_ZERO, "en-US")).toBe(
+    "0.000000000000000001 ETH"
+  );
+});
+
+it.each(MESSAGE_LOCALES)("formats the displayed price in %s", (locale) => {
+  expect(marketAmount("70000000000000000", MARKET_ZERO, locale)).toBe(
+    `${new Intl.NumberFormat(locale).format(0.07)} ETH`
+  );
+});
+
 it("shows the bound price and delivery while keeping a single-copy form compact", () => {
   const p = props();
   render(<CollectInlineBuyForm {...p} />);

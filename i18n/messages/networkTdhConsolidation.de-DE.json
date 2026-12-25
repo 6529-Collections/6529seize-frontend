@@ -1,6 +1,6 @@
 {
   "network.tdhConsolidation.pageTitle": "Wallets konsolidieren | Netzwerk",
-  "network.tdhConsolidation.metadataDescription": "Fasse bis zu vier eigene Wallets auf 6529 zu einem Sammler zusammen: Dein TDH wird addiert, Sets zählen über Wallets hinweg und dein Tresor kann kalt bleiben. Folge den geführten Signaturschritten.",
+  "network.tdhConsolidation.metadataDescription": "Fasse bis zu vier eigene Wallets auf 6529 zu einem Sammler zusammen: Dein TDH wird addiert, Sets zählen über Wallets hinweg und deine Tresor-Wallet kann offline bleiben. Folge den geführten Signaturschritten.",
   "network.tdhConsolidation.title": "Wallets konsolidieren",
   "network.tdhConsolidation.lead": "Die meisten Sammler nutzen mehrere Wallets: einen kalten Tresor, eine Wallet zum Handeln und eine Hot-Wallet zur Anmeldung. Die Konsolidierung zeigt 6529, dass sie alle dir gehören und als ein Sammler zählen sollen.",
   "network.tdhConsolidation.nothingMoves": "Nichts wird verschoben. Deine NFTs bleiben in ihren bisherigen Wallets.",

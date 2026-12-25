@@ -57,6 +57,13 @@ async function checkRatingPayer(
   }
 }
 
+/**
+ * Where a rating is on its way to a block: the wallet is asked (never for
+ * this browser's key), it is signed and being sent, then the gateway took it
+ * and it waits for a block.
+ */
+export type ChainRatingStage = "wallet" | "sending" | "waiting";
+
 /** A rating sent, and its status once a block holds it. */
 interface RatingSent {
   readonly draft: ChainDraft;
@@ -99,6 +106,8 @@ async function writeChainRatingOnce(
     readonly value: bigint;
     /** Called with the fee before the wallet signs in place of the key. */
     readonly onWalletFee?: ((maxFee: bigint) => void) | undefined;
+    /** Hears each step the rating reaches. */
+    readonly onStage?: ((stage: ChainRatingStage) => void) | undefined;
     /** The chain's rule version, or null when it couldn't be read. */
     readonly ruleVersion: number | null;
   },
@@ -136,14 +145,23 @@ async function writeChainRatingOnce(
   ): Promise<RatingSent> => {
     await checkRatingPayer(allowance.rater, draft, input.ruleVersion, signal);
     beforeSign?.();
+    if (signer.keyType === 1) {
+      input.onStage?.("wallet");
+    }
     const sig = await signer.sign(draft);
+    input.onStage?.("sending");
     try {
       const status = await submitAndAwait(
         draft,
         [{ role: 0, keyType: signer.keyType, sig }],
         signal,
         "included",
-        endTurn
+        (accepted) => {
+          endTurn();
+          if (accepted) {
+            input.onStage?.("waiting");
+          }
+        }
       );
       return { draft, status };
     } catch (error) {

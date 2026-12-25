@@ -516,6 +516,10 @@ visible in the header. The `More` sheet contains `Profile Waves Feed` and
 `Share page`; page sharing uses the existing native share sheet. Both surfaces
 use the same feed icon and action names.
 
+The `waves.overview` record explains how to tell when Profile Waves Feed is
+loading, empty or unavailable. It covers the loading announcement, the
+`Retry` button and where keyboard focus returns after selecting it.
+
 ## Problem Statement
 
 Users often ask practical product questions in Waves instead of finding the

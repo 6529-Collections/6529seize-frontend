@@ -20,6 +20,9 @@ jest.mock("@/components/auth/connection-state-indicator", () => ({
 jest.mock("@/components/ipfs/IPFSContext", () => ({
   resolveIpfsUrlSync: (value: string) => value,
 }));
+jest.mock("@/components/auth/useConnectedWallet", () => ({
+  useConnectedWallet: jest.fn(() => ({ wallet: undefined, isPending: false })),
+}));
 let mockProfilePfp: string | null = null;
 jest.mock("@/hooks/useIdentity", () => ({
   useIdentity: ({ handleOrWallet }: { readonly handleOrWallet: string }) => ({

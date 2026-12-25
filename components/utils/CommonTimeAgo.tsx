@@ -3,10 +3,38 @@ import {
   useTimeAgoShort,
 } from "@/hooks/useDisplayTimeZone";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
 import { withDisplayTimeZone } from "@/lib/display-time-zone/displayTimeZone";
-import { useEffect, useReducer } from "react";
+import { useEffect, useState } from "react";
 
 import { getTimeAgo } from "@/helpers/Helpers";
+
+function RelativeTime({
+  timestamp,
+  short,
+  locale,
+}: {
+  readonly timestamp: number;
+  readonly short: boolean;
+  readonly locale: SupportedLocale;
+}) {
+  const timeAgoShort = useTimeAgoShort();
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNow(Date.now());
+    }, 60_000);
+
+    return () => {
+      clearInterval(interval);
+    };
+  }, []);
+
+  return short
+    ? timeAgoShort(timestamp, now, false, { locale })
+    : getTimeAgo(timestamp, locale, now);
+}
 
 export default function CommonTimeAgo({
   timestamp,
@@ -18,23 +46,7 @@ export default function CommonTimeAgo({
   readonly className?: string | undefined;
 }) {
   const locale = useBrowserLocale();
-  const timeAgoShort = useTimeAgoShort();
   const zone = useDisplayTimeZone();
-  const [, forceUpdate] = useReducer((value: number) => value + 1, 0);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      forceUpdate();
-    }, 60_000);
-
-    return () => {
-      clearInterval(interval);
-    };
-  }, [timestamp, short]);
-
-  const text = short
-    ? timeAgoShort(timestamp, undefined, false, { locale })
-    : getTimeAgo(timestamp, locale);
   const date = new Date(timestamp);
   const isoTimestamp = date.toISOString();
   // The hover title follows the display zone too, so a screenshot of it
@@ -50,7 +62,12 @@ export default function CommonTimeAgo({
       dateTime={isoTimestamp}
       title={readableTimestamp}
     >
-      {text}
+      <RelativeTime
+        key={`${timestamp}-${short}`}
+        timestamp={timestamp}
+        short={short}
+        locale={locale}
+      />
     </time>
   );
 }

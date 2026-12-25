@@ -95,6 +95,7 @@ export default function UserSettingsUsername({
           ref={inputRef}
           type="text"
           name="name"
+          dir="auto"
           required
           autoComplete="off"
           aria-describedby={availabilityId}
@@ -117,6 +118,7 @@ export default function UserSettingsUsername({
       <p
         id={availabilityId}
         role="status"
+        dir="auto"
         className={`tw-m-0 tw-block tw-text-xs tw-font-medium tw-leading-4 ${
           usernameAvailability ? "tw-mt-2" : ""
         } ${unavailable || failed ? "tw-text-error" : "tw-text-emerald-400"}`}
