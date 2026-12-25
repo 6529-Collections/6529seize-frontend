@@ -186,7 +186,7 @@ describe("getGroupCriteriaSummary", () => {
     ["en-GB", "Level between 1 and 3"],
     ["fr-FR", "Niveau entre 1 et 3"],
     ["es-ES", "Nivel entre 1 y 3"],
-    ["de-DE", "Stufe zwischen 1 und 3"],
+    ["de-DE", "Level zwischen 1 und 3"],
   ] as const)("localizes readable ranges for %s", (locale, expected) => {
     const summary = getGroupCriteriaSummary({
       locale,
