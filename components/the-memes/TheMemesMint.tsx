@@ -47,15 +47,27 @@ function TheMemesMintContent({ nft, standalone = false }: TheMemesMintProps) {
   const { setTitle } = useTitle();
 
   useEffect(() => {
-    const collection = standalone ? "The Memes by 6529" : "The Memes";
-    const title =
-      typeof nft.name === "string"
-        ? t(locale, "artBrowse.mint.cardPageTitle", {
-            tokenId: nft.id,
-            name: nft.name.trim(),
-            collection,
-          })
-        : t(locale, "artBrowse.mint.pageTitle", { collection });
+    const name = typeof nft.name === "string" ? nft.name.trim() : null;
+    let title: string;
+    if (standalone) {
+      // The standalone page is the backup mint page; keep that in the tab title.
+      title =
+        name === null
+          ? t(locale, "standaloneMint.meta.title")
+          : t(locale, "standaloneMint.meta.mintTitle", {
+              id: String(nft.id),
+              name,
+            });
+    } else {
+      title =
+        name === null
+          ? t(locale, "artBrowse.mint.pageTitle", { collection: "The Memes" })
+          : t(locale, "artBrowse.mint.cardPageTitle", {
+              tokenId: nft.id,
+              name,
+              collection: "The Memes",
+            });
+    }
     setTitle(title);
   }, [locale, nft.id, nft.name, setTitle, standalone]);
 
