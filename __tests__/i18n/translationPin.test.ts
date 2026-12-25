@@ -4,6 +4,7 @@ import path from "node:path";
 import { getLocaleDictionary } from "@/i18n/localeDictionaries";
 import { MESSAGE_LOCALES } from "@/i18n/locales";
 import { EN_US_MESSAGES } from "@/i18n/messages/en-US.complete";
+import { searchTimeZones } from "@/lib/display-time-zone/timeZoneSearch";
 
 type Text = Readonly<Record<string, string>>;
 type Registry = Readonly<Record<string, Text>>;
@@ -51,10 +52,13 @@ it("serves the pinned dictionaries for every language without an external checko
   ).toEqual(pin);
 });
 
-it("uses the corrected French zone prompt and preserves its interpolation", () => {
+it("preserves the French prompt placeholder and suggests searchable time zones", () => {
+  const zones = ["Europe/Lisbon"];
+  expect(searchTimeZones("Lisbon", zones)).toEqual(zones);
+  expect(searchTimeZones("Europe/Lisbon", zones)).toEqual(zones);
   const french = getLocaleDictionary("fr-FR");
   expect(french?.["displayTimeZone.search.empty"]).toBe(
-    "Aucun fuseau ne correspond à «\u00a0{query}\u00a0». Essayez une ville comme Lisbonne ou un fuseau comme Europe/Lisbon."
+    "Aucun fuseau ne correspond à « {query} ». Essayez le nom anglais d’une ville, comme Lisbon, ou un fuseau, comme Europe/Lisbon."
   );
 });
 
