@@ -232,9 +232,9 @@ export const FR_FR_MESSAGES = {
   "user.brain.sidebar.lastPost": "Dernière publication {time}",
   "user.brain.sidebar.noPostsByProfile": "Aucune publication par ce profil",
   "user.brain.sidebar.totalWavePosts.one":
-    "{count} publication totale dans la Wave",
+    "{count} publication au total dans la Wave",
   "user.brain.sidebar.totalWavePosts.other":
-    "{count} publications totales dans la Wave",
+    "{count} publications au total dans la Wave",
   "user.brain.sidebar.privateWave": "Wave privée",
   "user.brain.sidebar.loadingWaveActivity":
     "Chargement de l’activité du profil dans les Waves",
@@ -1351,13 +1351,13 @@ export const FR_FR_MESSAGES = {
   "theMemes.volume.allTime": "Tout l’historique",
   "home.mintAllowlist.label": "Votre allocation",
   "home.mintAllowlist.allocationsAriaLabel":
-    "Allocations de mint pour le wallet connecté",
+    "Allocations de mint pour le portefeuille connecté",
   "home.mintAllowlist.connectWallet":
-    "Connectez votre wallet pour voir les détails.",
+    "Connectez votre portefeuille pour voir les détails.",
   "home.mintAllowlist.checking": "Vérification…",
   "home.mintAllowlist.notPublished":
     "Disponible après la publication de la distribution.",
-  "home.mintAllowlist.notFound": "Aucune pour ce wallet.",
+  "home.mintAllowlist.notFound": "Aucune pour ce portefeuille.",
   "home.mintAllowlist.unavailable": "Temporairement indisponible.",
   "home.mintAllowlist.phase.phase0": "Phase 0",
   "home.mintAllowlist.phase.phase1": "Phase 1",

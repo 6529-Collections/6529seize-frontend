@@ -362,7 +362,7 @@ describe("GlobalError", () => {
           name: "Willkommen auf der 6529-Seite des Verderbens",
         })
       ).toBeInTheDocument();
-      expect(document.title).toBe("6529 Fehler");
+      expect(document.title).toBe("Fehler bei 6529");
 
       // extractErrorDetails logs the raw error; anything else on console.error
       // would be a React hydration or update warning.
