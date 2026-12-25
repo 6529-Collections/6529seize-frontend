@@ -12,7 +12,10 @@ import CommonDropdown from "@/components/utils/select/dropdown/CommonDropdown";
 import CommonTabs from "@/components/utils/select/tabs/CommonTabs";
 import { apiUrl, getApiBase } from "@/services/api/api-endpoints";
 import type { ApiArtistNameItem } from "@/generated/models/ApiArtistNameItem";
-import { getDateFilters } from "@/helpers/Helpers";
+import {
+  formatOptionalDateFilterDate,
+  getDateFilters,
+} from "@/helpers/dateFilterHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useNativeSaveToDevice from "@/hooks/useNativeSaveToDevice";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -72,16 +75,6 @@ type DateFilterSelection =
   | typeof PRIMARY_SALES_SELECTION
   | typeof CUSTOM_BLOCKS_SELECTION;
 
-// Custom dates come from DatePickerModal, which builds them with
-// new Date("YYYY-MM-DD") (UTC midnight), and the request filters are built
-// from UTC getters, so labels and file names must read UTC too.
-function formatUtcDate(date: Date): string {
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(date.getUTCDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 function getPageHeading(locale: SupportedLocale, title: string): string {
   const messageKey = PAGE_HEADING_MESSAGE_KEYS[title];
   return messageKey === undefined ? title : t(locale, messageKey);
@@ -92,8 +85,8 @@ function getCustomDateSelectionLabel(
   fromDate?: Date,
   toDate?: Date
 ) {
-  const formattedFromDate = fromDate ? formatUtcDate(fromDate) : undefined;
-  const formattedToDate = toDate ? formatUtcDate(toDate) : undefined;
+  const formattedFromDate = formatOptionalDateFilterDate(fromDate);
+  const formattedToDate = formatOptionalDateFilterDate(toDate);
   if (formattedFromDate && formattedToDate) {
     return t(locale, "memeData.filters.dates.both", {
       from: formattedFromDate,
@@ -131,7 +124,7 @@ interface HeaderProps {
   setIsPrimary: (isPrimary: boolean) => void;
   setIsCustomBlocks: (iCustomBlocks: boolean) => void;
   setDateSelection: (dateSelection: DateIntervalsSelection) => void;
-  setDates: (fromDate: Date, toDate: Date) => void;
+  setDates: (fromDate: Date | undefined, toDate: Date | undefined) => void;
   setBlocks: (fromBlock: number, toBlock: number) => void;
 }
 
@@ -237,8 +230,8 @@ export function GasRoyaltiesHeader(props: Readonly<HeaderProps>) {
     } else if (props.is_custom_blocks) {
       filters = `blocks_${fromBlock}-${toBlock}`;
     } else if (props.date_selection === DateIntervalsSelection.CUSTOM_DATES) {
-      const formattedFromDate = fromDate ? formatUtcDate(fromDate) : undefined;
-      const formattedToDate = toDate ? formatUtcDate(toDate) : undefined;
+      const formattedFromDate = formatOptionalDateFilterDate(fromDate);
+      const formattedToDate = formatOptionalDateFilterDate(toDate);
       filters = `dates_${formattedFromDate ?? ""}-${formattedToDate ?? ""}`;
     } else {
       filters = `${props.date_selection.toLowerCase().replaceAll(" ", "-")}`;
@@ -524,16 +517,20 @@ export function useSharedState() {
       setSelectedArtist,
       setIsPrimary,
       setIsCustomBlocks,
-      setDates: (fromDate: Date, toDate: Date) => {
-        setFromDate(fromDate);
-        setToDate(toDate);
+      setDates: (start: Date | undefined, end: Date | undefined) => {
+        setFromDate(start);
+        setToDate(end);
         setIsPrimary(false);
         setIsCustomBlocks(false);
-        setDateSelection(DateIntervalsSelection.CUSTOM_DATES);
+        setDateSelection(
+          start || end
+            ? DateIntervalsSelection.CUSTOM_DATES
+            : DateIntervalsSelection.ALL
+        );
       },
-      setBlocks: (fromBlock: number, toBlock: number) => {
-        setFromBlock(fromBlock);
-        setToBlock(toBlock);
+      setBlocks: (start: number, end: number) => {
+        setFromBlock(start);
+        setToBlock(end);
         setIsPrimary(false);
         setIsCustomBlocks(true);
       },

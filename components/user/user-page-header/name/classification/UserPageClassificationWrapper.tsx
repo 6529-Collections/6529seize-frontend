@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import PencilIcon, {
   PencilIconSize,
 } from "@/components/utils/icons/PencilIcon";
@@ -20,6 +21,7 @@ export default function UserPageClassificationWrapper({
   readonly profileLabel: string;
   readonly children: React.ReactNode;
 }) {
+  const locale = useBrowserLocale();
   const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
 
   if (!canEdit) {
@@ -34,6 +36,7 @@ export default function UserPageClassificationWrapper({
         layout="edit-profile-classification"
         onClick={() => setIsEditOpen(true)}
         aria-label={getUserProfileHeaderMessage(
+          locale,
           "user.profileHeader.classification.edit",
           { name: profileLabel }
         )}

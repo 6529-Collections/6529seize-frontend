@@ -17,6 +17,7 @@ import {
   LEADERBOARD_PAGE_SIZE,
   LeaderboardInteractionsSort,
   useFetchLeaderboard,
+  useLeaderboardPage,
 } from "./leaderboard_helpers";
 import LeaderboardFooter from "./LeaderboardDownload";
 import LeaderboardTableScrollShell from "./LeaderboardTableScrollShell";
@@ -50,7 +51,7 @@ export default function LeaderboardInteractionsComponent(
   props: Readonly<Props>
 ) {
   const locale = useBrowserLocale();
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useLeaderboardPage(props);
   const [sort, setSort] = useState<{
     sort: LeaderboardInteractionsSort;
     sort_direction: SortDirection;

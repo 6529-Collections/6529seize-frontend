@@ -481,7 +481,7 @@ export const DE_DE_MESSAGES = {
     "Lokale Paketvalidierung hat diese Änderung abgelehnt ({code}).",
   "profileCms.builder.agent.error.valueInvalid":
     "Patch-Wert ist für diese Operation ungültig.",
-  "profileCms.builder.agent.packet.authorCopy": "Autorenkopie",
+  "profileCms.builder.agent.packet.authorCopy": "Autorentext",
   "profileCms.builder.agent.packet.derivedMetadata": "Abgeleitete Metadaten",
   "profileCms.builder.agent.packet.facts": "Fakten",
   "profileCms.builder.agent.packet.label.assets": "Assets",

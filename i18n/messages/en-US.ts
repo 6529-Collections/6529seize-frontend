@@ -339,6 +339,7 @@ const REP_CATEGORY_MESSAGES = objectMessages("rep.categories", {
   "grant.errors.rateLimited": "Too many requests. Wait a moment before saving.",
   "grant.errors.unconfirmed":
     "We couldn’t confirm the save. Check your REP rating before trying again.",
+  "grant.errors.walletTitle": "Check your connected wallet",
   "grant.errors.connectWallet":
     "Connect a wallet linked to your profile, then try again. Your REP draft is still here.",
   "suggested.loading": "Loading active REP categories",
@@ -4466,6 +4467,10 @@ export const EN_US_ROOT_MESSAGES = {
   "headerUserMenu.connectDevice": "Connect Device",
   "headerUserMenu.profiles": "Profiles",
   "headerUserMenu.addProfile": "Add profile",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch":
+    "This wallet isn't one of the active profile's wallets.",
   "appSidebar.openingAccountConnection": "Opening account connection",
   "appSidebar.copyAddress": "Copy wallet address",
   "appSidebar.addressCopied": "Address copied",
@@ -4645,6 +4650,12 @@ export const EN_US_ROOT_MESSAGES = {
   "subscriptions.settings.oneDescription": "You will receive only one edition",
   "subscriptions.topUp.ios": "Top-up on 6529.io",
   "subscriptions.topUp.remaining": "Remaining {period} {number}",
+  "subscriptions.topUp.remainingEon": "Remaining Eon {number}",
+  "subscriptions.topUp.remainingEpoch": "Remaining Epoch {number}",
+  "subscriptions.topUp.remainingEra": "Remaining Era {number}",
+  "subscriptions.topUp.remainingPeriod": "Remaining Period {number}",
+  "subscriptions.topUp.remainingSeason": "Remaining SZN {number}",
+  "subscriptions.topUp.remainingYear": "Remaining Year {number}",
   "subscriptions.topUp.other": "Other",
   "subscriptions.topUp.countPlaceholder": "count",
   "subscriptions.topUp.customLabel": "Other card count",

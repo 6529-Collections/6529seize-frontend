@@ -15,7 +15,7 @@
   "headerSearch.close": "Zatvori pretragu",
   "headerSearch.dialogTitle.site": "Pretraži 6529",
   "headerSearch.dialogTitle.wave": "Pretraži ovaj Wave",
-  "headerSearch.dialogDescription.site": "Pronađite stranice, NFT-ove, profile, Waves i poruke.",
+  "headerSearch.dialogDescription.site": "Pronađite stranice, NFT-ove, profile, Waveove i poruke.",
   "headerSearch.error": "Nešto je pošlo po zlu tijekom pretrage. Pokušajte ponovno.",
   "headerSearch.error.partial.one": "Rezultati kategorije {category} nisu mogli biti učitani.",
   "headerSearch.error.partial.other": "Neke vrste rezultata nisu mogle biti učitane: {categories}.",

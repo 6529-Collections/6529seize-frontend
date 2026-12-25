@@ -7,6 +7,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useLayoutEffect,
   useState,
   useSyncExternalStore,
@@ -97,6 +98,7 @@ export default function PublicWaveAction({
   const sign = useAppGrantSigner();
   const [selection, setSelection] = useState<PeerInstallation | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const unavailableId = useId();
   const dismiss = useCallback(() => setSelection(null), []);
   const { address, profileId } = viewer;
   useLayoutEffect(() => {
@@ -127,6 +129,7 @@ export default function PublicWaveAction({
     <>
       <button
         aria-haspopup="dialog"
+        aria-describedby={unavailable ? unavailableId : undefined}
         type="button"
         onClick={open}
         title={t(locale, "waves.streamControls.peer.title")}
@@ -135,7 +138,11 @@ export default function PublicWaveAction({
         {t(locale, "waves.streamControls.peer.action")}
       </button>
       {unavailable && (
-        <span role="status" className="tw-text-xs tw-text-iron-300">
+        <span
+          id={unavailableId}
+          role="status"
+          className="tw-text-xs tw-text-iron-300"
+        >
           {t(locale, "waves.streamControls.peer.offline")}
         </span>
       )}

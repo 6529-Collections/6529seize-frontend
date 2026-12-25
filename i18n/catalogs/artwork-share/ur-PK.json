@@ -1,9 +1,9 @@
 {
   "artworkShare.title": "آرٹ ورک شیئر کریں",
-  "artworkShare.close": "آرٹ ورک شیئرنگ بند کریں",
+  "artworkShare.close": "آرٹ ورک شیئر کرنے کی ونڈو بند کریں",
   "artworkShare.captionWithArtist": "{title}\nاز {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
-  "artworkShare.previewAlt": "{title} کے لیے شیئر تصویر",
+  "artworkShare.previewAlt": "شیئر کرنے کے لیے تصویر: {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
   "artworkShare.preparing": "آپ کی تصویر تیار ہو رہی ہے…",
   "artworkShare.exportError": "تصویر تیار نہیں ہو سکی۔ آپ پھر بھی لنک شیئر کر سکتے ہیں یا کیپشن کاپی کر سکتے ہیں۔",
@@ -12,7 +12,7 @@
   "artworkShare.downloadError": "تصویر ڈاؤن لوڈ نہیں ہو سکی۔ براہ کرم دوبارہ کوشش کریں۔",
   "artworkShare.saveOrShare": "تصویر محفوظ کریں یا شیئر کریں",
   "artworkShare.shareImage": "تصویر شیئر کریں",
-  "artworkShare.shareError": "تصویر شیئر کرنا دستیاب نہیں ہے۔ تصویر ڈاؤن لوڈ کریں اور اپنی ایپ میں اپ لوڈ کریں۔",
+  "artworkShare.shareError": "تصویر شیئر کرنے کی سہولت دستیاب نہیں ہے۔ تصویر ڈاؤن لوڈ کریں اور اپنی ایپ میں اپ لوڈ کریں۔",
   "artworkShare.nativeShareError": "تصویر شیئر نہیں ہو سکی۔ براہ کرم دوبارہ کوشش کریں۔",
   "artworkShare.copyCaption": "کیپشن کاپی کریں",
   "artworkShare.copyLink": "لنک کاپی کریں",
@@ -36,6 +36,6 @@
   "artworkShare.ready": "تصویر شیئر کرنے کے لیے تیار ہے۔",
   "saveToDevice.savedToGallery": "آپ کی گیلری میں محفوظ ہو گیا۔",
   "saveToDevice.savedToDownloads": "ڈاؤن لوڈز میں محفوظ ہو گیا۔",
-  "saveToDevice.failed": "آپ کے فون میں محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں، یا شیئر کریں استعمال کریں۔",
+  "saveToDevice.failed": "آپ کے فون میں محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں، یا “شیئر کریں” کا اختیار استعمال کریں۔",
   "saveToDevice.denied": "اسٹوریج کی اجازت کے بغیر محفوظ نہیں ہو سکا۔ اپنے فون کی سیٹنگز میں اجازت دیں، پھر دوبارہ کوشش کریں۔"
 }

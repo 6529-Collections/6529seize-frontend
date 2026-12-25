@@ -81,6 +81,18 @@ export function WaveSectionsOpenProvider({
   );
 }
 
+/** Resets shared sheet state when the caller stops rendering PhoneWaveTabs. */
+export function useResetWaveSectionsOpen(reset: boolean) {
+  const shared = useContext(WaveSectionsOpenContext);
+  const isOpen = shared?.isOpen ?? false;
+  const setIsOpen = shared?.setIsOpen;
+  useEffect(() => {
+    if (reset && isOpen) {
+      setIsOpen?.(false);
+    }
+  }, [reset, isOpen, setIsOpen]);
+}
+
 function TabBadge({ tab }: { readonly tab: PhoneWaveTab }) {
   return tab.badge ?? <TabCountBadge count={tab.badgeCount} variant="wave" />;
 }

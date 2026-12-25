@@ -19,7 +19,7 @@
   "profileCmsStudioUpload.processing_failed": "Die Bildverarbeitung ist fehlgeschlagen. Wähle ein anderes Bild.",
   "profileCmsStudioUpload.verification_failed": "Das endgültige Bild konnte nicht überprüft werden. Versuche die Überprüfung des vorhandenen Uploads erneut.",
   "profileCmsStudioUpload.invalid_response": "Der Upload-Dienst hat eine unerwartete Antwort zurückgegeben.",
-  "profileCmsStudioUpload.timed_out": "Das Zeitlimit für den Upload wurde erreicht. Überprüfe den vorhandenen Upload erneut, falls verfügbar.",
+  "profileCmsStudioUpload.timed_out": "Das Zeitlimit für den Upload wurde überschritten. Versuche es erneut, um einen vorhandenen Upload zu prüfen, falls verfügbar.",
   "profileCmsStudioUpload.cancelled": "Upload abgebrochen.",
   "profileCmsStudioUpload.documentError": "Das Bild konnte diesem Dokument nicht hinzugefügt werden. Korrigiere das Dokument und versuche es erneut.",
   "profileCmsStudioUpload.progress": "Upload-Fortschritt"

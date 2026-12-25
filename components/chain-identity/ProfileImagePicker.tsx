@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
+import { parseContentCid } from "@/lib/identity-content/contentCid";
 import { prepareImage } from "@/lib/identity-content/prepareImage";
 import {
   pinImage,
@@ -24,6 +25,7 @@ export const fileInputId = (field: "avatar" | "banner1") =>
 interface Props {
   readonly image: ReturnType<typeof useProfileImagePreview>;
   readonly cooling?: boolean;
+  readonly errorId?: string | undefined;
   readonly removeButton?: ReactNode;
   readonly context: PublicationContext;
   readonly field: "avatar" | "banner1";
@@ -35,6 +37,7 @@ export default function ProfileImagePicker({
   image,
   field,
   cooling,
+  errorId,
   removeButton,
   onStored,
   onBusy,
@@ -79,7 +82,9 @@ export default function ProfileImagePicker({
       );
       onStored(cid);
       setPreview(null);
-      setMessage(t(locale, "chainIdentity.profile.uploaded"));
+      setMessage(
+        parseContentCid(cid) ? t(locale, "chainIdentity.profile.uploaded") : ""
+      );
     } catch (error) {
       setMessage(
         error instanceof ChainOperationError
@@ -110,7 +115,10 @@ export default function ProfileImagePicker({
           )}
           disabled={cooling}
           accept="image/png,image/jpeg,image/webp,image/gif"
-          aria-describedby="network-media-policy"
+          aria-invalid={errorId ? true : undefined}
+          aria-describedby={
+            errorId ? `${errorId} network-media-policy` : "network-media-policy"
+          }
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = "";

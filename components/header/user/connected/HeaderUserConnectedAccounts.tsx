@@ -4,7 +4,7 @@ import {
   DROPDOWN_CHECKMARK_CLASSES,
   getDropdownOptionStateClasses,
 } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ConnectedProfileDeviceBadge } from "@/components/device-signing/DeviceSecurityStatus";
 import { getConnectionProfileIndicator } from "@/components/auth/connection-state-indicator";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
@@ -14,6 +14,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useIdentity } from "@/hooks/useIdentity";
 import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import ActiveProfileWallet from "./ActiveProfileWallet";
 
 interface ConnectedAccountItem {
   readonly address: string;
@@ -37,6 +38,7 @@ function ConnectedAccountRow({
   readonly showActiveState: boolean;
   readonly actionsDisabled: boolean;
 }) {
+  const walletInfoId = useId();
   const { profile, isLoading: isProfileLoading } = useIdentity({
     handleOrWallet: account.address,
     initialProfile: null,
@@ -111,18 +113,18 @@ function ConnectedAccountRow({
         )}
       </div>
 
-      <div className="tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-2">
+      <div className="tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-justify-between tw-gap-2">
         <div className="tw-flex tw-min-w-0 tw-flex-col tw-items-start tw-leading-tight">
           <span className="tw-w-full tw-truncate tw-text-md tw-font-medium tw-text-white">
-            {label}
+            <bdi dir="auto">{label}</bdi>
           </span>
           <span className="tw-w-full tw-truncate tw-text-[11px] tw-font-medium tw-text-iron-400">
-            {walletLabel}
+            <bdi dir="ltr">{walletLabel}</bdi>
           </span>
         </div>
         {showActiveState && account.isActive && (
           <svg
-            className={`tw-ml-2 tw-h-5 tw-w-5 tw-flex-shrink-0 ${DROPDOWN_CHECKMARK_CLASSES} tw-transition tw-duration-300 tw-ease-out`}
+            className={`tw-ms-2 tw-h-5 tw-w-5 tw-flex-shrink-0 ${DROPDOWN_CHECKMARK_CLASSES} tw-transition tw-duration-300 tw-ease-out`}
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
@@ -141,25 +143,44 @@ function ConnectedAccountRow({
     </>
   );
 
-  const rowClassName = `tw-group tw-relative tw-flex tw-h-full tw-w-full tw-select-none tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-px-3 tw-py-2.5 tw-text-left tw-text-white tw-transition tw-duration-300 tw-ease-out ${getDropdownOptionStateClasses(showActiveState && account.isActive)}`;
+  const rowClassName = `tw-group tw-relative tw-flex tw-h-full tw-w-full tw-select-none tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-px-3 tw-py-2.5 tw-text-start tw-text-white tw-transition tw-duration-300 tw-ease-out ${getDropdownOptionStateClasses(showActiveState && account.isActive)}`;
+
+  // Outside the row: the row's accessible name replaces the text inside it.
+  const activeWallet = account.isActive && (
+    <div id={walletInfoId}>
+      <ActiveProfileWallet
+        profile={profile}
+        className="tw-pb-1 tw-pe-3 tw-ps-14"
+      />
+    </div>
+  );
 
   if (!showActiveState) {
-    return <div className={rowClassName}>{rowContent}</div>;
+    return (
+      <>
+        <div className={rowClassName}>{rowContent}</div>
+        {activeWallet}
+      </>
+    );
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(account.address)}
-      disabled={actionsDisabled}
-      className={`${rowClassName} tw-cursor-pointer focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400 disabled:tw-cursor-wait disabled:tw-opacity-50`}
-      aria-label={t(locale, "headerUserMenu.switchToProfile", {
-        profile: label,
-        wallet: walletLabel,
-      })}
-    >
-      {rowContent}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => onSelect(account.address)}
+        disabled={actionsDisabled}
+        className={`${rowClassName} tw-cursor-pointer focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400 disabled:tw-cursor-wait disabled:tw-opacity-50`}
+        aria-describedby={account.isActive ? walletInfoId : undefined}
+        aria-label={t(locale, "headerUserMenu.switchToProfile", {
+          profile: label,
+          wallet: walletLabel,
+        })}
+      >
+        {rowContent}
+      </button>
+      {activeWallet}
+    </>
   );
 }
 

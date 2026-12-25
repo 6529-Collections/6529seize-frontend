@@ -4,13 +4,21 @@ import UserPageErrorWrapper from "@/components/user/utils/UserPageErrorWrapper";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
+export type GrantRepErrorField = "category" | "save" | "wallet";
+
+const TITLE_KEYS = {
+  category: "rep.categories.validation.errorTitle",
+  save: "rep.categories.grant.toast.updateFailed",
+  wallet: "rep.categories.grant.errors.walletTitle",
+} as const satisfies Record<GrantRepErrorField, string>;
+
 export default function UserPageRepNewRepError({
   field,
   msg,
   showDetails = true,
   closeError,
 }: {
-  readonly field: "category" | "save";
+  readonly field: GrantRepErrorField;
   readonly msg: string;
   readonly showDetails?: boolean;
   readonly closeError: () => void;
@@ -23,9 +31,7 @@ export default function UserPageRepNewRepError({
     >
       <div className="tw-flex tw-min-w-0 tw-flex-col">
         <h3 className="tw-m-0 tw-text-sm tw-font-semibold tw-leading-5 tw-text-error">
-          {field === "save"
-            ? t(locale, "rep.categories.grant.toast.updateFailed")
-            : t(locale, "rep.categories.validation.errorTitle")}
+          {t(locale, TITLE_KEYS[field])}
         </h3>
         <p className="tw-mb-0 tw-mt-1 tw-break-words tw-text-sm tw-font-medium tw-leading-relaxed tw-text-iron-100">
           {msg}

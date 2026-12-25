@@ -551,30 +551,30 @@ export async function submitSigned(
 /**
  * Submits signed entries and waits until the change is final, or with
  * `until` "included" until a block holds it. `onSubmitted` hears that the
- * submit has answered, before the wait. When the submit itself gets no
- * answer, the change may still have been taken: the page looks for it
- * before it says anything, and never calls it unsent.
+ * submit has ended, before the wait, and whether the gateway took it. When
+ * the submit itself gets no answer, the change may still have been taken: the
+ * page looks for it before it says anything, and never calls it unsent.
  */
 export async function submitAndAwait(
   draft: ChainDraft,
   signatures: readonly ChainSignatureEntry[],
   signal?: AbortSignal,
   until: ChainWait = "final",
-  onSubmitted?: () => void,
+  onSubmitted?: (accepted: boolean) => void,
   beforeSubmit?: () => undefined
 ): Promise<ChainTxStatus> {
-  let answered = true;
+  let answered = false;
   try {
     await submitSigned(draft, signatures, signal, beforeSubmit);
+    answered = true;
   } catch (error) {
     if (!mayHaveArrived(error, signal)) {
       throw askedNonce.has(draft) && isNonceGone(error)
         ? new ChainNonceGoneError(draft)
         : error;
     }
-    answered = false;
   } finally {
-    onSubmitted?.();
+    onSubmitted?.(answered);
   }
   if (answered) {
     return withDraft(draft, () =>

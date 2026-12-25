@@ -14,16 +14,17 @@ export type ShortCountdownFormatter = (
  * @param timestamp Future timestamp in milliseconds or null
  * @param zone Display time zone for the date shown a week or more ahead
  * @param formatShort Optional full message for countdowns shorter than a day
+ * @param now Reference time supplied by a ticking component
  * @returns Formatted string for display
  */
 export function formatCountdown(
   timestamp: number | null,
   zone: DisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE,
-  formatShort?: ShortCountdownFormatter
+  formatShort?: ShortCountdownFormatter,
+  now: number = Date.now()
 ): string {
   if (timestamp === null) return "";
 
-  const now = Date.now();
   const timeRemaining = timestamp - now;
 
   // Already passed

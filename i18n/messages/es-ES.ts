@@ -267,7 +267,7 @@ export const ES_ES_MESSAGES = {
     "Algunos datos en directo no están disponibles",
   "linkPreview.etherscan.liveUnavailable": "Datos en directo no disponibles",
   "linkPreview.etherscan.legacy":
-    "Red histórica: los datos en directo no están disponibles para este explorador archivado.",
+    "Red antigua: los datos en tiempo real no están disponibles para este explorador archivado.",
   "linkPreview.etherscan.status.success": "Correcta",
   "linkPreview.etherscan.status.pending": "Pendiente",
   "linkPreview.etherscan.status.reverted": "Revertida",
@@ -397,7 +397,7 @@ export const ES_ES_MESSAGES = {
   "theMemes.volume.24Hours": "24 horas",
   "theMemes.volume.7Days": "7 días",
   "theMemes.volume.30Days": "30 días",
-  "theMemes.volume.allTime": "Todo el tiempo",
+  "theMemes.volume.allTime": "Desde el inicio",
   "home.mintAllowlist.label": "Tu asignación",
   "home.mintAllowlist.allocationsAriaLabel":
     "Asignaciones de mint de la wallet conectada",
