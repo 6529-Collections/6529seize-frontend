@@ -234,7 +234,7 @@ export const ES_ES_MESSAGES = {
     "Vista previa de {kind} de Etherscan en {network}",
   "linkPreview.etherscan.open": "Abrir en Etherscan",
   "linkPreview.etherscan.copy": "Copiar {kind}",
-  "linkPreview.etherscan.copied": "{kind} copiado",
+  "linkPreview.etherscan.copied": "Copiado: {kind}",
   "linkPreview.etherscan.copyFailed": "No se pudo copiar {kind}",
   "linkPreview.etherscan.retry": "Reintentar",
   "linkPreview.etherscan.loading": "Cargando vista previa de Etherscan",

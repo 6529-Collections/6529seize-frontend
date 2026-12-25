@@ -3,6 +3,8 @@ import LatestDropNextMintSubscribe from "@/components/home/now-minting/LatestDro
 import { isMintingToday } from "@/components/meme-calendar/meme-calendar.helpers";
 import { ApiSubscriptionCoverageMode } from "@/generated/models/ApiSubscriptionCoverageMode";
 import { ApiSubscriptionCoverageStatus } from "@/generated/models/ApiSubscriptionCoverageStatus";
+import { formatNumber } from "@/i18n/format";
+import type { SupportedLocale } from "@/i18n/locales";
 import { commonApiFetch } from "@/services/api/common-api";
 import { useQuery } from "@tanstack/react-query";
 import { fireEvent, screen } from "@testing-library/react";
@@ -17,6 +19,11 @@ jest.mock("next/link", () => {
     default: mockNextLinkComponent,
   };
 });
+
+let mockLocale: SupportedLocale = "en-US";
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => mockLocale,
+}));
 
 const mockRouterPush = jest.fn();
 jest.mock("next/navigation", () => ({
@@ -146,6 +153,7 @@ describe("LatestDropNextMintSubscribe", () => {
   });
 
   afterEach(() => {
+    mockLocale = "en-US";
     jest.clearAllMocks();
   });
 
@@ -212,6 +220,8 @@ describe("LatestDropNextMintSubscribe", () => {
   it.each([
     [0, "No subscriptions"],
     [1, "x1 subscription"],
+    [2, "x2 subscriptions"],
+    [1234, "x1,234 subscriptions"],
   ])("formats an aggregate count of %i", (count, expected) => {
     const defaultImplementation = useQueryMock.getMockImplementation();
     useQueryMock.mockImplementation((options) => {
@@ -235,6 +245,35 @@ describe("LatestDropNextMintSubscribe", () => {
     expect(screen.getByText(expected)).toBeInTheDocument();
     expect(screen.queryByText("x0 subscriptions")).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["en-GB", 1, "x{n} subscription"],
+    ["en-GB", 2, "x{n} subscriptions"],
+    ["cs-CZ", 1, "Počet předplatných: x{n}"],
+    ["cs-CZ", 2, "Počet předplatných: x{n}"],
+    ["cs-CZ", 5, "Počet předplatných: x{n}"],
+    ["pl-PL", 21, "Subskrypcje: x{n}"],
+    ["pl-PL", 22, "Subskrypcje: x{n}"],
+    ["he-IL", 2, "מנויים: x{n}"],
+    ["ar", 2, "عدد الاشتراكات: x{n}"],
+    ["ar", 11, "عدد الاشتراكات: x{n}"],
+  ] as const)(
+    "uses the %s subscription label for %i",
+    (locale, count, text) => {
+      mockLocale = locale;
+      const original = useQueryMock.getMockImplementation();
+      useQueryMock.mockImplementation((options) => {
+        const [group, by, token] = options.queryKey;
+        if (group === "mint-subscription-counts" && by === "by-token") {
+          return { data: { token_id: token, count } };
+        }
+        return original?.(options);
+      });
+      renderWithAuth(<LatestDropNextMintSubscribe />);
+      const number = formatNumber(locale, count, { maximumFractionDigits: 0 });
+      expect(screen.getByText(text.replace("{n}", number))).toBeInTheDocument();
+    }
+  );
 
   it("surfaces connected-profile coverage and routes low runway to top up", () => {
     useQueryMock.mockImplementation(({ queryKey }) => {
