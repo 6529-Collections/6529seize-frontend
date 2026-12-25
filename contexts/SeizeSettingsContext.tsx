@@ -112,6 +112,8 @@ export const SeizeSettingsProvider = ({
 
   const requestSettings = useCallback(
     async (source: "initial" | "retry" | "refresh", reset = false) => {
+      const isCurrent = (id: number) =>
+        isMountedRef.current && requestId.current === id;
       if (!isMountedRef.current) return;
       const id = ++requestId.current;
       setRetryRequest(source === "retry" ? "pending" : null);
@@ -125,7 +127,7 @@ export const SeizeSettingsProvider = ({
           apiUrl("/api/settings")
         );
 
-        if (!isMountedRef.current || id !== requestId.current) return;
+        if (!isCurrent(id)) return;
 
         setRetryRequest(null);
         setSeizeSettings((previous) => ({
@@ -147,7 +149,7 @@ export const SeizeSettingsProvider = ({
       } catch (error) {
         const normalizedError =
           error instanceof Error ? error : new Error(String(error));
-        if (isMountedRef.current && id === requestId.current) {
+        if (isCurrent(id)) {
           console.error("Failed to fetch seize settings", error);
           setLoadError(normalizedError);
           setRetryRequest(
