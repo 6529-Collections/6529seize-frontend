@@ -965,7 +965,7 @@ describe("ConsolidationBuilder", () => {
 
     expect(
       screen.getByText(
-        `Wallet 1 and Wallet 2 will leave the current consolidation with ${getAddress(C).slice(0, 6)}...${getAddress(C).slice(-4)}.`
+        `Wallet 1 and Wallet 2 will no longer be consolidated with ${getAddress(C).slice(0, 6)}...${getAddress(C).slice(-4)}.`
       )
     ).toBeInTheDocument();
   });

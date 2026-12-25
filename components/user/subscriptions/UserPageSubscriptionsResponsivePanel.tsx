@@ -72,7 +72,7 @@ export default function UserPageSubscriptionsResponsivePanel({
         aria-labelledby={`${id}-title`}
         aria-describedby={hasSummary ? `${id}-summary` : undefined}
         onClick={() => setExpanded(true)}
-        className="tw-flex tw-min-h-16 tw-w-full tw-items-center tw-justify-between tw-gap-4 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-5 tw-py-5 tw-text-left tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-bg-white/[0.03] max-md:tw-justify-start max-md:tw-gap-3.5"
+        className="tw-flex tw-min-h-16 tw-w-full tw-items-center tw-justify-between tw-gap-4 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-5 tw-py-5 tw-text-start tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-bg-white/[0.03] max-md:tw-justify-start max-md:tw-gap-3.5"
       >
         <LeadingIcon
           aria-hidden="true"
@@ -95,7 +95,7 @@ export default function UserPageSubscriptionsResponsivePanel({
           )}
         </span>
         <ChevronRightIcon
-          className="tw-size-5 tw-shrink-0 tw-text-iron-500 max-md:tw-ml-auto"
+          className="tw-size-5 tw-shrink-0 tw-text-iron-500 max-md:tw-ms-auto rtl:-tw-scale-x-100"
           aria-hidden="true"
         />
       </button>

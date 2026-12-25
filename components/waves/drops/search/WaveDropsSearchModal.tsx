@@ -111,7 +111,7 @@ export default function WaveDropsSearchModal({
               aria-modal="true"
               aria-labelledby={DIALOG_TITLE_ID}
               aria-describedby={DIALOG_DESCRIPTION_ID}
-              className="tw-mt-[env(safe-area-inset-top)] tw-flex tw-h-full tw-min-h-0 tw-w-full tw-max-w-[min(100vw,860px)] tw-transform tw-flex-col tw-overflow-hidden tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-text-left tw-shadow-[0_24px_70px_rgba(0,0,0,0.55)] tw-transition-all sm:tw-h-[min(720px,78vh)] sm:tw-rounded-xl"
+              className="tw-mt-[env(safe-area-inset-top)] tw-flex tw-h-full tw-min-h-0 tw-w-full tw-max-w-[min(100vw,860px)] tw-transform tw-flex-col tw-overflow-hidden tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-text-start tw-shadow-[0_24px_70px_rgba(0,0,0,0.55)] tw-transition-all sm:tw-h-[min(720px,78vh)] sm:tw-rounded-xl"
             >
               <div className="tw-flex tw-items-start tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4 tw-py-3 sm:tw-items-center sm:tw-px-5">
                 <IconButton
@@ -120,9 +120,9 @@ export default function WaveDropsSearchModal({
                   aria-label={t(locale, "waves.drops.searchModal.close")}
                   size={32}
                   variant="ghost"
-                  className="-tw-ml-1 sm:tw-hidden"
+                  className="-tw-ms-1 sm:tw-hidden"
                 >
-                  <ChevronLeftIcon className="tw-size-6 tw-flex-shrink-0" />
+                  <ChevronLeftIcon className="tw-size-6 tw-flex-shrink-0 rtl:-tw-scale-x-100" />
                 </IconButton>
 
                 <div className="tw-min-w-0 tw-flex-1">

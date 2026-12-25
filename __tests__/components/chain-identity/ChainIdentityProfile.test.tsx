@@ -155,6 +155,10 @@ it("saves the chosen classification and statement type with their network keys",
   fireEvent.click(await screen.findByRole("menuitem", { name: "Pseudonym" }));
   expect(classification).toHaveTextContent("Pseudonym");
   const type = screen.getByRole("button", { name: "Statement type X" });
+  for (const picker of [classification, type]) {
+    expect(picker).toHaveClass("tw-text-start", "tw-ps-3.5", "tw-pe-10");
+    expect(picker.querySelector("svg")).toHaveClass("tw-end-3.5");
+  }
   fireEvent.click(type);
   fireEvent.click(await screen.findByRole("menuitem", { name: "GitHub" }));
   fireEvent.change(screen.getByLabelText("Account or link"), {

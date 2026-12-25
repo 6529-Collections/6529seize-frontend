@@ -460,6 +460,36 @@ test.describe("NextGen and collections read-only coverage @surface @medium @larg
       page.getByRole("link", { name: /^View .+, card #\d+/ }),
       "Expected The Memes to settle with cards or an empty state"
     );
+
+    // A partially visible Volume trigger can receive focus without the browser
+    // scrolling it fully into view. Traverse the strip without changing sort.
+    await page.setViewportSize({ width: 320, height: 740 });
+    const sorting = page.getByRole("region", { name: "Meme sorting" });
+    const fields = sorting.getByRole("button", { name: /^Sort by / });
+    const age = sorting.getByRole("button", { name: "Sort by Age" });
+    const volume = sorting.getByRole("button", { name: /^Volume:/ });
+    await expect(age).toHaveAttribute("aria-pressed", "true");
+    await age.focus();
+    await expect(age).toBeInViewport({ ratio: 1 });
+    const sortTop = () => age.evaluate((el) => el.getBoundingClientRect().top);
+    const top = await sortTop();
+    const count = await fields.count();
+    for (let i = 0; i < count; i++) {
+      await page.keyboard.press("Tab");
+    }
+    await expect(volume).toBeFocused();
+    await expect(volume).toBeInViewport({ ratio: 1 });
+    await expect(volume).toHaveAttribute("aria-expanded", "false");
+    await expect(volume).toHaveAttribute("aria-pressed", "false");
+    expect(Math.abs((await sortTop()) - top)).toBeLessThan(1);
+
+    for (let i = 0; i < count; i++) {
+      await page.keyboard.press("Shift+Tab");
+    }
+    await expect(age).toBeFocused();
+    await expect(age).toBeInViewport({ ratio: 1 });
+    await expect(age).toHaveAttribute("aria-pressed", "true");
+    await expectNoHorizontalOverflow(page);
   });
 
   for (const { name, widths } of [

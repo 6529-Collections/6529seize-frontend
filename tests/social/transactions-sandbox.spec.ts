@@ -290,7 +290,12 @@ for (const width of WIDTHS) {
         timeout: UI_TIMEOUT,
       });
       await to.fill("0x52908400098527886E0F7030069857D2E4169Ee7");
-      await expect(main.getByText(/One letter's case is wrong/)).toBeVisible();
+      await expect(
+        main.getByText(
+          "A letter or digit may be wrong. Compare the full address with the original, including uppercase and lowercase letters.",
+          { exact: true }
+        )
+      ).toBeVisible();
       await to.fill(`0x${"0".repeat(40)}`);
       await expect(main.getByText(/That's the zero address/)).toBeVisible();
       await to.fill(setup.me);

@@ -176,13 +176,13 @@ describe("CreateDropPoll helpers", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Answers are public on the 6529 Network. This hides who answered on 6529.io only."
+        "Answers are public on the 6529 Network. This option hides who answered, but only on 6529.io."
       )
     ).toBeInTheDocument();
     expect(
       screen.getByRole("checkbox", { name: "Anonymous poll" })
     ).toHaveAccessibleDescription(
-      "Answers are public on the 6529 Network. This hides who answered on 6529.io only."
+      "Answers are public on the 6529 Network. This option hides who answered, but only on 6529.io."
     );
     const closing = screen.getByLabelText("Closing time", {
       selector: "input",

@@ -734,7 +734,7 @@ export const DE_DE_MESSAGES = {
   "quickDm.regionAriaLabel": "Schnelle Direktnachrichten",
   "quickDm.openButtonAriaLabel": "Schnelle Direktnachrichten öffnen",
   "quickDm.openButtonUnreadAriaLabel":
-    "Schnelle Direktnachrichten öffnen, {count} ungelesene Nachrichten",
+    "Schnelle Direktnachrichten öffnen, ungelesene Nachrichten: {count}",
   "quickDm.openButtonTitle": "Direktnachrichten",
   "quickDm.listTitle": "Nachrichten",
   "quickDm.chatTitleFallback": "Nachrichten",
@@ -745,7 +745,7 @@ export const DE_DE_MESSAGES = {
   "quickDm.showAll": "Alle anzeigen",
   "quickDm.openConversation": "Konversation öffnen",
   "quickDm.openConversationAriaLabel": "Konversation mit {name} öffnen",
-  "quickDm.unreadCountAriaLabel": "{count} ungelesene Nachrichten",
+  "quickDm.unreadCountAriaLabel": "Ungelesene Nachrichten: {count}",
   "quickDm.unreadPreview": "Neue Nachrichten",
   "quickDm.noMessagesYet": "Noch keine Nachrichten",
   "quickDm.emptyTitle": "Noch keine Direktnachrichten",
@@ -1309,7 +1309,7 @@ export const DE_DE_MESSAGES = {
   "waves.poll.composer.validation.optionLength":
     "Optionen dürfen höchstens {max} Zeichen lang sein.",
   "waves.poll.composer.validation.uniqueOptions":
-    "Umfrageoptionen müssen eindeutig sein.",
+    "Jede Umfrageoption darf nur einmal vorkommen.",
   "waves.poll.composer.validation.futureClosingTime":
     "Wähle eine Endzeit in der Zukunft.",
   "theMemes.documentTitle": "The Memes | Sammlungen",

@@ -1393,7 +1393,7 @@ const USER_PROFILE_HEADER_MESSAGES = objectMessages("user.profileHeader", {
   "edit.upload": "Click to upload",
   "edit.uploadPictureFile": "Upload image",
   "edit.dragDrop": "or drag and drop",
-  "edit.coverFormats": "JPEG, JPG, PNG, GIF — max 2MB",
+  "edit.coverFormats": "JPEG, JPG, PNG, GIF, WebP — max 2MB",
   "edit.pictureFormats": "JPEG, JPG, PNG, GIF, WEBP",
   "edit.coverPreview": "Banner preview",
   "edit.picturePreview": "Profile image",
@@ -1557,6 +1557,7 @@ const WAVE_HEADER_MESSAGES = objectMessages("waves.header", {
   pictureEditLabel: "Edit wave picture",
   pictureEditSave: "Save",
   pictureEditTitle: "Update wave picture",
+  "postLabel.few": "Posts",
   "postLabel.inProgress": "Posting",
   "postLabel.one": "Post",
   "postLabel.other": "Posts",
@@ -3486,7 +3487,7 @@ export const EN_US_ROOT_MESSAGES = {
   "delegation.consolidation.instructions.guided":
     "Use guided setup: one transaction per wallet, in the safe order",
   "delegation.consolidation.instructions.publicLink":
-    "The link is public. Existing profile data may be combined.",
+    "Anyone can see that these wallets are linked. Existing profile data may be combined.",
   "drop.composer.image": "Image",
   "drop.composer.selectImage": "Select image",
   "drop.composer.removeImage": "Remove image",

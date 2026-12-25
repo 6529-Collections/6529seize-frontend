@@ -34,13 +34,13 @@
   "headerShare.core.alt": "6529 Desktop Classic",
   "headerShare.core.open": "فتح في 6529 Desktop Classic",
   "headerShare.connectionNotice.legacyTitle": "تحديث المصادقة",
-  "headerShare.connectionNotice.loadingTitle": "تحضير ربط الجهاز",
+  "headerShare.connectionNotice.loadingTitle": "جارٍ تحضير ربط الجهاز",
   "headerShare.connectionNotice.errorTitle": "ربط الجهاز غير متاح",
   "headerShare.connectionNotice.unauthenticatedTitle": "تسجيل الدخول مطلوب",
-  "headerShare.connectionNotice.legacyMessage": "لا يمكنك ربط جهاز من مصادقتك الحالية. حدّث إلى الجلسة الآمنة الجديدة أولًا.",
+  "headerShare.connectionNotice.legacyMessage": "لا يمكنك ربط جهاز باستخدام المصادقة الحالية. حدّث المصادقة إلى الجلسة الآمنة الجديدة أولًا.",
   "headerShare.connectionNotice.loadingMessage": "جارٍ إنشاء رمز ربط لمرة واحدة.",
-  "headerShare.connectionNotice.errorMessage": "تعذّر إعداد الاتصال بهذا الجهاز. اختر «إنشاء رمز جديد» للمحاولة مرة أخرى.",
-  "headerShare.connectionNotice.unauthenticatedMessage": "اربط محفظتك وصادق عليها قبل ربط جهاز.",
+  "headerShare.connectionNotice.errorMessage": "تعذّر تحضير ربط الجهاز. اختر «إنشاء رمز جديد» للمحاولة مرة أخرى.",
+  "headerShare.connectionNotice.unauthenticatedMessage": "اربط محفظتك وأكمل مصادقتها قبل ربط جهاز.",
   "headerShare.connectionNotice.cancel": "إلغاء",
   "headerShare.connectionNotice.update": "تحديث",
   "headerShare.connectionRefresh.ready": "الاتصال جاهز",
@@ -60,5 +60,5 @@
   "headerPageShare.trigger.ariaLabel": "مشاركة الصفحة",
   "headerPageShare.trigger.title": "مشاركة الصفحة",
   "headerShare.copy.failed": "تعذر نسخ الرابط",
-  "headerShare.qr.secureAlt": "رمز QR لإعداد جهاز خاص"
+  "headerShare.qr.secureAlt": "رمز QR خاص لإعداد الجهاز"
 }

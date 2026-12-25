@@ -60,7 +60,7 @@ export const DELEGATION_CONSOLIDATION_BUILDER_MESSAGES = {
   "delegation.consolidationBuilder.wallets.duplicate":
     "This wallet is already listed.",
   "delegation.consolidationBuilder.wallets.departure":
-    "{wallets} will leave the current consolidation with {others}.",
+    "{wallets} will no longer be consolidated with {others}.",
   "delegation.consolidationBuilder.retry": "Try Again",
   "delegation.consolidationBuilder.steps.title": "Signing steps",
   "delegation.consolidationBuilder.steps.description":

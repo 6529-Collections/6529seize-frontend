@@ -15,7 +15,7 @@ export function getVotingSettingInputClasses({
     ? "tw-text-primary-400 focus:tw-text-white"
     : "tw-text-white";
 
-  return `${stateClasses} ${valueClasses} tw-form-input tw-block tw-h-11 tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-bg-iron-950 tw-px-3 tw-py-2.5 tw-text-base tw-font-medium tw-shadow-inner tw-ring-1 tw-ring-inset tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-500 focus:tw-border-primary-400 focus:tw-bg-iron-950 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-inset sm:tw-text-sm`;
+  return `${stateClasses} ${valueClasses} tw-form-input tw-block tw-h-11 tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-bg-iron-950 tw-px-3 tw-py-2.5 tw-text-base tw-font-medium tw-shadow-inner tw-ring-1 tw-ring-inset tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-500 focus:tw-border-primary-400 focus:tw-bg-iron-950 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-inset motion-reduce:tw-transition-none sm:tw-text-sm`;
 }
 
 export default function VotingSettingBox({
@@ -58,7 +58,7 @@ export default function VotingSettingBox({
     <div
       data-testid={`${inputId}-setting`}
       data-surface={surface}
-      className={`${stateClasses} ${surfaceClasses} ${containerClasses} tw-transition tw-duration-300 tw-ease-out`}
+      className={`${stateClasses} ${surfaceClasses} ${containerClasses} tw-transition tw-duration-300 tw-ease-out motion-reduce:tw-transition-none`}
     >
       <label
         htmlFor={inputId}
@@ -69,31 +69,33 @@ export default function VotingSettingBox({
         {label}
       </label>
       {children}
-      {hasError && (
-        <div
-          id={errorId}
-          className="tw-relative tw-flex tw-items-center tw-gap-x-2 tw-pt-2"
-        >
-          <svg
-            className="tw-size-5 tw-flex-shrink-0 tw-text-error"
-            viewBox="0 0 24 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
+      <div aria-live="polite" aria-atomic="true">
+        {hasError && (
+          <div
+            id={errorId}
+            className="tw-relative tw-flex tw-items-center tw-gap-x-2 tw-pt-2"
           >
-            <path
-              d="M12 8V12M12 16H12.01M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <div className="tw-relative tw-z-10 tw-text-xs tw-font-medium tw-text-error">
-            {errorMessage}
+            <svg
+              className="tw-size-5 tw-flex-shrink-0 tw-text-error"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 8V12M12 16H12.01M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <div className="tw-relative tw-z-10 tw-text-xs tw-font-medium tw-text-error">
+              {errorMessage}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
       <p
         id={helpId}
         className={`tw-mt-3 ${CREATE_WAVE_FORM_STYLES.supportingText}`}

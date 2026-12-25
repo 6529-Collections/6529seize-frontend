@@ -46,17 +46,32 @@ describe("MaxVotesPerIdentityInput", () => {
     expect(onChange).toHaveBeenCalledWith(expected);
   });
 
-  it("shows validation error text", () => {
-    render(
+  it("updates a polite error region and preserves input help", () => {
+    const onChange = jest.fn();
+    const valid = (
+      <MaxVotesPerIdentityInput value={1} errors={[]} onChange={onChange} />
+    );
+    const { rerender } = render(valid);
+    const setting = screen.getByTestId(
+      "max-votes-per-identity-per-drop-setting"
+    );
+    const live = setting.querySelector('[aria-live="polite"]');
+    expect(live).toHaveAttribute("aria-atomic", "true");
+    expect(live).toBeEmptyDOMElement();
+    rerender(
       <MaxVotesPerIdentityInput
         value={null}
         errors={[
           CREATE_WAVE_VALIDATION_ERROR.MAX_VOTES_PER_IDENTITY_PER_DROP_INVALID,
         ]}
-        onChange={jest.fn()}
+        onChange={onChange}
       />
     );
     const input = screen.getByLabelText("Vote cap per identity");
+    expect(live).toHaveTextContent("Enter a whole number greater than 0.");
+    expect(input).toHaveAccessibleDescription(
+      /^Enter a whole number greater than 0\. Optional\./
+    );
 
     expect(
       screen.getByText("Enter a whole number greater than 0.")
@@ -65,6 +80,15 @@ describe("MaxVotesPerIdentityInput", () => {
     expect(input).toHaveAttribute(
       "aria-describedby",
       "max-votes-per-identity-per-drop-error max-votes-per-identity-per-drop-help"
+    );
+
+    rerender(valid);
+    expect(live).toBeInTheDocument();
+    expect(live).toBeEmptyDOMElement();
+    expect(input).toHaveAttribute("aria-invalid", "false");
+    expect(input).toHaveAttribute(
+      "aria-describedby",
+      "max-votes-per-identity-per-drop-help"
     );
   });
 });

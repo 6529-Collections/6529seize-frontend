@@ -375,7 +375,7 @@ describe("useChainAction: done once a block holds the change", () => {
     // isn't followed any more.
     expect(
       screen.getByText(
-        "This page stopped following the change before it was final. Reload the page to see whether it went in before you try again."
+        "This page stopped checking the change before it was final. Before you try again, reload the page to see whether the change went through."
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/wasn't kept/)).not.toBeInTheDocument();

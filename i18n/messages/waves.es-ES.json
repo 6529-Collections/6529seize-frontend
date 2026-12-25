@@ -49,7 +49,7 @@
   "waves.gifPicker.noResults": "No se encontraron GIFs.",
   "waves.gifPicker.poweredBy": "Con tecnología de {brandName}",
   "waves.gifPicker.poweredByPrefix": "Con tecnología de",
-  "waves.gifPicker.status.checking": "Buscando GIF...",
+  "waves.gifPicker.status.checking": "Comprobando la búsqueda de GIF...",
   "waves.gifPicker.status.ready": "La búsqueda de GIF está lista.",
   "waves.gifPicker.unavailable.title": "La búsqueda de GIF no está disponible temporalmente.",
   "waves.gifPicker.unavailable.hint": "Puedes subir un archivo GIF en su lugar.",
