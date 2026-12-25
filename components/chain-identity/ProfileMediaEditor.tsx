@@ -250,13 +250,10 @@ export default function ProfileMediaEditor({
         )}
       </Button>
     );
-    const errorId = isPicture
+    const hasError = isPicture
       ? problems.has("avatar")
-        ? AVATAR_ERROR_ID
-        : undefined
-      : problems.has("banner1") || problems.has("banner2")
-        ? BANNER_ERROR_ID
-        : undefined;
+      : problems.has("banner1") || problems.has("banner2");
+    const errorId = isPicture ? AVATAR_ERROR_ID : BANNER_ERROR_ID;
     return canUpload ? (
       <ProfileImagePicker
         field={field}
@@ -265,7 +262,7 @@ export default function ProfileMediaEditor({
         onBusy={onBusy}
         onStored={updateImage}
         cooling={cooling}
-        errorId={errorId}
+        errorId={hasError ? errorId : undefined}
         removeButton={removeButton}
       />
     ) : (
