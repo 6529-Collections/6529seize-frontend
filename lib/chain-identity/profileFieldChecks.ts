@@ -16,15 +16,23 @@ import { PROFILE_DOC_KEYS } from "./profileDoc";
  * and `isAllowlistedProfilePictureUrl` (profile-picture-url.ts).
  */
 
-const URI_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+// Check the original ASCII spelling before URL normalizes it. Empty credentials
+// are accepted by URL. A nonempty username or password is never allowed.
+const HTTP_PARTS = /^https?:\/\/([^/?#]+)(.*)$/i;
+const HTTP_HOST = /^(?:@|:@)?(?:\[[\da-f:.]+\]|[\w\-.~%!$&'()*+,;=]{1,255})$/i;
+const HTTP_COMPONENT = /^[\w\-.~%!$&'()*+,;=:@/?]*$/;
 
-/**
- * Joi's `uri({ scheme: ["http", "https"] })`, which the backend uses: ASCII
- * only, exactly two slashes, then a host. `new URL` checks what is inside
- * an IPv6 host's brackets.
- */
-const HTTP_URI =
-  /^https?:\/\/(?:[\w\-.~%!$&'()*+,;=:]*@)?(?:\[[\da-fA-F:.]+\]|[\w\-.~%!$&'()*+,;=]{1,255})(?::\d*)?(?:\/[\w\-.~%!$&'()*+,;=:@]*)*(?:\?[\w\-.~%!$&'()*+,;=:@/?]*)?(?:#[\w\-.~%!$&'()*+,;=:@/?]*)?$/;
+function hasWebsiteSyntax(value: string): boolean {
+  const match = HTTP_PARTS.exec(value);
+  if (!match) return false;
+  const authority = match[1] ?? "";
+  const host = authority.replace(/:\d*$/, "");
+  if (!HTTP_HOST.test(host)) return false;
+
+  // Slashes and question marks are valid in the query and fragment alike.
+  const parts = (match[2] ?? "").split("#");
+  return parts.length <= 2 && parts.every((part) => HTTP_COMPONENT.test(part));
+}
 
 /**
  * An http or https link with a host, its scheme in any case. Stricter than
@@ -32,8 +40,7 @@ const HTTP_URI =
  * refused, as this editor always has.
  */
 export function isProfileWebsite(value: string): boolean {
-  const lowered = value.replace(URI_SCHEME, (scheme) => scheme.toLowerCase());
-  if (!HTTP_URI.test(lowered)) return false;
+  if (!hasWebsiteSyntax(value)) return false;
   try {
     const url = new URL(value);
     return url.hostname !== "" && url.username === "" && url.password === "";
