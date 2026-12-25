@@ -112,9 +112,9 @@ export const FR_FR_TRANSFER_MESSAGES = {
   "transfer.modal.summary.oneNftManyItems":
     "Vous transférez {nftCount} NFT · {itemCount} éléments",
   "transfer.modal.summary.manyNftsOneItem":
-    "Vous transférez {nftCount} NFTs · {itemCount} élément",
+    "Vous transférez {nftCount} NFT · {itemCount} élément",
   "transfer.modal.summary.manyNftsManyItems":
-    "Vous transférez {nftCount} NFTs · {itemCount} éléments",
+    "Vous transférez {nftCount} NFT · {itemCount} éléments",
   "transfer.modal.scrollForMore": "Faire défiler pour en voir plus",
   "transfer.modal.viewTransaction": "Voir la transaction",
   "transfer.modal.transactionPosition": TRANSACTION_POSITION_MESSAGE,
@@ -134,15 +134,15 @@ export const FR_FR_TRANSFER_MESSAGES = {
   "transfer.modal.submission.complete":
     "Toutes les transactions sont terminées. Vous pouvez fermer cette fenêtre.",
   "transfer.modal.description.review":
-    "Vérifiez les NFTs sélectionnés et choisissez le destinataire et le portefeuille.",
+    "Vérifiez les NFT sélectionnés et choisissez le destinataire et le portefeuille.",
   "transfer.modal.description.submission":
     "Suivez les instructions du portefeuille. Chaque transaction indiquera son état.",
   "transfer.modal.warning.checkRecipient":
     "Vérifiez l’adresse du destinataire et les détails du token avant de signer.",
   "transfer.modal.warning.irreversible":
-    "Les transferts de NFTs sont irréversibles une fois envoyés sur la blockchain.",
+    "Les transferts de NFT sont irréversibles une fois envoyés sur la blockchain.",
   "transfer.panel.loading": "Chargement des données de transfert",
-  "transfer.panel.empty": "Sélectionnez des NFTs à transférer",
+  "transfer.panel.empty": "Sélectionnez des NFT à transférer",
   "transfer.panel.expand": "Développer le panneau de transfert",
   "transfer.panel.collapse": "Réduire le panneau de transfert",
   "transfer.panel.itemCount.one": "{count} élément",

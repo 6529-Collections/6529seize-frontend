@@ -9,7 +9,7 @@
   "safeCollectingNetwork.roles.old.kind": "Une adresse que vous n’utilisez plus",
   "safeCollectingNetwork.roles.old.on6529": "Peut rejoindre votre identité, pour que son TDH continue de compter. Ajoutez-la seulement si vous êtes sûr que personne d’autre n’a sa clé.",
   "safeCollectingNetwork.figure.manages": "Fait partie de votre identité",
-  "safeCollectingNetwork.figure.neverConnects": "Se connecte une fois, pour rejoindre",
+  "safeCollectingNetwork.figure.neverConnects": "Se connecte une seule fois pour rejoindre votre identité",
   "safeCollectingNetwork.figure.airdrops": "Détient vos NFT",
   "safeCollectingNetwork.benefits.cold.body": "Une fois que votre coffre a rejoint votre identité, le 6529 Network n’a plus besoin de rien de sa part. Les mints NextGen lisent encore NFTDelegation, que le coffre signe sur le contrat. Un lien de phishing ne peut atteindre qu’un portefeuille qui ne contient rien.",
   "safeCollectingNetwork.benefits.airdrops.title": "Les airdrops vont où vous voulez",
