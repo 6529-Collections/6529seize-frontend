@@ -268,7 +268,12 @@ test.describe("Direct message local sandbox @auth @medium @local-only", () => {
           .getByRole("button", { name: /^sandbox-recipient / });
         await expect(result).toHaveAttribute("aria-pressed", "false");
         await expect(result).toHaveCSS("text-align", /^(start|right)$/);
-        await expect(result.locator("bdi")).toHaveCSS("direction", "ltr");
+        await expect(
+          form
+            .getByRole("list", { name: labels.people, exact: true })
+            .getByRole("button", { name: /^sandbox-recipient / })
+            .locator("bdi")
+        ).toHaveCSS("direction", "ltr");
 
         await expect(input).toBeFocused();
         await page.keyboard.press("Tab");
@@ -668,25 +673,27 @@ async function expectSandboxDirectMessageReady(page: Page) {
 }
 
 async function expectRtlRecipientChip(remove: Locator) {
-  const chip = remove.locator("..");
-  const handle = chip.locator("bdi");
-  await expect(handle).toHaveText("sandbox-recipient");
-  await expect(handle).toHaveCSS("direction", "ltr");
-
-  // The avatar gets the inset on the right. The remove button sits left.
-  const layout = await chip.evaluate((element) => {
+  // Sample the name, direction and geometry of the chip containing this button.
+  const layout = await remove.evaluate((control) => {
+    const element = control.parentElement;
+    const handle = element?.querySelector("bdi");
+    if (!element || !handle) throw new Error("Missing recipient handle");
     const bounds = element.getBoundingClientRect();
     const avatar = element.firstElementChild?.getBoundingClientRect();
-    const label = element.querySelector("bdi")?.getBoundingClientRect();
-    const button = element.querySelector("button")?.getBoundingClientRect();
-    if (!avatar || !label || !button) throw new Error("Incomplete chip");
+    const label = handle.getBoundingClientRect();
+    const button = control.getBoundingClientRect();
+    if (!avatar) throw new Error("Incomplete chip");
     return {
+      name: handle.textContent,
+      direction: getComputedStyle(handle).direction,
       avatarInset: bounds.right - avatar.right,
       removeInset: button.left - bounds.left,
       removeAtLeft: button.right <= label.left,
       avatarAtRight: avatar.left >= label.right,
     };
   });
+  expect(layout.name).toBe("sandbox-recipient");
+  expect(layout.direction).toBe("ltr");
   expect(layout.avatarInset).toBeGreaterThan(layout.removeInset);
   expect(layout.removeAtLeft).toBe(true);
   expect(layout.avatarAtRight).toBe(true);
