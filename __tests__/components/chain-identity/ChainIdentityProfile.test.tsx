@@ -578,6 +578,36 @@ function renderWith(fields: Record<string, string>) {
   renderProfile();
 }
 
+it.each([false, true])(
+  "keeps text editable without image uploads and respects document pinning (%s)",
+  async (documents) => {
+    jest
+      .mocked(profileCapabilities)
+      .mockResolvedValueOnce({ images: false, documents });
+    renderWith({ bio: "Original bio" });
+    const about = await screen.findByDisplayValue("Original bio");
+    expect(
+      screen.getByText(/Network image uploads are unavailable/)
+    ).toBeVisible();
+    expect(screen.queryByLabelText("Identity picture")).toBeNull();
+    expect(screen.queryByLabelText("Banner image")).toBeNull();
+    expect(screen.getByLabelText("Banner color 1")).toBeEnabled();
+    const pin = screen.queryByRole("checkbox", { name: /Also pin/ });
+    if (documents) {
+      expect(pin).toBeEnabled();
+      expect(pin).not.toBeChecked();
+    } else {
+      expect(pin).not.toBeInTheDocument();
+    }
+
+    fireEvent.change(about, { target: { value: "Revised bio" } });
+    expect(screen.getByRole("button", { name: "Save details" })).toBeEnabled();
+    expect(pinImage).not.toHaveBeenCalled();
+    expect(prepareProfileReplace).not.toHaveBeenCalled();
+    expect(submitAndAwait).not.toHaveBeenCalled();
+  }
+);
+
 const REFUSED_FIELDS = {
   website: "example.org",
   avatar: "https://example.com/a.png",

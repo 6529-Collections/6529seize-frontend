@@ -3,6 +3,7 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatUtcDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import "@/i18n/namespaces/network-browse";
 import { useSetTitle } from "@/contexts/TitleContext";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
@@ -105,7 +106,8 @@ function XtdhGrantsCard() {
 export default function CommunityDownloads() {
   const locale = useBrowserLocale();
   const { hideNftPurchasing: hideSubscriptions } = useNftPurchasingVisibility();
-  useSetTitle("Open Data");
+  const title = t(locale, "networkBrowse.downloads.openDataHeading");
+  useSetTitle(title);
 
   const items = [
     {
@@ -122,7 +124,7 @@ export default function CommunityDownloads() {
       ? [
           {
             href: "/open-data/meme-subscriptions",
-            title: "Meme Subscriptions",
+            title: t(locale, "emma.labelMemeSubscriptions"),
             icon: <BellIcon className="tw-h-full tw-w-full" />,
           },
         ]
@@ -147,7 +149,7 @@ export default function CommunityDownloads() {
   return (
     <div className="tw-container tw-mx-auto tw-px-4 tw-py-4 sm:tw-px-6 lg:tw-px-8">
       <div className="tw-mb-12">
-        <h1>{t(locale, "networkBrowse.downloads.openDataHeading")}</h1>
+        <h1>{title}</h1>
       </div>
       <div className="tw-flex tw-flex-col tw-gap-4">
         <XtdhGrantsCard />

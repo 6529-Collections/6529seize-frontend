@@ -15,6 +15,7 @@ import {
   type InBlockPhase,
   type InBlockRecord,
 } from "./inBlock";
+import { keepReturnedVote } from "./voteOverlayStorage";
 
 /**
  * Follows each waves write this browser sent from the block that took it
@@ -570,6 +571,7 @@ export function followInBlock(
   if (isSettledPhase(record.phase)) {
     finalAtReturn.push(keyOf(txId));
     finalAtReturn.splice(0, finalAtReturn.length - FINAL_AT_RETURN_KEPT);
+    keepReturnedVote(record);
     return;
   }
   listenToOtherTabs();

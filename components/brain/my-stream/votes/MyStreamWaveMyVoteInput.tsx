@@ -364,6 +364,7 @@ const MyStreamWaveMyVoteInput: React.FC<MyStreamWaveMyVoteInputProps> = ({
       })}
       error={displayedVoteLimitMessage}
       saveLabel={t(locale, "competitions.vote")}
+      savingLabel={chainWriters ? t(locale, "competitions.saving") : undefined}
       explainLabel={t(locale, "waves.voteRationale.explainAriaLabel")}
       explainDescription={t(locale, "waves.voteRationale.savedDescription")}
       canExplain={canExplainVote}

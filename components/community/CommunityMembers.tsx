@@ -104,8 +104,9 @@ function NetworkHeaderActionButton({
 }
 
 export default function CommunityMembers() {
-  useSetTitle("Network");
   const locale = useBrowserLocale();
+  const title = t(locale, "titleContext.routes.network");
+  useSetTitle(title);
   const { activeProfileProxy, connectedProfile, isAuthenticated } = useAuth();
   const isDesktopViewport = useMediaQuery("(min-width: 1024px)");
   const hasTouchPointer = useMediaQuery("(any-pointer: coarse)");
@@ -423,7 +424,7 @@ export default function CommunityMembers() {
           <h1
             className={`${NETWORK_PAGE_TITLE_CLASSES} tw-min-w-0 [overflow-wrap:anywhere]`}
           >
-            {t(locale, "titleContext.routes.network")}
+            {title}
           </h1>
           <div className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-1 tw-rounded-lg tw-bg-iron-900/75 tw-p-1 tw-shadow-lg tw-shadow-black/30 tw-ring-1 tw-ring-inset tw-ring-white/10">
             <NetworkHeaderActionButton

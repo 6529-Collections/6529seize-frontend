@@ -105,7 +105,13 @@ while each profile loads. The placeholders stay still when reduced motion is ena
    keep their own actions; selecting text does not toggle the row.
 5. Edit a vote, then submit with `Save vote` or `Enter`. The save action appears
    only when the number differs from the saved vote and disappears after saving
-   or restoring the saved number. In the app, a focused amount still covered
+   or restoring the saved number. When a wave uses the 6529 Network, a
+   `Saving…` indicator below the amount shows that the request is underway.
+   Wait for confirmation before editing the vote again.
+   When browser storage is available, a confirmed vote can stay visible on
+   reload for up to ten minutes while the list catches up. Use the same
+   wallet in the same browser.
+   In the app, a focused amount still covered
    after the keyboard opens scrolls just enough into view; visible amounts stay
    in place. The app list follows the keyboard height so the final vote can
    scroll clear too. Mobile web keeps the browser's normal focus scrolling.

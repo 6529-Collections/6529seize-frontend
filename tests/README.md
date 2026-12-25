@@ -543,6 +543,12 @@ App PR CI:
 false` because CI dev servers always start cold.
 - When the critical-shell check is selected, it runs as five parallel jobs.
   One job runs both route-shell halves and `test:e2e:session-recovery-sandbox`.
+  After the mobile Network Back check, that job also runs four desktop
+  Chromium cases for changes to the direct message picker, its route, the
+  four RTL catalogs or the related browser fixtures and workflow. This step
+  only runs when the planner already selected critical shell. It starts a
+  separate loopback server and writes reports under the `dm-recipients`
+  subdirectory of each browser artifact root.
   The other four each run three consecutive shards of
   `test:e2e:profile-following-sandbox` (`--shard=N/12`) on fresh servers.
   Jobs run shards 1–3, 4–6, 7–9 and 10–12 respectively. Each job runs all
@@ -708,6 +714,12 @@ Surface matrix:
   external browser writes are blocked by a browser route guard. Known wallet and
   analytics SDK background writes are still blocked in-browser, but they do not
   fail the test. This pack must never run against staging or production.
+  The full pack remains manual. For the critical-shell subset, run
+  `6529 run test:e2e:auth-sandbox --grep='RTL recipient picker in (ar|he-IL|fa-IR|ur-PK) selects and removes' --retries=0`.
+  These cases select and remove a Latin handle by keyboard in Arabic, Hebrew,
+  Persian and Urdu. They check focus, text direction and the absence of a
+  conversation creation request. Run the subset manually for changes that
+  do not select critical shell, including edits to the spec alone.
 - `test:e2e:e2ee-picker-sandbox` runs the real encrypted-compose recipient
   picker in desktop Chromium and iPhone WebKit. It checks completed taps,
   selection and eligibility, search reset, Enter/Space activation, Escape and

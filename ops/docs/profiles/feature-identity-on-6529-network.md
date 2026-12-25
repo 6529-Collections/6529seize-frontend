@@ -41,6 +41,9 @@ that, the page says when changes open.
 - **Control** (`/{handle}/control`). Check whether the identity has merged.
   On your own profile, check signing rules and devices, manage the key under
   **Sign on this browser** and open the Delegation Center under **Delegations**.
+  If you see `SIGNER_THRESHOLD`, the wallets that signed did not meet the
+  signing rules. Check which wallets your identity requires in **Control**
+  before trying again.
   **Groups** and your identity's **Recovery contacts** appear last, marked
   **Coming**. Visitors see only the merge status and **Groups**.
 - **Validators** (`/{handle}/validators`). See the validators this identity

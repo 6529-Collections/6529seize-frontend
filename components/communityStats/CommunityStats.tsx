@@ -12,6 +12,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatNumber } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t as translate, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
 import "@/i18n/namespaces/network-tdh";
 import { fetchUrl } from "@/services/6529api";
 import {
@@ -79,7 +80,9 @@ const GRAPH_OPTIONS = {
 export default function CommunityStats() {
   const locale = useBrowserLocale();
 
-  useSetTitle("Stats | Network");
+  const stats = translate(locale, "networkBrowse.headingNetworkStats");
+  const network = translate(locale, "titleContext.routes.network");
+  useSetTitle(`${stats} | ${network}`);
 
   const page = 1;
   const pageSize = 10;

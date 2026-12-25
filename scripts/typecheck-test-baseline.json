@@ -88,7 +88,6 @@
     "__tests__/components/common/profile/ProfileNameWithAiMarker.test.tsx": 1,
     "__tests__/components/common/TabToggle.test.tsx": 1,
     "__tests__/components/common/TimePicker.test.tsx": 1,
-    "__tests__/components/community-downloads/CommunityDownloads.test.tsx": 1,
     "__tests__/components/community/members-table/CommunityMembersTableRow.test.tsx": 1,
     "__tests__/components/componentsNewBatch2.test.tsx": 1,
     "__tests__/components/componentsNewBatch3.test.tsx": 1,
