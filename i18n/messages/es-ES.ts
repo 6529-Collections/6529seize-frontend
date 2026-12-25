@@ -280,7 +280,7 @@ export const ES_ES_MESSAGES = {
   "quickDm.regionAriaLabel": "Mensajes directos rápidos",
   "quickDm.openButtonAriaLabel": "Abrir mensajes directos rápidos",
   "quickDm.openButtonUnreadAriaLabel":
-    "Abrir mensajes directos rápidos, {count} mensajes sin leer",
+    "Abrir mensajes directos rápidos, mensajes sin leer: {count}",
   "quickDm.openButtonTitle": "Mensajes directos",
   "quickDm.listTitle": "Mensajes",
   "quickDm.chatTitleFallback": "Mensajes",
@@ -291,7 +291,7 @@ export const ES_ES_MESSAGES = {
   "quickDm.showAll": "Ver todos",
   "quickDm.openConversation": "Abrir conversación",
   "quickDm.openConversationAriaLabel": "Abrir conversación con {name}",
-  "quickDm.unreadCountAriaLabel": "{count} mensajes sin leer",
+  "quickDm.unreadCountAriaLabel": "Mensajes sin leer: {count}",
   "quickDm.unreadPreview": "Mensajes nuevos",
   "quickDm.noMessagesYet": "Aún no hay mensajes",
   "quickDm.emptyTitle": "Aún no hay mensajes directos",
@@ -375,13 +375,13 @@ export const ES_ES_MESSAGES = {
   "theMemes.volume.allTime": "Desde el inicio",
   "home.mintAllowlist.label": "Tu asignación",
   "home.mintAllowlist.allocationsAriaLabel":
-    "Asignaciones de mint de la wallet conectada",
+    "Asignaciones de acuñación de la cartera conectada",
   "home.mintAllowlist.connectWallet":
-    "Conecta tu wallet para ver los detalles.",
+    "Conecta tu cartera para ver los detalles.",
   "home.mintAllowlist.checking": "Comprobando…",
   "home.mintAllowlist.notPublished":
     "Disponible cuando se publique la distribución.",
-  "home.mintAllowlist.notFound": "Ninguna para esta wallet.",
+  "home.mintAllowlist.notFound": "Ninguna para esta cartera.",
   "home.mintAllowlist.unavailable": "No disponible por el momento.",
   "home.mintAllowlist.phase.phase0": "Fase 0",
   "home.mintAllowlist.phase.phase1": "Fase 1",

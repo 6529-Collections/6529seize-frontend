@@ -301,8 +301,9 @@ on hover and show a dark hover surface; their resting header surface is transpar
 ## Failure and Recovery
 
 - In Profile Waves Feed, placeholder cards appear while the first posts load.
-  Screen readers can announce the loading status. If you see
-  `No profile posts yet`, the feed loaded and has no posts to show.
+  Screen readers can announce the loading status. If a request for the first
+  posts stalls for 20 seconds and no feed is cached, the feed offers `Retry`.
+  `No profile posts yet` means the feed loaded and has no posts to show.
 - If you see `Couldn’t load profile posts`, select `Retry` to load the feed
   again. Keyboard focus returns to `Latest From Profile Waves`. While a
   request is in progress, you can’t start another retry.

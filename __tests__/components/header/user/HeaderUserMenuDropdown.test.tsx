@@ -727,8 +727,8 @@ describe("HeaderUserMenuDropdown", () => {
   });
 
   it.each([
-    [false, "Conectar monedero"],
-    [true, "Desconectar monedero"],
+    [false, "Conectar cartera"],
+    [true, "Desconectar cartera"],
   ] as const)(
     "matches the wallet action name to its translated label (connected: %s)",
     async (isConnected, label) => {
@@ -932,9 +932,9 @@ describe("HeaderUserMenuDropdown", () => {
       "No se pudo añadir la cuenta conectada. Inténtalo de nuevo.",
     ],
     [
-      "Desconectar monedero",
+      "Desconectar cartera",
       "seizeDisconnect",
-      "No se pudo desconectar el monedero. Inténtalo de nuevo.",
+      "No se pudo desconectar la cartera. Inténtalo de nuevo.",
     ],
     [
       "Actualizar autenticación",

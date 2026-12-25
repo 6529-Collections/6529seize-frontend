@@ -1,7 +1,7 @@
 {
   "profileCmsStudioUpload.title": "Bild hochladen",
   "profileCmsStudioUpload.file": "Bilddatei",
-  "profileCmsStudioUpload.publicHelp": "PNG, JPEG, WebP oder GIF, bis zu 20 MiB. Hochgeladene Bilder sind bereits vor der Veröffentlichung deiner Website öffentlich.",
+  "profileCmsStudioUpload.publicHelp": "PNG, JPEG, WebP oder GIF, bis zu 20 MiB. Sobald du ein Bild hochlädst, ist es für alle sichtbar, auch wenn du deine Website noch nicht veröffentlicht hast.",
   "profileCmsStudioUpload.alt": "Alternativtext",
   "profileCmsStudioUpload.altHelp": "Beschreibe das Bild für Menschen, die es nicht sehen können.",
   "profileCmsStudioUpload.rights": "Bildnachweis oder Rechte (optional)",

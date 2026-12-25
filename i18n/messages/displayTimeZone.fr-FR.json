@@ -13,7 +13,7 @@
   "displayTimeZone.option.other.selected": "{zone} · {time} maintenant",
   "displayTimeZone.search.label": "Rechercher un fuseau horaire",
   "displayTimeZone.search.placeholder": "Ville ou fuseau, par exemple Lisbon",
-  "displayTimeZone.search.empty": "Aucun fuseau ne correspond à « {query} ». Essayez une ville comme Lisbonne ou un fuseau comme Europe/Lisbon.",
+  "displayTimeZone.search.empty": "Aucun fuseau ne correspond à « {query} ». Essayez le nom anglais d’une ville, comme Lisbon, ou un fuseau, comme Europe/Lisbon.",
   "displayTimeZone.preview.label": "Aperçu",
   "displayTimeZone.footnote": "Enregistré sur cet appareil uniquement, pas dans votre profil. Les heures hors de votre fuseau local affichent toujours le nom du fuseau. Une capture d'écran peut quand même montrer l'horloge de votre appareil. Pour une seule capture, utilisez plutôt le bouton horloge dans une Wave.",
   "displayTimeZone.announce": "Heures désormais affichées en {zone}",

@@ -1,7 +1,7 @@
 {
   "profileCmsStudioUpload.title": "Importer une image",
   "profileCmsStudioUpload.file": "Fichier image",
-  "profileCmsStudioUpload.publicHelp": "PNG, JPEG, WebP ou GIF, jusqu’à 20 Mio. Les images importées sont publiques avant la publication du site.",
+  "profileCmsStudioUpload.publicHelp": "PNG, JPEG, WebP ou GIF, jusqu’à 20 Mio. Dès que vous importez une image, tout le monde peut la voir, même avant la publication de votre site.",
   "profileCmsStudioUpload.alt": "Texte alternatif",
   "profileCmsStudioUpload.altHelp": "Décrivez l’image pour les personnes qui ne peuvent pas la voir.",
   "profileCmsStudioUpload.rights": "Crédit ou droits (facultatif)",

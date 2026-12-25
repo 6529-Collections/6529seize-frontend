@@ -55,6 +55,29 @@ describe("UserSettingsImgSelectMeme", () => {
     expect(onKeyDown).toHaveBeenCalledTimes(1);
   });
 
+  it("reports no matches only after Memes load and clears the message on a match", async () => {
+    const user = userEvent.setup();
+    const onMeme = jest.fn();
+    const { rerender } = render(
+      <UserSettingsImgSelectMeme memes={[]} onMeme={onMeme} />
+    );
+    const input = screen.getByRole("textbox", { name: "Select Meme" });
+    await user.type(input, "Missing");
+    expect(screen.queryByText("No results")).not.toBeInTheDocument();
+
+    rerender(<UserSettingsImgSelectMeme memes={memes} onMeme={onMeme} />);
+    expect(screen.getByRole("status")).toHaveTextContent("No results");
+    expect(input).toHaveFocus();
+    await user.clear(input);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(screen.getByRole("list", { name: "Select Meme" })).toBeVisible();
+    await user.tab();
+    await user.keyboard("{Enter}");
+    expect(onMeme).toHaveBeenCalledWith(memes[0]);
+    expect(input).toHaveFocus();
+    expect(input).not.toHaveAttribute("aria-controls");
+  });
+
   it("filters memes and selects one", async () => {
     const onMeme = jest.fn();
     render(<UserSettingsImgSelectMeme memes={memes} onMeme={onMeme} />);

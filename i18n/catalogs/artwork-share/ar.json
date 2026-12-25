@@ -36,6 +36,6 @@
   "artworkShare.ready": "الصورة جاهزة للمشاركة.",
   "saveToDevice.savedToGallery": "تم الحفظ في معرض الصور.",
   "saveToDevice.savedToDownloads": "تم الحفظ في التنزيلات.",
-  "saveToDevice.failed": "تعذّر الحفظ على هاتفك. أعد المحاولة، أو استخدم مشاركة.",
+  "saveToDevice.failed": "تعذّر الحفظ على هاتفك. أعد المحاولة، أو استخدم خيار المشاركة.",
   "saveToDevice.denied": "تعذّر الحفظ دون إذن التخزين. اسمح به في إعدادات هاتفك، ثم أعد المحاولة."
 }

@@ -28,6 +28,9 @@ type InfiniteQueryOptions = {
 const mockUseInfiniteQuery = jest.fn();
 
 jest.mock("@tanstack/react-query", () => ({
+  ...jest.requireActual<typeof import("@tanstack/react-query")>(
+    "@tanstack/react-query"
+  ),
   useInfiniteQuery: (options: InfiniteQueryOptions) =>
     mockUseInfiniteQuery(options),
 }));

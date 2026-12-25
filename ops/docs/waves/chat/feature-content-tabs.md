@@ -227,6 +227,10 @@ A divider separates the wave identity and header actions from the main tab row.
 
 ## Failure and Recovery
 
+- On a phone, if the first attempt to load the Wave settings fails temporarily,
+  select **Retry** beside **Wave sections**. Keep the Wave open while the
+  sections load. If you leave focus on **Retry**, it moves back to the active
+  section when the button disappears.
 - If a selected tab becomes unavailable because wave state or permissions change,
   the wave falls back to Chat. A completed legacy Leaderboard uses Submissions.
 - If a previously stored tab is no longer available for that wave, the UI falls

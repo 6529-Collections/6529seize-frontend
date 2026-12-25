@@ -251,7 +251,7 @@ export const DE_DE_MESSAGES = {
   "user.brain.sidebar.loadMoreError":
     "Weitere Waves konnten nicht geladen werden.",
   "user.brain.sidebar.retry": "Erneut versuchen",
-  "user.brain.sidebar.retryLoadMore": "Mehr erneut laden",
+  "user.brain.sidebar.retryLoadMore": "Erneut versuchen, mehr zu laden",
   "user.brain.sidebar.loadMore": "Mehr laden",
   "user.brain.sidebar.loadingMore": "Wird geladen…",
   "user.brain.sidebar.allWavesLoaded": "Alle Waves sind geladen.",
@@ -709,7 +709,7 @@ export const DE_DE_MESSAGES = {
   "quickDm.regionAriaLabel": "Schnelle Direktnachrichten",
   "quickDm.openButtonAriaLabel": "Schnelle Direktnachrichten öffnen",
   "quickDm.openButtonUnreadAriaLabel":
-    "Schnelle Direktnachrichten öffnen, {count} ungelesene Nachrichten",
+    "Schnelle Direktnachrichten öffnen, ungelesene Nachrichten: {count}",
   "quickDm.openButtonTitle": "Direktnachrichten",
   "quickDm.listTitle": "Nachrichten",
   "quickDm.chatTitleFallback": "Nachrichten",
@@ -720,7 +720,7 @@ export const DE_DE_MESSAGES = {
   "quickDm.showAll": "Alle anzeigen",
   "quickDm.openConversation": "Konversation öffnen",
   "quickDm.openConversationAriaLabel": "Konversation mit {name} öffnen",
-  "quickDm.unreadCountAriaLabel": "{count} ungelesene Nachrichten",
+  "quickDm.unreadCountAriaLabel": "Ungelesene Nachrichten: {count}",
   "quickDm.unreadPreview": "Neue Nachrichten",
   "quickDm.noMessagesYet": "Noch keine Nachrichten",
   "quickDm.emptyTitle": "Noch keine Direktnachrichten",
@@ -1001,7 +1001,7 @@ export const DE_DE_MESSAGES = {
   "waves.create.groups.members.criteria.metric.tdhAndXtdh": "TDH + xTDH",
   "waves.create.groups.members.criteria.metric.rep": "REP",
   "waves.create.groups.members.criteria.metric.nic": "NIC",
-  "waves.create.groups.members.criteria.metric.level": "Stufe",
+  "waves.create.groups.members.criteria.metric.level": "Level",
   "waves.create.groups.members.criteria.range.atMost":
     "{metric} höchstens {max}",
   "waves.create.groups.members.criteria.range.atLeast":
@@ -1284,7 +1284,7 @@ export const DE_DE_MESSAGES = {
   "waves.poll.composer.validation.optionLength":
     "Optionen dürfen höchstens {max} Zeichen lang sein.",
   "waves.poll.composer.validation.uniqueOptions":
-    "Umfrageoptionen müssen eindeutig sein.",
+    "Jede Umfrageoption darf nur einmal vorkommen.",
   "waves.poll.composer.validation.futureClosingTime":
     "Wähle eine Endzeit in der Zukunft.",
   "theMemes.documentTitle": "The Memes | Sammlungen",

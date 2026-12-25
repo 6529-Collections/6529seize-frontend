@@ -41,7 +41,7 @@ export const ES_ES_GLOBAL_ERROR_MESSAGES = {
 } as const satisfies Record<GlobalErrorMessageKey, string>;
 
 export const DE_DE_GLOBAL_ERROR_MESSAGES = {
-  "globalError.documentTitle": "6529 Fehler",
+  "globalError.documentTitle": "Fehler bei 6529",
   "globalError.title": "Willkommen auf der 6529-Seite des Verderbens",
   "globalError.description":
     "Etwas ist schiefgelaufen. Versuche es erneut oder schreib uns an {email}.",

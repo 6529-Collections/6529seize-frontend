@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { t } from "@/i18n/messages";
 
 import { FallbackImage } from "@/components/common/FallbackImage";
@@ -19,6 +20,8 @@ export default function UserSettingsBannerImageInput({
   const { error, locale, shake, dragging, onFileChange, dragHandlers } =
     useImageUpload(setFile);
 
+  const formatsId = useId();
+  const hintId = imageToShow ? undefined : formatsId;
   const restingSurfaceClass = compact
     ? "tw-border-white/[0.06] tw-bg-transparent"
     : "tw-border-iron-700 tw-bg-iron-900";
@@ -56,6 +59,8 @@ export default function UserSettingsBannerImageInput({
               >
                 <div className="tw-flex tw-h-5 tw-w-5 tw-flex-shrink-0 tw-items-center tw-justify-center tw-text-iron-50">
                   <svg
+                    aria-hidden="true"
+                    focusable="false"
                     className="tw-h-6 tw-w-6 tw-flex-shrink-0 tw-text-iron-50"
                     viewBox="0 0 24 24"
                     fill="none"
@@ -78,7 +83,10 @@ export default function UserSettingsBannerImageInput({
                   </span>{" "}
                   {t(locale, "user.profileHeader.edit.dragDrop")}
                 </p>
-                <p className="tw-text-xs tw-font-normal tw-text-iron-400">
+                <p
+                  id={formatsId}
+                  className="tw-text-xs tw-font-normal tw-text-iron-400"
+                >
                   {t(locale, "user.profileHeader.edit.coverFormats")}
                 </p>
               </div>
@@ -101,7 +109,7 @@ export default function UserSettingsBannerImageInput({
           aria-label={t(locale, "user.profileHeader.edit.uploadCover")}
           className="tw-sr-only"
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? "banner-upload-error" : undefined}
+          aria-describedby={error ? "banner-upload-error" : hintId}
           accept={ACCEPTED_FORMATS_DISPLAY}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
             const f = e.target.files?.[0];

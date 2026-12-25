@@ -1,6 +1,7 @@
 import IconButton from "@/components/utils/button/IconButton";
 import { formatNumberWithCommasOrDash } from "@/helpers/Helpers";
 import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
+import { textDirection } from "@/i18n/direction";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { useId } from "react";
 import { Tooltip } from "react-tooltip";
@@ -39,17 +40,20 @@ export default function UserPageStatsActivityWalletTableRowGas({
     locale
   );
   const tooltipContent = (
-    <dl className="tw-m-0 tw-grid tw-grid-cols-[auto_auto] tw-gap-x-3 tw-gap-y-1 tw-text-sm tw-font-medium">
+    <dl
+      dir={textDirection(locale)}
+      className="tw-m-0 tw-grid tw-grid-cols-[auto_auto] tw-gap-x-3 tw-gap-y-1 tw-text-start tw-text-sm tw-font-medium"
+    >
       <dt className="tw-text-iron-300">{gasLabel}</dt>
-      <dd className="tw-m-0 tw-text-right tw-tabular-nums tw-text-iron-100">
+      <dd className="tw-m-0 tw-text-end tw-tabular-nums tw-text-iron-100">
         {formatNumberWithCommasOrDash(+gas.toFixed(5), locale)}
       </dd>
       <dt className="tw-text-iron-300">{gasGweiLabel}</dt>
-      <dd className="tw-m-0 tw-text-right tw-tabular-nums tw-text-iron-100">
+      <dd className="tw-m-0 tw-text-end tw-tabular-nums tw-text-iron-100">
         {formatNumberWithCommasOrDash(gasGwei, locale)}
       </dd>
       <dt className="tw-text-iron-300">{gasPriceLabel}</dt>
-      <dd className="tw-m-0 tw-text-right tw-tabular-nums tw-text-iron-100">
+      <dd className="tw-m-0 tw-text-end tw-tabular-nums tw-text-iron-100">
         {formatNumberWithCommasOrDash(+gasPriceGwei.toFixed(2), locale)}
       </dd>
     </dl>
@@ -87,7 +91,13 @@ export default function UserPageStatsActivityWalletTableRowGas({
           </g>
         </svg>
       </IconButton>
-      <Tooltip id={tooltipId} place="left" style={TOOLTIP_STYLES}>
+      <Tooltip
+        id={tooltipId}
+        place={textDirection(locale) === "rtl" ? "right" : "left"}
+        className="tw-text-start"
+        globalCloseEvents={{ escape: true }}
+        style={TOOLTIP_STYLES}
+      >
         {tooltipContent}
       </Tooltip>
     </>

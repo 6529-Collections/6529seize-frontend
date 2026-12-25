@@ -57,6 +57,17 @@ test.describe("Encrypted chat people picker @medium @local-only @e2ee", () => {
     await search.blur();
     await search.focus();
     await expect(result).toBeVisible();
+    await result.focus();
+    await expect(result).toBeFocused();
+    await result.press("Escape");
+    await expect(result).toHaveCount(0);
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue("bob");
+    await expect(create).toBeDisabled();
+
+    await search.blur();
+    await search.focus();
+    await expect(result).toBeVisible();
     await page.getByRole("heading", { name: "New message" }).click();
     await expect(result).toHaveCount(0);
     await expect(create).toBeDisabled();

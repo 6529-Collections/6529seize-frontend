@@ -36,7 +36,7 @@ const QuickDmIconButton = ({
     {children}
     {hasUnreadIndicator && (
       <span
-        className="tw-absolute tw-right-1 tw-top-1 tw-size-2.5 tw-rounded-full tw-bg-indigo-600 tw-shadow-sm tw-ring-2 tw-ring-iron-900"
+        className="tw-absolute tw-end-1 tw-top-1 tw-size-2.5 tw-rounded-full tw-bg-indigo-600 tw-shadow-sm tw-ring-2 tw-ring-iron-900"
         aria-hidden="true"
       />
     )}
@@ -76,13 +76,16 @@ export const QuickDmPanelHeader = ({
         )}
         onClick={onBack}
       >
-        <ArrowLeftIcon className="tw-size-[18px]" aria-hidden="true" />
+        <ArrowLeftIcon
+          className="tw-size-[18px] rtl:-tw-scale-x-100"
+          aria-hidden="true"
+        />
       </QuickDmIconButton>
     )}
     {avatar}
     <div className="tw-min-w-0 tw-flex-1">
       <h2 className="tw-m-0 tw-truncate tw-text-base tw-font-semibold tw-tracking-tight tw-text-iron-50">
-        {title}
+        <bdi dir="auto">{title}</bdi>
       </h2>
     </div>
     {onOpenAll && openAllHref && (

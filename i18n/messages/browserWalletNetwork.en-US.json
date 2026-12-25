@@ -63,7 +63,7 @@
   "browserConnector.network.names.decisionTitle": "Decision “{title}”",
   "browserConnector.network.names.decisionNumbered": "6529 Network decision #{number} in the wave “{name}”",
   "browserConnector.network.names.decisionNumber": "6529 Network decision #{number}",
-  "browserConnector.network.returned": "Signed: {title} 6529 Desktop now sends it to the 6529 Network and shows the result there. You can close this tab.",
+  "browserConnector.network.returned": "Signed: {title} 6529 Desktop now sends it to the 6529 Network. Look for the result in 6529 Desktop. You can close this tab.",
   "browserConnector.network.returnedDrip": "Signed. 6529 Desktop now asks 6529 to send $fake6529 to this wallet for network fees. You can close this tab.",
   "browserConnector.wallet.continueOn": "Continue on {site}",
   "browserConnector.network.feeCurrencyOther": "The 6529 Network now charges fees in a token other than $fake6529, so this page can't show this fee correctly and offers nothing to sign. Nothing was signed.",
