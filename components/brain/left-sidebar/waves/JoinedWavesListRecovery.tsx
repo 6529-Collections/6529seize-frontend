@@ -35,7 +35,10 @@ export function JoinedWavesListRecovery({
   return (
     <div className="tw-space-y-2 tw-px-4 tw-py-3">
       {hasError && (
-        <p role="status" className="tw-m-0 tw-text-xs tw-text-iron-300">
+        <p
+          role="status"
+          className="tw-[overflow-wrap:anywhere] tw-m-0 tw-text-xs tw-text-iron-300"
+        >
           {t(
             locale,
             collection === "all"
@@ -51,9 +54,9 @@ export function JoinedWavesListRecovery({
         disabled={isFetching}
         aria-busy={isFetching}
         onClick={hasError ? onRetry : onLoadMore}
-        aria-label={t(locale, hasError ? retryLabel : loadMore)}
+        className="tw-[overflow-wrap:anywhere] !tw-h-auto tw-min-h-9 !tw-whitespace-normal tw-py-1"
       >
-        {t(locale, hasError ? "waves.sidebar.joinedRetry" : loadMore)}
+        {t(locale, hasError ? retryLabel : loadMore)}
       </Button>
     </div>
   );

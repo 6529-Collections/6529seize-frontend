@@ -124,6 +124,7 @@ const isVisibleStaticRow = ({
 interface UnifiedWavesListWavesProps {
   /** Array of waves to display in the list */
   readonly isLoading?: boolean;
+  readonly announceListLoading?: boolean;
   readonly waves: MinimalWave[];
   /** Callback function called when a wave is hovered */
   readonly onHover: (waveId: string) => void;
@@ -158,6 +159,7 @@ const UnifiedWavesListWaves = forwardRef<
   (
     {
       isLoading = false,
+      announceListLoading = false,
       waves,
       onHover,
       scrollContainerRef,
@@ -246,6 +248,10 @@ const UnifiedWavesListWaves = forwardRef<
       isLoading ||
       (navigation.collection === "pinned" &&
         streamWaves.isPinnedWavesLoading === true);
+    const loadingEmptyCollection =
+      collectionLoading && navigation.visibleWaves.length === 0;
+    const hasNavigationStatus =
+      !hideToggle && navigation.canUseCollections && loadingEmptyCollection;
     const announcementRows = useMemo(
       () => getRows(announcementWaves),
       [announcementWaves, getRows]
@@ -526,10 +532,13 @@ const UnifiedWavesListWaves = forwardRef<
         {!isDirectMessage && !hideToggle && (
           <SidebarWaveNavigationControls
             navigation={navigation}
-            isCollectionLoading={
-              collectionLoading && navigation.visibleWaves.length === 0
-            }
+            isCollectionLoading={loadingEmptyCollection}
           />
+        )}
+        {announceListLoading && !hasNavigationStatus && (
+          <output className="tw-sr-only">
+            {t(locale, "waves.discovery.loading")}
+          </output>
         )}
         {navigation.searching ? (
           <SidebarWaveSearchResults navigation={navigation} />

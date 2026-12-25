@@ -93,7 +93,12 @@ export default function CommonDropdownItemsDefaultWrapper({
     }
     setOpen(false);
   });
-  useKeyPressEvent("Escape", () => setOpen(false));
+  useKeyPressEvent("Escape", () => {
+    if (!isOpen) return;
+    const restoreFocus = listRef.current?.contains(document.activeElement);
+    setOpen(false);
+    if (restoreFocus) buttonRef.current?.focus({ preventScroll: true });
+  });
 
   const dropdownRef = useRef<HTMLDivElement>(null);
 
