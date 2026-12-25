@@ -15,6 +15,7 @@ import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
 import Button from "@/components/utils/button/Button";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import useKeyboardFocusScroll from "@/components/waves/create-wave/hooks/useKeyboardFocusScroll";
+import { parseMyVotesDraft } from "./myVotesDraft";
 import {
   MY_VOTES_EFFECT_TRANSITION,
   MY_VOTES_FADE_TRANSITION,
@@ -248,8 +249,8 @@ export function MyVotesInput({
               onBlur?.();
             }}
             onChange={(event) => {
-              const next = event.target.value.replaceAll(",", "").trim();
-              if (/^-?\d*$/.test(next)) onChange(next);
+              const next = parseMyVotesDraft(locale, event.target.value);
+              if (next !== null) onChange(next);
             }}
             className="tw-h-11 tw-w-0 tw-min-w-0 tw-flex-1 tw-rounded-lg tw-border-0 tw-bg-transparent tw-py-0 tw-pl-2 tw-pr-1 tw-text-base tw-font-semibold !tw-tabular-nums tw-text-iron-50 tw-outline-none focus:tw-ring-0 disabled:tw-opacity-50 @[40rem]/my-vote:tw-pl-1.5"
           />
