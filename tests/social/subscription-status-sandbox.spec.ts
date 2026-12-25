@@ -299,6 +299,9 @@ function coverageFor(overrides: Partial<ApiSubscriptionCoverage>) {
 }
 
 test.describe("Subscription status sandbox @auth @medium @local-only", () => {
+  // Compile the first local route before timing navigation and the French reload.
+  test.use({ devRoutes: ["/playwright/subscriptions"] });
+
   useLocalSandboxMutationGuard(
     test,
     "PLAYWRIGHT_AUTH_SANDBOX",
