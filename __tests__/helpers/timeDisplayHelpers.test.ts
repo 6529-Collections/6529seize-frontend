@@ -21,6 +21,14 @@ describe("timeDisplayHelpers", () => {
     expect(getTimeAgo(now - 30 * 1000)).toBe("Just now");
   });
 
+  it("uses an explicit reference time for a row left open across days", () => {
+    const timestamp = now - 25 * 3_600_000;
+    expect(getTimeAgo(timestamp, "en-US", now)).toBe("1 day ago");
+    expect(getTimeAgo(timestamp, "en-US", now + 30 * 3_600_000)).toBe(
+      "2 days ago"
+    );
+  });
+
   it("uses local grammar for relative time and short units", () => {
     expect(getTimeAgo(now - 2 * 3_600_000, "ru-RU")).toBe("2 часа назад");
     expect(getTimeAgo(now - 5 * 3_600_000, "ru-RU")).toBe("5 часов назад");

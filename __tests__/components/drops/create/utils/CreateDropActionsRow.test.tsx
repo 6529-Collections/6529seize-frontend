@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import CreateDropActionsRow from "@/components/drops/create/utils/CreateDropActionsRow";
 import { MAX_DROP_UPLOAD_FILES } from "@/helpers/Helpers";
 
@@ -75,6 +76,31 @@ describe("CreateDropActionsRow", () => {
 
     expect(setFiles).not.toHaveBeenCalled();
     expect(breakIntoStorm).not.toHaveBeenCalled();
+  });
+
+  it("keeps storm spacing logical and supports keyboard activation in RTL", async () => {
+    const user = userEvent.setup();
+    const onStorm = jest.fn();
+    render(
+      <div dir="rtl">
+        <CreateDropActionsRow
+          canAddPart
+          isStormMode
+          setFiles={jest.fn()}
+          breakIntoStorm={onStorm}
+        />
+      </div>
+    );
+    const storm = screen.getByRole("button", { name: /continue storm/i });
+    expect(storm.querySelector("svg")).toHaveClass("-tw-me-0.5");
+    expect(screen.getByText(/continue storm/i)).toHaveClass("tw-ms-2");
+    expect(storm).toHaveClass(
+      "tw-min-h-11",
+      "focus-visible:tw-outline-primary-400"
+    );
+    storm.focus();
+    await user.keyboard(" ");
+    expect(onStorm).toHaveBeenCalledTimes(1);
   });
 
   it("shows continue storm text when in storm mode", () => {

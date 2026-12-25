@@ -36,6 +36,7 @@ import {
 } from "./content-helpers";
 import { generateParts, toApiCreateDropParts } from "./part-builders";
 import { signEntryRequest } from "./signEntryRequest";
+import type { DraftRefreshOptions } from "./useCreateDropDraftState";
 import {
   isChatPollDrop,
   useChainPollDraftRefusal,
@@ -185,22 +186,16 @@ const addOptimisticDropWithAttachments = ({
 };
 
 const updateFocusAfterAcceptedSubmit = ({
-  getMarkdown,
   isChatSubmit,
   isApp,
   createDropInputRef,
   dismissMobileComposer,
 }: {
-  readonly getMarkdown: string | null;
   readonly isChatSubmit: boolean;
   readonly isApp: boolean;
   readonly createDropInputRef: MutableCurrentRef<CreateDropInputHandles | null>;
   readonly dismissMobileComposer: ReturnType<typeof useDismissMobileComposer>;
 }) => {
-  if (getMarkdown?.length) {
-    createDropInputRef.current?.clearEditorState();
-  }
-
   if (isChatSubmit) {
     dismissMobileComposer(createDropInputRef.current);
     return;
@@ -340,7 +335,7 @@ export const useCreateDropSubmission = ({
   readonly finalizeAndAddDropPart: (
     markdownOverride: string | null
   ) => CreateDropConfig;
-  readonly refreshState: (restoreFocusAfterSubmit?: boolean) => void;
+  readonly refreshState: (options?: DraftRefreshOptions) => void;
   readonly setSubmitting: Dispatch<SetStateAction<boolean>>;
   readonly setUploadingFiles: Dispatch<SetStateAction<UploadingFile[]>>;
   readonly setFiles: Dispatch<SetStateAction<File[]>>;
@@ -480,7 +475,10 @@ export const useCreateDropSubmission = ({
 
   const prepareAndSubmitDrop = async (
     dropRequest: CreateDropConfig,
-    restoreFocusAfterSubmit = false
+    {
+      restoreFocusAfterSubmit = false,
+      preserveEditor = false,
+    }: DraftRefreshOptions
   ) => {
     if (submitting) return;
 
@@ -647,7 +645,6 @@ export const useCreateDropSubmission = ({
         processIncomingDrop,
       });
       updateFocusAfterAcceptedSubmit({
-        getMarkdown,
         isChatSubmit,
         isApp,
         createDropInputRef,
@@ -658,7 +655,11 @@ export const useCreateDropSubmission = ({
         disableIdentityPickerAutoOpen();
       }
       setIsStormMode(false);
-      refreshState(isChatSubmit && isDesktop && restoreFocusAfterSubmit);
+      refreshState({
+        restoreFocusAfterSubmit:
+          isChatSubmit && isDesktop && restoreFocusAfterSubmit,
+        preserveEditor,
+      });
     } catch (error) {
       setToast({
         type: "error",
@@ -740,10 +741,9 @@ export const useCreateDropSubmission = ({
       return;
     }
 
-    await prepareAndSubmitDrop(
-      getUpdatedDrop(submissionMarkdown),
-      restoreFocusAfterSubmit
-    );
+    await prepareAndSubmitDrop(getUpdatedDrop(submissionMarkdown), {
+      restoreFocusAfterSubmit,
+    });
   };
 
   const onGifDrop = async (gif: string): Promise<void> => {
@@ -770,7 +770,8 @@ export const useCreateDropSubmission = ({
       return;
     }
 
-    await prepareAndSubmitDrop(createGifDrop(gif));
+    // A GIF posts saved parts and attachments, not the live editor draft.
+    await prepareAndSubmitDrop(createGifDrop(gif), { preserveEditor: true });
   };
 
   return {
