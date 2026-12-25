@@ -241,10 +241,26 @@ describe("CollectionDelegationComponent", () => {
         setSection={setSection}
       />
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: /Outgoing Delegations/i })
+    const trigger = screen.getByRole("button", {
+      name: /Outgoing Delegations/i,
+    });
+    const panel = document.getElementById(
+      trigger.getAttribute("aria-controls")!
     );
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(panel).toHaveAttribute("hidden");
+    expect(panel).toBeEmptyDOMElement();
+
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(panel).toBeVisible();
     expect(screen.getAllByText(/Fetching outgoing/i)[0]).toBeInTheDocument();
+    expect(panel).toHaveTextContent(/Fetching outgoing/i);
+
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(panel).toHaveAttribute("hidden");
+    expect(panel).toBeEmptyDOMElement();
   });
 
   it("keeps cached rows and empty results across remounts and account changes", () => {

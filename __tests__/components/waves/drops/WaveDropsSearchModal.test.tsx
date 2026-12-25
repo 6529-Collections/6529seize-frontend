@@ -108,6 +108,29 @@ describe("WaveDropsSearchModal", () => {
     });
   });
 
+  it("provides an RTL mirror for the mobile close button", () => {
+    const onClose = jest.fn();
+    render(
+      <WaveDropsSearchModal
+        isOpen
+        onClose={onClose}
+        wave={wave}
+        onSelectSerialNo={jest.fn()}
+      />
+    );
+    expect(screen.getByRole("dialog")).toHaveClass("tw-text-start");
+    const back = screen
+      .getAllByRole("button", { name: "Close search" })
+      .find((button) => button.classList.contains("sm:tw-hidden"));
+    if (!back) throw new Error("Missing mobile close button");
+    expect(back).toHaveClass("-tw-ms-1");
+    const chevron = back.querySelector("svg");
+    expect(chevron).toHaveClass("rtl:-tw-scale-x-100");
+    expect(chevron).toHaveAttribute("aria-hidden", "true");
+    fireEvent.click(back);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("shows scope and compact, valid message results", () => {
     const onSelectSerialNo = jest.fn();
     render(

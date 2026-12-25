@@ -16,6 +16,10 @@ describe("UserSettingsBannerImageInput", () => {
     );
 
     const input = screen.getByLabelText("Upload profile cover");
+    const formats = screen.getByText("JPEG, JPG, PNG, GIF, WebP — max 2MB");
+    expect(input).toHaveAccessibleName("Upload profile cover");
+    expect(input).toHaveAccessibleDescription(formats.textContent!);
+    expect(input).toHaveAttribute("aria-describedby", formats.id);
 
     const file = new File(["content"], "cover.png", { type: "image/png" });
     Object.defineProperty(file, "size", { value: 2_097_153 });
@@ -48,7 +52,12 @@ describe("UserSettingsBannerImageInput", () => {
     });
     await userEvent.upload(input, accepted);
     expect(setFile).toHaveBeenCalledWith(accepted);
-    expect(input).not.toHaveAttribute("aria-describedby");
+    expect(input).not.toHaveAttribute(
+      "aria-describedby",
+      "banner-upload-error"
+    );
+    expect(input).toHaveAttribute("aria-describedby", formats.id);
+    expect(input).toHaveAccessibleDescription(formats.textContent!);
     expect(input).toBeValid();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });

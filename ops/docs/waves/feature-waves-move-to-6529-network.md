@@ -453,8 +453,8 @@ explains the signature and fee before posting.
   choices of up to 500 characters each. The manager picks one or many
   answers, whether 6529.io hides who answered, and whether only those who
   can post answer. The poll closes 10 minutes to 30 days ahead. Under
-  the hide choice, the composer says: Answers are public on the 6529
-  Network. This hides who answered on 6529.io only.
+  the anonymity option, the composer says “Answers are public on the 6529
+  Network. This option hides who answered, but only on 6529.io.”
 - On send, the page stores the poll document in the 6529 Network's document
   store. It holds the question, the choices, the author's identity, one or
   many answers, and hidden or shown. The page then sends `POLL_CREATE` with
