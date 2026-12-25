@@ -144,7 +144,11 @@ describe("TheMemesMint artwork", () => {
         <TheMemesMint nft={{ ...nft, name: null }} standalone />
       </RouteLanguageContext.Provider>
     );
-    expect(mockSetTitle).toHaveBeenLastCalledWith("ミント｜The Memes by 6529");
+    // The backup mint title has only en-US copy, so other languages fall back
+    // to it and the tab still says this is the backup page.
+    expect(mockSetTitle).toHaveBeenLastCalledWith(
+      "Backup Mint | The Memes by 6529"
+    );
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
