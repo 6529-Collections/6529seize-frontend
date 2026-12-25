@@ -58,6 +58,13 @@ Mobile (`< lg`):
 8. On mobile, switch between `REP`, `NIC`, and `ID Statements` as
    needed.
 
+When you save a REP or NIC rating on the 6529 Network, you see
+`Waiting for your wallet.` if your wallet needs to sign. After signing, the
+message changes to `Sending to the 6529 Network.` Once the network accepts
+the rating, `Sent, not in a block yet` appears. A block usually takes under
+a minute. Wait for the result before signing again. If the result is
+uncertain, check the rating before you retry.
+
 ## Getting Started After Profile Setup
 
 After you choose and save your first profile username, your own Identity tab
@@ -227,6 +234,11 @@ show the profile-creation welcome.
   Typing filters your assigned categories; after selection, all assigned pills
   remain available. Short lists fit their content without reserving an empty
   second row; longer lists use the dialog's content scroll area.
+- Once ratings are on the 6529 Network, Grant Rep and Rate NIC show the
+  connected wallet. They warn you before you fill anything in if no wallet is
+  connected or the wallet isn't one of your active profile's. If a Grant Rep
+  save fails because of the wallet, the error is headed
+  `Check your connected wallet`.
 - If saving asks you to connect your wallet, connect a wallet on your signed-in
   profile. Signing in by scanning the Connect Device QR code alone does not
   provide a signer for REP on the 6529 Network. Your draft stays in the dialog.

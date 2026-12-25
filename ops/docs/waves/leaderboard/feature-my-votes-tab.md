@@ -203,7 +203,9 @@ On mobile web below 1024px and in the app, cards leave a 16px gap between the th
   object or require dedicated backend support.
 - Vote totals, available votes, and maximum values use locale-aware number
   formatting. Vote fields show grouped values at rest and plain digits while
-  editing on desktop, mobile web, and in the app.
+  editing on desktop, mobile web, and in the app. You can type digits such as
+  `۵۰`, `৫০` or `५०` for 50. If you paste a vote with separators, use the
+  grouping shown in your selected language.
 - Reduced motion removes selection movement and save scaling; fades remain.
 - Decision links use `tab=votes`; `voteTab=mine`, `voteTab=all`, or `voteTab=activity` preserves the subtab on reload and Back/Forward. Older `tab=voters` links open All votes.
 

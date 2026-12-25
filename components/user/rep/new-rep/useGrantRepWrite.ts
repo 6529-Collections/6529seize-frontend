@@ -21,6 +21,13 @@ import {
 import { localizeSanitizedError } from "@/i18n/localizeSanitizedError";
 import { sanitizeErrorForUser } from "@/utils/error-sanitizer";
 
+/** Refusals about the connected wallet, not about the rating. */
+const WALLET_REFUSALS: ReadonlySet<string | null> = new Set([
+  "NO_WALLET",
+  "OTHER_IDENTITY_WALLET",
+  "WRONG_WALLET",
+]);
+
 /**
  * How the Grant Rep form saves a REP rating: on the 6529 Network once its
  * flows are on and the switch-on has passed, where the rating carries its
@@ -51,6 +58,12 @@ export function useGrantRepWrite(profile: ApiIdentity) {
     // On the 6529 Network the rating carries its own signature.
     signIn: async (): Promise<{ success: boolean }> =>
       chainWrite ? { success: true } : await requestAuth(),
+    failureField: (error: unknown): "save" | "wallet" =>
+      error instanceof ChainOperationError &&
+      error.reason === "signer_mismatch" &&
+      WALLET_REFUSALS.has(error.resultName)
+        ? "wallet"
+        : "save",
     failureDescription: (error: unknown, surface: "inline" | "toast") => {
       // The signer check runs before submission. Only the open dialog can
       // promise that the current draft is still available.
