@@ -13,7 +13,8 @@ import clsx from "clsx";
 export default function DelegationMappingToolPage() {
   const locale = useBrowserLocale();
 
-  useSetTitle("Delegation Mapping Tool | Tools");
+  const title = t(locale, "profileDisplay.delegationMappingTool");
+  useSetTitle(`${title} | ${t(locale, "tools.index.metadata.title")}`);
 
   return (
     <div className={clsx(styles["main"], "tailwind-scope")}>
@@ -21,9 +22,7 @@ export default function DelegationMappingToolPage() {
         <div className="tw-mx-auto tw-w-full tw-px-3 sm:tw-max-w-[540px] md:tw-max-w-[720px] lg:tw-max-w-[960px] min-[1200px]:tw-max-w-[1050px] min-[1300px]:tw-max-w-[1150px] min-[1400px]:tw-max-w-[1250px] min-[1500px]:tw-max-w-[1280px]">
           <div className="-tw-mx-3 tw-flex tw-flex-wrap tw-pt-4">
             <div className="tw-w-full tw-px-3 md:tw-ml-[8.333333%] md:tw-w-10/12 lg:tw-ml-[16.666667%] lg:tw-w-8/12">
-              <h1 className="tw-text-center">
-                {t(locale, "profileDisplay.delegationMappingTool")}
-              </h1>
+              <h1 className="tw-text-center">{title}</h1>
             </div>
           </div>
           <div className="-tw-mx-3 tw-flex tw-flex-wrap tw-pt-2">

@@ -1,4 +1,6 @@
 {
+  "networkBrowse.headingConsolidatedNetworkMetrics": "Consolidated Network Metrics",
+  "networkBrowse.headingNetworkStats": "Stats",
   "networkBrowse.techReport.back": "Back to Tech",
   "networkBrowse.techReport.contents": "In This Report",
   "networkBrowse.techReport.navigation": "Report repositories",
