@@ -8895,7 +8895,7 @@
   "identityPage.validators.count.one": "{name} nglakokaké {count} validator ing 6529 Network.",
   "identityPage.validators.count.other": "{name} nglakokaké {count} validator ing 6529 Network.",
   "identityPage.validators.days": "Dina sing ditandatangani lan sing kelewat",
-  "identityPage.validators.dropped": "Ora dijenengi manèh",
+  "identityPage.validators.dropped": "Ora ditunjuk manèh",
   "identityPage.validators.explanation": "Saben validator mung diitung ing dina-dina nalika kadhaptar. Nandhatangani asil apa wae dianggep wis ditandatangani. Abstensi diitung minangka kelewat. Pilih validator kanggo ndeleng tanggal-tanggale.",
   "identityPage.validators.gaps": "Dina tanpa cathetan: {dates}.",
   "identityPage.validators.heading": "Validator",

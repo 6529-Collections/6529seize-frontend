@@ -13858,7 +13858,7 @@
   "profilePreferences.dm.group.editCriteria": "Kriterien bearbeiten",
   "profilePreferences.dm.group.required": "Füge Kriterien hinzu, um diese Option zu speichern.",
   "profilePreferences.dm.group.setCriteria": "Kriterien festlegen",
-  "profilePreferences.dm.group.suggestedName": "Kann mir schreiben",
+  "profilePreferences.dm.group.suggestedName": "Wer mir schreiben darf",
   "profilePreferences.dm.group.unavailable": "Deine gespeicherten Kriterien sind nicht verfügbar. Bis du neue Kriterien speicherst, können nur Personen, denen du folgst, ein neues Gespräch mit dir beginnen.",
   "profilePreferences.dm.heading": "Wer kann per Direktnachricht ein Gespräch mit mir beginnen?",
   "profilePreferences.dm.linkLabel": "Nachrichteneinstellungen",

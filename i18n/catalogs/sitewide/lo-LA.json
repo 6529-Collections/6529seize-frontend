@@ -8895,7 +8895,7 @@
   "identityPage.validators.count.one": "{name} ດຳເນີນການ {count} validator ໃນ 6529 Network.",
   "identityPage.validators.count.other": "{name} ດຳເນີນການ {count} validator ໃນ 6529 Network.",
   "identityPage.validators.days": "ມື້ທີ່ໄດ້ລົງນາມ ແລະ ມື້ທີ່ຂາດ",
-  "identityPage.validators.dropped": "ບໍ່ໄດ້ລະບຸຊື່ອີກຕໍ່ໄປ",
+  "identityPage.validators.dropped": "ບໍ່ໄດ້ຮັບການແຕ່ງຕັ້ງອີກຕໍ່ໄປ",
   "identityPage.validators.explanation": "ແຕ່ລະ validator ນັບສະເພາະໃນມື້ທີ່ຖືກລະບຸໃນລາຍຊື່. ການເຊັນຜົນໃດໆຖືວ່າເປັນການເຊັນແລ້ວ. ການງົດອອກສຽງນັບວ່າເປັນການຂາດ. ເລືອກ validator ເພື່ອເບິ່ງວັນທີ.",
   "identityPage.validators.gaps": "ມື້ທີ່ບໍ່ມີບັນທຶກ: {dates}.",
   "identityPage.validators.heading": "Validator",

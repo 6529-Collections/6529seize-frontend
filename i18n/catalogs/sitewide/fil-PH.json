@@ -8902,7 +8902,7 @@
   "identityPage.validators.inactive": "Hindi kasalukuyang tumatakbo",
   "identityPage.validators.kept": "Pinanatili ng network ang listahan ng nakaraang araw.",
   "identityPage.validators.lastAmount": "Huling naayos na gantimpala",
-  "identityPage.validators.lastDay": "Huling kinita o na-credit",
+  "identityPage.validators.lastDay": "Huling araw na may kinita o na-credit",
   "identityPage.validators.listLabel": "Mga validator ni {name}",
   "identityPage.validators.listed": "Nasa listahan para sa identidad na ito: {codes}. Ang pagkakaroon ng puwesto sa listahan ay hindi nagpapatunay ng pirma.",
   "identityPage.validators.missed": "Mga araw na napalampas",

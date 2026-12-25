@@ -8621,7 +8621,7 @@
   "home.nowMinting.editionDetails.view": "Ogled",
   "home.nowMinting.stats.balance.seized": "V LASTI x{count}",
   "home.nowMinting.stats.balance.unseized": "NI V LASTI",
-  "home.nowMinting.stats.edition": "Izdaja",
+  "home.nowMinting.stats.edition": "Naklada",
   "home.nowMinting.stats.floor": "Najnižja cena",
   "home.nowMinting.stats.mintPrice": "Cena kovanja",
   "home.nowMinting.stats.soldOut": "Razprodano",

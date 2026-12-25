@@ -8621,7 +8621,7 @@
   "home.nowMinting.editionDetails.view": "Vis",
   "home.nowMinting.stats.balance.seized": "SAMLET x{count}",
   "home.nowMinting.stats.balance.unseized": "IKKE SAMLET",
-  "home.nowMinting.stats.edition": "Utgave",
+  "home.nowMinting.stats.edition": "Opplag",
   "home.nowMinting.stats.floor": "Gulvpris",
   "home.nowMinting.stats.mintPrice": "Mintpris",
   "home.nowMinting.stats.soldOut": "Utsolgt",

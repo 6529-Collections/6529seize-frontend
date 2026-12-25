@@ -8895,7 +8895,7 @@
   "identityPage.validators.count.one": "{name} 6529 Network లో {count} వాలిడేటర్‌ను నడుపుతుంది.",
   "identityPage.validators.count.other": "{name} 6529 Network లో {count} వాలిడేటర్లను నడుపుతుంది.",
   "identityPage.validators.days": "సంతకం చేసిన మరియు తప్పిన రోజులు",
-  "identityPage.validators.dropped": "ఇకపై పేరు పెట్టబడలేదు",
+  "identityPage.validators.dropped": "ఇకపై నియామకంలో లేదు",
   "identityPage.validators.explanation": "ప్రతి వాలిడేటర్ అది జాబితాలో ఉన్న రోజులలో మాత్రమే లెక్కించబడుతుంది. ఏదైనా ఫలితంపై సంతకం చేయడం సంతకం చేసినట్లుగా లెక్కించబడుతుంది. ఓటు వేయకుండా ఉండటం మిస్ అయినట్లుగా లెక్కించబడుతుంది. తేదీలను చూడటానికి వాలిడేటర్‌ను ఎంచుకోండి.",
   "identityPage.validators.gaps": "రికార్డులు లేని రోజులు: {dates}.",
   "identityPage.validators.heading": "వాలిడేటర్లు",

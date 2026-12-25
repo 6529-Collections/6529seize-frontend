@@ -8895,7 +8895,7 @@
   "identityPage.validators.count.one": "{name} menjalankan {count} validator di 6529 Network.",
   "identityPage.validators.count.other": "{name} menjalankan {count} validator di 6529 Network.",
   "identityPage.validators.days": "Hari ditandatangani dan terlewat",
-  "identityPage.validators.dropped": "Tidak lagi disebutkan",
+  "identityPage.validators.dropped": "Tidak lagi ditunjuk",
   "identityPage.validators.explanation": "Setiap validator hanya dihitung pada hari saat terdaftar. Menandatangani hasil apa pun dihitung sebagai ditandatangani. Abstain dihitung sebagai terlewat. Pilih validator untuk melihat tanggalnya.",
   "identityPage.validators.gaps": "Hari tanpa catatan: {dates}.",
   "identityPage.validators.heading": "Validator",

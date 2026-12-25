@@ -8902,7 +8902,7 @@
   "identityPage.validators.inactive": "હાલમાં ચાલી રહ્યું નથી",
   "identityPage.validators.kept": "નેટવર્કે પાછલા દિવસની યાદી રાખી.",
   "identityPage.validators.lastAmount": "છેલ્લું સેટલ થયેલું ઇનામ",
-  "identityPage.validators.lastDay": "છેલ્લે કમાયેલું અથવા જમા કરાયેલું",
+  "identityPage.validators.lastDay": "છેલ્લે કમાયા અથવા જમા થયાની તારીખ",
   "identityPage.validators.listLabel": "{name} ના વેલિડેટર્સ",
   "identityPage.validators.listed": "આ ઓળખ માટે યાદીમાં: {codes}. યાદીમાં સ્થાન હોવું સહીની પુષ્ટિ કરતું નથી.",
   "identityPage.validators.missed": "ચૂકેલા દિવસો",

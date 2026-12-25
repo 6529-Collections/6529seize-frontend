@@ -8895,7 +8895,7 @@
   "identityPage.validators.count.one": "{name} သည် 6529 Network တွင် validator {count} ခုကို လည်ပတ်စေသည်။",
   "identityPage.validators.count.other": "{name} သည် 6529 Network တွင် validator {count} ခုကို လည်ပတ်စေသည်။",
   "identityPage.validators.days": "လက်မှတ်ရေးထိုးခဲ့သောနေ့များနှင့် လွတ်သွားသောနေ့များ",
-  "identityPage.validators.dropped": "အမည်ဖော်ပြခြင်း မရှိတော့ပါ",
+  "identityPage.validators.dropped": "ခန့်အပ်သတ်မှတ်ထားခြင်း မရှိတော့ပါ",
   "identityPage.validators.explanation": "Validator တစ်ခုစီကို ၎င်းကို စာရင်းသွင်းထားသည့်နေ့များတွင်သာ ရေတွက်သည်။ ရလဒ်တစ်ခုခုကို လက်မှတ်ရေးထိုးခြင်းကို လက်မှတ်ရေးထိုးပြီးဟု ရေတွက်သည်။ မဲမပေးခြင်းကို လွတ်သွားသည်ဟု ရေတွက်သည်။ ရက်စွဲများကို ကြည့်ရန် validator တစ်ခုကို ရွေးပါ။",
   "identityPage.validators.gaps": "မှတ်တမ်းမရှိသောနေ့များ- {dates}။",
   "identityPage.validators.heading": "Validator များ",

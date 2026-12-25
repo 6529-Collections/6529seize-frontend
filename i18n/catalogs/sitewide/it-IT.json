@@ -15159,7 +15159,7 @@
   "profilePreferences.dm.group.editCriteria": "Modifica criteri",
   "profilePreferences.dm.group.required": "Aggiungi criteri per salvare questa opzione.",
   "profilePreferences.dm.group.setCriteria": "Imposta criteri",
-  "profilePreferences.dm.group.suggestedName": "Può inviarmi messaggi",
+  "profilePreferences.dm.group.suggestedName": "Possono inviarmi messaggi",
   "profilePreferences.dm.group.unavailable": "I tuoi criteri salvati non sono disponibili. Finché non salvi nuovi criteri, solo le persone che segui possono iniziare una nuova conversazione con te.",
   "profilePreferences.dm.heading": "Chi può iniziare un messaggio diretto con me?",
   "profilePreferences.dm.linkLabel": "Preferenze messaggi",

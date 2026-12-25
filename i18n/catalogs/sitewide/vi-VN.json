@@ -8621,7 +8621,7 @@
   "home.nowMinting.editionDetails.view": "Xem",
   "home.nowMinting.stats.balance.seized": "ĐANG NẮM GIỮ x{count}",
   "home.nowMinting.stats.balance.unseized": "KHÔNG NẮM GIỮ",
-  "home.nowMinting.stats.edition": "Phiên bản",
+  "home.nowMinting.stats.edition": "Số lượng ấn bản",
   "home.nowMinting.stats.floor": "Giá sàn",
   "home.nowMinting.stats.mintPrice": "Giá đúc",
   "home.nowMinting.stats.soldOut": "Hết hàng",

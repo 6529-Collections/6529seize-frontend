@@ -15159,7 +15159,7 @@
   "profilePreferences.dm.group.editCriteria": "Uredi kriterije",
   "profilePreferences.dm.group.required": "Dodajte kriterije da biste sačuvali ovu opciju.",
   "profilePreferences.dm.group.setCriteria": "Postavi kriterije",
-  "profilePreferences.dm.group.suggestedName": "Može mi poslati poruku",
+  "profilePreferences.dm.group.suggestedName": "Mogu mi poslati poruku",
   "profilePreferences.dm.group.unavailable": "Vaši sačuvani kriteriji nisu dostupni. Dok ne sačuvate nove kriterije, samo osobe koje pratite mogu započeti novi razgovor s vama.",
   "profilePreferences.dm.heading": "Ko može započeti direktnu poruku sa mnom?",
   "profilePreferences.dm.linkLabel": "Postavke poruka",

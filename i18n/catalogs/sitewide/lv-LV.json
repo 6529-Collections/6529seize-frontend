@@ -8895,7 +8895,7 @@
   "identityPage.validators.count.one": "{name} darbina {count} validatoru 6529 Network tīklā.",
   "identityPage.validators.count.other": "{name} darbina {count} validatorus 6529 Network tīklā.",
   "identityPage.validators.days": "Parakstītās un nokavētās dienas",
-  "identityPage.validators.dropped": "Vairs nav nosaukts",
+  "identityPage.validators.dropped": "Vairs nav iecelts",
   "identityPage.validators.explanation": "Katrs validators tiek skaitīts tikai tajās dienās, kad tas bija iekļauts sarakstā. Ja tas parakstīja jebkuru rezultātu, diena tiek uzskatīta par parakstītu. Atturēšanās tiek uzskatīta par nokavētu dienu. Atlasiet validatoru, lai redzētu datumus.",
   "identityPage.validators.gaps": "Dienas bez ierakstiem: {dates}.",
   "identityPage.validators.heading": "Validatori",

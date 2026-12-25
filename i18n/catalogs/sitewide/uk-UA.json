@@ -8621,7 +8621,7 @@
   "home.nowMinting.editionDetails.view": "Переглянути",
   "home.nowMinting.stats.balance.seized": "ЗІБРАНО x{count}",
   "home.nowMinting.stats.balance.unseized": "НЕ ЗІБРАНО",
-  "home.nowMinting.stats.edition": "Видання",
+  "home.nowMinting.stats.edition": "Тираж",
   "home.nowMinting.stats.floor": "Мінімальна ціна",
   "home.nowMinting.stats.mintPrice": "Ціна карбування",
   "home.nowMinting.stats.soldOut": "Розпродано",
