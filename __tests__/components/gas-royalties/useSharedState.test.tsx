@@ -2,16 +2,6 @@ import { useSharedState } from "@/components/gas-royalties/GasRoyalties";
 import { GasRoyaltiesCollectionFocus } from "@/types/enums";
 import { act, renderHook } from "@testing-library/react";
 
-// Mock getDateFilters to simplify URL generation
-jest.mock("@/helpers/Helpers", () => ({
-  getDateFilters: jest.fn(() => "&from_date=2024-01-01&to_date=2024-01-02"),
-}));
-
-// Mock the API endpoint to make tests deterministic
-beforeEach(() => {
-  jest.resetModules();
-});
-
 describe("useSharedState", () => {
   it("builds primary sales url when isPrimary is true", () => {
     const { result } = renderHook(() => useSharedState());
@@ -64,6 +54,9 @@ describe("useSharedState", () => {
   it("includes artist filter when selectedArtist is set", () => {
     const { result } = renderHook(() => useSharedState());
     act(() => {
+      result.current
+        .getSharedProps()
+        .setDates(new Date("2024-01-01"), new Date("2024-01-02"));
       result.current.setSelectedArtist("TestArtist");
       result.current.setCollectionFocus(GasRoyaltiesCollectionFocus.MEMES);
     });
