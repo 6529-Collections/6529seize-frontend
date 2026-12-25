@@ -133,6 +133,41 @@ describe("CommunityCurations", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
   });
 
+  it("announces a retry and a repeated failure with cached posts", () => {
+    const drops = [{ stableKey: "cached-drop" }];
+    const error = {
+      ...loadingState,
+      allDrops: drops,
+      drops,
+      isLoading: false,
+      isError: true,
+    };
+    mockUseCommunityCurationsDrops.mockReturnValue(error);
+    const { rerender } = render(<CommunityCurations />);
+    const status = screen.getByRole("status");
+    const retry = screen.getByRole("button", { name: "Retry" });
+    expect(status).toHaveTextContent("Couldn’t load profile posts");
+    retry.focus();
+    fireEvent.click(retry);
+
+    mockUseCommunityCurationsDrops.mockReturnValue({
+      ...error,
+      isFetching: true,
+    });
+    rerender(<CommunityCurations />);
+    expect(status).toHaveTextContent(/^Loading…$/);
+    expect(retry).toBeDisabled();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+
+    mockUseCommunityCurationsDrops.mockReturnValue(error);
+    rerender(<CommunityCurations />);
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status).toHaveTextContent("Couldn’t load profile posts");
+    expect(status).not.toHaveTextContent("Loading…");
+    expect(retry).toBeEnabled();
+    expect(loadingState.refetch).toHaveBeenCalledTimes(1);
+  });
+
   it("does not interrupt a refetch in progress", () => {
     mockUseCommunityCurationsDrops.mockReturnValue({
       ...loadingState,

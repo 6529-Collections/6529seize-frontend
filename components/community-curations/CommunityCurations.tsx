@@ -206,10 +206,11 @@ export default function CommunityCurations({
   const shouldShowMasonry =
     !isInitialLoading && !isError && (drops.length > 0 || hasMorePages);
   const showError = !isInitialLoading && isError;
+  const isRetrying = showError && isFetching;
   const waitingForPosts =
     isInitialLoading || (shouldShowMasonry && drops.length === 0);
   const retry = () => {
-    // The retry button disappears when the query returns to loading.
+    // Move focus before Retry is disabled or removed.
     headingRef.current?.focus();
     void refetch({ cancelRefetch: false });
   };
@@ -278,10 +279,18 @@ export default function CommunityCurations({
 
         <div className="tw-mt-6">
           <div role="status" aria-atomic="true">
-            {waitingForPosts && (
-              <span className="tw-sr-only">{t(locale, "common.loading")}</span>
+            {(waitingForPosts || isRetrying) && (
+              <span
+                className={
+                  isRetrying
+                    ? "tw-block tw-py-10 tw-text-center tw-text-iron-100"
+                    : "tw-sr-only"
+                }
+              >
+                {t(locale, "common.loading")}
+              </span>
             )}
-            {showError && (
+            {showError && !isRetrying && (
               <CommunityCurationsEmptyState
                 title={t(locale, "waves.profileFeed.errorTitle")}
                 description={t(locale, "waves.profileFeed.errorDescription")}
