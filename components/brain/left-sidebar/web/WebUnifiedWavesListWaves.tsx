@@ -119,6 +119,7 @@ function getBaseRowHeight(isCollapsed: boolean, isDirectMessage: boolean) {
 
 interface WebUnifiedWavesListWavesProps {
   readonly isLoading?: boolean;
+  readonly announceListLoading?: boolean;
   readonly waves: MinimalWave[];
   readonly onHover: (waveId: string) => void;
   readonly hideHeaders?: boolean | undefined;
@@ -230,6 +231,7 @@ const isVisibleSectionRow = ({
 
 const WebUnifiedWavesListWaves: React.FC<WebUnifiedWavesListWavesProps> = ({
   isLoading = false,
+  announceListLoading = false,
   waves,
   onHover,
   hideHeaders = false,
@@ -313,6 +315,13 @@ const WebUnifiedWavesListWaves: React.FC<WebUnifiedWavesListWavesProps> = ({
     isLoading ||
     (navigation.collection === "pinned" &&
       streamWaves.isPinnedWavesLoading === true);
+  const loadingEmptyCollection =
+    collectionLoading && navigation.visibleWaves.length === 0;
+  const hasNavigationStatus =
+    !isCollapsed &&
+    !hideToggle &&
+    navigation.canUseCollections &&
+    loadingEmptyCollection;
   const announcementRows = useMemo(
     () => getRows(announcementWaves),
     [announcementWaves, getRows]
@@ -594,10 +603,13 @@ const WebUnifiedWavesListWaves: React.FC<WebUnifiedWavesListWavesProps> = ({
           {!isDirectMessage && !hideToggle && !isCollapsed && (
             <SidebarWaveNavigationControls
               navigation={navigation}
-              isCollectionLoading={
-                collectionLoading && navigation.visibleWaves.length === 0
-              }
+              isCollectionLoading={loadingEmptyCollection}
             />
+          )}
+          {announceListLoading && !hasNavigationStatus && (
+            <output className="tw-sr-only">
+              {t(locale, "waves.discovery.loading")}
+            </output>
           )}
           {navigation.searching && !isCollapsed ? (
             <SidebarWaveSearchResults navigation={navigation} />

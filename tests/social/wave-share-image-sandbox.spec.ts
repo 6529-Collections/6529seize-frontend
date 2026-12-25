@@ -143,6 +143,13 @@ test.describe("Share posts as image @auth @local-only", () => {
     await expect(deleteAction).toBeInViewport({ ratio: 1 });
     await expect(cue).toHaveCount(0);
     await expect.poll(() => menu.boundingBox()).toEqual(initialMenuBounds);
+
+    await upCue.focus();
+    await expect(upCue).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
   test("selects a post, previews UTC times and downloads a PNG", async ({

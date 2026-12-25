@@ -2,9 +2,11 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -21,6 +23,7 @@ import {
   type UnderlineTabInactiveTone,
 } from "@/components/common/underlineTabStyles";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
+import { useSeizeSettingsOptional } from "@/contexts/SeizeSettingsContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import MobileTabsScrollControls from "../MobileTabsScrollControls";
@@ -57,6 +60,7 @@ interface PhoneWaveTabsProps {
 interface WaveSectionsOpen {
   readonly isOpen: boolean;
   readonly setIsOpen: (open: boolean) => void;
+  readonly restoreRetryFocus: { current: boolean };
 }
 
 const WaveSectionsOpenContext = createContext<WaveSectionsOpen | null>(null);
@@ -73,7 +77,11 @@ export function WaveSectionsOpenProvider({
   readonly children: ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const value = useMemo(() => ({ isOpen, setIsOpen }), [isOpen]);
+  const restoreRetryFocus = useRef(false);
+  const value = useMemo(
+    () => ({ isOpen, setIsOpen, restoreRetryFocus }),
+    [isOpen]
+  );
   return (
     <WaveSectionsOpenContext.Provider value={value}>
       {children}
@@ -142,6 +150,34 @@ export default function PhoneWaveTabs({
   const locale = useBrowserLocale();
   const more = t(locale, "wave.navigation.more");
   const sections = t(locale, "wave.navigation.waveSections");
+  const retry = useSeizeSettingsOptional()?.initialLoadRetry;
+  // A successful settings read can swap the entire row for Main Stage.
+  // Ref cleanup sees the focused button immediately before its removal.
+  const ownRetryFocus = useRef(false);
+  const restoreRetryFocus = shared?.restoreRetryFocus ?? ownRetryFocus;
+  const retryRef = useCallback(
+    (button: HTMLButtonElement | null) => {
+      if (!button) return;
+      return () => {
+        restoreRetryFocus.current = document.activeElement === button;
+      };
+    },
+    [restoreRetryFocus]
+  );
+  useLayoutEffect(() => {
+    if (!restoreRetryFocus.current) return;
+    restoreRetryFocus.current = false;
+    const row = rowRef.current;
+    if (retry || !row || document.activeElement !== document.body) return;
+    const target =
+      row.querySelector<HTMLButtonElement>(
+        '[aria-selected="true"], [aria-current="true"]'
+      ) ??
+      row.querySelector<HTMLButtonElement>("[data-wave-phone-more]") ??
+      row.querySelector<HTMLButtonElement>("[data-wave-tab-value]");
+    target?.focus();
+  }, [restoreRetryFocus, retry]);
+
   const everyday = primaryKeys.flatMap((key) => {
     const tab = tabs.find((option) => option.key === key);
     return tab ? [tab] : [];
@@ -325,6 +361,25 @@ export default function PhoneWaveTabs({
         </div>
         {hasTabPanels && <MobileTabsScrollControls scrollerRef={rowRef} />}
       </div>
+      {retry && (
+        <button
+          ref={retryRef}
+          type="button"
+          aria-busy={retry.pending}
+          aria-disabled={retry.pending}
+          className="tw-min-h-11 tw-min-w-11 tw-max-w-[40%] tw-break-words tw-rounded-md tw-px-2 tw-text-sm tw-font-medium tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+          onClick={retry.onRetry}
+        >
+          <bdi dir="auto" className="tw-block tw-text-xs tw-text-iron-300">
+            {sections}
+          </bdi>{" "}
+          <bdi dir="auto" className="tw-block">
+            {retry.pending
+              ? t(locale, "common.loading")
+              : t(locale, "common.retry")}
+          </bdi>
+        </button>
+      )}
       {trailingAction}
       {secondary.length > 0 && (
         <MobileWrapperDialog

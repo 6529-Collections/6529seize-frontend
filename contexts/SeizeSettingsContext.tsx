@@ -37,6 +37,28 @@ const DEFAULT_AUTH_SETTINGS: ApiSeizeSettings["auth"] = {
   session_v2_migration_deadline: null,
 };
 
+const initialSettings = (): SeizeSettingsState => ({
+  rememes_submission_tdh_threshold: 0,
+  memes_wave_id: null,
+  curation_wave_id: null,
+  quorum_wave_id: null,
+  announcements_wave_id: null,
+  distribution_admin_wallets: [],
+  claims_admin_wallets: [],
+  auth: DEFAULT_AUTH_SETTINGS,
+  consolidation: null,
+});
+
+// fetchUrl reports non-OK responses as "HTTP error! status: NNN".
+// Restrict the manual action to temporary HTTP and fetch transport failures.
+const isTransientSettingsFailure = (error: Error) =>
+  /^HTTP error! status: (?:408|500|502|503|504)$/.test(error.message) ||
+  (error instanceof TypeError &&
+    !("status" in error) &&
+    /^(?:Failed to fetch|Load failed|Network request failed|NetworkError when attempting to fetch resource\.)$/i.test(
+      error.message
+    ));
+
 type SeizeSettingsContextType = {
   seizeSettings: SeizeSettingsState;
   isMemesWave: (waveId: string | undefined | null) => boolean;
@@ -48,6 +70,10 @@ type SeizeSettingsContextType = {
   // unless callers opt into reset=true before reloading.
   isLoaded: boolean;
   loadError: Error | null;
+  initialLoadRetry?: {
+    readonly pending: boolean;
+    readonly onRetry: () => void;
+  } | null;
   loadSeizeSettings: (options?: {
     reset?: boolean | undefined;
   }) => Promise<void>;
@@ -64,24 +90,32 @@ export const SeizeSettingsProvider = ({
   children: ReactNode;
   mode?: SeizeSettingsMode;
 }) => {
-  const [seizeSettings, setSeizeSettings] = useState<SeizeSettingsState>({
-    rememes_submission_tdh_threshold: 0,
-    memes_wave_id: null,
-    curation_wave_id: null,
-    quorum_wave_id: null,
-    announcements_wave_id: null,
-    distribution_admin_wallets: [],
-    claims_admin_wallets: [],
-    auth: DEFAULT_AUTH_SETTINGS,
-    consolidation: null,
-  });
+  const [seizeSettings, setSeizeSettings] =
+    useState<SeizeSettingsState>(initialSettings);
   const [isLoaded, setIsLoaded] = useState(false);
   const [loadError, setLoadError] = useState<Error | null>(null);
+  const [retryRequest, setRetryRequest] = useState<number | "pending" | null>(
+    null
+  );
+  // The last request owns the result. A superseded caller still gets its own
+  // promise, and a retry button can only consume the failure that created it.
+  const requestId = useRef(0);
   const isMountedRef = useRef(true);
+  const [settingsMode, setSettingsMode] = useState(mode);
+  if (settingsMode !== mode) {
+    setSettingsMode(mode);
+    setSeizeSettings(initialSettings());
+    setIsLoaded(mode === SeizeSettingsMode.LOCAL);
+    setLoadError(null);
+    setRetryRequest(null);
+  }
 
-  const loadSeizeSettings = useCallback(
-    async ({ reset = false }: { reset?: boolean | undefined } = {}) => {
-      if (reset && isMountedRef.current) {
+  const requestSettings = useCallback(
+    async (source: "initial" | "retry" | "refresh", reset = false) => {
+      if (!isMountedRef.current) return;
+      const id = ++requestId.current;
+      setRetryRequest(source === "retry" ? "pending" : null);
+      if (reset) {
         setIsLoaded(false);
         setLoadError(null);
       }
@@ -91,8 +125,9 @@ export const SeizeSettingsProvider = ({
           apiUrl("/api/settings")
         );
 
-        if (!isMountedRef.current) return;
+        if (!isMountedRef.current || id !== requestId.current) return;
 
+        setRetryRequest(null);
         setSeizeSettings((previous) => ({
           ...previous,
           ...settings,
@@ -110,40 +145,57 @@ export const SeizeSettingsProvider = ({
         setLoadError(null);
         setIsLoaded(true);
       } catch (error) {
-        if (!isMountedRef.current) return;
-        console.error("Failed to fetch seize settings", error);
         const normalizedError =
           error instanceof Error ? error : new Error(String(error));
-        setLoadError(normalizedError);
-        // Keep isLoaded true during background refreshes unless reset was requested
-        if (reset) {
-          setIsLoaded(false);
+        if (isMountedRef.current && id === requestId.current) {
+          console.error("Failed to fetch seize settings", error);
+          setLoadError(normalizedError);
+          setRetryRequest(
+            source !== "refresh" && isTransientSettingsFailure(normalizedError)
+              ? id
+              : null
+          );
         }
+        // Even a superseded explicit refresh must reject for its caller.
         throw normalizedError;
       }
     },
     []
   );
 
+  const loadSeizeSettings = useCallback<
+    SeizeSettingsContextType["loadSeizeSettings"]
+  >(
+    ({ reset = false } = {}) => requestSettings("refresh", reset),
+    [requestSettings]
+  );
+
+  const initialLoadRetry = useMemo(() => {
+    if (mode === SeizeSettingsMode.LOCAL || retryRequest === null) return null;
+    return {
+      pending: retryRequest === "pending",
+      onRetry: () => {
+        if (!isMountedRef.current || requestId.current !== retryRequest) return;
+        void requestSettings("retry").catch(() => undefined);
+      },
+    };
+  }, [mode, requestSettings, retryRequest]);
+
   useEffect(() => {
     isMountedRef.current = true;
 
     if (mode === SeizeSettingsMode.LOCAL) {
       setIsLoaded(true);
-
-      return () => {
-        isMountedRef.current = false;
-      };
+    } else {
+      // Failures remain available through loadError until a successful read.
+      void requestSettings("initial").catch(() => undefined);
     }
-
-    // Initial load failures are exposed through `loadError`; do not leak
-    // them as unhandled promise rejections from the mount effect.
-    loadSeizeSettings().catch(() => undefined);
 
     return () => {
       isMountedRef.current = false;
+      requestId.current += 1;
     };
-  }, [loadSeizeSettings, mode]);
+  }, [requestSettings, mode]);
 
   const {
     memes_wave_id,
@@ -213,6 +265,7 @@ export const SeizeSettingsProvider = ({
       isMemesSubmission,
       isLoaded,
       loadError,
+      initialLoadRetry,
       loadSeizeSettings,
     }),
     [
@@ -224,6 +277,7 @@ export const SeizeSettingsProvider = ({
       isMemesSubmission,
       isLoaded,
       loadError,
+      initialLoadRetry,
       loadSeizeSettings,
     ]
   );
