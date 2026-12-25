@@ -280,7 +280,7 @@ export const ES_ES_MESSAGES = {
   "quickDm.regionAriaLabel": "Mensajes directos rápidos",
   "quickDm.openButtonAriaLabel": "Abrir mensajes directos rápidos",
   "quickDm.openButtonUnreadAriaLabel":
-    "Abrir mensajes directos rápidos, {count} mensajes sin leer",
+    "Abrir mensajes directos rápidos, mensajes sin leer: {count}",
   "quickDm.openButtonTitle": "Mensajes directos",
   "quickDm.listTitle": "Mensajes",
   "quickDm.chatTitleFallback": "Mensajes",
@@ -291,7 +291,7 @@ export const ES_ES_MESSAGES = {
   "quickDm.showAll": "Ver todos",
   "quickDm.openConversation": "Abrir conversación",
   "quickDm.openConversationAriaLabel": "Abrir conversación con {name}",
-  "quickDm.unreadCountAriaLabel": "{count} mensajes sin leer",
+  "quickDm.unreadCountAriaLabel": "Mensajes sin leer: {count}",
   "quickDm.unreadPreview": "Mensajes nuevos",
   "quickDm.noMessagesYet": "Aún no hay mensajes",
   "quickDm.emptyTitle": "Aún no hay mensajes directos",
