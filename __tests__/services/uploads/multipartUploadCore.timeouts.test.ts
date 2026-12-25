@@ -133,6 +133,17 @@ describe.each([
 });
 
 describe("part transfers", () => {
+  it("does not complete a part with a non-string ETag", async () => {
+    putMock.mockResolvedValue({ headers: { etag: 123 } });
+    const outcome = track(uploadMedia());
+    await jest.advanceTimersByTimeAsync(7_000);
+    expect(outcome.error).toEqual(new Error("No ETag returned for part 1"));
+    expect(putMock).toHaveBeenCalledTimes(4);
+    expect(postMock).not.toHaveBeenCalledWith(
+      expect.objectContaining({ endpoint: endpoints.complete })
+    );
+  });
+
   it("fails after its retries when every transfer stalls", async () => {
     putMock.mockImplementation(hangingPut);
     const outcome = track(uploadMedia());
@@ -207,9 +218,13 @@ describe("part transfers", () => {
       return hangingPut(url, body, config);
     });
     // Seven parts: five start at once and two are queued.
-    const file = new File([new Uint8Array(6 * 5 * 1024 * 1024 + 1)], "img.jpg", {
-      type: "image/jpeg",
-    });
+    const file = new File(
+      [new Uint8Array(6 * 5 * 1024 * 1024 + 1)],
+      "img.jpg",
+      {
+        type: "image/jpeg",
+      }
+    );
     const slice = jest.spyOn(file, "slice");
     const outcome = track(multipartUploadCore({ file, endpoints }));
     const transfersOf = (partNumber: number) =>

@@ -30,6 +30,7 @@ const PART_SIZE = 5 * 1024 * 1024;
 const CONCURRENCY = 5;
 const RETRIES = 3;
 const MIN_TIMEOUT = 1000;
+const UPLOAD_ABORTED = "Upload aborted";
 /**
  * The least time between the starts of two status reads. The API holds a
  * read of a processing image for up to 3 seconds and answers as soon as it is
@@ -41,7 +42,11 @@ const MEDIA_READY_POLL_MIN_INTERVAL_MS = 1000;
 const MEDIA_READY_TIMEOUT_MS = 120_000;
 /** The longest wait for one start, part URL or status answer. */
 const API_REQUEST_TIMEOUT_MS = 30_000;
-/** Completion assembles every part in storage first, so it gets longer. */
+/**
+ * Storage assembles the parts before answering. A timeout stops the client
+ * from waiting, but the server may still finish. Do not retry completion
+ * automatically or treat a timeout as proof that nothing was stored.
+ */
 const COMPLETION_TIMEOUT_MS = 120_000;
 /**
  * How long a part upload may go without sending more bytes. The caller
@@ -130,7 +135,7 @@ async function withTimeout<T>(
       signal?.addEventListener("abort", forwardAbort, { once: true });
       if (signal?.aborted) forwardAbort();
       restartTimer();
-      request(controller.signal, restartTimer).then(resolve, reject);
+      request(controller.signal, restartTimer).then(resolve).catch(reject);
     });
   } finally {
     settled = true;
@@ -258,7 +263,7 @@ async function uploadMultipartParts({
 
       const uploadChunk = async (blobPart: Blob) => {
         if (partsSignal.aborted) {
-          throw new AbortError("Upload aborted");
+          throw new AbortError(UPLOAD_ABORTED);
         }
 
         if (uploaded > 0) {
@@ -293,20 +298,18 @@ async function uploadMultipartParts({
             }
           );
 
-          const eTagHeader = s3Resp.headers["etag"];
-          const eTag = eTagHeader ? eTagHeader.replaceAll('"', "") : "";
-          if (!eTag) {
+          const eTagHeader: unknown = s3Resp.headers["etag"];
+          const eTag =
+            typeof eTagHeader === "string"
+              ? eTagHeader.replaceAll('"', "")
+              : "";
+          if (eTag === "") {
             throw new Error(`No ETag returned for part ${partNumber}`);
           }
 
           return { eTag, partNumber };
         } catch (error: unknown) {
-          if (
-            partsSignal.aborted ||
-            isCancel(error) ||
-            error instanceof CanceledError ||
-            (error instanceof DOMException && error.name === "AbortError")
-          ) {
+          if (isAbortError(error, partsSignal)) {
             throw new AbortError(
               error instanceof Error ? error : new Error(String(error))
             );
@@ -317,7 +320,7 @@ async function uploadMultipartParts({
 
       const chunkPromise = limit(async () => {
         try {
-          if (partsSignal.aborted) throw new AbortError("Upload aborted");
+          if (partsSignal.aborted) throw new AbortError(UPLOAD_ABORTED);
           // A slice failure follows the same cancellation path as a failed PUT.
           const blobPart = file.slice(startByte, endByte);
           return await pRetry(() => uploadChunk(blobPart), {
@@ -344,13 +347,13 @@ async function uploadMultipartParts({
 const sleep = (delayMs: number, signal?: AbortSignal): Promise<void> =>
   new Promise((resolve, reject) => {
     if (signal?.aborted) {
-      reject(new AbortError("Upload aborted"));
+      reject(new AbortError(UPLOAD_ABORTED));
       return;
     }
 
     const onAbort = () => {
       globalThis.clearTimeout(timeout);
-      reject(new AbortError("Upload aborted"));
+      reject(new AbortError(UPLOAD_ABORTED));
     };
     const timeout = globalThis.setTimeout(() => {
       signal?.removeEventListener("abort", onAbort);
@@ -359,8 +362,9 @@ const sleep = (delayMs: number, signal?: AbortSignal): Promise<void> =>
     signal?.addEventListener("abort", onAbort, { once: true });
   });
 
-function isAbortError(error: unknown): boolean {
+function isAbortError(error: unknown, signal?: AbortSignal): boolean {
   return (
+    signal?.aborted === true ||
     (typeof isCancel === "function" && isCancel(error)) ||
     (typeof CanceledError === "function" && error instanceof CanceledError) ||
     (error instanceof DOMException && error.name === "AbortError")
@@ -414,7 +418,7 @@ async function readMediaStatus(
     );
     return { ok: true, status };
   } catch (error) {
-    if (signal?.aborted || isAbortError(error)) {
+    if (isAbortError(error, signal)) {
       throw error;
     }
     return { ok: false, error };
