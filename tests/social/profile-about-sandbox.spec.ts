@@ -2069,9 +2069,26 @@ test.describe("Profile editing @auth @medium @local-only", () => {
       page.getByRole("textbox", { name: "About statement", exact: true })
     ).toBeVisible();
     await page.getByRole("button", { name: "Back", exact: true }).click();
-    await expect(
-      page.getByRole("button", { name: "About", exact: true })
-    ).toBeVisible();
+    const about = page.getByRole("button", { name: "About", exact: true });
+    await expect(about).toBeVisible();
+
+    // Reduced motion must keep the forward chevron pointing to the inline end.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await about.evaluate((row) => row.setAttribute("dir", "rtl"));
+    await expect(about).toHaveCSS("text-align", /^(start|right)$/);
+    const arrow = await about.evaluate((row) => {
+      const icon = row.lastElementChild;
+      if (!(icon instanceof SVGSVGElement)) throw new Error("Missing chevron");
+      const style = getComputedStyle(icon);
+      return {
+        mirrored:
+          style.transform !== "none" &&
+          new DOMMatrixReadOnly(style.transform).m11 < 0,
+        inset: Number.parseFloat(style.marginInlineEnd),
+      };
+    });
+    expect(arrow.mirrored).toBe(true);
+    expect(arrow.inset).toBeGreaterThan(0);
     await page.keyboard.press("Escape");
     await expectNoHorizontalOverflow(page);
   });

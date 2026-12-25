@@ -62,7 +62,7 @@ const QuickDmConversationRow = ({
       onClick={() => onOpen(wave.id)}
       onFocus={() => onHover(wave.id)}
       onMouseEnter={() => onHover(wave.id)}
-      className="tw-group tw-flex tw-w-full tw-appearance-none tw-items-center tw-gap-3 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-3 tw-py-3 tw-text-left tw-text-inherit tw-transition-colors tw-duration-150 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-bg-iron-900 motion-reduce:tw-transition-none"
+      className="tw-group tw-flex tw-w-full tw-appearance-none tw-items-center tw-gap-3 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-3 tw-py-3 tw-text-start tw-text-inherit tw-transition-colors tw-duration-150 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-bg-iron-900 motion-reduce:tw-transition-none"
       aria-label={rowAriaLabel}
     >
       <div className="tw-relative tw-size-10 tw-flex-shrink-0 tw-rounded-full tw-bg-iron-800 tw-ring-1 tw-ring-white/15">
@@ -73,16 +73,16 @@ const QuickDmConversationRow = ({
         />
         {unreadCount > 0 && (
           <span
-            className="tw-absolute -tw-right-0.5 -tw-top-0.5 tw-flex tw-h-4 tw-min-w-4 tw-items-center tw-justify-center tw-rounded-full tw-bg-indigo-600 tw-px-1 tw-text-[10px] tw-font-medium tw-leading-none tw-text-white tw-shadow-sm tw-ring-1 tw-ring-iron-950"
+            className="tw-absolute -tw-end-0.5 -tw-top-0.5 tw-flex tw-h-4 tw-min-w-4 tw-items-center tw-justify-center tw-rounded-full tw-bg-indigo-600 tw-px-1 tw-text-[10px] tw-font-medium tw-leading-none tw-text-white tw-shadow-sm tw-ring-1 tw-ring-iron-950"
             aria-hidden="true"
           >
-            {displayUnreadCount}
+            <bdi dir="ltr">{displayUnreadCount}</bdi>
           </span>
         )}
       </div>
       <div className="tw-min-w-0 tw-flex-1">
         <span className="tw-block tw-truncate tw-text-sm tw-font-semibold tw-text-iron-100 desktop-hover:group-hover:tw-text-white">
-          {title}
+          <bdi dir="auto">{title}</bdi>
         </span>
         <p className="tw-m-0 tw-mt-0.5 tw-truncate tw-text-xs tw-font-medium tw-text-iron-500 desktop-hover:group-hover:tw-text-iron-400">
           {timeLabel}

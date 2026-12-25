@@ -143,6 +143,19 @@ describe("ProfilePreferencesSettings", () => {
 
   afterEach(() => jest.clearAllMocks());
 
+  it("names the loading status and limits spinner motion to motion-safe mode", async () => {
+    render(<ProfilePreferencesSettings activeTab="notifications" />);
+    const status = screen.getByRole("status", {
+      name: "Loading profile preferences",
+    });
+    const spinner = status.firstElementChild;
+    expect(spinner).toHaveAttribute("aria-hidden", "true");
+    expect(spinner).toHaveClass("motion-safe:tw-animate-spin");
+    expect(spinner).not.toHaveClass("tw-animate-spin");
+    await screen.findAllByRole("checkbox");
+    expect(status).not.toBeInTheDocument();
+  });
+
   it("keeps the preferences options as native controls with full-row labels", async () => {
     const view = render(
       <ProfilePreferencesSettings activeTab="notifications" />
