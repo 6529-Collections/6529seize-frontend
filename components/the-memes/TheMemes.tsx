@@ -689,7 +689,7 @@ export default function TheMemesComponent({
                       }}
                     />
                   ))}
-                <div className="tw-shrink-0">
+                <div className="tw-min-w-0 tw-max-w-full tw-shrink-0">
                   <VolumeTypeDropdown
                     isVolumeSort={sort === MemesSort.VOLUME}
                     selectedVolumeSort={volumeType}

@@ -59,15 +59,30 @@ export default function VolumeTypeDropdown({
     }),
     onClick: () => setIsOpen(!isOpen),
   };
+  const responsive = presentation === "responsive";
+  const wrapLabel =
+    "tw-min-w-0 tw-max-w-full tw-whitespace-normal [overflow-wrap:anywhere]";
   const triggerContent = (
     <>
-      <span className="tw-flex tw-min-w-0 tw-items-center tw-gap-1.5">
-        <span className="tw-shrink-0 tw-whitespace-nowrap">
+      <span
+        className={
+          responsive
+            ? "tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-1.5"
+            : "tw-flex tw-min-w-0 tw-items-center tw-gap-1.5"
+        }
+      >
+        <span
+          className={
+            responsive ? wrapLabel : "tw-shrink-0 tw-whitespace-nowrap"
+          }
+        >
           {t(resolvedLocale, "theMemes.volume.trigger")}
           {isVolumeSort ? ":" : ""}
         </span>
         {isVolumeSort && (
-          <span className="tw-truncate">{selectedVolumeLabel}</span>
+          <span className={responsive ? wrapLabel : "tw-truncate"}>
+            {selectedVolumeLabel}
+          </span>
         )}
       </span>
       <FontAwesomeIcon
@@ -83,7 +98,11 @@ export default function VolumeTypeDropdown({
   return (
     <div
       data-testid="dropdown"
-      className="tailwind-scope tw-relative tw-inline-flex tw-shrink-0"
+      className={
+        responsive
+          ? "tailwind-scope tw-relative tw-inline-flex tw-min-w-0 tw-max-w-full tw-shrink-0"
+          : "tailwind-scope tw-relative tw-inline-flex tw-shrink-0"
+      }
     >
       <button
         {...triggerProps}
