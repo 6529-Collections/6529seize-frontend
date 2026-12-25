@@ -30,6 +30,8 @@ describe("website", () => {
     "http://127.0.0.1/",
     "http://[::1]:8080/x",
     "https://example.org/a%20b//c/@d:e",
+    "https://[2001:db8::1]:443/a//b?x=1?y=2#item/?part",
+    "https://example.org?#",
   ])("accepts %s", (value) => {
     expect(isProfileWebsite(value)).toBe(true);
   });
