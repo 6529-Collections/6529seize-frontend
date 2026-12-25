@@ -161,6 +161,39 @@ describe("BidComposer quantity bounds", () => {
     );
   });
 
+  it("shows the sale cap and explains when a typed quantity is lowered to it", () => {
+    const { rerenderDetail } = renderComposer(makeDetail(5));
+    const lowered = "The most you can bid for is 5. The quantity was changed to 5.";
+    const qtyInput = screen.getByLabelText("Editions");
+
+    expect(qtyInput).toHaveAccessibleDescription("Editions: up to 5");
+    fireEvent.change(qtyInput, { target: { value: "5" } });
+    expect(screen.queryByText(lowered)).not.toBeInTheDocument();
+
+    fireEvent.change(qtyInput, { target: { value: "50" } });
+    expect(screen.getByText(lowered).closest("[aria-live='polite']")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "One fewer" }));
+    expect(screen.queryByText(lowered)).not.toBeInTheDocument();
+
+    fireEvent.change(qtyInput, { target: { value: "50" } });
+    expect(screen.getByText(lowered)).toBeInTheDocument();
+    rerenderDetail(makeDetail(10));
+    expect(screen.queryByText(/The quantity was changed/)).not.toBeInTheDocument();
+    expect(qtyInput).toHaveAccessibleDescription("Editions: up to 10");
+  });
+
+  it("shows no sale cap on an uncapped sale but explains the 10,000 limit when it applies", () => {
+    renderComposer(makeDetail(0));
+    const qtyInput = screen.getByLabelText("Editions");
+
+    expect(screen.queryByText(/up to/)).not.toBeInTheDocument();
+    fireEvent.change(qtyInput, { target: { value: "25000" } });
+    expect(
+      screen.getByText("The most you can bid for is 10,000. The quantity was changed to 10,000.")
+    ).toBeInTheDocument();
+  });
+
   it("disables both quantity stepper buttons when maxCount is 1", () => {
     renderComposer(makeDetail(1));
 

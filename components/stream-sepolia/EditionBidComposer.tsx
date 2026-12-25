@@ -56,8 +56,11 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
       : MAX_UNCAPPED_QUANTITY;
   const [rawQuantity, setRawQuantity] = useState(1);
   const quantity = Math.min(rawQuantity, maxQuantity);
+  // Set when a typed quantity was above the limit and was lowered to it.
+  const [quantityLowered, setQuantityLowered] = useState(false);
   useEffect(() => {
     setRawQuantity((q) => Math.min(q, maxQuantity));
+    setQuantityLowered(false);
   }, [maxQuantity]);
   const quote = useQuery({
     queryKey: [QueryKey.STREAM_SEPOLIA, "quote", detail.saleId.toString(), detail.sale.bidCount, step, quantity],
@@ -68,6 +71,8 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
   const won = quote.data ? Number(quote.data.unitsWon) : null;
   const priceId = `stream-ed-price-${detail.saleId.toString().slice(0, 6)}`;
   const qtyId = `stream-ed-qty-${detail.saleId.toString().slice(0, 6)}`;
+  const qtyLimitId = `${qtyId}-limit`;
+  const hasSaleCap = detail.sale.maxCount > 0;
   // A typed price sets the step as it is typed, never rounding up: the step and "You send" below
   // always show what Bid sends. Leaving the field replaces the text with the step's price.
   // The note stays after the field is left (until the price changes again), so the Bid button does
@@ -142,7 +147,10 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
                 className={STEPPER_BUTTON}
                 disabled={quantity <= 1}
                 aria-label={t(locale, "streamSepolia.ed.fewer")}
-                onClick={() => setRawQuantity((q) => Math.max(1, Math.min(q, maxQuantity) - 1))}
+                onClick={() => {
+                  setQuantityLowered(false);
+                  setRawQuantity((q) => Math.max(1, Math.min(q, maxQuantity) - 1));
+                }}
               >
                 <span aria-hidden="true">−</span>
               </button>
@@ -151,9 +159,11 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
                 className={STEPPER_INPUT}
                 inputMode="numeric"
                 autoComplete="off"
+                aria-describedby={hasSaleCap ? qtyLimitId : undefined}
                 value={quantity}
                 onChange={(event) => {
                   const next = Number.parseInt(event.target.value, 10);
+                  setQuantityLowered(next > maxQuantity);
                   setRawQuantity(Number.isFinite(next) && next > 0 ? Math.min(next, maxQuantity) : 1);
                 }}
               />
@@ -162,14 +172,27 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
                 className={STEPPER_BUTTON}
                 disabled={quantity >= maxQuantity}
                 aria-label={t(locale, "streamSepolia.ed.more")}
-                onClick={() => setRawQuantity((q) => Math.min(maxQuantity, Math.min(q, maxQuantity) + 1))}
+                onClick={() => {
+                  setQuantityLowered(false);
+                  setRawQuantity((q) => Math.min(maxQuantity, Math.min(q, maxQuantity) + 1));
+                }}
               >
                 <span aria-hidden="true">+</span>
               </button>
             </div>
+            {hasSaleCap ? (
+              <p id={qtyLimitId} className="tw-m-0 tw-mt-1.5 tw-text-xs tw-text-iron-400">
+                {t(locale, "streamSepolia.preview.editionsCap", { cap: formatCount(maxQuantity, locale) })}
+              </p>
+            ) : null}
           </div>
           <div aria-live="polite" className="tw-rounded-lg tw-bg-white/[0.04] tw-p-3 tw-text-sm tw-text-iron-300">
             {noteText ? <p className="tw-m-0 tw-mb-1 tw-text-amber-200">{noteText}</p> : null}
+            {quantityLowered ? (
+              <p className="tw-m-0 tw-mb-1 tw-text-amber-200">
+                {t(locale, "streamSepolia.ed.quantityLowered", { count: formatCount(maxQuantity, locale) })}
+              </p>
+            ) : null}
             {blocked ? null : (
               <p className="tw-m-0 tw-font-semibold tw-tabular-nums tw-text-iron-50">
                 {t(locale, "streamSepolia.ed.youPay", { amount: formatEth(cost, locale) })}
