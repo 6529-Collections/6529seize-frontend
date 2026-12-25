@@ -235,10 +235,43 @@ describe("CreateWaveVoting", () => {
     expect(screen.queryByTestId("approval-threshold-setting")).toBeNull();
   });
 
+  it.each([
+    [ApiWaveType.Rank, "How Drops are Voted"],
+    [ApiWaveType.Chat, "How Drops are Rated"],
+  ] as const)("labels the %s credit group", (waveType, name) => {
+    render(<CreateWaveVoting {...baseProps} waveType={waveType} />);
+    const heading = screen.getByRole("heading", { level: 2, name });
+    expect(screen.getByRole("group", { name })).toHaveAttribute(
+      "aria-labelledby",
+      heading.id
+    );
+  });
+
+  it("describes both decision budgets separately from their names", () => {
+    render(<CreateWaveVoting {...baseProps} isCompetition />);
+    expect(
+      screen.getByRole("radio", { name: "Whole decision" })
+    ).toHaveAccessibleDescription(
+      "Each identity has one voting budget across this decision."
+    );
+    expect(
+      screen.getByRole("radio", { name: "Each drop" })
+    ).toHaveAccessibleDescription(
+      "Voting power applies separately to every drop."
+    );
+  });
+
   it("renders voting power scope from props", () => {
     render(<CreateWaveVoting {...baseProps} />);
 
-    expect(screen.getByRole("radio", { name: /^Whole wave/ })).toBeChecked();
+    const wave = screen.getByRole("radio", { name: "Whole wave" });
+    expect(wave).toBeChecked();
+    expect(wave).toHaveAccessibleDescription(
+      "Each identity has one voting budget across the wave."
+    );
+    expect(wave.closest("label")).toHaveClass(
+      "motion-reduce:tw-transition-none"
+    );
     expect(screen.getByRole("radio", { name: /^Each drop/ })).not.toBeChecked();
   });
 

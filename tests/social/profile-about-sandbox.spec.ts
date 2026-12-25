@@ -2469,6 +2469,10 @@ test.describe("Profile editing @auth @medium @local-only", () => {
           scale: "css",
         });
         await search.fill("Fixture");
+        const noMatches = page.getByRole("status").filter({
+          hasText: "No results",
+        });
+        await expect(noMatches).toHaveCount(0);
         release?.();
         const meme = page.getByRole("button", {
           name: "#1 Fixture Meme",
@@ -2476,6 +2480,12 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         });
         await expect(meme).toBeVisible();
         await expect(search).toHaveValue("Fixture");
+        await search.fill("Missing fixture");
+        await expect(noMatches).toBeVisible();
+        await expect(search).toBeFocused();
+        await search.fill("Fixture");
+        await expect(noMatches).toHaveCount(0);
+        await expect(meme).toBeVisible();
         await meme.click();
         await expect(meme).toHaveCount(0);
         await expect(
