@@ -393,13 +393,28 @@ describe("WaveDropActionsMore", () => {
 
   it("returns keyboard focus to More after bookmarking", async () => {
     const user = userEvent.setup();
-    render(<WaveDropActionsMore drop={drop} />);
+    const submit = jest.fn();
+    render(
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <WaveDropActionsMore drop={drop} />
+      </form>
+    );
     const trigger = screen.getByRole("button", { name: "More actions" });
+    expect(trigger).toHaveAttribute("aria-haspopup", "true");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
     trigger.focus();
     await user.keyboard("{Enter}");
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
     screen.getByRole("button", { name: /^Bookmark$/ }).focus();
     await user.keyboard("{Enter}");
     expect(screen.queryByTestId("dropdown")).not.toBeInTheDocument();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).toHaveFocus();
+    expect(submit).not.toHaveBeenCalled();
   });
 });

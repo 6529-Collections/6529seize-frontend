@@ -230,15 +230,36 @@ describe("MemesArtSubmissionModal", () => {
         name: "Resubmit Work to The Memes",
       })
     ).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Loading the saved submission…"
-    );
+    const status = within(dialog).getByRole("status");
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(status).toHaveAttribute("aria-atomic", "true");
+    const loading = within(dialog).getByText("Loading the saved submission…");
+    expect(loading).toBe(status);
     const retry = await screen.findByRole("button", {
       name: "Retry loading submission",
     });
+    expect(within(dialog).getByRole("status")).toBe(status);
+    expect(
+      within(dialog).getByText(
+        "The saved submission could not be loaded. Retry before editing to preserve its fields."
+      )
+    ).toBe(status);
+    const close = within(dialog).getByRole("button", { name: "Close" });
+    for (const button of [retry, close]) {
+      expect(button).toHaveClass(
+        "tw-max-w-full",
+        "tw-whitespace-normal",
+        "tw-[overflow-wrap:anywhere]"
+      );
+      expect(status).not.toContainElement(button);
+    }
     expect(mockContainer).not.toHaveBeenCalled();
     await userEvent.click(retry);
     await screen.findByTestId("container");
+    expect(within(dialog).getByRole("status")).toBe(status);
+    expect(status).toHaveTextContent("The saved submission has loaded.");
+    expect(retry).not.toBeInTheDocument();
+    expect(close).not.toBeInTheDocument();
     expect(mockContainer).toHaveBeenLastCalledWith(
       expect.objectContaining({ sourceDrop: { ...sourceDrop, metadata } })
     );
