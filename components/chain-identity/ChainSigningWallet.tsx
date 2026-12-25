@@ -67,7 +67,7 @@ export default function ChainSigningWallet() {
         </p>
       )}
       <output className="tw-block">
-        {warning && (
+        {warning !== null && (
           <span className="tw-mt-2 tw-block tw-break-words tw-text-xs tw-leading-5 tw-text-amber-300">
             {warning}
           </span>

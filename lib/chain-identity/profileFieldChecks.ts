@@ -23,16 +23,8 @@ const URI_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
  * only, exactly two slashes, then a host. `new URL` checks what is inside
  * an IPv6 host's brackets.
  */
-const HTTP_URI = (() => {
-  const plain = String.raw`\w\-.~%!$&'()*+,;=`;
-  const segment = `[${plain}:@]*`;
-  const host = String.raw`(?:\[[\da-fA-F:.]+\]|[${plain}]{1,255})`;
-  const authority = String.raw`(?:[${plain}:]*@)?${host}(?::\d*)?`;
-  const suffix = `[${plain}:@/?]*`;
-  return new RegExp(
-    String.raw`^https?://${authority}(?:/${segment})*(?:\?${suffix})?(?:#${suffix})?$`
-  );
-})();
+const HTTP_URI =
+  /^https?:\/\/(?:[\w\-.~%!$&'()*+,;=:]*@)?(?:\[[\da-fA-F:.]+\]|[\w\-.~%!$&'()*+,;=]{1,255})(?::\d*)?(?:\/[\w\-.~%!$&'()*+,;=:@]*)*(?:\?[\w\-.~%!$&'()*+,;=:@/?]*)?(?:#[\w\-.~%!$&'()*+,;=:@/?]*)?$/;
 
 /**
  * An http or https link with a host, its scheme in any case. Stricter than
