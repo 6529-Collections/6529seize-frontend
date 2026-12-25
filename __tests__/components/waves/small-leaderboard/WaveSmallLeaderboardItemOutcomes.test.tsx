@@ -172,7 +172,7 @@ describe("WaveSmallLeaderboardItemOutcomes", () => {
       .mockReturnValue(["pt-BR"]);
     try {
       render(<WaveSmallLeaderboardItemOutcomes drop={drop} />);
-      const button = await screen.findByRole("button", { name: "Resultado" });
+      const button = await screen.findByRole("button", { name: "Prêmio" });
       expect(button).toHaveAttribute("lang", "pt-BR");
       expect(button).toHaveAccessibleDescription("NIC 1.234, Rep 20 e Award");
     } finally {
