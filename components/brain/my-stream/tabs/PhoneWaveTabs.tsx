@@ -57,10 +57,27 @@ interface PhoneWaveTabsProps {
   readonly settingsKey?: string | undefined;
 }
 
+function useRetryFocus() {
+  const pending = useRef(false);
+  return useMemo(
+    () => ({
+      remember(button: HTMLButtonElement) {
+        pending.current = document.activeElement === button;
+      },
+      take() {
+        const shouldRestore = pending.current;
+        pending.current = false;
+        return shouldRestore;
+      },
+    }),
+    []
+  );
+}
+
 interface WaveSectionsOpen {
   readonly isOpen: boolean;
   readonly setIsOpen: (open: boolean) => void;
-  readonly restoreRetryFocus: { current: boolean };
+  readonly restoreRetryFocus: ReturnType<typeof useRetryFocus>;
 }
 
 const WaveSectionsOpenContext = createContext<WaveSectionsOpen | null>(null);
@@ -77,10 +94,10 @@ export function WaveSectionsOpenProvider({
   readonly children: ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const restoreRetryFocus = useRef(false);
+  const restoreRetryFocus = useRetryFocus();
   const value = useMemo(
     () => ({ isOpen, setIsOpen, restoreRetryFocus }),
-    [isOpen]
+    [isOpen, restoreRetryFocus]
   );
   return (
     <WaveSectionsOpenContext.Provider value={value}>
@@ -153,20 +170,19 @@ export default function PhoneWaveTabs({
   const retry = useSeizeSettingsOptional()?.initialLoadRetry;
   // A successful settings read can swap the entire row for Main Stage.
   // Ref cleanup sees the focused button immediately before its removal.
-  const ownRetryFocus = useRef(false);
+  const ownRetryFocus = useRetryFocus();
   const restoreRetryFocus = shared?.restoreRetryFocus ?? ownRetryFocus;
   const retryRef = useCallback(
     (button: HTMLButtonElement | null) => {
       if (!button) return;
       return () => {
-        restoreRetryFocus.current = document.activeElement === button;
+        restoreRetryFocus.remember(button);
       };
     },
     [restoreRetryFocus]
   );
   useLayoutEffect(() => {
-    if (!restoreRetryFocus.current) return;
-    restoreRetryFocus.current = false;
+    if (!restoreRetryFocus.take()) return;
     const row = rowRef.current;
     if (retry || !row || document.activeElement !== document.body) return;
     const target =
