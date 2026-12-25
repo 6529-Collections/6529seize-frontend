@@ -2905,7 +2905,7 @@ test.describe("Sidebar language preference", () => {
     const rtlLanguages = [
       ["العربية", "ar", "اللغة العربية تجريبي", "عن 6529"],
       ["עברית", "he-IL", "שפה עברית בטא", "אודות 6529"],
-      ["اردو", "ur-PK", "زبان اردو بیٹا", "6529 کے بارے میں"],
+      ["اردو", "ur-PK", "زبان اردو آزمائشی", "6529 کے بارے میں"],
     ] as const;
     for (const [name, locale] of rtlLanguages) {
       const option = choices.getByRole("option", { name, exact: true });
