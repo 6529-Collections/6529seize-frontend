@@ -331,4 +331,4 @@ The switch-on falls 24 hours after `NEXT_PUBLIC_IDENTITY_FREEZE_AT`, or at
   can't be changed until the store has the imported document; try again
   later.
 - `Your current profile on the 6529 Network can't be read`: save the profile
-  once on this page, then publish the site again.
+  once at `/network/identity`, then publish the site again.

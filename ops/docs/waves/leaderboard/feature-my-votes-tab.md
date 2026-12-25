@@ -191,8 +191,8 @@ message when its list is empty.
   sign for negative votes. The range appears on focus or error. Server
   errors stay visible when you leave the field. A ring marks focus.
 - **Save vote** and **Explain vote** use text buttons with 44px touch
-  targets. **Select** and **Done** highlight on hover. The highlight clears
-  after a tap.
+  targets. **Select** and **Done** change color on hover. A tap restores
+  their usual colors.
 - In the app, if the keyboard covers the focused amount, the list scrolls
   far enough to reveal it. The last vote can also scroll above the
   keyboard. Mobile web uses the browser’s usual focus scrolling.
@@ -206,8 +206,8 @@ message when its list is empty.
 - Where space permits, artwork, title, author, stats and controls share
   one row. The controls align to the right. Even in narrow desktop windows,
   **Save vote** stays blue and **Explain vote** keeps its border. Both
-  buttons highlight on hover and are 36px high with 44px targets on
-  touch devices.
+  buttons change color on hover. Each is 36px high with a 44px target
+  on touch devices.
 
 Hovering over an unselected row lightens its charcoal background. The
 title turns blue on hover or focus. Reduced motion keeps fades and removes
