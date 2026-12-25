@@ -29,7 +29,7 @@ describe("Wave count labels", () => {
     expect(waveCountLabel("fr-FR", "voters", 0)).toBe("votant");
     expect(waveCountLabel("fr-FR", "voters", 1_000_000)).toBe("votants");
     expect(waveCountLabel("tr-TR", "profileDrops", 3)).toBe("Drop");
-    expect(waveCountLabel("tr-TR", "voters", 3)).toBe("oylayan");
+    expect(waveCountLabel("tr-TR", "voters", 3)).toBe("kişi oy verdi");
   });
 
   it("preserves English labels and uses other for missing metrics", () => {

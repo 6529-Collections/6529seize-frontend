@@ -492,6 +492,90 @@ test.describe("NextGen and collections read-only coverage @surface @medium @larg
     await expectNoHorizontalOverflow(page);
   });
 
+  test("The Memes keeps Arabic sort labels in view through keyboard focus and resize", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.addInitScript(() => {
+      if (location.pathname === "/the-memes") {
+        localStorage.setItem("6529-language-preference", "ar");
+      }
+    });
+    await gotoReady(page, "/the-memes");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    const region = page.getByRole("region", { name: "ترتيب الميمات" });
+    const fields = region.getByRole("button", { name: /^الترتيب حسب / });
+    const age = region.getByRole("button", { name: "الترتيب حسب العمر" });
+    const unique = region.getByRole("button", {
+      name: "الترتيب حسب نسبة المقتنين المختلفين (%) باستثناء المتحف",
+      exact: true,
+    });
+    const volume = region.getByRole("button", { name: /^حجم التداول:/ });
+    const cards = page.getByRole("link", {
+      name: /^عرض .+، البطاقة رقم \p{Nd}/u,
+    });
+    const empty = page.getByText("لم يتم العثور على ميمات", { exact: true });
+    await expect(cards.or(empty).first()).toBeVisible({
+      timeout: SETTLE_TIMEOUT_MS,
+    });
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    await expect(age).toHaveAttribute("aria-pressed", "true");
+    await expect(unique).toBeVisible();
+    await expect(fields).toHaveCount(10);
+    await age.focus();
+
+    // A fully visible button can still crop its text. Check every field since
+    // font metrics and available space determine which label is widest.
+    const expectField = async (field: Locator) => {
+      await expect(field).toBeFocused();
+      await expect(field).toBeInViewport({ ratio: 1 });
+      await expect
+        .poll(() =>
+          field.evaluate((button) => {
+            const rect = button.getBoundingClientRect();
+            const text = document.createRange();
+            text.selectNodeContents(button);
+            const bounds = text.getBoundingClientRect();
+            return (
+              bounds.width > 0 &&
+              bounds.left >= rect.left - 1 &&
+              bounds.right <= rect.right + 1 &&
+              bounds.top >= rect.top - 1 &&
+              bounds.bottom <= rect.bottom + 1 &&
+              [rect.left + 1, rect.right - 1].every((x) =>
+                button.contains(
+                  document.elementFromPoint(x, rect.top + rect.height / 2)
+                )
+              )
+            );
+          })
+        )
+        .toBe(true);
+    };
+
+    const count = await fields.count();
+    for (let i = 0; i < count; i++) {
+      await expectField(fields.nth(i));
+      await page.keyboard.press("Tab");
+    }
+    await expect(volume).toBeFocused();
+    await expect(volume).toBeInViewport({ ratio: 1 });
+    for (let i = count - 1; i >= 0; i--) {
+      await page.keyboard.press("Shift+Tab");
+      await expectField(fields.nth(i));
+      if (i === 6) {
+        await expect(unique).toBeFocused();
+        for (const width of [390, 320]) {
+          await page.setViewportSize({ width, height: 740 });
+          await expectField(unique);
+        }
+      }
+    }
+    await expect(age).toBeFocused();
+    await expect(age).toHaveAttribute("aria-pressed", "true");
+    await expectNoHorizontalOverflow(page);
+  });
+
   for (const { name, widths } of [
     { name: "phone", widths: [320, 390, 639] },
     { name: "tablet", widths: [640, 767, 768, 1023] },

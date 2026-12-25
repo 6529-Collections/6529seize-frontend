@@ -1,61 +1,154 @@
-# Decision Votes
+# Decision votes
 
-## Overview
+Open **Votes** in the [wave’s tab row](../chat/feature-content-tabs.md) and
+choose **My Votes** to change, explain or reset your votes. This list shows
+active submissions where your vote is above or below zero. Past winners
+leave the list, but the wave keeps their voting history.
 
-`My Votes` lists active submissions where your current vote is not `0`.
-Past winners are excluded; their historical vote records remain preserved.
-Use the compact sorting control beside **Select all**. It opens a dropdown on
-desktop and the shared bottom sheet below 1024px and in the app.
-The control shows the current order, with **Available in wave** and its balance
-at the far right of the desktop toolbar when available. The controls wrap on narrow screens.
-On mobile, the balance sits above the controls. **Select** / **Done** stays on
-the right; while selecting, **Select all** sits beside the sorting control.
-Desktop shows **Select all** directly beside sorting. **Select** and **Done**
-appear only on mobile; desktop uses the checkboxes and **Select all** / **Deselect all**.
-**Reset votes** and the selected count appear only after you select a row;
-clearing the selection hides them again. Choose an order:
+## Where to find votes
 
-- **Your vote amount** (the initial default): highest signed vote first, including
-  negative votes. Equal amounts keep the existing allocation-update order,
-  oldest first, with a stable artwork order when times match.
-- **Leaderboard position**: the decision's current position, highest-ranked
-  first. Ties follow its leaderboard order; entries without a rank come last.
-- **Last voted**: your most recent successfully cast or changed vote first.
-  Automatic credit adjustments and unchanged saves do not count as new votes.
-  Entries without a known vote-change time come last; equal times use a stable
-  artwork order. Older retained vote records have second-level precision.
+Look for **Votes** in a rank wave at `/waves/{waveId}` or a rank-wave
+direct message at `/messages/{waveId}`. The tab can remain available after
+the [leaderboard](README.md) disappears.
 
-Each order covers all eligible votes, including pages not loaded yet. Your choice
-is remembered in this browser for the current decision and connected profile.
-Changing sort clears the reset selection and starts the selected order from its
-first page; it does not change a vote. The selector stays available during loading
-and retry, and is disabled while a vote is saving or a bulk reset is running.
-Saving a vote refreshes the loaded pages to reflect its new position before more
-rows load.
-You can update votes one row at a time, reset selected rows to `0`, or open a
-prefilled reply for explaining a vote.
+Choose one of the three rounded tabs below the main tabs. On desktop,
+mobile web and in the app, all three follow the selected decision,
+including the original decision in an older wave.
 
-Open **Votes** in the wave's main row, then select **My Votes**. The other
-subtabs are **All votes**, with voter profiles and totals, and **Activity**, with
-vote changes. These three views use compact rounded pills below the main wave
-tabs on desktop, mobile web, and the app. Notices that results are paused appear below the
-pills. Submission eligibility notices belong to Leaderboard and do not appear in
-Votes. Each view uses the selected decision,
-including the original decision in an older wave. Switching decision changes all three views.
-Signed-out viewers can inspect public All votes and Activity; personal votes
-require a connected profile. My Votes rows span the full wave content pane,
-with padding inside each row for its controls.
-In My Votes, signed-out viewers can select **Connect Wallet** below the
-connection message to open the usual wallet connection flow. Empty-state messages
-in all three Votes subviews use muted, left-aligned text.
+- **My Votes** shows your votes. If you’re signed out, choose **Connect
+  Wallet** below the message to connect your profile.
+- **All votes** shows voter profiles, ranks and totals.
+- **Activity** shows recorded vote changes.
 
-All votes places each voter's rank, avatar, name, and signed vote amounts on
-the left, with the total and credit label inline on the right. Activity aligns
-the voter, vote change, drop creator, and time across
-wide views. Below 768px, including small tablet widths, the vote change and creator
-use separate lines below the voter, with a bent arrow beside the creator. The time and
-**View drop in chat** button stay on the first line. Both lists
-use subtle row dividers and keep **Load more** below the rows.
+You can read public **All votes** and **Activity** lists while signed out.
+Their totals leave your available voting credit unchanged. Look below the
+three tabs for notices about paused results. The leaderboard shows
+[submission eligibility](feature-drop-states.md).
+
+## Review and change your votes
+
+1. In **My Votes**, find the submission by artwork, title or author. Each
+   row shows your vote, the total, the voter count and the rank when
+   available. If the list is empty, you see “You haven't voted on any
+   submissions in this wave yet.”
+2. Enter a new amount. **Save vote** appears inside the field when you
+   change the value. Check the limit beside the vote. In a competition,
+   correct any amount outside the range before saving. In older waves,
+   the field can adjust your amount to the limit. Check the adjusted
+   amount before you submit.
+3. Choose **Save vote** or press **Enter**. The server checks your voting
+   permissions and the amount. Wait for the save to finish before you
+   edit again. **Save vote** disappears when you save or restore the
+   previous amount.
+
+Scroll to load more votes. If the next rows do not load automatically,
+choose **Load more**. Rows stay visible while the list refreshes. Vote
+fields load as their rows approach the screen.
+
+### Signing and confirming a vote
+
+In a wave on the 6529 Network, **Saving…** below the amount means the
+request is in progress. A browser key can sign a vote if you gave it
+permission and the fee is within its limit. Otherwise, check your
+connected wallet for a signature request.
+
+Open the drop to check its
+[vote summary](../drop-actions/feature-vote-summary-and-modal.md).
+If your vote has a dotted underline, hover over it or focus it with the
+keyboard to read the status.
+
+- **Waiting for a block** means the network has yet to include the vote.
+- **In a block, not final yet** means the network included the vote
+  but can still replace that block.
+- **Final** means the network confirmed the vote.
+
+Once the list catches up, the status disappears. If browser storage is
+available, your confirmed vote can stay visible for up to ten minutes
+while you wait. Use the same wallet and browser if you reload.
+
+### Entering an amount
+
+The field shows grouped numbers at rest and plain digits while you edit.
+You can enter `۵۰`, `৫০` or `५०` for 50. If you paste a number, use the
+group separators for your selected language. Totals, credit and limits
+use that language’s number format.
+
+You can leave the field empty or type a minus sign while editing. If you
+move focus away while the field contains only `-`, the original amount
+or nothing, the field restores the saved vote without sending a change.
+If your vote or limit changes while you edit, the field returns to the
+current values.
+
+### Explaining a vote
+
+Choose **Explain vote** beside a saved vote to open a public chat reply.
+The draft begins with `Vote rationale (...)` and includes your vote total
+at posting. If you changed the vote during this session and the change
+differs from the total, the reply includes both numbers.
+
+Review the reply and send it separately. Opening the draft leaves the
+vote unchanged. You need a saved vote other than zero to explain it.
+The button appears only if you can chat in the wave.
+
+## Reset selected votes
+
+1. On mobile, choose **Select** to show the checkboxes. Holding a card
+   also enters selection mode and selects that card. Scrolling cancels
+   the hold. On desktop, the checkboxes are already visible.
+2. Check individual boxes or choose **Select all** beside the sort
+   control. **Select all** covers only the rows already loaded. The
+   selected count and **Reset votes** appear when you select a row.
+3. Choose **Reset votes** and check the count. Cancel to leave the votes
+   unchanged or confirm to set them to zero. The server checks your
+   permissions and validates each reset.
+
+The site resets one row at a time. On the 6529 Network, each reset needs
+its own signature. While **Resetting votes...** shows progress, you cannot
+edit votes, change selection, sort or start another reset.
+
+On desktop or in mobile selection mode, click a row outside its controls
+to select or clear it. Selecting text leaves the checkbox unchanged.
+Use **Deselect all** to clear the selection. On mobile, **Done** also
+clears the selection and exits selection mode. Clearing all rows hides
+the count and reset button.
+
+When voting closes, you can still open the drop from the artwork or
+title, but you cannot select votes for reset.
+
+## Sort your votes
+
+The sort control shows the current order. Choose it to open a dropdown
+on desktop. Below 1024px and in the app, the options open at the bottom
+of the screen.
+
+- **Your vote amount** starts with the highest signed value, including
+  negative votes. This is the default. Among ties, the oldest
+  allocation update comes first. If the times match, the artworks stay
+  in a consistent order.
+- **Leaderboard position** puts the highest rank first. Ties follow the
+  leaderboard order. Unranked entries come last.
+- **Last voted** puts your latest successful vote or change first.
+  Automatic credit adjustments and unchanged saves do not count. Ties
+  use a stable artwork order. Older records show times to the second.
+  Entries with no known change time come last.
+
+Sorting covers all eligible votes, including rows still to load. This
+browser remembers the order for your connected profile and decision.
+Changing the order clears the reset selection and returns to the first
+page. Your votes stay unchanged. You can sort while loading or retrying.
+After you save a vote, the list refreshes the loaded pages before it
+loads more rows.
+
+## Read vote totals and changes
+
+In **All votes**, each row shows rank, avatar, name and signed amounts on
+the left. The vote total and credit unit sit on the right.
+In **Activity**, each row shows the voter, change, drop creator and time.
+Below 768px, the change and creator
+appear on separate lines under the voter, with an arrow beside the creator.
+The time and **View drop in chat** stay on the first line.
+
+Both lists have **Load more** below the rows.
 While either list is open, it refreshes when the network reports a new block
 or replaces a block. A vote in a completed block can still change. When the
 list shows finalized votes, a recent vote can appear later. **Activity** shows
@@ -66,161 +159,82 @@ first page. A timeout can leave the previous list on screen with a warning.
 If updates pause while you are offline, the list disappears until the site
 can check your access again. **Load more** waits for any refresh to finish.
 
-These totals do not change your available voting credit.
+The lists use thin dividers between rows and show placeholders while
+loading. **All votes** loads each profile as its row approaches the
+screen. A placeholder stays until the
+profile loads. With reduced motion, the placeholders stay still.
 
-While loading, both lists show placeholders that match their rows. All votes
-loads profiles as their rows approach the visible area and keeps a row placeholder
-while each profile loads. The placeholders stay still when reduced motion is enabled.
+## Row layout and controls
 
-## Location in the Site
+Each **My Votes** row spans the wave’s content area. Choose the artwork or
+title to open the drop, or focus either button and press **Enter** or
+**Space**. Profile links and vote controls keep their own actions. The
+media icon sits beside the title. The filled vote field is 46px high, includes
+the credit unit and fills the space beside **Explain vote**. The button
+has equal padding on both sides.
 
-- Rank-wave thread routes: `/waves/{waveId}`
-- Rank-wave direct-message routes: `/messages/{waveId}`
-- Desktop and mobile wave tab rows when `Votes` is available
+**Available in wave** appears when the wave supplies a numeric vote limit.
+The controls wrap on narrow screens. Each tab shows a muted, left-aligned
+message when its list is empty.
 
-## Entry Points
+### On mobile web below 1024px and in the app
 
-- Open an eligible wave.
-- Switch to `Votes`, then `My Votes`.
-- Use rows or their checkboxes to select votes for reset, vote inputs to edit
-  votes, and `Explain vote` actions to explain them.
+- The balance sits above the sort control. **Select** or **Done** sits
+  on the right. Checkboxes appear during selection.
+- The 64px frame preserves the artwork’s proportions. A 16px gap separates
+  it from the title and author. The title and author each occupy one line
+  and end in an ellipsis if needed. Opening the artwork shows the full work.
+- Rank, total and voter count share a line below the artwork and author
+  in 13px text. Each voter avatar has its own 24px by 44px profile link.
+- The amount and **Explain vote** sit side by side. On narrow rows they
+  fill the width. Inputs use 16px text. The keyboard includes a minus
+  sign for negative votes. The range appears on focus or error. Server
+  errors stay visible when you leave the field. A ring marks focus.
+- **Save vote** and **Explain vote** use text buttons with 44px touch
+  targets. **Select** and **Done** highlight on hover. The highlight clears
+  after a tap.
+- In the app, if the keyboard covers the focused amount, the list scrolls
+  far enough to reveal it. The last vote can also scroll above the
+  keyboard. Mobile web uses the browser’s usual focus scrolling.
 
-## User Journey
+### On desktop
 
-1. Open a wave and switch to `Votes` → `My Votes`.
-2. If no rows are found, the tab shows:
-   `You haven't voted on any submissions in this wave yet.`
-3. Review each row: preview, title, rank (when available), author, total vote
-   value, voter count, and your current vote input.
-4. On mobile, choose `Select` to enter selection and show `Select all` and
-   checkboxes. Holding a mobile card enters selection and selects that card;
-   scrolling cancels the hold.
-   Desktop checkboxes and `Select all` are available immediately. Click the row
-   background, check a checkbox, or choose `Select all` to select rows.
-   On mobile, `Done` clears selected rows and leaves selection mode.
-   On desktop, clear rows with their checkboxes or `Deselect all`.
-   In selection mode, click a row
-   outside its controls to select or deselect it. Artwork and title buttons open
-   the drop, including with `Enter` or `Space`. Vote controls and profile links
-   keep their own actions; selecting text does not toggle the row.
-5. Edit a vote, then submit with `Save vote` or `Enter`. The save action appears
-   only when the number differs from the saved vote and disappears after saving
-   or restoring the saved number. When a wave uses the 6529 Network, a
-   `Saving…` indicator below the amount shows that the request is underway.
-   Wait for confirmation before editing the vote again.
-   When browser storage is available, a confirmed vote can stay visible on
-   reload for up to ten minutes while the list catches up. Use the same
-   wallet in the same browser.
-   In the app, a focused amount still covered
-   after the keyboard opens scrolls just enough into view; visible amounts stay
-   in place. The app list follows the keyboard height so the final vote can
-   scroll clear too. Mobile web keeps the browser's normal focus scrolling.
-   Voter avatars stay together in a compact
-   group, with separate 24px-wide, 44px-high profile links on mobile.
-6. Optional: select `Explain vote` to open an inline reply composer prefilled as
-   `Vote rationale (...)`.
-7. With selection active, select rows by clicking outside their controls, using
-   the checkboxes beside the artwork, or using `Select all` / `Deselect all`,
-   then `Reset votes`. Review the selected count in the confirmation dialog
-   and confirm to set those votes to `0`, or cancel without changing them.
-8. Scroll to the bottom to load more rows.
-   A **Load more** button remains available if automatic loading fails.
+- The balance appears at the right of the toolbar, opposite the sort and
+  selection controls.
+- Artwork is 96px wide. Rank, total and voter count share one text size
+  below the handle, aligned with the profile image. The range stays visible.
+- Where space permits, artwork, title, author, stats and controls share
+  one row. The controls align to the right. Even in narrow desktop windows,
+  **Save vote** stays blue and **Explain vote** keeps its border. Both
+  buttons highlight on hover and are 36px high with 44px targets on
+  touch devices.
 
-## Common Scenarios
+Hovering over an unselected row lightens its charcoal background. The
+title turns blue on hover or focus. Reduced motion keeps fades and removes
+selection movement and scaling on save.
 
-On mobile web below 1024px and in the app, cards leave a 16px gap between the thumbnail and the title and author area. The reusable media-type icon sits beside the title, leaving the artwork clear. Checkboxes appear only in selection mode. Rank shares the row with Total and voters below the artwork and author. The amount and **Explain vote** remain side by side, with range help underneath only on focus or error. Controls keep 44-pixel tap targets and inputs use 16-pixel text. Titles and author names stay on one line with an ellipsis when needed. Desktop uses the same labels and editing behavior, with larger 96px artwork and the reusable media-type icon beside the title. The title and author have more vertical room, with Total, voters and rank together beneath the handle, aligned with the profile image. Where space permits, artwork, title and author, stats, the filled vote field, and a bordered **Explain vote** button share one row. **Explain vote** and **Save vote** use matching compact 36px buttons on desktop and 44px tap targets on touch devices. The amount field stays 46px high, and Explain vote keeps balanced side padding at every screen size. The amount field fills the available space beside **Explain vote**, with the credit unit and changed-only **Save vote** inside. The controls align to the far right on desktop and medium rows with enough room; on narrower mobile rows, they fill the row width. On mobile touch layouts, **Save vote** and **Explain vote** are text actions. Desktop retains a solid blue **Save vote** button and bordered **Explain vote** button, including in narrow desktop windows, with mouse hover feedback. **Save vote** stays inside the amount field when a changed amount is ready to save. Rank, totals and voters use matching text sizes, and range help stays visible on desktop so focus changes do not move it. **Explain vote** is unavailable for a saved vote of zero and is omitted when you cannot chat in the wave. Opening it does not save a vote: review and send the public reply separately.
+## Links to a decision
 
-- `Select` and `Done` highlight on mouse hover; tapping them on touch devices
-  does not retain the hover highlight.
-- Rows use a subtle charcoal background. Hovering an unselected row lightens
-  it further. Hovering or focusing the title highlights it in blue.
-- On desktop, `Available in wave` and its balance sit at the far right of the
-  toolbar, opposite sorting and bulk actions. On mobile, the balance appears
-  above the sorting control and trailing `Select` / `Done` action.
-- Mobile cards use a 64px media frame, with the reusable media-type icon beside the title. Artwork fits
-  inside the frame while preserving its original proportions.
-  Opening the artwork retains its full presentation. Rank shares the row with
-  totals and voter counts; all use matching 13px text.
-- Mobile vote fields use a filled surface and a focus ring. `Explain vote` is a
-  text action beside the field. Both actions keep 44px tap targets. Range help appears on focus or when invalid;
-  server errors remain visible after leaving the field. The negative-vote field
-  uses a keyboard with a minus sign.
-- Selecting a row checks its checkbox for reset; it does not change the vote
-  until you confirm `Reset votes`.
-- Vote input accepts numeric text, including temporary empty and `-` while you
-  edit.
-- Competition fields keep out-of-range drafts visible and disable saving until
-  corrected. Legacy fields clamp to their limit and show the applicable limit;
-  review the adjusted value before submitting it.
-- The save action is enabled only when the input is valid and changed.
-- The save action indicates that the row request is running.
-- `Explain vote` opens the normal drop reply composer and does not submit or change a
-  vote by itself.
-- The prefilled reply includes the user's vote total at time of posting. If the
-  current session just applied a vote change and that change differs from the
-  total, the prefix includes both total and change.
-- During bulk reset, row selection, `Select all`, and `Reset votes` are disabled.
-- During bulk reset, row vote inputs are disabled and a
-  `Resetting votes...` progress bar shows progress.
-- `Available in wave` is shown only when vote context includes a numeric max
-  rating. Each input also shows its applicable maximum.
+Use `tab=votes` with `voteTab=mine`, `voteTab=all` or `voteTab=activity`
+to keep the selected view on reload or when you use Back and Forward.
+Older `tab=voters` links open **All votes**.
 
-## Edge Cases
+You can also [vote from a drop](../drop-actions/feature-vote-slider.md).
+Find other wave tools in the [docs index](../../README.md).
 
-- Rows with personal vote `0` are excluded from this tab.
-- If wave vote context changes (current or max), draft input resets to live
-  values.
-- If input blurs with empty, `-`, or unchanged value, it resets without submitting.
-- The tab can remain visible even when `Leaderboard` is no longer available.
-- When voting is closed, rows cannot be selected for reset; artwork and title
-  buttons still open the drop.
-- `Select all` affects loaded rows only; rows loaded later are not auto-selected.
-- Artwork rows remain visible during background refreshes. Vote inputs load as
-  their rows approach the visible area.
-- Bulk reset runs one selected row at a time.
+## If a list or vote fails
 
-## Failure and Recovery
-
-- If the list fails to load or refresh, use **Try again** or choose another sort.
-  Existing rows stay visible during a failed background refresh.
-- If an entry preview is unavailable, its personal vote remains visible with
-  **Preview unavailable**, vote controls, and **Try again**. The entry's hidden
-  artwork and author details are not displayed.
-
-- If an All votes profile fails to load, its row keeps the rank and vote total
-  and shows **Profile unavailable** with a compact **Try again** button. Retry
-  reloads that profile without replacing the rest of the list.
-
-- If wallet authentication fails before single-row submit, a toast asks you to
-  reconnect your wallet and try again; the row stays editable.
-- If single-row vote submit fails, an error toast appears; edit and retry in
-  the same row.
-- If bulk reset fails on any selected row, an error toast appears and reset stops immediately.
-- After a failed reset row, the progress indicator clears and controls become
-  available again. Successfully reset rows are removed from the selection;
-  the remaining rows can be retried.
-
-## Limitations / Notes
-
-- This tab does not show drops where your current vote is already `0`.
-- Editing and reset still depend on wave voting permissions and backend
-  validation.
-- `Explain vote` uses standard chat replies; it does not create a separate rationale
-  object or require dedicated backend support.
-- Vote totals, available votes, and maximum values use locale-aware number
-  formatting. Vote fields show grouped values at rest and plain digits while
-  editing on desktop, mobile web, and in the app. You can type digits such as
-  `۵۰`, `৫০` or `५०` for 50. If you paste a vote with separators, use the
-  grouping shown in your selected language.
-- Reduced motion removes selection movement and save scaling; fades remain.
-- Decision links use `tab=votes`; `voteTab=mine`, `voteTab=all`, or `voteTab=activity` preserves the subtab on reload and Back/Forward. Older `tab=voters` links open All votes.
-
-## Related Pages
-
-- [Wave Leaderboards Index](README.md)
-- [Wave Content Tabs](../chat/feature-content-tabs.md)
-- [Wave Leaderboard Drop States](feature-drop-states.md)
-- [Wave Troubleshooting](../troubleshooting-wave-navigation-and-posting.md)
-- [Wave Drop Vote Slider](../drop-actions/feature-vote-slider.md)
-- [Wave Drop Vote Summary and Modal](../drop-actions/feature-vote-summary-and-modal.md)
-- [Docs Home](../../README.md)
+- If a list fails to load or refresh, choose **Try again**. In **My Votes**
+  you can also change the sort order. Existing rows stay visible after a
+  failed background refresh.
+- **Preview unavailable** leaves your vote and controls visible. Choose
+  **Try again** to reload the missing artwork and author details.
+- **Profile unavailable** in **All votes** leaves the rank and total
+  visible. **Try again** reloads that profile alone.
+- If a notice asks you to reconnect your wallet, reconnect and try again.
+  If a save fails, check the error and edit the same row to retry.
+- If a reset fails, the site stops at that row and shows the error. Once
+  the progress bar clears, retry the remaining selection. Votes already
+  reset to zero leave the selection.
+- If you cannot find the wave, see
+  [wave navigation help](../troubleshooting-wave-navigation-and-posting.md).

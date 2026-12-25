@@ -1,28 +1,21 @@
-# Your Identity on the 6529 Network
+# Your identity on the 6529 Network
 
-## Overview
+Open your profile and connect one of its wallets to change your handle,
+profile details, wallets or delegations. You can also give
+REP (peer-given reputation) and NIC (Network Identity Check) on profile pages.
 
-From the switch-on, identities, handles, profiles, wallets, REP (peer-given
-reputation), NIC (Network Identity Check) and delegations change on the
-6529 Network. The switch-on is when the 6529 Network starts taking these
-changes, a day or more after 6529.io stops taking them. Open your own
-identity page and connect one of its wallets. Each change follows four steps:
+The [switch-on](feature-identity-move-to-6529-network.md) is when the
+6529 Network starts accepting these changes, at least 24 hours after
+6529.io stops accepting them. Until then, the Identity page shows when
+changes open. Afterward, [profile pages](README.md) link to the Identity
+tab and read REP and NIC from the network.
 
-1. The site asks 6529's chain gateway for a draft of the transaction.
-2. The site checks the draft.
-3. The wallet, or this browser's key, signs it.
-4. The site sends it.
+For each change, 6529.io requests a draft transaction from the network
+gateway and checks it. Your wallet or an authorized key in this browser
+signs the transaction. The site sends it to the network, which
+charges fees in $fake6529.
 
-Fees are paid in $fake6529.
-
-Only builds with `NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY` set to `true` and
-`NEXT_PUBLIC_CHAIN_GATEWAY_URL` set to the gateway's https origin have the
-page. Once the switch-on has passed (`NEXT_PUBLIC_IDENTITY_FREEZE_AT` plus 24
-hours, or `NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT` when later), the page takes
-changes, and profile pages use the network for REP and NIC and link here. Before
-that, the page says when changes open.
-
-## Location in the Site
+## Where to find each tool
 
 - **Identity** (`/{handle}`). Choose **Edit your details**, **Change your
   handle** or **Claim a handle**. The header lets you change your handle
@@ -40,7 +33,8 @@ that, the page says when changes open.
   On narrow layouts, open the row to reach its explorer links.
 - **Control** (`/{handle}/control`). Check whether the identity has merged.
   On your own profile, check signing rules and devices, manage the key under
-  **Sign on this browser** and open the Delegation Center under **Delegations**.
+  **Sign on this browser** and open the
+  [Delegation Center](../delegation/README.md) under **Delegations**.
   If you see `SIGNER_THRESHOLD`, the wallets that signed did not meet the
   signing rules. Check which wallets your identity requires in **Control**
   before trying again.
@@ -79,20 +73,20 @@ automatically. If verification fails, choose **Refresh identity** to try again.
 The read-only view has no Activity Log, editing or wallet controls, even for
 the owner.
 
-## What You Can Do
+## Changes and fees
 
-| Section                     | What happens                                                                                                                                               | Who pays the fee                        |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Create your identity        | The wallet becomes the first wallet of a new identity, with an optional handle                                                                             | The wallet                              |
-| $fake6529 for fees          | 6529 sends some $fake6529 once per wallet and identity; the wallet signs a message, which costs nothing                                                    | No one                                  |
-| Move to identity            | Appears only on older network rules that let wallets send $fake6529 to an identity                                                                         | The wallet                              |
-| Handle                      | Claims a free handle in place of the current one                                                                                                           | See the fee rules below                 |
-| Profile                     | Saves classification, About, website, statements, picture and banner as a new profile document                                                             | See the fee rules below                 |
-| REP and NIC                 | Shows the REP and the NIC left to give: your TDH less what you have given in each. REP and NIC are given on profile pages                                  | No fee to look                          |
-| Wallets                     | This wallet leaves (unless it is the last), or adds a wallet: it signs first, and 6529.io holds that signature until the new wallet signs in and signs too | See the fee rules below                 |
-| Requests to add this wallet | Shown to a wallet with no identity, signed in to 6529.io, that an identity's wallet asked to add: review, sign or decline                                  | See the fee rules below                 |
-| Sign on this browser        | The wallet signs once to give this browser a key for 30 days that signs REP, NIC and profile changes without a wallet prompt                               | Within the budget shown                 |
-| Delegations                 | Registers and revokes delegations with the Delegation Center's collections and use cases, for the identity or one wallet                                   | The identity, or the wallet for its own |
+| Change                      | What you do                                                                                                                                                              | Who pays the fee                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| Create your identity        | Make this wallet the first wallet of a new identity. You can choose a handle.                                                                                            | The wallet                              |
+| $fake6529 for fees          | Sign a free message to request $fake6529. Each wallet and each identity can receive funds once. Check your wallet balance after the next block.                          | No one                                  |
+| Move to identity            | Send $fake6529 from a wallet to an identity under older network rules.                                                                                                   | The wallet                              |
+| Handle                      | Replace your current handle with an available one.                                                                                                                       | See the fee rules below                 |
+| Profile                     | Save your classification, About, website, statements, picture and banner in a new profile document.                                                                      | See the fee rules below                 |
+| REP and NIC                 | Check how much REP and NIC you can still give. Give each rating on a profile page.                                                                                       | No fee to check                         |
+| Wallets                     | Leave with the connected wallet unless it’s the last one. To add a wallet, sign first. 6529.io holds your signature until the new wallet signs in and signs the request. | See the fee rules below                 |
+| Requests to add this wallet | Sign in to 6529.io with the invited wallet. If it has no identity, you can review the request and sign or decline it.                                                    | See the fee rules below                 |
+| Sign on this browser        | Sign once with your wallet to give this browser a key for 30 days. The key can sign REP, NIC and profile changes without a wallet prompt.                                | Within the budget shown                 |
+| Delegations                 | Register or revoke a delegation for your identity or a wallet. Choose the collection and use case in the Delegation Center.                                              | The identity, or the wallet for its own |
 
 From rule version 7, a change for an identity uses its remaining balance
 if that covers the full fee. Otherwise the signing wallet pays. When you use
@@ -127,18 +121,19 @@ The identity picture has its own preview. For the banner, choose **Gradient**
 and set both colors to see the gradient. Choosing either color removes the
 banner image. Where uploads are available, select **Image** and click the
 banner area or use **Choose File**. The image fills the banner area.
-Switching tabs keeps the draft and any image you chose. **Discard preview**
+Switching between **Image** and **Gradient** keeps the draft and the
+image you chose. **Discard preview**
 restores the previous image or the empty space.
 
 Check both previews and remove any unwanted statements.
-The editor preserves other fields, including site builder records. You can
-replace a document only if the editor can verify it. Editing your ordinary
-site profile stays separate.
+The editor keeps the other fields, including site builder records. It can
+replace a document only if it can verify the current version. You edit
+your 6529.io site profile separately.
 
-If the signing wallet lacks `$fake6529`, the editor can show `Get $fake6529`. Check the wallet and sign the free message to request funds for that wallet.
-A request does not guarantee funds. Once a block includes the transfer,
-choose **Save details** again and review the fee. A block can still change
-before it becomes final.
+If the signing wallet lacks $fake6529, choose **Get $fake6529** when the
+editor offers it. Check the wallet address, then sign the free request.
+The request can fail. When a block includes the transfer, choose **Save
+details** again and check the fee. The network can still replace that block.
 
 Before you upload an image or pin your profile document to IPFS, sign in
 to 6529.io with the wallet listed under **Signs with** on your Identity tab.
@@ -154,11 +149,12 @@ details** again in the same editor. An unchanged document can reuse the
 signature for that upload. A network transaction is never retried by the
 editor automatically.
 
-**Save details** signs and stores the full public document, including
-contact statements. You can also choose to pin it to IPFS when available.
-Once you review the fee and confirm, a second signature updates the
-network pointer. A permitted browser key can sign these actions.
-Stored copies can remain public if you cancel or replace the document.
+**Save details** uses two signatures. The first signs the full public
+document, including contact statements. The site stores that document.
+You can also pin it to IPFS when available. After you review the fee and
+confirm, the second signature updates the network record that points to the
+document. A browser key with permission can sign both steps. Stored copies
+can remain public even if you cancel the update or replace the document.
 
 If you change your website, enter a full HTTP or HTTPS address without a
 username or password. If the editor cannot verify a new picture or banner,
@@ -180,18 +176,23 @@ page uses site details. The Identity tab shows the signed classification
 and statements separately from site statements. These are claims by the
 holder. Signing does not verify control of another account.
 
-The profile site builder saves its site's place in the same profile document
-of the signed-in profile's identity. It changes only the site's two fields
-and keeps every other field. It signs with this browser's key when there is
-one, without a wallet prompt, and otherwise asks a wallet of that identity
-to sign twice. When the fee is above what the key signs on its own, the
-builder sends no change. It says the fee: save with the
-wallet instead. Each save costs a $fake6529 fee,
-as a profile save on this page does, but the site builder doesn't show the
-fee before the wallet asks. If someone saved the profile in the meantime,
-the network refuses the save and still takes its fee; the builder then tries
-once more on the newer document. It never saves over a profile document it
-can't read.
+### Saving from the site builder
+
+The site builder updates two fields in the same profile document for the
+identity you signed in with. It keeps the other fields. If the builder
+cannot read the document, it stops before saving.
+
+The builder uses this browser’s key when available. If the fee exceeds
+the key’s limit, the builder shows the fee and stops. Save with your wallet
+instead.
+
+Without a browser key, a wallet on the identity signs twice. Each save
+costs $fake6529. The builder does not show the fee before the wallet asks
+you to sign.
+
+If someone else saved a newer profile, the network refuses your update
+and still charges the fee. The builder tries once more with the newer
+document.
 
 ## Check validator activity
 
@@ -239,7 +240,7 @@ The separate Activity Log stays available below. Its filters apply only to
 that log. On a narrow screen, look below **All**, **REP** and **NIC** for
 the direction filters **All**, **Incoming** and **Outgoing**.
 
-## Rules to Know
+## Network rules
 
 - A handle is 3 to 15 characters: a to z, 0 to 9 and \_.
 - Your TDH is the most REP you can give across everyone, and the most NIC.
@@ -251,11 +252,13 @@ the direction filters **All**, **Incoming** and **Outgoing**.
   before it can join a different identity or create one. The wait is the 6529
   Network's rule; when the 6529 Network gives it, the page shows its end date
   before you sign, and when you check a wallet to add.
-- The 6529 Network caps how many wallets an identity holds.
-- Sometimes an added wallet waits a number of days before it joins. The page
-  then says so before you sign, and gives the number of days and the earliest
-  day it joins, after 00:00 UTC. It gives the reason too: how many long-standing
-  wallets your identity has. The wallet list marks each of them Long-standing.
+- An identity can hold up to 16 wallets.
+- If the identity has no signing rules, a join takes effect immediately
+  when more than half of its long-standing wallets sign. With half or fewer,
+  the join waits. Before you sign a delayed join, the page shows how many
+  long-standing wallets you have, the wait in days and the earliest day
+  the wallet can join after 00:00 UTC.
+  Look for **Long-standing** in the wallet list.
 - The Waiting changes list shows your identity's changes that wait, each with
   the day it applies, after 00:00 UTC. Any long-standing wallet of your
   identity can cancel one there until 23:59 UTC the day before. The fee rules above
@@ -285,6 +288,13 @@ the direction filters **All**, **Incoming** and **Outgoing**.
   `/{handle}/brain`, on every profile tab, and keeps the query parameters. A
   parameter given more than once arrives once, its values joined by commas.
   An identity without a handle stays at `/{chainId}`.
+
+## Which builds show the Identity page
+
+The page appears when the build sets `NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY`
+to `true` and `NEXT_PUBLIC_CHAIN_GATEWAY_URL` to the gateway’s HTTPS origin.
+The switch-on falls 24 hours after `NEXT_PUBLIC_IDENTITY_FREEZE_AT`, or at
+`NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT` if that time comes later.
 
 ## Troubleshooting
 
@@ -322,9 +332,3 @@ the direction filters **All**, **Incoming** and **Outgoing**.
   later.
 - `Your current profile on the 6529 Network can't be read`: save the profile
   once on this page, then publish the site again.
-
-## Related Pages
-
-- [Identities Move to the 6529 Network](feature-identity-move-to-6529-network.md)
-- [Profiles Index](README.md)
-- [Delegation Index](../delegation/README.md)

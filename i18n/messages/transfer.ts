@@ -157,7 +157,7 @@ export const FR_FR_TRANSFER_MESSAGES = {
   "transfer.card.deselect": "Désélectionner",
   "transfer.card.selectForTransfer": "Sélectionner le NFT pour le transfert",
   "transfer.card.balanceTooltip":
-    "Seul le solde du portefeuille connecté peut être transféré",
+    "Seuls les exemplaires détenus par le portefeuille connecté peuvent être transférés",
   "transfer.card.imageAltFallback": "Image du NFT",
   "transfer.card.tdh": "TDH",
   "transfer.card.rank": "Rang {rank}",
@@ -240,17 +240,17 @@ export const ES_ES_TRANSFER_MESSAGES = {
   "transfer.panel.continue": "Continuar",
   "transfer.quantity.decrease": "Reducir cantidad",
   "transfer.quantity.increase": "Aumentar cantidad",
-  "transfer.remove": "Eliminar",
+  "transfer.remove": "Quitar",
   "transfer.card.loading": "Cargando",
   "transfer.card.notOwned": "No pertenece a tu cartera conectada",
   "transfer.card.select": "Seleccionar",
   "transfer.card.deselect": "Deseleccionar",
   "transfer.card.selectForTransfer": "Seleccionar NFT para transferir",
   "transfer.card.balanceTooltip":
-    "Solo se puede transferir el saldo de la cartera conectada",
+    "Solo se pueden transferir las copias que hay en la cartera conectada",
   "transfer.card.imageAltFallback": "Imagen del NFT",
   "transfer.card.tdh": "TDH",
-  "transfer.card.rank": "Rango {rank}",
+  "transfer.card.rank": "Posición {rank}",
   "recipientSelector.label": "Destinatario",
   "recipientSelector.search.searching": "Buscando…",
   "recipientSelector.search.charactersRemaining.one":
@@ -336,7 +336,7 @@ export const DE_DE_TRANSFER_MESSAGES = {
   "transfer.card.deselect": "Auswahl aufheben",
   "transfer.card.selectForTransfer": "NFT für Transfer auswählen",
   "transfer.card.balanceTooltip":
-    "Nur das Guthaben der verbundenen Wallet kann übertragen werden",
+    "Nur der Bestand der verbundenen Wallet kann übertragen werden",
   "transfer.card.imageAltFallback": "NFT-Bild",
   "transfer.card.tdh": "TDH",
   "transfer.card.rank": "Rang {rank}",

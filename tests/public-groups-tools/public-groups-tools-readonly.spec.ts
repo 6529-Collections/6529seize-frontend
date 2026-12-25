@@ -861,7 +861,7 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Der The Memes-Mint-Kalender",
+        name: "Mint-Kalender von The Memes",
       })
     ).toBeVisible();
 
@@ -893,7 +893,7 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
       page.getByRole("button", { name: "Mint-Zeitplan anzeigen" })
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Prägedatum finden" })
+      page.getByRole("button", { name: "Mint-Datum finden" })
     ).toBeVisible();
 
     await overviewMemeNumberInput.fill("551");
@@ -904,7 +904,7 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
       timeout: 30000,
     });
     await calendarMemeNumberInput.fill("551");
-    await page.getByRole("button", { name: "Prägedatum finden" }).click();
+    await page.getByRole("button", { name: "Mint-Datum finden" }).click();
     const tooltipArtworkLink = page
       .getByRole("tooltip")
       .getByRole("link", { name: "Meme #551 öffnen" });

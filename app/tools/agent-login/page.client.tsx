@@ -1,9 +1,15 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t, type MessageKey } from "@/i18n/messages";
+import { t, tRich, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/network-browse";
-import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { getAddress, isAddress } from "viem";
 import {
   AUTH_STORAGE_KEYS,
@@ -17,10 +23,21 @@ const STORAGE_KEYS = AUTH_STORAGE_KEYS;
 
 type Status = {
   readonly kind: "idle" | "success" | "error";
-  readonly message:
-    | string
-    | { readonly key: MessageKey; readonly address?: string };
+  readonly message?: {
+    readonly key: MessageKey;
+    readonly address?: string;
+    readonly field?: string;
+  };
 };
+
+class LoginValidationError extends Error {
+  readonly details: { readonly key: MessageKey; readonly field: string };
+
+  constructor(key: MessageKey, field: string) {
+    super(key);
+    this.details = { key, field };
+  }
+}
 
 type AgentLoginPayload = {
   readonly account: {
@@ -141,7 +158,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function getRecord(value: unknown, name: string): Record<string, unknown> {
   if (!isRecord(value)) {
-    throw new Error(`${name} must be an object.`);
+    throw new LoginValidationError("networkBrowse.tools.loginObject", name);
   }
   return value;
 }
@@ -152,7 +169,7 @@ function getRequiredString(
 ): string {
   const value = record[key];
   if (typeof value !== "string" || value.trim().length === 0) {
-    throw new Error(`${key} must be a non-empty string.`);
+    throw new LoginValidationError("networkBrowse.tools.loginString", key);
   }
   return value.trim();
 }
@@ -174,7 +191,10 @@ function parseAgentLoginPayload(rawPayload: string): AgentLoginPayload {
   const sessionAddress = getRequiredString(session, "address");
 
   if (!isAddress(sessionAddress)) {
-    throw new Error("address must be a valid Ethereum address.");
+    throw new LoginValidationError(
+      "networkBrowse.tools.loginAddress",
+      "address"
+    );
   }
 
   return {
@@ -354,10 +374,7 @@ function redirectHomeSoon(): void {
 export default function AgentLoginClient() {
   const locale = useBrowserLocale();
   const [rawPayload, setRawPayload] = useState("");
-  const [status, setStatus] = useState<Status>({
-    kind: "idle",
-    message: "",
-  });
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
   const isApplyDisabled = rawPayload.trim().length === 0;
 
   useEffect(() => {
@@ -383,8 +400,8 @@ export default function AgentLoginClient() {
       setStatus({
         kind: "error",
         message:
-          error instanceof Error
-            ? error.message
+          error instanceof LoginValidationError
+            ? error.details
             : { key: "networkBrowse.tools.loginFailed" },
       });
     }
@@ -400,10 +417,17 @@ export default function AgentLoginClient() {
     redirectHomeSoon();
   };
 
-  let statusText: string;
-  if (typeof status.message === "string") {
-    statusText = status.message;
-  } else {
+  let statusText: ReactNode = null;
+  if (status.message?.field) {
+    const { key, field } = status.message;
+    statusText = tRich(locale, key, {
+      field: (
+        <bdi key="field" dir="ltr">
+          {field}
+        </bdi>
+      ),
+    });
+  } else if (status.message) {
     const { key, address } = status.message;
     statusText = t(locale, key, address ? { address } : {});
   }

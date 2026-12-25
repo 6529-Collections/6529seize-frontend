@@ -36,42 +36,45 @@ jest.mock("next/image", () => ({
 }));
 
 describe("RememeAddComponent", () => {
-  const mockMemes: NFT[] = [
-    {
-      id: 1,
-      name: "The Memes #1",
-      description: "Test meme 1",
-      image: "test1.jpg",
-      animation_url: "",
-      animation_url_new: "",
-      contract: "0x123",
-      token_id: 1,
-      mint_date: "",
-      minted_by: "",
+  function makeMeme(id: number, contract: string): NFT {
+    return {
+      id,
+      name: `The Memes #${id}`,
+      description: `Test meme ${id}`,
+      image: `test${id}.jpg`,
+      contract,
+      created_at: new Date("2024-01-01T00:00:00Z"),
+      mint_price: 0,
+      supply: 1,
+      collection: "The Memes",
+      token_type: "ERC1155",
+      artist: "",
+      artist_seize_handle: "",
+      uri: "",
+      icon: "",
+      thumbnail: "",
+      scaled: "",
+      animation: "",
+      market_cap: 0,
+      floor_price: 0,
+      total_volume_last_24_hours: 0,
+      total_volume_last_7_days: 0,
+      total_volume_last_1_month: 0,
+      total_volume: 0,
+      highest_offer: 0,
       tdh: 0,
-    },
-    {
-      id: 2,
-      name: "The Memes #2",
-      description: "Test meme 2",
-      image: "test2.jpg",
-      animation_url: "",
-      animation_url_new: "",
-      contract: "0x456",
-      token_id: 2,
-      mint_date: "",
-      minted_by: "",
-      tdh: 0,
-    },
+      tdh__raw: 0,
+      boosted_tdh: 0,
+      tdh_rank: 0,
+      hodl_rate: 0,
+    };
+  }
+
+  const mockMemes = [
+    makeMeme(1, "0x123"),
+    makeMeme(2, "0x456"),
+    makeMeme(11, "0x789"),
   ];
-  mockMemes.push({
-    ...mockMemes[0]!,
-    id: 11,
-    name: "The Memes #11",
-    description: "Test meme 11",
-    image: "test11.jpg",
-    contract: "0x789",
-  });
 
   const mockVerifiedRememe = jest.fn();
 
@@ -445,7 +448,7 @@ describe("RememeAddComponent", () => {
       await user.type(screen.getByLabelText("IDs de jetons"), "1");
       await user.click(screen.getByRole("button", { name: "Références Meme" }));
       await user.click(screen.getByText("#1 - The Memes #1"));
-      await user.click(screen.getByRole("button", { name: "Valider" }));
+      await user.click(screen.getByRole("button", { name: "Vérifier" }));
       const status = await screen.findByText(expected);
       expect(status).toHaveAttribute("role", "status");
       expect(mockVerifiedRememe).toHaveBeenCalledWith(
