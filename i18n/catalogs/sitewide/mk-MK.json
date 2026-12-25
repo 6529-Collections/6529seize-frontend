@@ -3222,7 +3222,7 @@
   "chainIdentity.error.REPLACEMENT_UNDERPRICED": "Друга промена од овој паричник сè уште чека да помине. Почекајте една минута, па обидете се повторно.",
   "chainIdentity.error.SELF_RATING": "Не можете да го оцените сопствениот идентитет.",
   "chainIdentity.error.SESSION_KEY_LIMIT": "Вашиот идентитет има онолку клучеви на прелистувач колку што дозволува 6529 Network. Исклучете го клучот на друг прелистувач или почекајте еден да истече.",
-  "chainIdentity.error.SIGNER_THRESHOLD": "Паричниците што потпишаа не ги исполнуваат правилата за потпишување на оваа промена. Кодот на причината е SIGNER_THRESHOLD.",
+  "chainIdentity.error.SIGNER_THRESHOLD": "Паричниците што потпишаа не ги исполнуваат правилата за потпишување на ова дејство. Кодот на причината е SIGNER_THRESHOLD.",
   "chainIdentity.error.STALE_VERSION": "Ова се промени откако се вчита страницата. Вчитајте ја повторно и обидете се повторно.",
   "chainIdentity.error.TARGET_INACTIVE": "6529 Network не може да ја примени оваа промена на тој идентитет.",
   "chainIdentity.error.TDH_NOT_APPLIED": "6529 Network сè уште нема пресметано ниту еден TDH. Обидете се подоцна.",

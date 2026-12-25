@@ -3222,7 +3222,7 @@
   "chainIdentity.error.REPLACEMENT_UNDERPRICED": "Ana owahan liyane saka dompet iki sing isih ngenteni supaya diproses. Enteni sakmenit, banjur coba manèh.",
   "chainIdentity.error.SELF_RATING": "Sampeyan ora bisa menehi rating marang identitasmu dhéwé.",
   "chainIdentity.error.SESSION_KEY_LIMIT": "Identitasmu wis nduwèni kunci browser sakakehé kaya sing diidinaké 6529 Network. Pateni kunci ing browser liya, utawa ngentèni nganti salah siji rampung.",
-  "chainIdentity.error.SIGNER_THRESHOLD": "Dompet sing nandhatangani owahan iki ora nyukupi syarat tandha tangan. Kode alesane yaiku SIGNER_THRESHOLD.",
+  "chainIdentity.error.SIGNER_THRESHOLD": "Dompet sing nandhatangani tumindak iki ora nyukupi syarat tandha tangan. Kode alesane yaiku SIGNER_THRESHOLD.",
   "chainIdentity.error.STALE_VERSION": "Iki wis owah wiwit kaca dimuat. Muat maneh banjur coba maneh.",
   "chainIdentity.error.TARGET_INACTIVE": "Jaringan 6529 ora bisa ngetrapake owahan iki marang identitas kasebut.",
   "chainIdentity.error.TDH_NOT_APPLIED": "Jaringan 6529 durung ngetung TDH apa wae. Coba maneh mengko.",

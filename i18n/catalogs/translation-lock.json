@@ -1,10 +1,10 @@
 {
-  "revision": "55926533bd44d6d08107792a0997c2530755e575",
+  "revision": "83dfc5c5ed06eebab4a8d5c3f7438b22a57acb28",
   "catalogs": {
     "header-search": "71d87a3181ce7416fe0e4c9fa4ae803daf839c0530dae70c4e15de6fe5200e1b",
     "artwork-share": "a9dce648342954bbd06788a2321e69cfd8dde3e2cde37e4b666e5c42c34eb228",
     "page-share": "19471b60e05b45fe71510d8e45ff835e3dcce54c1f4205f838687e68ead85210",
-    "sitewide": "a76e65ade7b902ad12a3d90216fa851f0e64274fa2aac13c914c0448dcce5164"
+    "sitewide": "79905884f38ba0b744c190342e26807801a14403f06c949c2b0d9d6eee5424a1"
   },
   "locales": {
     "en-US": {
@@ -33,7 +33,7 @@
     },
     "ja-JP": {
       "count": 25280,
-      "sha256": "075aa4f11028087bb78e536d89d64b75a4eb20aa604624eacd03ae60656dd0ca"
+      "sha256": "bcd04295ef3b3afe122de9de4d6d91ef1ac51e74b1e2db1eedd356668e3a7232"
     },
     "zh-Hans": {
       "count": 25280,
@@ -109,7 +109,7 @@
     },
     "mk-MK": {
       "count": 25280,
-      "sha256": "faf407649e7f5a062e8dd92a88e80d06188867b16dbe09090c56de78b8ff3733"
+      "sha256": "4124c10868b9ec9db3eee8f004ad9cde1815a8ee6aba2ee15792815956d11d23"
     },
     "ml-IN": {
       "count": 25280,
@@ -169,7 +169,7 @@
     },
     "id-ID": {
       "count": 25280,
-      "sha256": "6593544d3b8283122b7da8ae0dd2639f0b08052646e700def873aa26e784f9a8"
+      "sha256": "98ff9c771047d1752d8b33973dcf3e40b44d3bce0428de5b1d80e9356c7af5a7"
     },
     "it-IT": {
       "count": 25280,
@@ -237,7 +237,7 @@
     },
     "jv-ID": {
       "count": 25280,
-      "sha256": "887a5c4ad940ee9454b4ffd53a42c73d2b9417af7aae732cdd657b8bffb7275e"
+      "sha256": "ee9374335702a942f2edb40ffccc814f8c64aca15592e41e7d34bb77851a26c7"
     },
     "kn-IN": {
       "count": 25280,
@@ -277,7 +277,7 @@
     },
     "sq-AL": {
       "count": 25280,
-      "sha256": "deb2ac0122eed82e2ae8b76a3bd7fd6a76ea58078e5be53d13eb9250fcbba85b"
+      "sha256": "0b4999259ca19aac3b8447bda3ba87a07a32d4ab03bd59196a15793228200294"
     },
     "ta-IN": {
       "count": 25280,
@@ -297,7 +297,7 @@
     },
     "he-IL": {
       "count": 25280,
-      "sha256": "a4476f3e9617ee7c08dac99775bc49dad766a28a49d52ea31b3f75a69d948aa7"
+      "sha256": "ef8d38c5bc77bde7c079de6fe4e2f205cfc1caa571776b8cad816b5bae97d32e"
     },
     "ur-PK": {
       "count": 25280,

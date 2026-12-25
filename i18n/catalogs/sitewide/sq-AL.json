@@ -3222,7 +3222,7 @@
   "chainIdentity.error.REPLACEMENT_UNDERPRICED": "Një ndryshim tjetër nga ky portofol po pret ende të kalojë. Prit një minutë, pastaj provo përsëri.",
   "chainIdentity.error.SELF_RATING": "Nuk mund të vlerësosh identitetin tënd.",
   "chainIdentity.error.SESSION_KEY_LIMIT": "Identiteti yt ka aq çelësa shfletuesi sa lejon Rrjeti 6529. Çaktivizo çelësin në një shfletues tjetër ose prit derisa njëri të përfundojë.",
-  "chainIdentity.error.SIGNER_THRESHOLD": "Portofolat që nënshkruan nuk i plotësojnë rregullat e nënshkrimit për këtë ndryshim. Kodi i arsyes është SIGNER_THRESHOLD.",
+  "chainIdentity.error.SIGNER_THRESHOLD": "Portofolat që nënshkruan nuk i plotësojnë rregullat e nënshkrimit për këtë veprim. Kodi i arsyes është SIGNER_THRESHOLD.",
   "chainIdentity.error.STALE_VERSION": "Kjo ka ndryshuar që kur u ngarkua faqja. Ringarko dhe provo përsëri.",
   "chainIdentity.error.TARGET_INACTIVE": "Rrjeti 6529 nuk mund ta zbatojë këtë ndryshim te ai identitet.",
   "chainIdentity.error.TDH_NOT_APPLIED": "Rrjeti 6529 nuk ka numëruar ende asnjë TDH. Provo përsëri më vonë.",

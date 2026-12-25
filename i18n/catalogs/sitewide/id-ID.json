@@ -3222,7 +3222,7 @@
   "chainIdentity.error.REPLACEMENT_UNDERPRICED": "Perubahan lain dari dompet ini masih menunggu untuk diproses. Tunggu satu menit, lalu coba lagi.",
   "chainIdentity.error.SELF_RATING": "Anda tidak dapat memberi rating pada identitas Anda sendiri.",
   "chainIdentity.error.SESSION_KEY_LIMIT": "Identitas Anda sudah memiliki kunci browser sebanyak yang diizinkan oleh 6529 Network. Matikan kunci di browser lain, atau tunggu hingga salah satunya berakhir.",
-  "chainIdentity.error.SIGNER_THRESHOLD": "Dompet yang menandatangani perubahan ini tidak memenuhi persyaratan penandatanganan. Kode alasannya adalah SIGNER_THRESHOLD.",
+  "chainIdentity.error.SIGNER_THRESHOLD": "Dompet yang menandatangani tindakan ini tidak memenuhi persyaratan penandatanganan. Kode alasannya adalah SIGNER_THRESHOLD.",
   "chainIdentity.error.STALE_VERSION": "Perubahan telah terjadi sejak halaman dimuat. Muat ulang dan coba lagi.",
   "chainIdentity.error.TARGET_INACTIVE": "6529 Network tidak dapat menerapkan perubahan ini ke identitas tersebut.",
   "chainIdentity.error.TDH_NOT_APPLIED": "6529 Network belum menghitung TDH apa pun. Coba lagi nanti.",
