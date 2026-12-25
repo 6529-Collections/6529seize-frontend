@@ -8,7 +8,11 @@ import { DropSize, type ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { commonApiFetch } from "@/services/api/common-api";
 import { createFallbackWaveMin } from "@/services/api/drop-v2-mappers";
 import { mapLeaderboardDropV2 } from "@/services/api/wave-drops-v2-api";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import {
+  environmentManager,
+  useInfiniteQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { usePhoneNavigationScreenActive } from "@/contexts/PhoneNavigationScreenContext";
 import { useMemo } from "react";
 
@@ -72,12 +76,15 @@ const mapCommunityCurationDropV2 = (drop: ApiDropV2): ApiDrop => {
 const fetchCommunityCurationsDrops = ({
   limit,
   page,
+  signal,
 }: {
   readonly limit: number;
   readonly page: number;
+  readonly signal?: AbortSignal;
 }): Promise<CommunityCurationsDropsPage> =>
   commonApiFetch<ApiDropV2PageWithoutCount>({
     endpoint: "v2/curated-profile-wave-drops",
+    ...(signal && { signal }),
     params: {
       page: `${page}`,
       page_size: `${limit}`,
@@ -88,18 +95,69 @@ const fetchCommunityCurationsDrops = ({
     next: response.next,
   }));
 
+const FIRST_PAGE_TIMEOUT_MS = 20_000;
+
+class FeedDeadlineError extends Error {
+  constructor() {
+    super("Profile Waves Feed initial request timed out");
+    this.name = "TimeoutError";
+  }
+}
+
+const fetchFirstPage = async (limit: number) => {
+  const controller = new AbortController();
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  // Race the whole read, including body parsing. Aborting the transport
+  // alone cannot unblock Retry if the transport never settles.
+  const deadline = new Promise<never>((_resolve, reject) => {
+    timeout = setTimeout(() => {
+      reject(new FeedDeadlineError());
+      controller.abort();
+    }, FIRST_PAGE_TIMEOUT_MS);
+  });
+
+  try {
+    return await Promise.race([
+      deadline,
+      fetchCommunityCurationsDrops({
+        limit,
+        page: 1,
+        signal: controller.signal,
+      }),
+    ]);
+  } finally {
+    clearTimeout(timeout);
+  }
+};
+
 export function useCommunityCurationsDrops({
   limit,
   enabled = true,
 }: UseCommunityCurationsDropsProps) {
   const screenActive = usePhoneNavigationScreenActive();
+  const client = useQueryClient();
+  const queryKey = [COMMUNITY_CURATIONS_DROPS_QUERY_KEY, { limit }];
+  const { retry } = client.defaultQueryOptions({ queryKey });
   const query = useInfiniteQuery({
-    queryKey: [COMMUNITY_CURATIONS_DROPS_QUERY_KEY, { limit }],
-    queryFn: ({ pageParam }: { pageParam: number }) =>
-      fetchCommunityCurationsDrops({
-        limit,
-        page: pageParam,
-      }),
+    queryKey,
+    queryFn: ({ pageParam }: { pageParam: number }) => {
+      // Leave the query signal unread so the feed can still populate the
+      // cache on navigation. Only a first page without cached data is timed.
+      if (pageParam !== 1 || client.getQueryData(queryKey) !== undefined) {
+        return fetchCommunityCurationsDrops({ limit, page: pageParam });
+      }
+      return fetchFirstPage(limit);
+    },
+    retry: (failureCount, error) => {
+      if (error instanceof FeedDeadlineError) {
+        return false;
+      }
+      if (typeof retry === "function") {
+        return retry(failureCount, error);
+      }
+      const policy = retry ?? (environmentManager.isServer() ? 0 : 3);
+      return typeof policy === "number" ? failureCount < policy : policy;
+    },
     enabled: enabled && screenActive,
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
