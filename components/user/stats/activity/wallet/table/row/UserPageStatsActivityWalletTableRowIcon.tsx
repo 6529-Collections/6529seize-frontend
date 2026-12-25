@@ -2,7 +2,7 @@ import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import { TransactionType } from "./UserPageStatsActivityWalletTableRow";
 
 const ACTIVITY_ICON_CLASS_NAME =
-  "tw-mr-1.5 tw-h-4 tw-w-4 tw-flex-shrink-0 tw-text-iron-500";
+  "tw-me-1.5 tw-h-4 tw-w-4 tw-flex-shrink-0 tw-text-iron-500";
 
 export default function UserPageStatsActivityWalletTableRowIcon({
   type,

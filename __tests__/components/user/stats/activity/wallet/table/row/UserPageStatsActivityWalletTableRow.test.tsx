@@ -4,6 +4,8 @@ jest.mock("next/navigation", () => ({
 }));
 
 import { render, screen } from "@testing-library/react";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { NULL_ADDRESS } from "@/constants/constants";
 import UserPageStatsActivityWalletTableRow from "@/components/user/stats/activity/wallet/table/row/UserPageStatsActivityWalletTableRow";
 jest.mock(
@@ -142,6 +144,38 @@ describe("UserPageStatsActivityWalletTableRow", () => {
       ).toHaveAttribute("href", "https://etherscan.io/tx/0xhash");
     }
   );
+
+  it("mirrors the controls and keeps the price unit and local time accessible", async () => {
+    await loadLocaleMessages("ar");
+    render(
+      <RouteLanguageContext.Provider value="ar">
+        <table>
+          <tbody>
+            <UserPageStatsActivityWalletTableRow
+              transaction={baseTx}
+              profile={profile}
+              memes={memes}
+              memeLab={memeLab}
+              nextgenCollections={nextgens}
+              locale="ar"
+            />
+          </tbody>
+        </table>
+      </RouteLanguageContext.Provider>
+    );
+    expect(screen.getByRole("row")).toHaveAttribute("dir", "rtl");
+    const cells = screen.getAllByRole("cell");
+    expect(cells[1]).toHaveClass("tw-text-end");
+    expect(cells[2]).toHaveClass("tw-text-end");
+    expect(screen.getByRole("img", { name: "ETH" })).toBeInTheDocument();
+    expect(screen.getByRole("time")).toHaveAttribute(
+      "title",
+      new Date(baseTx.transaction_date).toLocaleString("ar")
+    );
+    expect(
+      screen.getByRole("link", { name: "الانتقال إلى Etherscan" })
+    ).toHaveAttribute("href", "https://etherscan.io/tx/0xhash");
+  });
 
   it("renders sale info with value and link", () => {
     render(

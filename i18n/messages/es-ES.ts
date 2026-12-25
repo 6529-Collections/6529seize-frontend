@@ -400,13 +400,13 @@ export const ES_ES_MESSAGES = {
   "theMemes.volume.allTime": "Desde el inicio",
   "home.mintAllowlist.label": "Tu asignación",
   "home.mintAllowlist.allocationsAriaLabel":
-    "Asignaciones de mint de la wallet conectada",
+    "Asignaciones de acuñación de la cartera conectada",
   "home.mintAllowlist.connectWallet":
-    "Conecta tu wallet para ver los detalles.",
+    "Conecta tu cartera para ver los detalles.",
   "home.mintAllowlist.checking": "Comprobando…",
   "home.mintAllowlist.notPublished":
     "Disponible cuando se publique la distribución.",
-  "home.mintAllowlist.notFound": "Ninguna para esta wallet.",
+  "home.mintAllowlist.notFound": "Ninguna para esta cartera.",
   "home.mintAllowlist.unavailable": "No disponible por el momento.",
   "home.mintAllowlist.phase.phase0": "Fase 0",
   "home.mintAllowlist.phase.phase1": "Fase 1",

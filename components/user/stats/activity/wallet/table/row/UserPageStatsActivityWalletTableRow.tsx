@@ -17,8 +17,9 @@ import type { NextGenCollection } from "@/entities/INextgen";
 import type { Transaction } from "@/entities/ITransaction";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { formatDecimalString, formatInteger } from "@/i18n/format";
+import { textDirection } from "@/i18n/direction";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
-import { tRich, type MessageKey } from "@/i18n/messages";
+import { t, tRich, type MessageKey } from "@/i18n/messages";
 import {
   areEqualAddresses,
   isGradientsContract,
@@ -358,7 +359,7 @@ export default function UserPageStatsActivityWalletTableRow({
           width={40}
           height={40}
           loading="eager"
-          className="tw-ml-1 tw-h-auto tw-max-h-10 tw-w-auto tw-min-w-10 tw-flex-shrink-0 tw-rounded-sm tw-bg-iron-800 tw-object-contain tw-ring-1 tw-ring-white/10"
+          className="tw-ms-1 tw-h-auto tw-max-h-10 tw-w-auto tw-min-w-10 tw-flex-shrink-0 tw-rounded-sm tw-bg-iron-800 tw-object-contain tw-ring-1 tw-ring-white/10"
           src={imageSrc}
           alt={nftLite?.name ?? ""}
         />
@@ -390,8 +391,8 @@ export default function UserPageStatsActivityWalletTableRow({
             <span key="amount" className="tw-inline-flex tw-items-center">
               <svg
                 className="tw-h-4 tw-w-4"
-                aria-hidden="true"
-                aria-label="ethereum"
+                role="img"
+                aria-label={t(locale, "subscriptions.balance.ethUnit")}
                 enableBackground="new 0 0 1920 1920"
                 viewBox="0 0 1920 1920"
                 xmlns="http://www.w3.org/2000/svg"
@@ -417,7 +418,10 @@ export default function UserPageStatsActivityWalletTableRow({
   ) : null;
 
   return (
-    <tr className="tw-flex tw-items-center tw-justify-between">
+    <tr
+      dir={textDirection(locale)}
+      className="tw-flex tw-items-center tw-justify-between"
+    >
       <td className="tw-flex-1 tw-py-2.5">
         <span className="tw-inline-flex tw-flex-wrap tw-items-center tw-gap-x-1 tw-text-[15px]/5 tw-font-normal tw-text-iron-300 sm:tw-leading-6">
           <UserPageStatsActivityWalletTableRowIcon type={type} />
@@ -430,7 +434,7 @@ export default function UserPageStatsActivityWalletTableRow({
           })}
         </span>
       </td>
-      <td className="tw-h-full tw-px-6 tw-py-2.5 tw-text-right sm:tw-px-4">
+      <td className="tw-h-full tw-px-6 tw-py-2.5 tw-text-end sm:tw-px-4">
         <span className="tw-flex tw-items-center tw-justify-end">
           {showRoyalties && (
             <UserPageStatsActivityWalletTableRowRoyalties
@@ -461,12 +465,14 @@ export default function UserPageStatsActivityWalletTableRow({
           </a>
           <Tooltip
             id={etherscanTooltipId}
-            place="left"
+            place={textDirection(locale) === "rtl" ? "right" : "left"}
+            className="tw-text-start"
+            globalCloseEvents={{ escape: true }}
             style={TOOLTIP_STYLES}
           />
         </span>
       </td>
-      <td className="tw-w-24 tw-py-2.5 tw-text-right sm:tw-w-32">
+      <td className="tw-w-24 tw-py-2.5 tw-text-end sm:tw-w-32">
         <CommonTimeAgo
           className="tw-text-meta/5 tw-tabular-nums sm:tw-leading-6"
           timestamp={new Date(transaction.transaction_date).getTime()}

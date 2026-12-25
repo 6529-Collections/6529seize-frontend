@@ -202,6 +202,111 @@ test.describe("Direct message local sandbox @auth @medium @local-only", () => {
     await expectNoUnsafeSandboxMutations(baseURL);
   });
 
+  for (const labels of [
+    {
+      locale: "ar",
+      title: "رسالة جديدة",
+      to: "إلى:",
+      people: "الأشخاص",
+      message: "مراسلة sandbox-recipient",
+      remove: "إزالة sandbox-recipient",
+    },
+    {
+      locale: "he-IL",
+      title: "הודעה חדשה",
+      to: "אל:",
+      people: "אנשים",
+      message: "שליחת הודעה אל sandbox-recipient",
+      remove: "הסרת sandbox-recipient",
+    },
+    {
+      locale: "fa-IR",
+      title: "پیام جدید",
+      to: "به:",
+      people: "افراد",
+      message: "ارسال پیام به sandbox-recipient",
+      remove: "حذف sandbox-recipient",
+    },
+    {
+      locale: "ur-PK",
+      title: "نیا پیغام",
+      to: "بنام:",
+      people: "افراد",
+      message: "sandbox-recipient کو پیغام بھیجیں",
+      remove: "sandbox-recipient کو ہٹائیں",
+    },
+  ]) {
+    test.describe(`RTL recipient picker in ${labels.locale}`, () => {
+      test.use({ locale: labels.locale, devRoutes: ["/messages/create"] });
+
+      test("selects and removes a Latin handle by keyboard without starting a conversation", async ({
+        baseURL,
+        page,
+      }) => {
+        await page.goto("/messages/create", { waitUntil: "domcontentloaded" });
+        await waitForRouteReady(page);
+        const root = page.locator("html");
+        await expect(root).toHaveAttribute("lang", labels.locale, {
+          timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+        });
+        await expect(root).toHaveAttribute("dir", "rtl");
+        const form = page.getByRole("form", {
+          name: labels.title,
+          exact: true,
+        });
+        const input = form.getByRole("textbox", {
+          name: labels.to,
+          exact: true,
+        });
+        await expect(input).toBeVisible({
+          timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+        });
+        await dismissNextDevTools(page);
+        await input.fill("sandbox");
+        const result = form
+          .getByRole("list", { name: labels.people, exact: true })
+          .getByRole("button", { name: /^sandbox-recipient / });
+        await expect(result).toHaveAttribute("aria-pressed", "false");
+        await expect(result).toHaveCSS("text-align", /^(start|right)$/);
+        await expect(result.locator("bdi")).toHaveCSS("direction", "ltr");
+
+        await expect(input).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(result).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(result).toHaveAttribute("aria-pressed", "true");
+        await expect(
+          form.getByRole("button", { name: labels.message, exact: true })
+        ).toBeEnabled();
+        const remove = form.getByRole("button", {
+          name: labels.remove,
+          exact: true,
+        });
+        await expect(remove).toBeVisible();
+        await expectRtlRecipientChip(remove);
+        await expectNoHorizontalOverflow(page);
+
+        await page.keyboard.press("Shift+Tab");
+        await expect(input).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
+        await expect(remove).toBeFocused();
+        await page.keyboard.press("Space");
+        await expect(remove).toHaveCount(0);
+        await expect(input).toBeFocused();
+        await expect(input).toHaveValue("sandbox");
+        await expect(result).toHaveAttribute("aria-pressed", "false");
+        const requests = await fetchSandboxRequests(baseURL);
+        expect(requests).not.toContainEqual(
+          expect.objectContaining({
+            method: "POST",
+            path: "/api/waves/direct-message/new",
+          })
+        );
+        await expectNoUnsafeSandboxMutations(baseURL);
+      });
+    });
+  }
+
   test("keeps recipient results and the action usable after blur and viewport changes", async ({
     page,
   }, testInfo) => {
@@ -560,6 +665,31 @@ async function expectSandboxDirectMessageReady(page: Page) {
   });
   await dismissNextDevTools(page);
   await expectNoHorizontalOverflow(page);
+}
+
+async function expectRtlRecipientChip(remove: Locator) {
+  const chip = remove.locator("..");
+  const handle = chip.locator("bdi");
+  await expect(handle).toHaveText("sandbox-recipient");
+  await expect(handle).toHaveCSS("direction", "ltr");
+
+  // The avatar gets the inset on the right. The remove button sits left.
+  const layout = await chip.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    const avatar = element.firstElementChild?.getBoundingClientRect();
+    const label = element.querySelector("bdi")?.getBoundingClientRect();
+    const button = element.querySelector("button")?.getBoundingClientRect();
+    if (!avatar || !label || !button) throw new Error("Incomplete chip");
+    return {
+      avatarInset: bounds.right - avatar.right,
+      removeInset: button.left - bounds.left,
+      removeAtLeft: button.right <= label.left,
+      avatarAtRight: avatar.left >= label.right,
+    };
+  });
+  expect(layout.avatarInset).toBeGreaterThan(layout.removeInset);
+  expect(layout.removeAtLeft).toBe(true);
+  expect(layout.avatarAtRight).toBe(true);
 }
 
 async function seedQuickReaction(page: Page) {
