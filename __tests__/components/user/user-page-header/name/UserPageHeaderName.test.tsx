@@ -103,7 +103,7 @@ describe("UserPageHeaderName", () => {
       expect(
         screen.getByText("A rejoint 6529.io en déc. 2023")
       ).toBeInTheDocument();
-      expect(screen.getByText("Historique du réseau")).toBeInTheDocument();
+      expect(screen.getByText("Historique sur le réseau")).toBeInTheDocument();
       expect(
         screen.getByText("Validateur inscrit depuis le 13 nov. 2026")
       ).toBeInTheDocument();
