@@ -276,6 +276,8 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.ed.stepDown": "One price step lower",
   "streamSepolia.ed.stepUp": "One price step higher",
   "streamSepolia.ed.editions": "Editions",
+  "streamSepolia.ed.quantityLowered":
+    "The most you can bid for is {count}. The quantity was changed to {count}.",
   "streamSepolia.ed.fewer": "One fewer",
   "streamSepolia.ed.more": "One more",
   "streamSepolia.ed.youPay": "You send {amount} ETH now.",
