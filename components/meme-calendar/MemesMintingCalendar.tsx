@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageLanguage } from "@/components/i18n/LocalizedRoute";
 import type { CommonSelectItem } from "@/components/utils/select/CommonSelect";
 import CommonTabs from "@/components/utils/select/tabs/CommonTabs";
 import ClientOnly from "@/components/client-only/ClientOnly";
@@ -12,10 +13,11 @@ import MemeCalendar from "./MemeCalendar";
 import MemeCalendarOverview from "./MemeCalendarOverview";
 
 export default function MemesMintingCalendar({
-  locale = DEFAULT_LOCALE,
+  locale: linkLocale = DEFAULT_LOCALE,
 }: {
   readonly locale?: SupportedLocale | undefined;
 }) {
+  const locale = usePageLanguage(linkLocale);
   const [displayTz, setDisplayTz] = useState<DisplayTz>("local");
   const publishedMemes = usePublishedMemes();
   const timezoneItems: readonly CommonSelectItem<DisplayTz>[] = [

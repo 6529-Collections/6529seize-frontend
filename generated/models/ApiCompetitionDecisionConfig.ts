@@ -15,6 +15,9 @@ import { HttpFile } from '../http/http';
 
 export class ApiCompetitionDecisionConfig {
     'strategy': { [key: string]: any; } | null;
+    /**
+    * When a `RANK` competition next picks winners, in milliseconds since 1970, or null when there is none. An `APPROVE` competition picks a winner once an entry has stayed at or above its threshold for winning_threshold_min_duration_ms (at once when that is 0), so its time is a placeholder far in the future.
+    */
     'next_decision_time': number | null;
     'winning_min_threshold': number | null;
     'winning_max_threshold': number | null;

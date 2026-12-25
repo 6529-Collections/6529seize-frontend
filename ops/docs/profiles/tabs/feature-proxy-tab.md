@@ -2,12 +2,24 @@
 
 ## Overview
 
-The `Proxy` tab at `/{user}/proxy` shows proxy relationships and their actions in
-two sections: `Received proxies` and `Granted proxies`.
+The `Proxy` tab at `/{user}/proxy` shows [proxy TDH](feature-proxy-tdh-tab.md)
+first. On your own identity, `Older proxies` follows it: the proxies made on
+6529.io before proxy TDH, in two sections, `Received proxies` and
+`Granted proxies`.
+
+From the identity freeze, proxy TDH replaces their REP and NIC actions. The
+list then shows only the other actions, and a proxy left with none drops out.
+With no older proxies left, `Older proxies` hides where proxy TDH shows above
+it, and otherwise says `No proxies.`, so the section never leaves the tab
+blank. An identity with no handle has none to show. The account menu's
+`Proxy Profile` list drops a received proxy with only REP and NIC actions,
+unless you are using it. `Assign Proxy`, `Add A Proxy`, credit rows and
+credit editing below apply only before the freeze, since `Allocate Rep` and
+`Allocate NIC` were the only types they offered.
 
 `Received proxies` means profiles that let you act for them. `Granted proxies`
-means profiles you let act for you. Each relationship shows the linked grantor
-and receiver above its action blocks.
+means profiles you let act for you. Each pair shares one card. The names at the
+top link to their profiles. Each action has its own row.
 
 Use this page to:
 
@@ -28,8 +40,12 @@ Use this page to:
 
 ## Visibility and Access Rules
 
-- The `Proxy` tab is visible only when the opened profile matches your connected
-  handle or one of your connected wallets.
+- In builds with a chain gateway, every visitor sees the `Proxy` tab with its
+  proxy TDH section. `Older proxies` shows only on your own identity:
+  the same handle or consolidation key as your signed-in identity.
+- Without a chain gateway, the `Proxy` tab is visible only on your own
+  identity.
+- `/{user}/proxy-tdh` redirects to `/{user}/proxy`.
 - If you open `/{user}/proxy` while your signed-in profile session is still
   loading, the tab stays visible until the app finishes checking whether the
   opened profile is yours.
@@ -111,9 +127,9 @@ return to your primary profile; that switch also requires signing in.
 
 ## Action Controls and Status
 
-- Each action shows its name and available buttons on the first line, with
-  statuses and details underneath. On phones, statuses have their own line
-  before the details.
+- On wide cards, the action name appears on the left, its statuses and details
+  in the middle and its buttons on the right. On narrow cards, the buttons
+  follow the details.
 - Rejected and revoked actions have muted titles.
 - Statuses read from grantor to receiver, separated by an arrow:
   - grantor side: `Granted` or `Revoked`
@@ -129,7 +145,7 @@ return to your primary profile; that switch also requires signing in.
 - Grantors can edit:
   - credit amount (credit actions only)
   - end time (`No end time` toggle or specific end time)
-- Credit and end-time editors open inside the action's block on desktop and in
+- Credit and end-time editors open in the action row on desktop and in
   a bottom sheet below 1024px on mobile web and in the app. The sheet title is
   the action name. On phones, `Cancel` and `Update` share one row.
   `Cancel` returns to the action details without saving. The end-time unit
@@ -156,6 +172,9 @@ return to your primary profile; that switch also requires signing in.
 
 - List filtering (`All`/`Received`/`Granted`) is local UI state and is not
   stored in the URL.
+- Since identity editing paused for the move to the 6529 Network, `Assign Proxy`
+  and `Add A Proxy` don't show: the only types they offered were `Allocate Rep`
+  and `Allocate NIC`, which proxy TDH replaces.
 - Query-string profile routing behavior is owned by profile navigation docs:
   [Profile Routes and Tab Visibility](../navigation/feature-tabs.md).
 

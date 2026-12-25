@@ -1,5 +1,9 @@
 "use client";
 
+import "@/i18n/namespaces/distribution-plan-actions";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import { useContext, useEffect, useMemo, useState } from "react";
 import type { AllowlistToolSelectMenuMultipleOption } from "@/components/allowlist-tool/common/select-menu-multiple/AllowlistToolSelectMenuMultiple";
 import AllowlistToolSelectMenuMultiple from "@/components/allowlist-tool/common/select-menu-multiple/AllowlistToolSelectMenuMultiple";
@@ -11,9 +15,10 @@ import ComponentConfigNextBtn from "./ComponentConfigNextBtn";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
 import BuildPhaseFormConfigModalTitle from "./BuildPhaseFormConfigModalTitle";
 import ComponentConfigMeta from "./ComponentConfigMeta";
+import { useExclusionPickerLabels } from "./useExclusionPickerLabels";
 
 const SELECT_ALL_OPTION: AllowlistToolSelectMenuMultipleOption = {
-  title: "Exclude All Prior Groups",
+  title: "",
   subTitle: null,
   value: "select-all",
 };
@@ -38,6 +43,8 @@ export default function SnapshotExcludeComponentWinners({
   title,
   onClose,
 }: SnapshotExcludeComponentWinnersProps) {
+  const locale = useBrowserLocale();
+  const pickerLabels = useExclusionPickerLabels("groups");
   const { setToasts } = useContext(DistributionPlanToolContext);
   const options = useMemo<AllowlistToolSelectMenuMultipleOption[]>(
     () => [
@@ -127,7 +134,7 @@ export default function SnapshotExcludeComponentWinners({
   const onExcludePreviousWinners = () => {
     if (selectedOptions.length === 0) {
       setToasts({
-        messages: ["Select at least one component."],
+        messages: [t(locale, "distributionPlanActions.selectComponent")],
         type: "error",
       });
       return;
@@ -138,21 +145,26 @@ export default function SnapshotExcludeComponentWinners({
     });
   };
 
+  const withGroupLabel = (option: AllowlistToolSelectMenuMultipleOption) =>
+    option.value === SELECT_ALL_OPTION.value
+      ? {
+          ...option,
+          title: t(locale, "distributionPlanActions.excludeAllPrior"),
+        }
+      : option;
+
   return (
     <div className="tw-relative tw-px-6 tw-pb-6 tw-pt-4">
       <BuildPhaseFormConfigModalTitle title={title} onClose={onClose} />
       <DistributionPlanSecondaryText>
-        Exclude Allowlist Members From Prior Groups.
+        {t(locale, "emma.plan.excludeAllowlistMembersFromPriorGroups")}
       </DistributionPlanSecondaryText>
 
       <div className="tw-mt-6">
         <AllowlistToolSelectMenuMultiple
-          label="Select Groups To Exclude"
-          placeholder="No groups excluded"
-          allSelectedTitle="All Groups Excluded"
-          someSelectedTitleSuffix="Groups Excluded"
-          options={options}
-          selectedOptions={selectedOptions}
+          {...pickerLabels}
+          options={options.map(withGroupLabel)}
+          selectedOptions={selectedOptions.map(withGroupLabel)}
           toggleSelectedOption={toggleSelectedOption}
         />
       </div>

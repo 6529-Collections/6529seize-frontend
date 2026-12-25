@@ -156,8 +156,10 @@ Browser realtime notification delivery remains connected while the tab is hidden
   names on mobile and desktop. The name opens the relevant decision or entry.
 
 - Returned voting credit notifications name the submission and decision and
-  show the amount released when a submission wins or its author permanently
-  deletes it. They apply to decisions with a shared (`WAVE`) credit budget.
+  show the amount released when a submission wins, its author permanently
+  deletes it, or its author edits it in the first 15 minutes after
+  submitting (an edit resets the entry's votes). They apply to decisions with a
+  shared (`WAVE`) credit budget.
   Credits are reusable immediately in the same decision; notifications can
   arrive shortly afterward. The amount is the current allocation when released,
   including the absolute value of negative votes, rather than a time-weighted
@@ -165,9 +167,15 @@ Browser realtime notification delivery remains connected while the tab is hidden
 - A winning submission title opens its decision entry. After author deletion,
   the saved title stays visible as text and the decision name remains linked.
   Removing an already-winning entry does not return credits or notify a second
-  time. Zero votes, submission edits, admin deletion and system cleanup do not
-  create returned-credit notifications. Existing vote notification preferences
-  apply to the feed and push delivery.
+  time.
+- After an author's edit, the notification says the submission was edited and
+  your vote was reset, and the title opens the edited entry so you can vote
+  again. Each edit sends its own notification; the artist gets none for their
+  own vote. In the desktop notification inbox the row reads, for example,
+  `Artwork was edited, so your vote was reset: 1,500 voting credits returned`.
+- Zero votes, admin deletion and system cleanup do not create returned-credit
+  notifications. The notification always appears in the feed; its push
+  follows the device's `Drops - Voted` push setting.
 
 - Notifications are separated by spacing, and timestamps use secondary emphasis.
 - Long profile names, wave names, rating categories, and fallback details wrap

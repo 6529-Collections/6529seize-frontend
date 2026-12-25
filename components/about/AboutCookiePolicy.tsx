@@ -1,11 +1,13 @@
 "use client";
 
+import { LegalReader, useLegalView } from "@/components/legal/LegalReader";
+import "@/i18n/namespaces/legal-cookies";
+
 import {
   CONSENT_ESSENTIAL_COOKIE,
   CONSENT_EULA_COOKIE,
   CONSENT_PERFORMANCE_COOKIE,
 } from "@/constants/constants";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -97,8 +99,39 @@ function AwsRumCookieRows({
   );
 }
 
+const legalKeys = [
+  "legal.cookies.list.heading",
+  "legal.cookies.list.overview",
+  "legal.cookies.necessary.heading",
+  "legal.cookies.necessary.description",
+  "legal.cookies.necessary.session",
+  "legal.cookies.performance.heading",
+  "legal.cookies.performance.description",
+  "legal.cookies.retention.heading",
+  "legal.cookies.retention.description",
+  "legal.cookies.performance.enabled",
+  "legal.cookies.performance.disabled",
+  "about.contents.pages.cookiePolicy",
+  "about.cookiePolicy.lastUpdated",
+  "about.cookiePolicy.table.domain",
+  "about.cookiePolicy.table.cookies",
+  "about.cookiePolicy.table.cookiesUsed",
+  "about.cookiePolicy.table.lifespan",
+  "about.cookiePolicy.firstParty",
+  "about.cookiePolicy.lifespan.sevenDays",
+  "about.cookiePolicy.lifespan.oneYear",
+  "about.cookiePolicy.cookieWithProvider",
+  "about.cookiePolicy.awsRum.provider",
+  "about.cookiePolicy.awsRum.userId.purpose",
+  "about.cookiePolicy.awsRum.userId.lifespan",
+  "about.cookiePolicy.awsRum.session.purpose",
+  "about.cookiePolicy.awsRum.session.lifespan",
+  "about.cookiePolicy.awsRum.sampling",
+] as const;
+
 export default function AboutCookiePolicy() {
-  const locale = useBrowserLocale();
+  const view = useLegalView(legalKeys);
+  const { locale } = view;
   const { showCookieConsent, consent, reject, performanceConsent } =
     useCookieConsent();
   const firstPartyLabel = t(locale, "about.cookiePolicy.firstParty");
@@ -120,16 +153,26 @@ export default function AboutCookiePolicy() {
   };
 
   return (
-    <Container fluid horizontalPadding={false}>
+    <Container
+      lang={locale}
+      dir={view.documentDirection}
+      fluid
+      horizontalPadding={false}
+    >
       <Row>
         <Col>
-          <h1>Cookie Policy</h1>
+          <h1>{t(locale, "about.contents.pages.cookiePolicy")}</h1>
+          <LegalReader view={view} />
         </Col>
       </Row>
       <Row>
-        <Col className="tw-pb-3 tw-pt-2 tw-text-left tw-text-sm tw-leading-6 tw-text-iron-500">
-          {t(locale, "about.cookiePolicy.lastUpdated", {
-            date: formatDate(locale, COOKIE_POLICY_LAST_UPDATED, {
+        <Col
+          lang={view.browser}
+          dir={view.controlDirection}
+          className="tw-pb-3 tw-pt-2 tw-text-left tw-text-sm tw-leading-6 tw-text-iron-500"
+        >
+          {t(view.browser, "about.cookiePolicy.lastUpdated", {
+            date: formatDate(view.browser, COOKIE_POLICY_LAST_UPDATED, {
               year: "numeric",
               month: "long",
               day: "numeric",
@@ -142,19 +185,14 @@ export default function AboutCookiePolicy() {
           <Container fluid horizontalPadding={false}>
             <Row className="tw-pb-3">
               <Col>
-                <h2 className="tw-mb-0">Cookie List</h2>
+                <h2 className="tw-mb-0">
+                  {t(locale, "legal.cookies.list.heading")}
+                </h2>
               </Col>
             </Row>
             <Row className="tw-pb-2 tw-pt-2">
               <Col>
-                <p>
-                  A cookie is a small piece of data (text file) that a website -
-                  when visited by a user - asks your browser to store on your
-                  device in order to remember information about you. Those
-                  cookies are set by us and called first-party cookies. More
-                  specifically, we use cookies and other tracking technologies
-                  for the following purposes:
-                </p>
+                <p>{t(locale, "legal.cookies.list.overview")}</p>
               </Col>
             </Row>
           </Container>
@@ -165,21 +203,18 @@ export default function AboutCookiePolicy() {
           <Container fluid horizontalPadding={false}>
             <Row className="tw-pb-3">
               <Col>
-                <h3 id="strictly-necessary-cookies-heading" className="tw-mb-0">
-                  Strictly Necessary Cookies
+                <h3
+                  lang={view.browser}
+                  dir={view.controlDirection}
+                  id="strictly-necessary-cookies-heading"
+                  className="tw-mb-0"
+                >
+                  {t(view.browser, "legal.cookies.necessary.heading")}
                 </h3>
               </Col>
             </Row>
             <Row className="tw-pt-2">
-              <Col>
-                These cookies are necessary for the website to function and
-                cannot be switched off in our systems. They are usually only set
-                in response to actions made by you which amount to a request for
-                services. You can set your browser to block or alert you about
-                these cookies, but some parts of the site will not then work.
-                These cookies do not store any personally identifiable
-                information.
-              </Col>
+              <Col>{t(locale, "legal.cookies.necessary.description")}</Col>
             </Row>
             <Row className="tw-pt-5">
               <Col
@@ -223,7 +258,11 @@ export default function AboutCookiePolicy() {
                     </tr>
                     <tr>
                       <td>6529.io</td>
-                      <td>__Host-wallet-auth (JWT Authentication)</td>
+                      <td>
+                        {t(locale, "legal.cookies.necessary.session", {
+                          cookie: "__Host-wallet-auth",
+                        })}
+                      </td>
                       <td>{firstPartyLabel}</td>
                       <td>{sevenDaysLabel}</td>
                     </tr>
@@ -250,9 +289,13 @@ export default function AboutCookiePolicy() {
         <Col>
           <Container fluid horizontalPadding={false}>
             <Row className="tw-pb-3">
-              <Col className="tw-flex tw-items-center tw-justify-between">
+              <Col
+                lang={view.browser}
+                dir={view.controlDirection}
+                className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2"
+              >
                 <h3 id="performance-cookies-heading" className="tw-mb-0">
-                  Performance Cookies
+                  {t(view.browser, "legal.cookies.performance.heading")}
                 </h3>
                 <span className="tw-flex tw-items-center tw-gap-2">
                   <label
@@ -261,7 +304,9 @@ export default function AboutCookiePolicy() {
                     className="tw-text-iron-100"
                   >
                     <b>
-                      {isPerformanceCookiesEnabled ? "Enabled" : "Disabled"}
+                      {isPerformanceCookiesEnabled
+                        ? t(view.browser, "legal.cookies.performance.enabled")
+                        : t(view.browser, "legal.cookies.performance.disabled")}
                     </b>
                   </label>
                   <Toggle
@@ -275,17 +320,7 @@ export default function AboutCookiePolicy() {
               </Col>
             </Row>
             <Row className="tw-pt-2">
-              <Col>
-                This website utilizes performance cookies that are stored on
-                your computer. These cookies allow us to count visits and
-                traffic sources so we can measure and improve the performance of
-                our site. They help in identifying which pages are the most and
-                least popular and see how visitors move around the site. All
-                information these cookies collect is aggregated and therefore
-                anonymous. If you do not allow these cookies we will not know
-                when you have visited our site, and will not be able to monitor
-                its performance.
-              </Col>
+              <Col>{t(locale, "legal.cookies.performance.description")}</Col>
             </Row>
             <Row className="tw-pt-5">
               <Col
@@ -369,14 +404,14 @@ export default function AboutCookiePolicy() {
                 <Container fluid horizontalPadding={false}>
                   <Row className="tw-pb-3">
                     <Col>
-                      <h4 className="tw-mb-0">Retention Policy</h4>
+                      <h4 className="tw-mb-0">
+                        {t(locale, "legal.cookies.retention.heading")}
+                      </h4>
                     </Col>
                   </Row>
                   <Row>
                     <Col>
-                      We will retain a record of your acceptance of any
-                      performance cookie for the lifespan of the applicable
-                      cookie plus up to 30 days thereafter.
+                      {t(locale, "legal.cookies.retention.description")}
                     </Col>
                   </Row>
                 </Container>

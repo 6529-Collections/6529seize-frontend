@@ -1,3 +1,4 @@
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import styles from "@/styles/Home.module.css";
 
 import MemeLabPageComponent from "@/components/memelab/MemeLabPage";
@@ -35,7 +36,10 @@ export default async function MemeLabPage({
   }
 
   return (
-    <main className={styles["main"]} lang={locale}>
+    <LocalizedRoute
+      requestedLocale={resolvedSearchParams.locale}
+      className={styles["main"]}
+    >
       {resolution.kind === "published" ? (
         <JsonLdScript
           data={buildNftPageJsonLd({
@@ -50,7 +54,7 @@ export default async function MemeLabPage({
       <Suspense fallback={<MemePageSkeleton />}>
         <MemeLabPageComponent nftId={id} locale={locale} />
       </Suspense>
-    </main>
+    </LocalizedRoute>
   );
 }
 

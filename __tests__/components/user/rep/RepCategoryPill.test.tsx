@@ -1,7 +1,11 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import RepCategoryPill from "@/components/user/rep/RepCategoryPill";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import type { ApiRepCategory } from "@/generated/models/ApiRepCategory";
-import type { RepDirection } from "@/components/user/rep/UserPageRep.helpers";
+import {
+  getContributorLabel,
+  type RepDirection,
+} from "@/components/user/rep/UserPageRep.helpers";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 jest.mock("@/components/common/OverlappingAvatars", () => ({
@@ -35,7 +39,65 @@ const category: ApiRepCategory = {
   top_contributors: [],
 };
 
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
+
 describe("RepCategoryPill", () => {
+  afterEach(() => {
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
+  });
+
+  it.each([
+    [1, "1 оценщик", "1 получатель"],
+    [2, "2 оценщика", "2 получателя"],
+    [5, "5 оценщиков", "5 получателей"],
+    [12, "12 оценщиков", "12 получателей"],
+    [21, "21 оценщик", "21 получатель"],
+    [24, "24 оценщика", "24 получателя"],
+  ] as const)(
+    "inflects Russian contributor counts for %i",
+    (count, raters, receivers) => {
+      expect(getContributorLabel("ru-RU", "received", count)).toBe(raters);
+      expect(getContributorLabel("ru-RU", "given", count)).toBe(receivers);
+    }
+  );
+
+  it("uses the few form for both Russian action names", () => {
+    expect(getContributorLabel("ru-RU", "received", 3, "view")).toBe(
+      "Показать оценщиков (3)"
+    );
+    expect(getContributorLabel("ru-RU", "given", 23, "view")).toBe(
+      "Показать получателей (23)"
+    );
+  });
+
+  it("keeps the REP direction and number in the selected language", () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("fr-FR");
+    const onOpenContributors = jest.fn();
+    const { rerender } = render(
+      <RepCategoryPill
+        category={category}
+        onOpenContributors={onOpenContributors}
+      />
+    );
+    expect(screen.getByText("2 évaluateurs")).toBeVisible();
+    rerender(
+      <RepCategoryPill
+        category={{ ...category, contributor_count: 1 }}
+        direction="given"
+        onOpenContributors={onOpenContributors}
+      />
+    );
+    expect(screen.getByText("1 destinataire")).toBeVisible();
+    fireEvent.click(screen.getByRole("button"));
+    expect(onOpenContributors).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: category.category,
+        contributor_count: 1,
+      })
+    );
+  });
   it("hides stale personal amounts unless the caller enables them for a signed-in viewer", () => {
     render(
       <RepCategoryPill category={category} onOpenContributors={jest.fn()} />
@@ -101,6 +163,7 @@ describe("RepCategoryPill", () => {
               {
                 profile: {
                   id: "alice",
+                  chain_id: null,
                   handle: "alice",
                   primary_address: "0x123",
                   pfp: null,

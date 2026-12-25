@@ -1,3 +1,7 @@
+import "@/i18n/namespaces/nextgen-gallery";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { Button, Col, Container, Row } from "./NextGenAdminShared";
 import NextGenAdminArtistSignCollection from "./NextGenAdminArtistSignCollection";
 import NextGenAdminProposeAddressesAndPercentages, {
@@ -59,6 +63,7 @@ export function NextGenAdminMenu({
   readonly focus: Focus;
   readonly setFocus: (focus: Focus) => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <Container className="!tw-p-0">
       <Row className="tw-pb-2 tw-pt-2">
@@ -66,7 +71,7 @@ export function NextGenAdminMenu({
           className={getAdminTabClassName(focus === Focus.GLOBAL)}
           onClick={() => setFocus(Focus.GLOBAL)}
         >
-          <b>Global</b>
+          <b>{t(locale, "nextgenActions.admin.form.global")}</b>
         </Col>
       </Row>
       <Row className="tw-pb-2 tw-pt-2">
@@ -74,7 +79,7 @@ export function NextGenAdminMenu({
           className={getAdminTabClassName(focus === Focus.COLLECTION)}
           onClick={() => setFocus(Focus.COLLECTION)}
         >
-          <b>Collection</b>
+          <b>{t(locale, "nextgenGallery.labelCollection")}</b>
         </Col>
       </Row>
       <Row className="tw-pb-2 tw-pt-2">
@@ -82,7 +87,7 @@ export function NextGenAdminMenu({
           className={getAdminTabClassName(focus === Focus.ARTIST)}
           onClick={() => setFocus(Focus.ARTIST)}
         >
-          <b>Artist</b>
+          <b>{t(locale, "nextgenGallery.token.artistLabel")}</b>
         </Col>
       </Row>
     </Container>
@@ -90,15 +95,16 @@ export function NextGenAdminMenu({
 }
 
 export function NextGenAdminRestrictionMessage() {
+  const locale = useBrowserLocale();
   return (
     <Container className="!tw-p-0">
       <Row className="tw-pt-2">
         <Col className="tw-flex tw-flex-col tw-items-center tw-gap-4">
           <h4 className="tw-text-base tw-font-bold tw-text-white md:tw-text-lg">
-            ONLY ADMIN WALLETS CAN USE THIS dAPP.
+            {t(locale, "nextgenActions.admin.form.wallets")}
           </h4>
           <h4 className="tw-text-base tw-font-bold tw-text-white md:tw-text-lg">
-            PLEASE USE AN ADMIN WALLET TO CONTINUE.
+            {t(locale, "nextgenActions.admin.form.continue")}
           </h4>
         </Col>
       </Row>
@@ -117,13 +123,14 @@ export function NextGenAdminArtistActions({
   readonly isArtist: boolean | undefined;
   readonly setArtistFocus: (focus: ArtistFocus) => void;
 }) {
+  const locale = useBrowserLocale();
   if (!isArtist) {
     return (
       <Container>
         <Row className="tw-pt-2">
           <Col className="tw-flex tw-flex-col tw-items-center tw-gap-4">
             <h4 className="tw-text-base tw-font-bold tw-text-white md:tw-text-lg">
-              ONLY COLLECTION ARTISTS CAN USE THIS SECTION.
+              {t(locale, "nextgenActions.admin.artistOnly")}
             </h4>
           </Col>
         </Row>
@@ -136,7 +143,7 @@ export function NextGenAdminArtistActions({
       <Row>
         <Col xs={12}>
           <h4 className="tw-text-base tw-font-bold tw-text-white md:tw-text-lg">
-            SELECT ACTION
+            {t(locale, "nextgenActions.admin.selectAction")}
           </h4>
         </Col>
       </Row>
@@ -146,7 +153,7 @@ export function NextGenAdminArtistActions({
             className="tw-rounded-none tw-border-0 tw-bg-white tw-px-5 tw-py-1.5 tw-font-bold tw-text-black hover:tw-bg-[rgb(215,215,215)] disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
             onClick={() => setArtistFocus(ArtistFocus.SIGN_COLLECTION)}
           >
-            Sign Collection
+            {t(locale, "nextgenActions.admin.signCollection")}
           </Button>
         </Col>
       </Row>
@@ -160,7 +167,7 @@ export function NextGenAdminArtistActions({
               )
             }
           >
-            Propose Primary Addresses and Percentages
+            {t(locale, "nextgenActions.admin.form.proposePrimary")}
           </Button>
           <Button
             className="tw-rounded-none tw-border-0 tw-bg-white tw-px-5 tw-py-1.5 tw-font-bold tw-text-black hover:tw-bg-[rgb(215,215,215)] disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
@@ -170,7 +177,7 @@ export function NextGenAdminArtistActions({
               )
             }
           >
-            Propose Secondary Addresses and Percentages
+            {t(locale, "nextgenActions.admin.form.proposeSecondary")}
           </Button>
         </Col>
       </Row>

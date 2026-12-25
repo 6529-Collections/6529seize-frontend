@@ -46,6 +46,7 @@ import { ApiWaveMetadataType } from "@/generated/models/ApiWaveMetadataType";
 import { ApiWaveParticipationRequirement } from "@/generated/models/ApiWaveParticipationRequirement";
 import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose";
 import { IMAGE_TRANSFORMER } from "../lexical/transformers/ImageTransformer";
+import { EMOJI_TRANSFORMER } from "../lexical/transformers/EmojiTransformer";
 import { SAFE_MARKDOWN_TRANSFORMERS } from "../lexical/transformers/markdownTransformers";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -326,16 +327,18 @@ const CreateDropWrapper = forwardRef<
         newNft,
       ]);
     };
-    const getMarkdown = () =>
-      editorState
-        ? exportDropMarkdown(editorState, [
+    const markdownOf = (state: EditorState | null) =>
+      state
+        ? exportDropMarkdown(state, [
             ...SAFE_MARKDOWN_TRANSFORMERS,
             MENTION_TRANSFORMER,
             HASHTAG_TRANSFORMER,
             WAVE_MENTION_TRANSFORMER,
             IMAGE_TRANSFORMER,
+            EMOJI_TRANSFORMER,
           ])
         : null;
+    const getMarkdown = () => markdownOf(editorState);
 
     const getHasPendingInlineImageUpload = () =>
       isPreparingFiles || hasPendingInlineImageUploadMarkdown(getMarkdown());
@@ -571,8 +574,9 @@ const CreateDropWrapper = forwardRef<
       };
     };
 
-    const getDropSnapshot = (): CreateDropConfig => {
-      const markdown = getMarkdown();
+    // The drop as the editor holds it, with the words of `state`.
+    const snapshotOf = (state: EditorState | null): CreateDropConfig => {
+      const markdown = markdownOf(state);
       const parts = getExistingPartsSnapshot();
       const draftPart = getDraftPart(markdown, parts.length);
       if (draftPart) {
@@ -590,6 +594,13 @@ const CreateDropWrapper = forwardRef<
         ...{ ...(address && { signer_address: address }) },
       };
     };
+    const getDropSnapshot = (): CreateDropConfig => snapshotOf(editorState);
+    // The editor's start goes only to an embedder that asks for it, built
+    // from the state the editor reports rather than this render's state.
+    const onDraftReady = draftContext?.onReady;
+    const onInitialEditorState = onDraftReady
+      ? (state: EditorState) => onDraftReady(snapshotOf(state))
+      : undefined;
 
     const onDropPart = (): CreateDropConfig | null => {
       if (loading) {
@@ -675,6 +686,7 @@ const CreateDropWrapper = forwardRef<
           onViewChange={setViewTypeWhenUnlocked}
           onEditorState={setEditorStateWhenUnlocked}
           onUploadEditorStateChange={syncUploadEditorState}
+          onInitialEditorState={onInitialEditorState}
           onMentionedUser={onMentionedUserWhenUnlocked}
           onMentionedWave={onMentionedWaveWhenUnlocked}
           onReferencedNft={onReferencedNft}
@@ -711,6 +723,7 @@ const CreateDropWrapper = forwardRef<
           onViewChange={setViewTypeWhenUnlocked}
           onEditorState={setEditorStateWhenUnlocked}
           onUploadEditorStateChange={syncUploadEditorState}
+          onInitialEditorState={onInitialEditorState}
           onMentionedUser={onMentionedUserWhenUnlocked}
           onMentionedWave={onMentionedWaveWhenUnlocked}
           onReferencedNft={onReferencedNft}

@@ -4,6 +4,7 @@ jest.mock("next/navigation", () => ({
 }));
 
 import { render, screen } from "@testing-library/react";
+import { NULL_ADDRESS } from "@/constants/constants";
 import UserPageStatsActivityWalletTableRow from "@/components/user/stats/activity/wallet/table/row/UserPageStatsActivityWalletTableRow";
 jest.mock(
   "@/components/user/stats/activity/wallet/table/row/UserPageStatsActivityWalletTableRowIcon",
@@ -47,6 +48,100 @@ describe("UserPageStatsActivityWalletTableRow", () => {
     value: 2,
     token_count: 1,
   };
+
+  it.each([
+    ["en-US", "x1234"],
+    ["de-DE", "x1.234"],
+  ] as const)("formats wallet token quantities in %s", (locale, expected) => {
+    render(
+      <table>
+        <tbody>
+          <UserPageStatsActivityWalletTableRow
+            transaction={{ ...baseTx, token_count: 1234 }}
+            profile={profile}
+            memes={memes}
+            memeLab={memeLab}
+            nextgenCollections={nextgens}
+            locale={locale}
+          />
+        </tbody>
+      </table>
+    );
+    expect(screen.getByText(expected)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["fr-FR", "pour 0,125"],
+    ["ja-JP", "0.125で"],
+  ] as const)(
+    "orders the price for %s without changing the value",
+    (locale, price) => {
+      render(
+        <table>
+          <tbody>
+            <UserPageStatsActivityWalletTableRow
+              transaction={{ ...baseTx, value: 0.125 }}
+              profile={profile}
+              memes={memes}
+              memeLab={memeLab}
+              nextgenCollections={nextgens}
+              locale={locale}
+            />
+          </tbody>
+        </table>
+      );
+      expect(screen.getByRole("row")).toHaveTextContent(price);
+    }
+  );
+
+  it.each([
+    ["0xabc", "0xabc", "0xdef", 2, "a vendu", true, true],
+    ["0xdef", "0xabc", "0xdef", 2, "a acheté", true, true],
+    ["0xabc", "0xabc", "0xdef", 0, "a transféré", true, false],
+    ["0xdef", "0xabc", "0xdef", 0, "a reçu", true, false],
+    ["0xdef", NULL_ADDRESS, "0xdef", 0, "par airdrop", false, false],
+    [NULL_ADDRESS, NULL_ADDRESS, "0xdef", 0, "a envoyé", true, false],
+    ["0xdef", NULL_ADDRESS, "0xdef", 2, "a minté", false, true],
+    [NULL_ADDRESS, NULL_ADDRESS, "0xdef", 2, "a minté", true, true],
+    ["0xabc", "0xabc", NULL_ADDRESS, 2, "a brûlé", false, false],
+    [NULL_ADDRESS, "0xabc", NULL_ADDRESS, 2, "pour destruction", true, false],
+  ] as const)(
+    "preserves the wallet event for %s, %s to %s, value %i",
+    (wallet, from, to, value, action, hasCounterparty, hasPrice) => {
+      const transaction = Object.freeze({
+        ...baseTx,
+        from_address: from,
+        to_address: to,
+        value,
+      });
+      render(
+        <table>
+          <tbody>
+            <UserPageStatsActivityWalletTableRow
+              transaction={transaction}
+              profile={{ ...profile, wallets: [{ wallet }] }}
+              memes={memes}
+              memeLab={memeLab}
+              nextgenCollections={nextgens}
+              locale="fr-FR"
+            />
+          </tbody>
+        </table>
+      );
+      expect(screen.getByRole("row")).toHaveTextContent(action);
+      expect(screen.getAllByTestId("main")).toHaveLength(1);
+      expect(screen.queryAllByTestId("second")).toHaveLength(
+        hasCounterparty ? 1 : 0
+      );
+      expect(screen.queryAllByText("2")).toHaveLength(hasPrice ? 1 : 0);
+      expect(
+        screen.getByRole("link", { name: "meme (The Memes #1)" })
+      ).toHaveAttribute("href", "/the-memes/1");
+      expect(
+        screen.getByRole("link", { name: "Aller sur Etherscan" })
+      ).toHaveAttribute("href", "https://etherscan.io/tx/0xhash");
+    }
+  );
 
   it("renders sale info with value and link", () => {
     render(

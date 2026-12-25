@@ -1,3 +1,6 @@
+import userEvent from "@testing-library/user-event";
+import { loadLocaleMessages, t } from "@/i18n/messages";
+import { MESSAGE_LOCALES } from "@/i18n/locales";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import {
   StrictMode,
@@ -17,13 +20,13 @@ type MockImageProps = ComponentProps<"img"> & {
 const mockImageRender = jest.fn<void, [MockImageProps]>();
 jest.mock("next/image", () => ({
   __esModule: true,
-  default: forwardRef<HTMLImageElement, MockImageProps>(
-    // eslint-disable-next-line react/display-name
-    ({ fill: _fill, unoptimized: _unoptimized, ...props }, ref) => {
-      mockImageRender(props);
-      return createElement("img", { ...props, ref });
-    }
-  ),
+  default: forwardRef<HTMLImageElement, MockImageProps>(function MockImage(
+    { fill: _fill, unoptimized: _unoptimized, ...props },
+    ref
+  ) {
+    mockImageRender(props);
+    return createElement("img", { ...props, ref });
+  }),
 }));
 jest.mock("@/components/ipfs/IPFSContext", () => ({
   resolveIpfsUrlSync: (src: string) =>
@@ -31,8 +34,32 @@ jest.mock("@/components/ipfs/IPFSContext", () => ({
       ? `https://ipfs-gateway.test/ipfs/${src.slice(7)}`
       : src,
 }));
+const mockTransform = {
+  instance: {
+    wrapperComponent: { clientWidth: 400, clientHeight: 300 },
+    transformState: { scale: 2, positionX: -200, positionY: -150 },
+  },
+  zoomIn: jest.fn(),
+  zoomOut: jest.fn(),
+  resetTransform: jest.fn(),
+  setTransform: jest.fn(),
+};
 jest.mock("react-zoom-pan-pinch", () => ({
-  TransformWrapper: ({ children }: { children: () => ReactNode }) => children(),
+  TransformWrapper: ({
+    children,
+    onTransformed,
+  }: {
+    children: (controls: typeof mockTransform) => ReactNode;
+    onTransformed: (context: unknown, state: { scale: number }) => void;
+  }) => {
+    mockTransform.zoomIn.mockImplementation(() =>
+      onTransformed(null, { scale: 2 })
+    );
+    mockTransform.resetTransform.mockImplementation(() =>
+      onTransformed(null, { scale: 1 })
+    );
+    return children(mockTransform);
+  },
   TransformComponent: ({ children }: { children: ReactNode }) => children,
 }));
 jest.mock("@/hooks/useFullScreenSupported", () => ({
@@ -48,6 +75,26 @@ const props = {
   onFullscreen: jest.fn(),
   isDownloading: false,
 };
+
+it("offers keyboard zoom and single-tap panning without closing the preview", async () => {
+  const user = userEvent.setup();
+  const onClose = jest.fn();
+  render(<ImageMediaModal {...props} onClose={onClose} />);
+  const zoomIn = screen.getByRole("button", { name: "Zoom in" });
+  zoomIn.focus();
+  await user.keyboard("{Enter}");
+  expect(mockTransform.zoomIn).toHaveBeenCalledWith(0.5, 0);
+  await user.click(screen.getByRole("button", { name: "Pan right" }));
+  expect(mockTransform.setTransform).toHaveBeenCalledWith(-300, -150, 2, 0);
+  await user.click(screen.getByRole("button", { name: "Pan up" }));
+  expect(mockTransform.setTransform).toHaveBeenCalledWith(-200, -75, 2, 0);
+  await user.click(screen.getByRole("button", { name: "Zoom out" }));
+  expect(mockTransform.zoomOut).toHaveBeenCalledWith(0.5, 0);
+  await user.click(screen.getByRole("button", { name: "Reset zoom" }));
+  expect(mockTransform.resetTransform).toHaveBeenCalledWith(0);
+  expect(screen.queryByRole("button", { name: "Pan right" })).toBeNull();
+  expect(onClose).not.toHaveBeenCalled();
+});
 
 it("only loads the original after an explicit HD action and can return to its preview", () => {
   render(<ImageMediaModal {...props} />);
@@ -290,3 +337,76 @@ it("keeps closing and retry clicks from reaching what opened the preview", () =>
   expect(onClose).toHaveBeenCalledTimes(1);
   expect(opened).not.toHaveBeenCalled();
 });
+
+it.each(MESSAGE_LOCALES)(
+  "localizes the preview controls in %s without replacing the image",
+  async (locale) => {
+    await loadLocaleMessages(locale);
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["en-US"]);
+    try {
+      render(
+        <ImageMediaModal
+          {...props}
+          gallery={{
+            currentIndex: 1,
+            total: 3,
+            canGoNext: true,
+            canGoPrevious: true,
+            onNext: jest.fn(),
+            onPrevious: jest.fn(),
+          }}
+        />
+      );
+      const preview = screen.getByAltText("Expanded image preview");
+      languages.mockReturnValue([locale]);
+      act(() => {
+        globalThis.dispatchEvent(new Event("languagechange"));
+      });
+      const label = t(locale, "drop.media.previewAlt");
+      fireEvent.click(
+        screen.getByRole("button", { name: t(locale, "profileCms.art.zoomIn") })
+      );
+      for (const key of [
+        "drop.media.previousImage",
+        "drop.media.nextImage",
+        "profileCms.art.zoomIn",
+        "profileCms.art.zoomOut",
+        "profileCms.art.resetZoom",
+        "profileCms.interactive.panLeft",
+        "profileCms.interactive.panRight",
+        "profileCms.interactive.panUp",
+        "profileCms.interactive.panDown",
+      ] as const) {
+        const name = t(locale, key);
+        expect(screen.getByRole("button", { name })).toHaveAttribute(
+          "title",
+          name
+        );
+      }
+      expect(screen.getByRole("dialog", { name: label })).toBeInTheDocument();
+      if (locale === "ko-KR") {
+        for (const name of [
+          "\uc67c\ucabd\uc73c\ub85c \uc774\ub3d9",
+          "\uc624\ub978\ucabd\uc73c\ub85c \uc774\ub3d9",
+          "\uc704\ub85c \uc774\ub3d9",
+          "\uc544\ub798\ub85c \uc774\ub3d9",
+        ]) {
+          expect(screen.getByRole("button", { name })).toBeVisible();
+        }
+      }
+      expect(screen.getByAltText(label)).toBe(preview);
+      expect(
+        screen.getByRole("button", {
+          name: t(locale, "drop.media.viewOriginal"),
+        })
+      ).toBeInTheDocument();
+      expect(screen.getByTestId("modal-backdrop")).toHaveAccessibleName(
+        t(locale, "common.closeModal")
+      );
+    } finally {
+      languages.mockRestore();
+    }
+  }
+);

@@ -1,4 +1,7 @@
-import { render, screen, within } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
+import { act, render, screen, within } from "@testing-library/react";
 import React from "react";
 import WaveHeader from "@/components/waves/header/WaveHeader";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
@@ -345,6 +348,45 @@ describe("WaveHeader", () => {
     expect(within(stats).getByText("Wave REP")).toBeInTheDocument();
     expect(within(stats).getByText("494.1K")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Wave REP/i })).toBeNull();
+  });
+
+  it("updates post counts, trust stats and REP in place when the language changes", () => {
+    wrapper(
+      {
+        ...baseWave,
+        contributors_overview: [{ contributor_identity: "a" }],
+        metrics: { drops_count: 12345 },
+        wave_score: { visibility_score: 94.9 },
+        wave_rep: { total_rep: 494061, authenticated_user_contribution: null },
+      },
+      undefined,
+      { connectedProfile: { handle: "alice" } }
+    );
+    const stats = screen.getByLabelText("Wave trust stats");
+    const action = screen.getByRole("button", {
+      name: /Add Wave REP to this wave/i,
+    });
+    const posts = screen.getByText("12,345");
+    try {
+      act(() => setLanguagePreference("de-DE"));
+      expect(posts).toHaveTextContent(formatInteger("de-DE", 12345));
+      expect(posts.parentElement).toHaveTextContent(
+        t("de-DE", "waves.header.postLabel.other")
+      );
+      expect(stats).toHaveAttribute(
+        "aria-label",
+        t("de-DE", "waves.score.details.statsAriaLabel")
+      );
+      expect(action).toHaveAttribute(
+        "aria-label",
+        t("de-DE", "waves.rep.action.addAriaLabel")
+      );
+      expect(
+        within(action).getByText(t("de-DE", "waves.rep.action.add"))
+      ).toBeVisible();
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("does not show wave trust stats for DMs", () => {

@@ -1,0 +1,262 @@
+{
+ "rubric_version": "fe-polish-judge/2.0",
+ "candidate": "c267978009a09b7a97e9e83578f20275743e7c07",
+ "coverage": [
+  {
+   "route": "/museum/network/decisions/1336667",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1336667-default-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1336667",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1336667-default-820x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1336667",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1336667-default-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-943899-default-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-943899-default-820x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-943899-default-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052714",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1052714-default-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052714",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1052714-default-820x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052714",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1052714-default-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-6529nm-ap-01-out-008-default-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-6529nm-ap-01-out-008-default-820x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-6529nm-ap-01-out-008-default-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052437",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1052437-default-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052437",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1052437-default-820x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052437",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1052437-default-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "expanded",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-943899-expanded-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "expanded",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-943899-expanded-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "expanded",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "expanded",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png"
+  }
+ ],
+ "dimensions": {
+  "J07": {
+   "score": 8.0,
+   "evidence": [
+    "evidence/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png",
+    "evidence/decisions-1052714-default-1440x1000-en-US.png",
+    "evidence/decisions-1052437-default-1440x1000-en-US.png"
+   ],
+   "findings": [
+    "E-001",
+    "E-002",
+    "E-003",
+    "E-004"
+   ],
+   "note": "Figures and dates match the tally records on all five pages; gaps are an unexplained 'Withdrawn', a 'counted' label on an undecided vote, and two totals with no stated reading."
+  },
+  "J12": {
+   "score": 8.5,
+   "evidence": [
+    "evidence/contact-sheet-390x844.png"
+   ],
+   "findings": [],
+   "note": "en-US only is pinned; strings are plain, dates are day-month-year with UTC in the header, numbers use thousands separators. No translation claim made."
+  }
+ },
+ "checks": {
+  "I1": "pass",
+  "I2": "pass",
+  "I3": "pass"
+ },
+ "findings": [
+  {
+   "id": "E-001",
+   "targets": [
+    "J07"
+   ],
+   "severity": "P2",
+   "status": "open",
+   "where": "/museum/network/decisions/6529nm-ap-01-out-008 · expanded · 1440x1000 and 390x844 · en-US",
+   "evidence": "evidence/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png",
+   "observation": "The section shows Voters 59 and says 'The table lists votes worth 0 TDH, which the Wave leaves out of its count of voters', but the 10 rows labelled 'Withdrawn' (counted 0, nothing in the cast column) are never defined, and the note does not say how many rows it refers to. The 'Last vote' cell for these rows is the time the vote was withdrawn, which is not stated.",
+   "consequence": "A reader cannot tell why 69 rows sit under 59 voters, or whether a withdrawn voter counted for or against; the Show 44 more votes disclosure hides exactly these rows.",
+   "change": "Name the case where it occurs: 'The table lists 10 withdrawn votes. A voter who set their vote back to 0 before the 24 hours began is shown as Withdrawn with 0 TDH; the Wave leaves them out of its count of voters.' Keep the existing zero-weight sentence for pages with only a late small vote (943899).",
+   "acceptance_check": "On 6529nm-ap-01-out-008 the note states the number of withdrawn rows and what Withdrawn means; the 943899 note still reads correctly for its one 0 TDH For row.",
+   "admission": "baseline",
+   "reopen_reason": null
+  },
+  {
+   "id": "E-002",
+   "targets": [
+    "J07"
+   ],
+   "severity": "P2",
+   "status": "open",
+   "where": "/museum/network/decisions/1052714 · default · 1440x1000 · en-US",
+   "evidence": "evidence/decisions-1052714-default-1440x1000-en-US.png",
+   "observation": "For the undecided vote the table header still reads 'TDH counted' and the section still says the Wave 'weighs each vote by how long it stood in the twenty-four hours before the decision', while the note says each figure is the vote as it stood on 6 December. Nothing was counted and there is no decision. The section does not say voting was open, and 'Voters 20' sits beside the page's own 29 November read date for the same 20 people.",
+   "consequence": "The label and the weighting sentence promise a counted weight that does not exist for this vote; a reader may take the For and Against totals as a result.",
+   "change": "On an undecided vote, head the column 'TDH' (or 'TDH at the read') and replace the weighting sentence with: 'Voting was open on 6 December 2026. Each figure is the voter's vote as it stood then; the Wave counts votes only when it decides.'",
+   "acceptance_check": "On 1052714 no cell or sentence uses 'counted' or 'before the decision' as if a count existed; the section says voting was open and gives the read date once.",
+   "admission": "baseline",
+   "reopen_reason": null
+  },
+  {
+   "id": "E-003",
+   "targets": [
+    "J07"
+   ],
+   "severity": "P2",
+   "status": "open",
+   "where": "/museum/network/decisions/1052437 and /1336667 · default · all viewports · en-US",
+   "evidence": "evidence/decisions-1052437-default-1440x1000-en-US.png",
+   "observation": "Two totals appear and the section says only that 'The Wave gives no breakdown of its total'. The header shows For 89,341,833 and Against 144,997 but never the net; the Wave's 85,650,475 and the table's 89,196,836 appear in one long sentence. On 1052437 the 3,546,361 gap is left unexplained, and the reader is not told which figure the Wave used to decide.",
+   "consequence": "The primary task is to find the totals. A visitor cannot tell which of two figures is the vote's result, or whether the 3.5 million difference changes the outcome.",
+   "change": "Put the net in the summary as its own labelled line ('Net, from the table: 89,196,836 TDH') and split the note: 'The Wave stored 85,650,475 TDH as the vote's total when it decided. The table adds up to 89,196,836 TDH, 3,546,361 more. The Wave does not say how it reached its figure.' Add that both are above the Wave's threshold only if the record carries the threshold.",
+   "acceptance_check": "On 1052437 the net, the Wave's stored total and the difference are each a labelled number readable without parsing a sentence, and the note says which one the Wave used.",
+   "admission": "baseline",
+   "reopen_reason": null
+  },
+  {
+   "id": "E-004",
+   "targets": [
+    "J07"
+   ],
+   "severity": "P3",
+   "status": "open",
+   "where": "All five routes · default · en-US",
+   "evidence": "evidence/decisions-1052437-default-1440x1000-en-US.png",
+   "observation": "'how long it stood in the twenty-four hours before the decision' is loose: the Wave counts the average of the vote across those 24 hours.",
+   "consequence": "Slightly vague about the rule; the reader still gets the idea that late votes count less.",
+   "change": "'The Wave counts each vote as its average over the twenty-four hours before the decision, so a vote set late counts only in part.'",
+   "acceptance_check": "The sentence names the average over 24 hours.",
+   "admission": "baseline",
+   "reopen_reason": null
+  }
+ ],
+ "preserve": [
+  "Plain section title and the Proposed / Decided / Voters / For / Against summary, all matching the tally records on every page",
+  "'Votes, largest first' and the column headings 'TDH counted' and 'TDH cast, if different' on decided votes: the cast column stays blank unless it differs",
+  "The note on the 15 TDH and 3,546,361 TDH gaps, which states both figures honestly rather than hiding the difference",
+  "'Voter names are as 6529.io showed them on 6 December 2026.' caption and the UTC header",
+  "TDH and Wave are defined in the Voting section directly above, so no new jargon is introduced",
+  "No promotional or governance-theater language anywhere in the section"
+ ]
+}

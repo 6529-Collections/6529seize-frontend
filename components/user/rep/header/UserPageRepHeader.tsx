@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/profile-display";
 import { AuthContext } from "@/components/auth/Auth";
 import Button from "@/components/utils/button/Button";
 import type { ApiRepOverview } from "@/generated/models/ApiRepOverview";
@@ -14,7 +15,9 @@ import RatingContributorsControl from "../RatingContributorsControl";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
-import GrantRepDialog from "../new-rep/GrantRepDialog";
+import GrantRepDialog, {
+  useGrantFormEarlyPreload,
+} from "../new-rep/GrantRepDialog";
 import AssignedRepSummary from "../AssignedRepSummary";
 import {
   canShowPersonalRepContribution,
@@ -63,6 +66,8 @@ export default function UserPageRepHeader({
       }),
     [connectedProfile, profile, activeProfileProxy]
   );
+  // Whoever can grant REP finds the form loaded by the first open.
+  useGrantFormEarlyPreload(canEditRep);
 
   const locale = useBrowserLocale();
   const [isGrantRepOpen, setIsGrantRepOpen] = useState(false);
@@ -84,8 +89,8 @@ export default function UserPageRepHeader({
               </h2>
               <p className="tw-m-0 tw-text-[15px] tw-font-normal tw-leading-[22.75px] tw-text-iron-300">
                 {repDirection === "received"
-                  ? "What others recognize this identity for."
-                  : "What this identity recognizes others for."}
+                  ? t(locale, "profileDisplay.rep.othersRecognizeReceived")
+                  : t(locale, "profileDisplay.rep.othersRecognizeGiven")}
               </p>
               <div className="tw-mt-4">
                 <RepDirectionToggle
@@ -97,7 +102,7 @@ export default function UserPageRepHeader({
 
             <div className="tw-flex tw-flex-shrink-0 tw-flex-col tw-items-end tw-text-right">
               <div className="tw-mb-1 tw-text-[11px]/4 tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-500">
-                Total Rep
+                {t(locale, "profileDisplay.rep.total")}
               </div>
               <div className="tw-text-3xl tw-font-semibold tw-leading-none tw-tracking-tight tw-text-primary-400">
                 {overview ? formatInteger(locale, overview.total_rep) : "—"}
@@ -166,8 +171,8 @@ export default function UserPageRepHeader({
               <div className="tw-mt-4 tw-border-b-0 tw-border-l-0 tw-border-r-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-4">
                 <p className="tw-mb-0 tw-text-meta/5 tw-font-normal tw-text-iron-500">
                   {repDirection === "given"
-                    ? "This identity hasn't given any rep yet."
-                    : "This identity hasn't received any rep yet."}
+                    ? t(locale, "profileDisplay.rep.noneGiven")
+                    : t(locale, "profileDisplay.rep.noneReceived")}
                 </p>
               </div>
             )}

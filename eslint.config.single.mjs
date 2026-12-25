@@ -78,6 +78,7 @@ export default defineConfig([
     ".claude/**",
     ".codex/**",
     ".deepsec/**",
+    "standalone/api-docs/**",
   ]),
 
   // Base config with Next.js rules

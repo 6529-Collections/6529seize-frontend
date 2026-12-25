@@ -103,6 +103,48 @@ describe("AppSidebarMenuItems", () => {
     );
   });
 
+  it("keeps open disclosures and focused links when the labels change", async () => {
+    (useCtx as jest.Mock).mockReturnValue({ address: undefined });
+    (useId as jest.Mock).mockReturnValue({ profile: null });
+    const menu = (
+      about: string,
+      network: string,
+      health: string
+    ): MenuItem[] => [
+      {
+        menuId: "about",
+        label: about,
+        children: [
+          {
+            menuId: "networkReputation",
+            label: network,
+            section: true,
+            children: [{ label: health, path: "/network/health" }],
+          },
+        ],
+      },
+    ];
+    const onNavigate = jest.fn();
+    const { rerender } = render(
+      <AppSidebarMenuItems
+        menu={menu("About", "Network", "Health")}
+        onNavigate={onNavigate}
+      />
+    );
+    await userEvent.click(screen.getByRole("button", { name: "About" }));
+    await userEvent.click(screen.getByRole("button", { name: "Network" }));
+    screen.getByRole("link", { name: "Health" }).focus();
+    rerender(
+      <AppSidebarMenuItems
+        menu={menu("Acerca de", "Red", "Estado de la red")}
+        onNavigate={onNavigate}
+      />
+    );
+    const link = screen.getByRole("link", { name: "Estado de la red" });
+    expect(link).toHaveFocus();
+    expect(link).toHaveAttribute("href", "/network/health");
+  });
+
   it("starts nested groups without a divider after the landing link", async () => {
     (useCtx as jest.Mock).mockReturnValue({ address: undefined });
     (useId as jest.Mock).mockReturnValue({ profile: null });

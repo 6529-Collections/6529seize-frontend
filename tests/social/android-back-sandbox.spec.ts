@@ -18,6 +18,10 @@ const WAVE = "00000000-0000-4000-8000-000000000529";
 const DROP = "00000000-0000-4000-8000-000000000530";
 const DM = "00000000-0000-4000-8000-000000000532";
 
+// A shard's first test here opens the wave on a fresh dev server, and the
+// profile link test goes back to the home page; compile them before the tests.
+test.use({ devRoutes: [`/waves/${WAVE}`, "/playwright", "/"] });
+
 type NativeSimulation = typeof globalThis & {
   readonly __playwrightAppListeners?: readonly string[];
   readonly __playwrightNativeCalls?: readonly string[];
@@ -147,6 +151,28 @@ test("Android Back hides the keyboard before closing the action sheet", async ({
   await back(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await nativeCalls(page)).not.toContain("App.minimizeApp");
+  await expectNoUnsafeSandboxMutations(baseURL);
+});
+
+test("Android Back returns from an image preview with the same posts selected", async ({
+  page,
+  baseURL,
+}) => {
+  await openWave(page);
+  await openActions(page);
+  await page.getByRole("button", { name: "Share as image" }).click();
+  const selection = page.getByRole("region", { name: "Share as image" });
+  const post = page.getByRole("button", { name: /^Select post by / }).first();
+  await expect(post).toHaveAttribute("aria-pressed", "true");
+  await selection.getByRole("button", { name: "Next" }).click();
+  const dialog = page.getByRole("dialog", { name: "Share as image" });
+  await expect(dialog).toBeVisible();
+
+  await back(page);
+  await expect(dialog).toHaveCount(0);
+  await expect(selection).toBeVisible();
+  await expect(post).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(new RegExp(`/waves/${WAVE}$`));
   await expectNoUnsafeSandboxMutations(baseURL);
 });
 

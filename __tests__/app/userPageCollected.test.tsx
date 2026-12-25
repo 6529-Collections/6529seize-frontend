@@ -53,7 +53,8 @@ describe("user collected generateMetadata", () => {
     expect(getMetadataForUserPage).toHaveBeenCalledWith(
       profile,
       "collected",
-      null
+      null,
+      { sitePicture: true }
     );
     expect(getAppMetadata).toHaveBeenCalledWith(
       { title: "t" },

@@ -82,6 +82,144 @@ function requestText(server: FakeBackupServer): string {
 }
 
 describe("E2EE encrypted history backup", () => {
+  it("keeps the activity of a saved batch when the rest of the restore fails", async () => {
+    const world = await createWorld();
+    const alice = await addUser(world, "alice");
+    const bob = await addUser(world, "bob");
+    const g = await alice.primary.engine.createConversation({
+      profileIds: ["bob"],
+      kind: "group",
+      name: "Original",
+    });
+    await settle(world);
+    const history = await alice.primary.engine.backupHistory();
+    const notice = history.messages.find(
+      (row) => row.g === g && row.kind === "notice"
+    )!;
+    const at = notice.serverTs;
+    history.messages = Array.from({ length: 101 }, (_, index) => ({
+      ...notice,
+      seq: index + 1,
+      id: `notice-${index}`,
+      serverTs: at + index,
+      notice: {
+        ...notice.notice!,
+        type: index === 1 || index === 100 ? "renamed" : "safety_code_changed",
+      },
+    }));
+    history.groups.find((group) => group.g === g)!.lastActivityAt = at + 100;
+    stopDevice(world, alice.primary);
+    stopDevice(world, bob.primary);
+    const fresh = await addDevice(world, alice);
+    const storage = fresh.storage;
+    const write = storage.writeBatch.bind(storage);
+    const writes = jest
+      .spyOn(storage, "writeBatch")
+      .mockImplementationOnce(write)
+      .mockRejectedValueOnce(new Error("disk full"));
+    await expect(fresh.engine.importBackupHistory(history)).rejects.toThrow(
+      "disk full"
+    );
+    writes.mockRestore();
+    const saved = (await storage.listGroups("alice")).find(
+      (group) => group.g === g
+    )!;
+    expect(saved.history?.count).toBe(100);
+    expect(saved.lastActivityAt).toBe(at + 1);
+    expect(fresh.engine.getConversation(g)?.updatedAt).toBe(at + 1);
+    // A failed row cannot be picked up by an unrelated later checkpoint.
+    const retry = await fresh.engine.importBackupHistory(history);
+    expect(retry.messages).toBe(1);
+    expect(fresh.engine.getConversation(g)?.updatedAt).toBe(at + 100);
+  });
+
+  it("keeps a completed chat's backup date if the next chat fails to save", async () => {
+    const world = await createWorld();
+    const alice = await addUser(world, "alice");
+    const bob = await addUser(world, "bob");
+    const engine = alice.primary.engine;
+    const first = await engine.createConversation({
+      profileIds: ["bob"],
+      kind: "group",
+      name: "First",
+    });
+    const second = await engine.createConversation({
+      profileIds: ["bob"],
+      kind: "group",
+      name: "Second",
+    });
+    await settle(world);
+    const history = await engine.backupHistory();
+    const notice = history.messages.find(
+      (row) => row.g === first && row.kind === "notice"
+    )!;
+    const at = notice.serverTs;
+    const groups = [first, second].map(
+      (g) => history.groups.find((row) => row.g === g)!
+    );
+    const messages = groups.flatMap(({ g }) =>
+      Array.from({ length: 100 }, (_, index) => ({
+        ...notice,
+        g,
+        id: `${g}-${index}`,
+        seq: index + 1,
+        serverTs: at + index,
+      }))
+    );
+    // The last reaction is dated only in the group record.
+    groups[0]!.lastActivityAt = at + 200;
+    stopDevice(world, alice.primary);
+    stopDevice(world, bob.primary);
+    const fresh = await addDevice(world, alice);
+    const write = fresh.storage.writeBatch.bind(fresh.storage);
+    const writes = jest
+      .spyOn(fresh.storage, "writeBatch")
+      .mockImplementationOnce(write)
+      .mockRejectedValueOnce(new Error("disk full"));
+    await expect(
+      fresh.engine.importBackupHistory({ groups, messages })
+    ).rejects.toThrow("disk full");
+    writes.mockRestore();
+    const saved = await fresh.storage.listGroups("alice");
+    expect(saved.find((row) => row.g === first)?.lastActivityAt).toBe(at + 200);
+    expect(saved.find((row) => row.g === second)).toBeUndefined();
+    expect(fresh.engine.getConversation(second)).toBeNull();
+    const retry = await fresh.engine.importBackupHistory({ groups, messages });
+    expect(retry).toMatchObject({ conversations: 1, messages: 100 });
+  });
+
+  it("publishes the restored activity date only after the history checkpoint succeeds", async () => {
+    const world = await createWorld();
+    const alice = await addUser(world, "alice");
+    await addUser(world, "bob");
+    const { engine, storage } = alice.primary;
+    const g = await engine.createConversation({
+      profileIds: ["bob"],
+      kind: "dm",
+    });
+    await settle(world);
+    const before = engine.getConversation(g)!.updatedAt;
+    const history = await engine.backupHistory();
+    const restored = history.groups.find((group) => group.g === g)!;
+    world.clock.advance(1000);
+    restored.lastActivityAt = world.clock.now();
+    expect(restored.lastActivityAt).toBeGreaterThan(before);
+    const writes = jest
+      .spyOn(storage, "writeBatch")
+      .mockRejectedValueOnce(new Error("disk full"));
+    await expect(engine.importBackupHistory(history)).rejects.toThrow(
+      "disk full"
+    );
+    writes.mockRestore();
+    expect(engine.getConversation(g)?.updatedAt).toBe(before);
+    expect(
+      (await engine.backupHistory()).groups.find((group) => group.g === g)
+        ?.lastActivityAt
+    ).toBe(before);
+    await engine.importBackupHistory(history);
+    expect(engine.getConversation(g)?.updatedAt).toBe(restored.lastActivityAt);
+  });
+
   it("backs up incrementally, restores onto a fresh device and rejoins through MLS", async () => {
     const world = await createWorld();
     const server = createFakeBackupServer(world.clock.now);
@@ -104,14 +242,33 @@ describe("E2EE encrypted history backup", () => {
     const backupA = managerFor(world, server, alice.primary);
     await backupA.start();
     expect(backupA.getSnapshot().phase).toBe("off");
+    const initialCheck = world.clock.now();
+    expect(backupA.getSnapshot().statusCheckedAt).toBe(initialCheck);
+    world.clock.advance(1_000);
     const prepared = await backupA.prepareBackup();
     expect(server.requests.filter((r) => r.method !== "GET")).toHaveLength(0);
+    const progress: { done: number; total: number }[] = [];
+    const stopWatching = backupA.subscribe(() => {
+      const current = backupA.getSnapshot().progress;
+      if (current) {
+        progress.push(current);
+      }
+    });
     await backupA.confirmBackup(prepared);
+    stopWatching();
     expect(backupA.getSnapshot()).toMatchObject({
       phase: "on",
       uploading: false,
+      statusCheckedAt: world.clock.now(),
       lastError: null,
+      progress: null,
+      // One DM, its notices and the three messages (one of them edited).
+      counts: { chats: 1 },
     });
+    expect(progress.length).toBeGreaterThanOrEqual(1);
+    expect(progress[0]).toMatchObject({ done: 0 });
+    const messagesBackedUp = backupA.getSnapshot().counts?.messages ?? 0;
+    expect(messagesBackedUp).toBeGreaterThanOrEqual(2);
     const [generation] = server.generations("alice");
     expect(generation).toMatchObject({ active: true });
     const firstChunks = generation!.chunk_count;
@@ -120,8 +277,15 @@ describe("E2EE encrypted history backup", () => {
     // Incremental: only what changed is appended; an idle run appends nothing.
     await a.send(g, { text: "secret charlie" });
     await settle(world);
+    const lastMessage = a.getConversation(g)!.lastMessage!;
+    world.clock.advance(2000);
+    await a.react(g, lastMessage.id, ":fire:", true);
+    await settle(world);
+    const activity = a.getConversation(g)!.updatedAt;
+    expect(activity).toBeGreaterThan(lastMessage.serverTs);
     await backupA.backupNow();
     expect(server.generations("alice")[0]!.chunk_count).toBe(firstChunks + 1);
+    expect(backupA.getSnapshot().counts?.messages).toBe(messagesBackedUp + 1);
     await backupA.backupNow();
     expect(server.generations("alice")[0]!.chunk_count).toBe(firstChunks + 1);
 
@@ -178,6 +342,7 @@ describe("E2EE encrypted history backup", () => {
     expect(result.messages).toBeGreaterThanOrEqual(3);
     expect(fresh.engine.getConversation(g)).toMatchObject({
       status: "restored",
+      updatedAt: activity,
       kind: "dm",
     });
     expect(texts(fresh.engine.getMessages(g))).toEqual(
@@ -190,6 +355,29 @@ describe("E2EE encrypted history backup", () => {
     expect(backupB.getSnapshot().phase).toBe("on");
     const lastBeforeRejoin = fresh.engine.getConversation(g)?.lastMessage;
     expect(lastBeforeRejoin).not.toBeNull();
+    const lookup = jest
+      .spyOn(fresh.options.api, "getGroup")
+      .mockRejectedValueOnce(new Error("offline"));
+    // The old device disappears between the Welcome and the first roster.
+    // The remaining device's join epoch alone cannot prove a new invitation.
+    const getLog = fresh.options.api.getLog.bind(fresh.options.api);
+    const log = jest
+      .spyOn(fresh.options.api, "getLog")
+      .mockImplementationOnce(async (...args) => {
+        const page = await getLog(...args);
+        return {
+          ...page,
+          group: {
+            ...page.group,
+            epoch: page.group.epoch + 1,
+            roster: page.group.roster.filter(
+              (member) =>
+                member.profile_id !== alice.profileId ||
+                member.device_key === args[1].deviceKey
+            ),
+          },
+        };
+      });
 
     // Bob comes back; his device adds the new device through a normal MLS
     // device add. The restored history stays and new messages arrive.
@@ -201,6 +389,11 @@ describe("E2EE encrypted history backup", () => {
     bobAgain.engine.setOpenConversation(g);
     await settle(world);
     expect(fresh.engine.getConversation(g)?.status).toBe("active");
+    expect(lookup).toHaveBeenCalledWith(g, expect.any(String));
+    lookup.mockRestore();
+    expect(log).toHaveBeenCalledWith(g, expect.any(Object));
+    log.mockRestore();
+    expect(fresh.engine.getConversation(g)?.updatedAt).toBe(activity);
     expect(fresh.engine.getConversation(g)?.lastMessage).toEqual(
       lastBeforeRejoin
     );
@@ -265,6 +458,46 @@ describe("E2EE encrypted history backup", () => {
     await expect(errorCode(backupC.restore(rotated.code))).resolves.toBe(
       "E2EE_BACKUP_NONE"
     );
+  });
+
+  it("keeps a first upload that failed in the background, with the same code", async () => {
+    const world = await createWorld();
+    const server = createFakeBackupServer(world.clock.now);
+    const alice = await addUser(world, "alice");
+    await addUser(world, "bobbackupretry");
+    const g = await alice.primary.engine.createConversation({
+      profileIds: ["bobbackupretry"],
+      kind: "dm",
+    });
+    await settle(world);
+    await alice.primary.engine.send(g, { text: "kept for later" });
+    await settle(world);
+
+    const backup = managerFor(world, server, alice.primary);
+    await backup.start();
+    const prepared = await backup.prepareBackup();
+    // The generation is created, then the first upload fails: recorded and
+    // retried like a failed queued run, not rejected.
+    server.quotaBytes = 1;
+    await expect(backup.confirmBackup(prepared)).resolves.toBe(false);
+    expect(backup.getSnapshot()).toMatchObject({
+      phase: "on",
+      uploading: true,
+      busy: false,
+      lastError: "E2EE_BACKUP_QUOTA",
+      progress: null,
+    });
+
+    // It carries on from there, with no new code.
+    server.quotaBytes = 256 * 1024 * 1024;
+    await backup.backupNow();
+    expect(backup.getSnapshot()).toMatchObject({
+      phase: "on",
+      uploading: false,
+      lastError: null,
+      counts: { chats: 1 },
+    });
+    expect(server.generations("alice")).toHaveLength(1);
   });
 
   it("restores pins and unpins from incremental encrypted backups", async () => {

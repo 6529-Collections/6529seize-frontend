@@ -16,7 +16,8 @@ import { useDropImageGallery } from "@/components/drops/view/part/DropImageGalle
 import { ImageScale } from "@/helpers/image.helpers";
 import useCapacitor from "@/hooks/useCapacitor";
 import { useInView } from "@/hooks/useInView";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import React, { useCallback, useRef, useState } from "react";
 import { useContainedImageBoundsStyle } from "./containedImageBounds";
@@ -42,8 +43,9 @@ const INTRINSIC_IMAGE_RESERVED_ASPECT_RATIO = "16 / 9";
 const INTRINSIC_IMAGE_MAX_HEIGHT = "16rem";
 
 function OriginalImageLoadingIndicator({ isGif }: { readonly isGif: boolean }) {
+  const locale = useBrowserLocale();
   const label = t(
-    DEFAULT_LOCALE,
+    locale,
     isGif ? "drop.media.loadingOriginalGif" : "drop.media.loadingOriginalImage"
   );
   return (
@@ -56,13 +58,20 @@ function OriginalImageLoadingIndicator({ isGif }: { readonly isGif: boolean }) {
   );
 }
 
-function getAutomaticGifFallback(
-  enabled: boolean,
-  canToggleOriginal: boolean,
-  isGif: boolean,
-  requestAutomatically: () => void
-) {
-  return enabled && canToggleOriginal && isGif
+function getAutomaticGifFallback({
+  enabled,
+  preferGifPoster,
+  canToggleOriginal,
+  isGif,
+  requestAutomatically,
+}: {
+  readonly enabled: boolean;
+  readonly preferGifPoster: boolean;
+  readonly canToggleOriginal: boolean;
+  readonly isGif: boolean;
+  readonly requestAutomatically: () => void;
+}) {
+  return enabled && !preferGifPoster && canToggleOriginal && isGif
     ? requestAutomatically
     : undefined;
 }
@@ -88,10 +97,10 @@ function getInlineGiphyVideo({
 }
 
 // A caller's description names the media however it renders.
-function getMediaAlt(altOverride: string | undefined) {
+function getMediaAlt(locale: SupportedLocale, altOverride: string | undefined) {
   return {
-    imageAlt: altOverride ?? t(DEFAULT_LOCALE, "drop.media.alt"),
-    videoAlt: altOverride ?? t(DEFAULT_LOCALE, "drop.media.gifAnimationAlt"),
+    imageAlt: altOverride ?? t(locale, "drop.media.alt"),
+    videoAlt: altOverride ?? t(locale, "drop.media.gifAnimationAlt"),
   };
 }
 
@@ -140,6 +149,7 @@ function DropImageContent({
   handleError,
   preferHighQualityImage,
   allowOriginalGif,
+  preferGifPoster,
   onAnimatedPreviewUnavailable,
 }: {
   readonly src: string;
@@ -156,6 +166,7 @@ function DropImageContent({
   readonly handleError: () => void;
   readonly preferHighQualityImage: boolean;
   readonly allowOriginalGif: boolean;
+  readonly preferGifPoster: boolean;
   readonly onAnimatedPreviewUnavailable?: (() => void) | undefined;
 }) {
   const [aspectRatio, setAspectRatio] = useState<string | undefined>();
@@ -213,6 +224,7 @@ function DropImageContent({
       imageScale={imageScale}
       preferHighQuality={preferHighQualityImage}
       allowOriginalGif={allowOriginalGif}
+      preferGifPoster={preferGifPoster}
       onAnimatedPreviewUnavailable={onAnimatedPreviewUnavailable}
       alt={alt}
       fill
@@ -281,6 +293,7 @@ type DropListItemContentMediaImageProps = {
   readonly showOriginalQualityToggle?: boolean | undefined;
   readonly preferHighQualityImage?: boolean | undefined;
   readonly autoAnimateGif?: boolean | undefined;
+  readonly preferGifPoster?: boolean | undefined;
   readonly imageLoadingLayout?: GifPreviewLoadingLayout | undefined;
 };
 
@@ -305,7 +318,7 @@ function DropListItemContentMediaImageContent({
   downloadFileName = "image",
   mimeType = "image",
   onRetry,
-  openPreviewLabel = t(DEFAULT_LOCALE, "drop.media.openPreview"),
+  openPreviewLabel,
   maxRetries = 0,
   isCompetitionDrop = false,
   disableModal = false,
@@ -317,9 +330,11 @@ function DropListItemContentMediaImageContent({
   showOriginalQualityToggle = false,
   preferHighQualityImage = false,
   autoAnimateGif = false,
+  preferGifPoster = false,
   imageLoadingLayout = "inline",
 }: DropListItemContentMediaImageProps & { readonly imageScale: ImageScale }) {
-  const { imageAlt: alt, videoAlt } = getMediaAlt(altOverride);
+  const locale = useBrowserLocale();
+  const { imageAlt: alt, videoAlt } = getMediaAlt(locale, altOverride);
   const [ref, inView] = useInView<HTMLDivElement>();
   const [loaded, setLoaded] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -331,12 +346,13 @@ function DropListItemContentMediaImageContent({
   const canToggleOriginal =
     showOriginalQualityToggle && quality.canViewOriginal;
   const isGif = isGifImageUrl(src);
-  const onAnimatedPreviewUnavailable = getAutomaticGifFallback(
-    autoAnimateGif,
+  const onAnimatedPreviewUnavailable = getAutomaticGifFallback({
+    enabled: autoAnimateGif,
+    preferGifPoster,
     canToggleOriginal,
     isGif,
-    quality.requestAutomatically
-  );
+    requestAutomatically: quality.requestAutomatically,
+  });
 
   const imageFrameRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -354,17 +370,18 @@ function DropListItemContentMediaImageContent({
     disableModal,
   });
   const usesGiphyVideo = giphyVideo !== null;
-  const { downloadMedia, isDownloading, openLabel, openMedia } =
+  const { downloadMedia, shareMedia, isDownloading, openLabel, openMedia } =
     useMediaActions({
       url: src,
       fallbackFileName: downloadFileName,
-      dialogTitle: t(DEFAULT_LOCALE, "drop.media.saveDialogTitle"),
+      dialogTitle: t(locale, "drop.media.saveDialogTitle"),
       mimeType,
     });
 
   const handleImageLoad = useCallback(() => {
     setLoaded(true);
-  }, []);
+    if (preferGifPoster) setErrorCount(0);
+  }, [preferGifPoster]);
 
   const handleError = useCallback(() => {
     if (errorCount >= maxRetries) {
@@ -499,7 +516,7 @@ function DropListItemContentMediaImageContent({
               ref={originalImgRef}
               src={resolveIpfsUrlSync(src)}
               alt={t(
-                DEFAULT_LOCALE,
+                locale,
                 isGif
                   ? "drop.media.originalGifAlt"
                   : "drop.media.originalImageAlt"
@@ -564,6 +581,7 @@ function DropListItemContentMediaImageContent({
                   handleError={handleError}
                   preferHighQualityImage={preferHighQualityImage}
                   allowOriginalGif={!canToggleOriginal}
+                  preferGifPoster={preferGifPoster}
                   onAnimatedPreviewUnavailable={onAnimatedPreviewUnavailable}
                 />
               )}
@@ -578,6 +596,11 @@ function DropListItemContentMediaImageContent({
           {shouldLoadImage && showGifLoading && isGif && (
             <GifPreviewLoadingIndicator layout={imageLoadingLayout} />
           )}
+          {preferGifPoster && unavailable && !quality.showingOriginal && (
+            <output className="tw-pointer-events-none tw-absolute tw-inset-0 tw-flex tw-items-center tw-justify-center tw-bg-iron-900 tw-p-4 tw-text-center tw-text-sm tw-text-iron-400">
+              {t(locale, "drop.media.previewUnavailable")}
+            </output>
+          )}
           {unavailable &&
             !quality.showingOriginal &&
             !disableModal &&
@@ -589,7 +612,7 @@ function DropListItemContentMediaImageContent({
                   size="xs"
                   onClick={manualRetry}
                 >
-                  {t(DEFAULT_LOCALE, "drop.media.retry")}
+                  {t(locale, "drop.media.retry")}
                 </Button>
               </div>
             )}
@@ -597,7 +620,7 @@ function DropListItemContentMediaImageContent({
             <ImageInteractionLayer
               triggerRef={triggerRef}
               boundsStyle={imageActionBoundsStyle}
-              label={openPreviewLabel}
+              label={openPreviewLabel ?? t(locale, "drop.media.openPreview")}
               onClick={handleImageClick}
               actions={
                 <>
@@ -614,6 +637,7 @@ function DropListItemContentMediaImageContent({
                       onOpen={openMedia}
                       openLabel={openLabel}
                       onDownload={downloadMedia}
+                      onShare={shareMedia}
                       isDownloading={isDownloading}
                       onFullscreen={handleFullScreen}
                       fullscreenTargetAvailable={
@@ -652,11 +676,13 @@ function DropListItemContentMediaImageContent({
           onOpen={openMedia}
           openLabel={openLabel}
           onDownload={downloadMedia}
+          onShare={shareMedia}
           isDownloading={isDownloading}
           onFullscreen={handleFullScreen}
           fullscreenTargetAvailable={!isCapacitor}
           originalQuality={canToggleOriginal ? quality : undefined}
           preferHighQualityPreview={preferHighQualityImage}
+          preferGifPoster={preferGifPoster}
           onAnimatedPreviewUnavailable={onAnimatedPreviewUnavailable}
           videoAlt={altOverride}
         />

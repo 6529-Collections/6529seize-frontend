@@ -1,24 +1,18 @@
 import type { Dispatch, SetStateAction } from "react";
-import { isChainGroupNamePending } from "@/lib/waves-move/chainGroupName";
-import { useMemo, useRef, useState } from "react";
+import { useNetworkGroup } from "@/components/groups/assignment/networkGroupContext";
+import { useRef, useState } from "react";
 import { useClickAway } from "react-use";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
-import { areEqualAddresses } from "@/helpers/Helpers";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { useGroupCriteriaIdentityLabels } from "@/hooks/useGroupCriteriaIdentityLabels";
-import { useXtdhGrantQuery } from "@/hooks/useXtdhGrantQuery";
 import { t } from "@/i18n/messages";
 import type { GroupMembersPreviewTarget } from "@/services/api/group-members-api";
-import { validateGroupPayload } from "@/services/groups/groupMutations";
 import {
   createInlineGroupBuilderStateFromDraft,
   createInlineGroupBuilderStateFromSavedGroup,
   createInitialInlineGroupBuilderState,
   dedupeInlineIdentities,
-  getInlineGroupDraftSummaryDetails,
-  getInlineGroupRuleCount,
 } from "./createWaveInlineGroupBuilder";
 import type {
   CreateWaveInlineGroupBuilderState,
@@ -30,17 +24,16 @@ import {
   buildIdentityDraftState,
   clearInlineGroupDraft,
   collapseInlineGroupBuilder,
-  getDisplayedBuilder,
   openInlineGroupPanel,
   openInlineGroupRule,
   PANEL_ACTIONS,
   PANEL_IDENTITY,
-  PANEL_RULE_EDITOR,
   PANEL_RULE_LIST,
   PANEL_SEARCH,
   startCriteriaReplacement,
   toggleInlineGroupRule,
 } from "./createWaveInlineGroupPanelState";
+import { useCreateWaveGroupInlinePanelViewState } from "./useCreateWaveGroupInlinePanelViewState";
 
 type GroupInlinePanelBaseProps = {
   readonly suggestedName: string;
@@ -59,7 +52,29 @@ type GroupInlinePanelBaseProps = {
   readonly onCriteriaReplacementChange?:
     | ((active: boolean) => void)
     | undefined;
+  /**
+   * Changes the selected group itself, so every wave that uses it follows.
+   * Given only for a group the connected identity can change; the editor
+   * then offers it next to saving a new group. True once it went through.
+   */
+  readonly onReplaceGroup?:
+    | ((payload: ApiCreateGroup) => Promise<boolean>)
+    | undefined;
 };
+
+/** Whether saving makes a new group or changes the selected one. */
+export type GroupSaveMode = "new" | "replace";
+
+/**
+ * A draft's criteria, members and privacy: what a change in place sets.
+ * On the 6529 Network a group can't hide, and the backend keeps a group's
+ * 6529.io hiding on its new versions, so there hiding alone changes
+ * nothing: it is left out.
+ */
+const formOf = (draft: ApiCreateGroup, networkGroup: boolean): string =>
+  JSON.stringify(
+    networkGroup ? [draft.group] : [draft.group, draft.is_private]
+  );
 
 export type CreateWaveGroupInlinePanelProps = GroupInlinePanelBaseProps & {
   readonly onChange: (
@@ -91,117 +106,6 @@ export type GroupInlinePanelOptions = GroupInlinePanelBaseProps & {
       }
   );
 
-function useCreateWaveGroupInlinePanelViewState({
-  builder,
-  defaultLabel,
-  disabled,
-  defaultIncludedIdentity,
-  isCreating,
-  selectedGroup,
-  selectedGroupIncludedWallets,
-  selectedGroupExcludedWallets,
-}: {
-  readonly builder: CreateWaveInlineGroupBuilderState;
-  readonly defaultLabel: string;
-  readonly disabled: boolean;
-  readonly defaultIncludedIdentity: CommunityMemberMinimal | null;
-  readonly isCreating: boolean;
-  readonly selectedGroup: ApiGroupDetails | null;
-  readonly selectedGroupIncludedWallets: readonly string[] | undefined;
-  readonly selectedGroupExcludedWallets: readonly string[] | undefined;
-}) {
-  const locale = useBrowserLocale();
-  const normalizedBeneficiaryGrantId =
-    builder.draft.group.is_beneficiary_of_grant_id?.trim() ?? "";
-  const beneficiaryGrantId = normalizedBeneficiaryGrantId.length
-    ? normalizedBeneficiaryGrantId
-    : null;
-  const { grant: beneficiaryGrant } = useXtdhGrantQuery({
-    grantId: beneficiaryGrantId,
-    enabled: beneficiaryGrantId !== null,
-  });
-  const identityLabels = useGroupCriteriaIdentityLabels(builder.draft.group);
-  const displayedBuilder = getDisplayedBuilder({
-    builder,
-    disabled,
-  });
-  const { text: draftSummary, parts: draftSummaryParts } = useMemo(
-    () =>
-      getInlineGroupDraftSummaryDetails({
-        draft: builder.draft,
-        identityCount: builder.draft.group.identity_addresses?.length ?? 0,
-        beneficiaryGrantCollectionName:
-          beneficiaryGrant?.target_collection_name,
-        identityLabels,
-        locale,
-      }),
-    [
-      beneficiaryGrant?.target_collection_name,
-      builder.draft,
-      identityLabels,
-      locale,
-    ]
-  );
-  const validation = validateGroupPayload(builder.draft);
-  const canCreateDraft = validation.valid && !disabled && !isCreating;
-  const ruleCount = getInlineGroupRuleCount(builder.draft);
-  const defaultWallet = defaultIncludedIdentity?.wallet ?? "";
-  const includedAddresses = builder.draft.group.identity_addresses ?? [];
-  const excludedAddresses =
-    builder.draft.group.excluded_identity_addresses ?? [];
-  const selectedWallet = includedAddresses[0] ?? "";
-  const walletsAreComparable =
-    defaultWallet.length > 0 &&
-    selectedWallet.length > 0 &&
-    !/\s/.test(defaultWallet) &&
-    !/\s/.test(selectedWallet);
-  const containsOnlyDefaultIdentity =
-    ruleCount === 0 &&
-    includedAddresses.length === 1 &&
-    excludedAddresses.length === 0 &&
-    walletsAreComparable &&
-    areEqualAddresses(selectedWallet, defaultWallet);
-  const isIdentityPanel = displayedBuilder.panel === PANEL_IDENTITY;
-  const isRulePanel =
-    displayedBuilder.panel === PANEL_RULE_LIST ||
-    displayedBuilder.panel === PANEL_RULE_EDITOR;
-  const isSearchPanel = displayedBuilder.panel === PANEL_SEARCH;
-  const hasUnsavedGroup =
-    (builder.criteriaReplacementActive ||
-      (!!draftSummary && !containsOnlyDefaultIdentity)) &&
-    !disabled;
-  const canResetDraft = hasUnsavedGroup && !isCreating;
-  const currentGroupLabel = selectedGroup?.name ?? defaultLabel;
-  const currentGroupNamePending = isChainGroupNamePending(selectedGroup);
-  const canReplaceCriteria =
-    selectedGroup === null ||
-    (selectedGroupIncludedWallets !== undefined &&
-      selectedGroupExcludedWallets !== undefined);
-
-  return {
-    canCreateDraft,
-    canResetDraft,
-    canReplaceCriteria,
-    currentGroupLabel,
-    currentGroupNamePending,
-    displayedBuilder,
-    draftSummary,
-    draftSummaryParts,
-    hasUnsavedGroup,
-    isCriteriaReplacementActive: builder.criteriaReplacementActive,
-    isDraftValid: validation.valid,
-    isExpandedPanel: displayedBuilder.panel !== PANEL_ACTIONS,
-    isIdentityPanel,
-    isRulePanel,
-    isSearchPanel,
-    showDraftFooter: hasUnsavedGroup && !isSearchPanel,
-    unsavedGroupDescription: hasUnsavedGroup
-      ? t(locale, "waves.create.groups.notAppliedYet")
-      : null,
-    unsavedGroupSummary: hasUnsavedGroup ? draftSummary : null,
-  };
-}
-
 function useCreateWaveGroupInlinePanelController({
   allowGroupClear,
   builder,
@@ -211,6 +115,7 @@ function useCreateWaveGroupInlinePanelController({
   onChange,
   onCriteriaReplacementChange,
   onCreateGroup,
+  onReplaceGroup,
   onSaveDraft,
   selectedGroup,
   selectedGroupIncludedWallets,
@@ -229,6 +134,8 @@ function useCreateWaveGroupInlinePanelController({
     | ((active: boolean) => void)
     | undefined;
   readonly onCreateGroup: GroupInlinePanelOptions["onCreateGroup"];
+  /** Set only while the editor saves by changing the selected group. */
+  readonly onReplaceGroup: GroupInlinePanelOptions["onReplaceGroup"];
   readonly onSaveDraft: GroupInlinePanelOptions["onSaveDraft"];
   readonly selectedGroup: ApiGroupDetails | null;
   readonly selectedGroupIncludedWallets: readonly string[] | undefined;
@@ -525,6 +432,17 @@ function useCreateWaveGroupInlinePanelController({
       onSaveDraft(nextPayload);
       return;
     }
+    if (onReplaceGroup) {
+      setIsCreating(true);
+      try {
+        if (await onReplaceGroup(nextPayload)) {
+          resetBuilder();
+        }
+      } finally {
+        setIsCreating(false);
+      }
+      return;
+    }
     if (!onCreateGroup || !onChange) return;
 
     setIsCreating(true);
@@ -608,10 +526,12 @@ export function useCreateWaveGroupInlinePanel({
   onChange,
   onCriteriaReplacementChange,
   onCreateGroup,
+  onReplaceGroup,
   onSaveDraft,
 }: GroupInlinePanelOptions) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [saveMode, setSaveMode] = useState<GroupSaveMode>("new");
   const [builder, setBuilder] = useState<CreateWaveInlineGroupBuilderState>(
     () => {
       if (initialCriteriaDraft) {
@@ -654,6 +574,15 @@ export function useCreateWaveGroupInlinePanel({
       };
     }
   );
+  // Changing the group in place to the form it opened with would store
+  // and sign a change that changes nothing, and on the 6529 Network pay
+  // its fee: saving stays off until something differs.
+  const networkGroup = useNetworkGroup();
+  const [openedForm] = useState(() => formOf(builder.draft, networkGroup));
+  const replaceUnchanged =
+    saveMode === "replace" &&
+    onReplaceGroup !== undefined &&
+    formOf(builder.draft, networkGroup) === openedForm;
   const {
     canCreateDraft,
     canReplaceCriteria,
@@ -704,12 +633,13 @@ export function useCreateWaveGroupInlinePanel({
   } = useCreateWaveGroupInlinePanelController({
     allowGroupClear,
     builder,
-    canCreateDraft,
+    canCreateDraft: canCreateDraft && !replaceUnchanged,
     canResetDraft,
     defaultIncludedIdentity,
     onChange,
     onCriteriaReplacementChange,
     onCreateGroup,
+    onReplaceGroup: saveMode === "replace" ? onReplaceGroup : undefined,
     onSaveDraft,
     selectedGroup,
     selectedGroupIncludedWallets,
@@ -728,8 +658,9 @@ export function useCreateWaveGroupInlinePanel({
   return {
     addExcludedIdentity,
     addIdentity,
-    canCreateDraft,
+    canCreateDraft: canCreateDraft && !replaceUnchanged,
     canReplaceCriteria,
+    canReplaceGroup: onReplaceGroup !== undefined,
     canResetDraft,
     currentGroupLabel,
     currentGroupNamePending,
@@ -754,7 +685,10 @@ export function useCreateWaveGroupInlinePanel({
     removeIdentity,
     removeExcludedIdentity,
     returnToCriteria,
+    replaceUnchanged,
+    saveMode,
     setDraft,
+    setSaveMode,
     showDraftFooter,
     togglePanel,
     toggleRule,

@@ -1,3 +1,5 @@
+import interfaceControlsMessages from "@/i18n/messages/interfaceControls.en-US.json";
+import searchMessages from "@/i18n/catalogs/header-search/en-US.json";
 import { BOOKMARK_MESSAGES } from "@/i18n/messages/bookmarks";
 import { NOTIFICATIONS_INBOX_MESSAGES } from "@/i18n/messages/notifications-inbox";
 import { VOTING_CREDIT_RETURN_MESSAGES } from "@/i18n/messages/voting-credit-returns";
@@ -8,11 +10,8 @@ import waveCreationMessages from "@/i18n/messages/wave-creation.en-US.json";
 import { COMPETITION_MESSAGES } from "@/i18n/messages/competitions";
 import { EN_US_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { EN_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
-import artworkShareMessages from "@/i18n/messages/artworkShare.en-US.json";
-import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.en-US.json";
-import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.en-US.json";
-import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.en-US.json";
-import studioWalletImportMessages from "@/i18n/messages/studioWalletImport.en-US.json";
+import { EN_US_ARTWORK_SHARE_MESSAGES as artworkShareMessages } from "@/i18n/messages/artwork-share";
+import pageShareMessages from "@/i18n/catalogs/page-share/en-US.json";
 import appWalletRecoveryFilesMessages from "@/i18n/messages/appWalletRecoveryFiles.en-US.json";
 /* eslint max-lines: "off" */
 import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.en-US.json";
@@ -35,22 +34,17 @@ import {
 import emmaSnapshotsMessages from "@/i18n/messages/emmaSnapshots.en-US.json";
 import aboutMessages from "@/i18n/messages/about.en-US.json";
 import homeNewcomerMessages from "@/i18n/messages/homeNewcomer.en-US.json";
-import join6529Messages from "@/i18n/messages/join6529.en-US.json";
 import identityGettingStartedMessages from "@/i18n/messages/identityGettingStarted.en-US.json";
-import safeCollectingMessages from "@/i18n/messages/safeCollecting.en-US.json";
-import delegationTapGuideMessages from "@/i18n/messages/delegationTapGuide.en-US.json";
 import pageMetadataMessages from "@/i18n/messages/pageMetadata.en-US.json";
 import toolsMessages from "@/i18n/messages/tools.en-US.json";
 import utcScheduleMessages from "@/i18n/messages/utcSchedule.en-US.json";
 import identityMoveMessages from "@/i18n/messages/identityMove.en-US.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.en-US.json";
 import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.en-US.json";
-import worldTimeZonesMessages from "@/i18n/messages/worldTimeZones.en-US.json";
 import wavesRightPanelMessages from "@/i18n/messages/wavesRightPanel.en-US.json";
 import wavesMoveMessages from "@/i18n/messages/wavesMove.en-US.json";
 import { QR_SCANNER_MESSAGES } from "@/i18n/messages/qr-scanner";
 import { CAPACITOR_CONNECT_MESSAGES } from "@/i18n/messages/capacitor-connect";
-import { DEVICES_SECURITY_MESSAGES } from "@/i18n/messages/devices-security";
 import { E2EE_MESSAGES } from "@/i18n/messages/e2ee";
 import { LEGACY_BROWSER_MESSAGES } from "@/i18n/messages/legacy-browser";
 import { EN_US_PAGINATION_MESSAGES } from "@/i18n/messages/pagination";
@@ -73,7 +67,6 @@ import { ARTWORK_DOCUMENTATION_INTEGRATION_MESSAGES } from "@/i18n/messages/artw
 import { COLLECT_MESSAGES } from "@/i18n/messages/collect";
 import { COLLECT_TDH_TARGET_MESSAGES } from "@/i18n/messages/collect-tdh-target";
 import { DROP_FORGE_ADMIN_MESSAGES } from "@/i18n/messages/drop-forge-admins";
-import { DELEGATION_CONSOLIDATION_BUILDER_MESSAGES } from "@/i18n/messages/delegation-consolidation-builder";
 
 type MessageEntry = readonly [key: string, value: string];
 
@@ -325,6 +318,13 @@ const REP_CATEGORY_MESSAGES = objectMessages("rep.categories", {
   "grant.toast.tryAgain": PLEASE_TRY_AGAIN,
   "grant.toast.loginRequired": "Log in to continue.",
   "grant.errors.generic": "Couldn't complete this request. Please try again.",
+  "grant.errors.forbidden":
+    "You don’t have permission to update this REP rating.",
+  "grant.errors.rateLimited": "Too many requests. Wait a moment before saving.",
+  "grant.errors.unconfirmed":
+    "We couldn’t confirm the save. Check your REP rating before trying again.",
+  "grant.errors.connectWallet":
+    "Connect a wallet linked to your profile, then try again. Your REP draft is still here.",
   "suggested.loading": "Loading active REP categories",
   "suggested.error": "Could not load active REP categories.",
   "suggested.empty": "No active REP categories found yet.",
@@ -371,12 +371,16 @@ const REP_CATEGORY_MESSAGES = objectMessages("rep.categories", {
 
 const USER_PROFILE_REP_MESSAGES = objectMessages("user.profile.rep", {
   "contributors.raters.one": "{count} rater",
+  "contributors.raters.few": "{count} raters",
   "contributors.raters.other": "{count} raters",
   "contributors.receivers.one": "{count} receiver",
+  "contributors.receivers.few": "{count} receivers",
   "contributors.receivers.other": "{count} receivers",
   "contributors.viewRaters.one": "View {count} rater",
+  "contributors.viewRaters.few": "View {count} raters",
   "contributors.viewRaters.other": "View {count} raters",
   "contributors.viewReceivers.one": "View {count} receiver",
+  "contributors.viewReceivers.few": "View {count} receivers",
   "contributors.viewReceivers.other": "View {count} receivers",
   "nic.yourRating": "Your rating: {value}",
   "nic.rateAction": "Rate NIC",
@@ -468,10 +472,11 @@ const USER_STATS_ROW_MESSAGES = objectMessages("user.statsRow", {
   "labels.rep": "Rep",
   "labels.followers.one": "Follower",
   "labels.followers.other": "Followers",
+  "raters.one": "from {count} rater",
+  "raters.other": "from {count} raters",
+  rateOnDay: "+{rate} on {day}",
   "links.tdh": "View {handle}'s collected TDH: {value}",
   "links.tdhWithRate": "View {handle}'s collected TDH: {value}, +{rate}",
-  "links.xtdh": "View {handle}'s xTDH: {value}",
-  "links.xtdhWithRate": "View {handle}'s xTDH: {value}, +{rate}",
   "links.nic": "View {handle}'s NIC: {value}",
   "links.rep": "View {handle}'s Rep: {value}",
   "links.followers": "View {handle}'s followers: {value} {followersLabel}",
@@ -493,6 +498,7 @@ const NAVIGATION_MESSAGES = objectMessages("navigation", {
   "primary.join6529": "Join 6529",
   "primary.validator": "Validator",
   "primary.ai": "6529 AI",
+  "primary.transactions": "Transactions",
   "primary.about": "About",
   "primary.museum": "Museum",
   "about.overview": "Overview",
@@ -535,6 +541,7 @@ const TITLE_CONTEXT_MESSAGES = objectMessages("titleContext", {
 const WAVE_NAVIGATION_MESSAGES = objectMessages("wave.navigation", {
   chat: "Chat",
   "unreadMessages.one": "{count} unread message",
+  "unreadMessages.few": "{count} unread messages",
   "unreadMessages.other": "{count} unread messages",
   sales: "Sales",
   myStream: "My Stream",
@@ -674,7 +681,7 @@ const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
   "identity.notStarted": "Submissions are not open yet.",
   "identity.ended": "Submissions are closed.",
   "identity.changedBeforeSubmit":
-    "The active wallet changed. Confirm the submitting profile and try again.",
+    "The active wallet changed. Check that you're using the right identity, then try again.",
   "identity.connectErrorTitle": "Couldn't open wallet connection.",
   "identity.connectErrorDescription": "Please try again.",
   "action.connectWallet": "Connect Wallet",
@@ -735,10 +742,14 @@ const DROP_REACTION_MESSAGES = objectMessages("drops.reactions", {
     "You are reacting too quickly. Try again in a moment.",
   "rateLimit.retryAfter.seconds.one":
     "You are reacting too quickly. Try again in {count} second.",
+  "rateLimit.retryAfter.seconds.few":
+    "You are reacting too quickly. Try again in {count} seconds.",
   "rateLimit.retryAfter.seconds.other":
     "You are reacting too quickly. Try again in {count} seconds.",
   "rateLimit.retryAfter.minutes.one":
     "You are reacting too quickly. Try again in {count} minute.",
+  "rateLimit.retryAfter.minutes.few":
+    "You are reacting too quickly. Try again in {count} minutes.",
   "rateLimit.retryAfter.minutes.other":
     "You are reacting too quickly. Try again in {count} minutes.",
 } as const);
@@ -828,6 +839,7 @@ const WAVE_LEADERBOARD_MESSAGES = objectMessages("waves.leaderboard", {
 const WAVE_VOTE_DETAILS_MESSAGES = objectMessages("waves.voteDetails", {
   title: "Votes",
   "trigger.one": "View voters and vote log for {count} voter",
+  "trigger.few": "View voters and vote log for {count} voters",
   "trigger.other": "View voters and vote log for {count} voters",
   "trigger.unavailable":
     "View vote history; historical voter count unavailable",
@@ -1063,8 +1075,10 @@ const WAVE_MY_VOTES_MESSAGES = objectMessages("waves.myVotes", {
   "selected.one": "{count} selected",
   "selected.other": "{count} selected",
   "resetSelected.one": "Reset {count} vote",
+  "resetSelected.few": "Reset {count} votes",
   "resetSelected.other": "Reset {count} votes",
   "resetTitle.one": "Reset {count} vote?",
+  "resetTitle.few": "Reset {count} votes?",
   "resetTitle.other": "Reset {count} votes?",
   "resetMessage.one":
     "This will set your vote to 0 on the selected submission.",
@@ -1204,17 +1218,20 @@ const USER_COLLECTED_STATS_TDH_HISTORY_MESSAGES = objectMessages(
 );
 
 const USER_PROFILE_TABS_MESSAGES = objectMessages("user.profile.tabs", {
-  navigationLabel: "Profile sections",
-  loading: "Loading profile section…",
-  scrollLeft: "Scroll profile sections left",
-  scrollRight: "Scroll profile sections right",
+  navigationLabel: "Identity sections",
+  loading: "Loading identity section…",
+  scrollLeft: "Scroll identity sections left",
+  scrollRight: "Scroll identity sections right",
   identity: "Identity",
   brain: "Brain",
   curation: "Curation",
+  wallets: "Wallets",
+  validators: "Validators",
   collected: "Collected",
-  xtdh: "xTDH",
   subscriptions: "Subscriptions",
   proxy: "Proxy",
+  control: "Control",
+  history: "History",
   "badges.beta": "Beta",
 } as const);
 
@@ -1228,140 +1245,6 @@ const USER_PROFILE_IDENTITY_MOBILE_TABS_MESSAGES = objectMessages(
     "statementCount.other": "{count} statements",
     nic: "NIC",
     idStatements: "ID Statements",
-  } as const
-);
-
-const USER_PROFILE_IDENTITY_STATEMENT_MESSAGES = objectMessages(
-  "user.profile.identity.statements.add",
-  {
-    triggerLabel: "Add",
-    dialogTitle: "Add identity statement",
-    contactDialogTitle: "Add contact",
-    nftDialogTitle: "Add NFT account",
-    socialDialogTitle: "Add social media account",
-    verificationDialogTitle: "Add verification post",
-    desktopTitle: "Add Statements About Your Identity",
-    mobileDescription: "Choose a type to add to your public profile.",
-    privacyNotice: "Statements are optional and fully and permanently public.",
-    desktopDescription:
-      "6529 users can make statements asserting their identity (eponymous, pseudonymous or organizational).",
-    socialTitle: "Social Media Accounts",
-    socialDescription: "Your handle on social media platforms.",
-    nftTitle: "NFT Accounts",
-    nftDescription: "Your handle on NFT platforms.",
-    contactTitle: "Contact",
-    contactDescription: "Your handle on messaging platforms.",
-    verificationTitle: "Social Media Verification Posts",
-    verificationDescription: "Your posts verifying your profile here.",
-    aboutStatements: "About identity statements",
-    caveatOptional: "All statements are optional.",
-    caveatPublic: "All statements are fully and permanently public.",
-    caveatNoVerification:
-      "6529 does not connect to social media accounts or verify posts.",
-    caveatCommunityRates: "The community will rate the accuracy of statements.",
-  } as const
-);
-
-const USER_PROFILE_IDENTITY_STATEMENTS_MESSAGES = objectMessages(
-  "user.profile.identity.statements",
-  {
-    heading: "{name} ID Statements",
-    walletHeading: "{name} Wallet",
-    description: "Public identity links and consolidated wallet addresses.",
-    consolidatedAddresses: "Consolidated addresses",
-    help: "About identity statements",
-    loading: "Loading ID statements",
-    loadError: "ID statements couldn’t be loaded.",
-    retry: "Try again",
-    add: "Add",
-    walletChecker: "Wallet Checker",
-    addWallet: "Add another wallet",
-    addWalletDescription:
-      "Link another wallet you control. Your NFTs stay in their wallets.",
-    walletCount: "{count} of {limit} addresses",
-    walletLimitReached:
-      "This consolidation has the maximum of {limit} wallets.",
-    delegationCenter: "Safe Collecting",
-    primary: "Primary",
-    setPrimary: "Set primary",
-    settingPrimary: "Setting primary",
-    expandAddress: "Show wallet details",
-    collapseAddress: "Hide wallet details",
-    fullAddress: "Full address",
-    ensName: "ENS name",
-    copyAddress: "Copy address",
-    copyFullAddress: "Copy full address",
-    copyEnsName: "Copy ENS name",
-    addressCopied: "Address copied",
-    ensCopied: "ENS name copied",
-    openEtherscan: "Open on Etherscan",
-    openOpenSea: "Open on OpenSea",
-    openOpenSeaAccount: "Open in OpenSea",
-    etherscan: "Etherscan",
-    openSea: "OpenSea",
-    confirmWallet: "Confirm in your wallet…",
-    waitingConfirmation: "Waiting for confirmation…",
-    primaryConfirmed:
-      "Confirmed. Check back in a few minutes to see the change.",
-    viewTransaction: "View transaction",
-    primarySuccess: "Primary address set.",
-    primaryErrorTitle: "Couldn’t set the primary address.",
-    primaryErrorDescription: PLEASE_TRY_AGAIN,
-    openStatement: "Open",
-    copyStatement: "Copy",
-    deleteStatement: "Delete",
-    copied: "Copied!",
-    socialMediaAccounts: "Social media accounts",
-    socialAccountsDisclaimer:
-      "Social accounts are self-declared. 6529 does not connect to social media accounts or verify account ownership or posts.",
-    nftAccounts: "NFT accounts",
-    contact: "Contact",
-    verificationPosts: "Social media verification posts",
-    noSocialMediaAccounts: "No social media accounts added yet.",
-    noNftAccounts: "No NFT accounts added yet.",
-    noContact: "No contact details added yet.",
-    noVerificationPosts: "No verification posts added yet.",
-    addTitle: "Add an ID statement",
-    addDescription:
-      "Choose what you want to add. Statements are optional and fully and permanently public.",
-    addSocialTitle: "Social media account",
-    addSocialDescription: "Share your profile on a social platform.",
-    addNftTitle: "NFT account",
-    addNftDescription: "Share your profile on an NFT platform.",
-    addContactTitle: "Contact",
-    addContactDescription: "Share a messaging or contact detail.",
-    addVerificationTitle: "Verification post",
-    addVerificationDescription: "Link to a post that verifies this profile.",
-    addSocialDialogTitle: "Add social media account",
-    addNftDialogTitle: "Add NFT account",
-    addContactDialogTitle: "Add contact",
-    addVerificationDialogTitle: "Add verification post",
-    backToTypes: "Back to statement types",
-    selectPlatform: "Choose a platform",
-    otherPlatform: "Other",
-    customLinkLabel: "Display name",
-    customLinkLabelPlaceholder: "For example, AOTM",
-    customLinkLabelRequired: "Enter a display name that is not only spaces.",
-    customLinkUrl: "Art link URL",
-    customLinkUrlPlaceholder: "https://example.art/artist",
-    customLinkHint:
-      "Use a secure HTTPS link. The display name and link will be public.",
-    externalArtLink: "External art link",
-    save: "Save",
-    cancel: "Cancel",
-    optional: "All statements are optional.",
-    permanentlyPublic: "All statements are fully and permanently public.",
-    noVerification:
-      "6529 does not connect to social media accounts or verify posts.",
-    communityRates: "The community will rate statement accuracy.",
-    addSuccess: "ID statement added.",
-    addErrorTitle: "Couldn’t add this ID statement.",
-    addErrorDescription: "Check the link or statement details and try again.",
-    deleteTitle: "Delete statement?",
-    deleteDescription:
-      "This removes the statement from the profile. You can’t undo this action.",
-    deleteSuccess: "ID statement deleted.",
-    deleteErrorTitle: "Couldn’t delete this ID statement.",
   } as const
 );
 
@@ -1442,10 +1325,12 @@ const USER_PROFILE_HEADER_MESSAGES = objectMessages("user.profileHeader", {
   "classification.edit": "Edit {name}'s classification",
   "dm.createFailed.title": "Couldn't create this direct message.",
   "dm.createFailed.description": PLEASE_TRY_AGAIN,
-  "name.profileEnabled": "Profile enabled: {date}",
+  "name.validatorSince": "Validator on record since {date}",
   "pfp.alt": "{name}'s profile picture",
+  "pfp.notShown": "This picture isn't shown.",
   "pfp.edit": "Edit {name}'s profile picture",
   "banner.edit": "Edit {name}'s profile banner",
+  "banner.notShown": "This banner isn't shown.",
   "about.add": "Add About statement",
   "about.edit": "Edit About statement",
   "about.expand": "See more",
@@ -1664,6 +1549,8 @@ const WAVE_JOIN_MESSAGES = objectMessages("waves.join", {
   action: "Join",
   actionAriaLabel: "Join {waveName}",
   actionTooltip: "Add this wave to your Joined list",
+  restrictedTooltip:
+    "Add this wave to your Joined list. Joining doesn’t change who can read or post.",
   joined: "Joined",
   joinedAnnouncement: "You joined {waveName}.",
   listFollow: "Follow",
@@ -1688,6 +1575,8 @@ const WAVE_DROP_ELIGIBILITY_MESSAGES = objectMessages("waves.dropEligibility", {
   closedReason: "Submissions are closed",
   opensAt: "Submissions open on {date}",
   opensSoonReason: "Submissions will open soon",
+  resubmitAtLimit:
+    "You have reached the submission limit. Resubmit needs a free slot because it keeps your original entry.",
   limitOneReason:
     "You have already submitted the maximum allowed (1 submission)",
   limitManyReason:
@@ -1778,6 +1667,26 @@ const WAVE_ACCESS_MESSAGES = objectMessages("waves.access", {
 } as const);
 
 const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
+  holderNotice:
+    "NFT holder access isn’t available for new Network waves yet. A member preview won’t track transfers. Keep your draft if the wave must stay holder-only.",
+  searchFailed:
+    "Couldn’t load Network groups. Your selection hasn’t changed. Close the search and try again.",
+  holderUnavailable:
+    "This group requires NFT ownership. The Network can’t verify current holders yet. A saved list or an included identity can’t replace this rule. Keep your access restriction in place.",
+  holderUnsupported:
+    "This collection can’t be used for Wave access. Only The Memes, Gradients, Meme Lab and NextGen are in scope. Live holder checks aren’t available yet.",
+  networkUnavailable:
+    "One of these groups isn’t available on the 6529 Network. Choose an existing Network group for each restricted permission.",
+  networkPicker:
+    "Choose an existing public Network group to limit who can open this wave on 6529.io. You can limit chat separately.",
+  networkRead:
+    "Only members of the access group can open this wave on 6529.io. Joining the wave doesn’t grant access.",
+  networkPost:
+    "Anyone can read this wave. Only members of the chat group can start a post.",
+  networkParent:
+    "Readers also need access to the parent wave. If the parent is restricted, choose an access group for this subwave. Its own group controls access if the site cannot attach it to the parent.",
+  networkPublic:
+    "The Network publishes the wave name, description, attachments and group rules. Keep confidential information out of this wave.",
   title: "Access",
   description: "Choose who can access, participate in, and manage this wave.",
   viewGroupName: "Who can access this wave",
@@ -1807,6 +1716,9 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
   enableChat: "Enable chat",
   allowAdminsToDeletePosts: "Allow admins to delete posts",
   defaultGroupName: "Wave Group",
+  replaceFailedTitle: "Couldn't change this group.",
+  replaceFailedDescription:
+    "Nothing changed. Check the group setup and try again.",
   notAppliedYet: "Not applied yet.",
   hideCriteriaAndMembers: "Hide criteria and members",
   hideCriteriaAndMembersTooltip:
@@ -1840,6 +1752,16 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
     "{groupLabel} access will use the same group as Visibility. Only this access setting will change.",
   "editAccess.useVisibilityPublicConfirmMessage":
     "Visibility is public, so {groupLabel} access will become public too. Only this access setting will change.",
+  "editAccess.useAdmins": "Use admin group",
+  "editAccess.useAdminsDescription":
+    "Limit new chat posts to members of {name}. Use a browser wallet on 6529.io to sign this change.",
+  "editAccess.useAdminsChanged":
+    "The wave’s groups or reply settings changed. Close this review and check Chat access again.",
+  "editAccess.useAdminsConfirmTitle": "Use the admin group for chat?",
+  "editAccess.useAdminsConfirm":
+    "Only members of {name} who can see this wave can start chat posts. You need membership too. Visibility, replies and admin rights stay the same. Review the Network fee before signing.",
+  "editAccess.useAdminsOpenConfirm":
+    "Only members of {name} who can see this wave can start chat posts. You need membership too. Everyone who can view it can still reply. Visibility and admin rights stay the same. Review the Network fee before signing.",
   "editAccess.confirmMakePublic": "Make public",
   "editAccess.confirmUseVisibility": "Use visibility criteria",
   "actions.editCriteria": "Edit criteria",
@@ -1852,10 +1774,24 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
   "draft.createTitle": "Create this new group",
   "draft.discard": "Discard draft",
   "draft.creating": "Creating group...",
+  "draft.saving": "Saving...",
   "draft.createAndUse": "Create and use new group",
   "draft.saveChanges": "Save changes",
+  "draft.saveModeLabel": "How to save",
+  "draft.saveAsNew": "Save as a new group",
+  "draft.saveAsNewDescription":
+    "This wave uses the new group. Other waves that use this group keep it as it is.",
+  "draft.replaceEverywhere": "Change this group everywhere it's used",
+  "draft.replaceEverywhereDescription":
+    "Every wave that uses this group follows the change, including waves other people run.",
+  "draft.replaceUnchanged":
+    "Change the criteria or members to save the group here.",
+  "draft.networkHidden":
+    "A group on the 6529 Network shows its criteria and members. Turn off hiding to save the group.",
   "draft.afterEditing": "After editing",
   "rules.configured": "Configured",
+  "rules.networkCantHold":
+    "A group on the 6529 Network can't hold this yet. Remove it to save the group.",
   "validation.checking": "Checking group access…",
   "validation.unavailableTitle": "Couldn't verify group access.",
   "validation.unavailable":
@@ -1937,6 +1873,7 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
   "inlineIdentities.creatorExcludedWarning":
     "Warning: You are not included in this group. If it controls who can view the wave, you may not be able to access the wave after creating it.",
   "members.currentCount.one": "{count} user",
+  "members.currentCount.few": "{count} users",
   "members.currentCount.other": "{count} users",
   "members.countLoading": "Checking current audience…",
   "members.countUnavailable": "Current audience unavailable",
@@ -2498,6 +2435,7 @@ const WAVE_STORM_COMPOSER_MESSAGES = objectMessages("waves.stormComposer", {
   closeDraft: "Close",
   privateDraftHint: "Only you can see this until you post it.",
   partsCountOne: "{count} part",
+  partsCountFew: "{count} parts",
   partsCountOther: "{count} parts",
   discard: "Discard",
   discardConfirmation: "Discard every saved part and the part you are writing?",
@@ -2593,6 +2531,20 @@ const NETWORK_GROUP_FILTER_MESSAGES = objectMessages("network.groupFilter", {
   nfts: "Required NFTs",
   collections: "Collection Access",
   xtdhGrant: "xTDH Grant",
+  retiredRules:
+    "xTDH is retired. To save this draft, remove any xTDH grant rule and switch any xTDH limit to TDH.",
+  tdhDescription: "Set the minimum TDH for group members.",
+  xtdhLimit:
+    "This saved limit counts xTDH only. Switching to TDH may change who qualifies.",
+  combinedLimit:
+    "This saved limit counts TDH and xTDH. Switching to TDH alone may change who qualifies.",
+  countTdh: "Count TDH alone",
+  minimumTdh: "TDH at least",
+  grantId: "Grant ID",
+  grantRemoved: "You removed the xTDH grant rule from this draft.",
+  allTokens: "Members must hold every token in this xTDH grant.",
+  anyToken: "Members must hold at least one token in this xTDH grant.",
+  removeGrantRule: "Remove grant rule",
   title: "Filter Network",
   suggestedName: "Network filter",
   defaultLabel: "All Network members",
@@ -2662,9 +2614,11 @@ const WAVE_DROPS_SEARCH_MODAL_MESSAGES = objectMessages(
     "result.unavailable": "Message by {author} cannot be opened",
     "result.unchecked": "Unchecked task",
     "results.count.one": "{count} result",
+    "results.count.few": "{count} results",
     "results.count.other": "{count} results",
     "results.queryPrefix": "for",
     "results.status.one": '{count} result for "{query}"',
+    "results.status.few": '{count} results for "{query}"',
     "results.status.other": '{count} results for "{query}"',
     searchAll: "Search all 6529",
     "filters.after": "After",
@@ -2785,6 +2739,7 @@ const WAVE_REP_MODAL_MESSAGES = objectMessages("waves.rep.modal", {
 const WAVE_REP_DETAILS_MESSAGES = objectMessages("waves.rep.details", {
   "summary.title": "Wave REP",
   "summary.contributors.one": "{count} contributor",
+  "summary.contributors.few": "{count} contributors",
   "summary.contributors.other": "{count} contributors",
   "summary.total": "Total",
   "summary.yourRep": "Your REP",
@@ -3053,34 +3008,6 @@ const IDENTITY_FILTER_MESSAGES = objectMessages("identityFilter", {
   title: "Filter by identity",
 } as const);
 
-const XTDH_COLLECTION_MESSAGES = objectMessages("xtdh.collections", {
-  loading: "Loading collections",
-  "search.emptyDescription":
-    "Try another collection name or clear the search to see all collections.",
-  "search.emptyTitle": "No collections found for “{query}”",
-} as const);
-
-const XTDH_GRANT_MESSAGES = objectMessages("xtdh.grant", {
-  createAction: "Grant",
-  createHeading: "Create New Grant",
-  actions: "Grant actions",
-  stopAction: "Stop Grant",
-  revokeAction: "Revoke Grant",
-  "lastGrant.label": "Last grant",
-  statusTabsLabel: "Select tab",
-} as const);
-
-const XTDH_STATS_MESSAGES = objectMessages("xtdh.stats", {
-  generating: "Generating",
-  inbound: "Inbound",
-  outbound: "Outbound",
-  net: "Net",
-  perDay: "/day",
-  grantedRate: "Granted rate",
-  grantedRateLabel: "Granted Rate",
-  actionTitle: "Action",
-} as const);
-
 const WAVE_SLOW_MODE_NOTICE_MESSAGES = objectMessages("waves.slowMode.notice", {
   cooldown: "Slow mode: send again in {countdown}",
   interval: "Slow mode: one message every {interval}",
@@ -3282,62 +3209,6 @@ const DELEGATION_SUMMARY_MESSAGES = objectMessages("delegation.summary", {
   tokenId: "Token ID {tokenId}",
 } as const);
 
-const HEADER_SEARCH_MESSAGES = objectMessages("headerSearch", {
-  "wave.byAuthor": "by {author}",
-  "wave.serial": "Wave #{serial}",
-  "wave.label": "Wave",
-  "category.all": "All",
-  "category.nfts": "NFTs",
-  "category.pages": "Pages",
-  "category.profiles": "Profiles",
-  "category.waves": "Waves",
-  "category.messages": "Messages",
-  "category.error": "Some results could not be loaded",
-  "category.loading": "Loading {category} results",
-  clear: "Clear search",
-  clearShort: "Clear",
-  close: "Close search",
-  "dialogTitle.site": "Search 6529",
-  "dialogTitle.wave": "Search this Wave",
-  "dialogDescription.site": "Find pages, NFTs, profiles, Waves, and messages.",
-  error: "Something went wrong while searching. Please try again.",
-  "error.partial.one": "{category} results could not be loaded.",
-  "error.partial.other": "Some result types could not be loaded: {categories}.",
-  goBack: "Go back",
-  idle: "Start typing to search 6529.io",
-  "idleWithCountdown.one":
-    "Start typing to search 6529.io ({count} more character)",
-  "idleWithCountdown.other":
-    "Start typing to search 6529.io ({count} more characters)",
-  "inputDescription.site":
-    "Type at least {minLength} characters to search 6529.io.",
-  "inputDescription.wave":
-    "Type at least {minLength} characters to search messages in this Wave.",
-  inputLabel: "Search 6529",
-  loading: "Searching...",
-  loadingFor: 'Searching for "{query}"',
-  "mode.site": "Site-wide",
-  "mode.wave": "In this Wave",
-  noResults: "No results found",
-  noResultsFor: 'No matches in {category} for "{query}"',
-  noResultsHint:
-    "Check the spelling, try fewer words, or choose another result type.",
-  "placeholder.site": "Search 6529.io",
-  "placeholder.wave": "Search messages",
-  retry: "Try Again",
-  "results.count.one": "{count} result",
-  "results.count.other": "{count} results",
-  "results.queryPrefix": "for",
-  "results.panelLabel": "{category} results",
-  "results.status.one": '{count} result for "{query}"',
-  "results.status.other": '{count} results for "{query}"',
-  "recent.description": "Pick up where you left off.",
-  "recent.title": "Recent searches",
-  scopeLabel: "Result type",
-  "scope.allResults": "all results",
-  viewAllCategory: "View all {category}",
-} as const);
-
 const OPEN_DATA_DOWNLOAD_MESSAGES = objectMessages("openData.downloads", {
   pageTitle: "{title} Downloads",
   "royalties.title": "Royalties",
@@ -3422,6 +3293,118 @@ const TOKEN_NUMBER_MESSAGE = "Token #{tokenId}";
  * both into the complete dictionary.
  */
 export const EN_US_ROOT_MESSAGES = {
+  "user.profile.identity.statements.copied": "Copied!",
+  ...interfaceControlsMessages,
+  "languageNotice.title": "Translations are in beta",
+  "languageNotice.warning":
+    "There may be translation errors. Before signing, voting or sending funds, check the details in English.",
+  "languageNotice.english": "Switch to English (US)",
+  "waves.tabs.scrollLeft": "Scroll wave sections left",
+  "waves.tabs.scrollRight": "Scroll wave sections right",
+  "customSnapshot.addWallets.title": "Add wallets",
+  "customSnapshot.addWallets.capacity":
+    "Each custom snapshot supports up to {limit} wallets. Larger lists are split automatically.",
+  "customSnapshot.addWallets.batchLimit":
+    "You can add up to {limit} wallets in one batch.",
+  "customSnapshot.addWallets.summary":
+    "Wallets added: {wallets}. Custom snapshots to create: {snapshots}.",
+  "customSnapshot.addWallets.warning":
+    "Batch limit exceeded. Maximum wallets per batch: {limit}.",
+  "drop.upload.fileLabel": "{extension} file: {name}",
+  "groups.creator.profilePicture": "Group creator profile picture",
+  "groups.members.profilePicture": "Profile picture for {name}",
+  "groups.members.selectedPicture": "Profile picture for selected profile",
+  "identityFilter.clearAllTooltip": "Clear All",
+  "identityFilter.clearSearch": "Clear all wallet filters from search",
+  "identityFilter.removeFromSearch": "Remove {identity} from search",
+  "network.actions.active": "{label} (active)",
+  "notifications.reactions.new": "New reactions",
+  "profile.pictureLabel": "{name} profile picture",
+  "profile.tooltip.generic": "User profile",
+  "profile.tooltip.named": "User profile for {name}",
+  "profile.viewAuthor": "View author profile",
+  "profile.viewHandle": "View @{handle}",
+  "waves.featuredFallback": "Featured wave",
+  "waves.imageFallback": "Wave picture",
+  "waves.mentionAvatar": "Wave {name} avatar",
+  "waves.namedImage": "Wave {name}",
+  "waves.openFeatured": "Open featured wave",
+  "drop.attachments.options": "Attachment options",
+  "header.moreActions": "More header actions",
+  "mappingTools.dropFile": "Drag and drop your file here, or click to upload",
+  "mappingTools.uploadCsvFile": "Upload CSV file",
+  "mappingTools.uploadFile": "Upload File",
+  "navigation.serviceStatus": "Status",
+  "navigation.sidebar.closeOverlay": "Close menu overlay",
+  "navigation.sidebar.desktop": "Desktop navigation",
+  "navigation.sidebar.primary": "Primary sidebar",
+  "navigation.sidebar.toggleRight": "Toggle right sidebar",
+  "profile.avatar.fileSizeError": "File size must be {limit} or less",
+  "profile.search.suggestions": "Profile suggestions",
+  "rep.categories.globalSections": "Global REP category sections",
+  "rep.categories.loadingOverview": "Loading category overview",
+  "toast.dismissNotification": "Dismiss notification",
+  "waves.vote.choosePositive": "Choose positive votes",
+  "navigation.skipToMain": "Skip to main content",
+  "groups.ratings.updateFailedTitle": "Couldn't update group members' ratings.",
+  "waves.curation.submitFailedTitle": "Couldn't submit this curation drop.",
+  "waves.drop.actions.markUnreadFailedTitle":
+    "Couldn't mark this drop as unread.",
+  "waves.drop.actions.markUnreadFailedDetails": "Could not mark as unread.",
+  "memes.submission.failedTitle": "Couldn't submit this artwork.",
+  "memes.submission.failed": "Submission failed. Please try again.",
+  "waves.quorumProposal.submitFailedTitle": "Couldn't submit this proposal.",
+  "common.pleaseTryAgain": "Please try again.",
+  "common.submit": "Submit",
+  "common.avatar": "{name} avatar",
+  "common.avatarPossessive": "{name}'s avatar",
+  "common.profilePicture": "{name}'s profile picture",
+  "common.noResults": "No results",
+  "common.copy": "Copy",
+  "common.copied": "Copied",
+  "common.view": "View",
+  "common.open": "Open",
+  "common.markAsUnread": "Mark as unread",
+  "common.loadMore": "Load more",
+  "waves.loadingWaves": "Loading waves...",
+  "waves.unableToLoad": "Unable to load your waves",
+  "waves.waveDetails": "Wave details for {name}",
+  "waves.openDrop": "Open drop",
+  "waves.openNumberedDrop": "Open Drop #{number}",
+  "common.copyTokenSelection": "Copy token selection",
+  "common.processing": "Processing",
+  "common.nextStep": "Next",
+  "common.retry": "Retry",
+  "common.apply": "Apply",
+  "common.select": "Select",
+  "common.yes": "Yes",
+  "common.no": "No",
+  "common.search": "Search",
+  "common.clear": "Clear",
+  "common.description": "Description",
+  "common.copyLink": "Copy link",
+  "common.openLink": "Open link",
+  "common.loading": "Loading…",
+  "waves.metadata.addTitle": "Add title",
+  "waves.metadata.category": "Category",
+  "waves.metadata.addMetadata": "Add metadata",
+  "waves.metadata.dropTitle": "Drop title",
+  "common.save": "Save",
+  "common.saving": "Saving...",
+  "common.edit": "Edit",
+  "common.more": "More",
+  "common.moreActions": "More actions",
+  "common.unavailable": "Unavailable",
+  "common.tryAgain": "Try again",
+  "common.remove": "Remove",
+  "common.add": "Add",
+  "common.closeModal": "Close modal",
+  "common.cancel": "Cancel",
+  "common.confirm": "Confirm",
+  "drop.media.previousImage": "Previous image",
+  "drop.media.nextImage": "Next image",
+  "drop.previousPart": "Previous part",
+  "drop.nextPart": "Next part",
   "artworkAlerts.label": "Artwork alerts",
   "artworkAlerts.on": "On",
   "artworkAlerts.off": "Off",
@@ -3479,7 +3462,6 @@ export const EN_US_ROOT_MESSAGES = {
   ...COMPETITION_MESSAGES,
   ...EN_DROP_REQUIREMENT_MESSAGES,
   ...EN_US_DROP_METADATA_MESSAGES,
-  ...DELEGATION_CONSOLIDATION_BUILDER_MESSAGES,
   "delegation.consolidation.instructions.title":
     "Every pair of wallets · both directions",
   "delegation.consolidation.instructions.steps":
@@ -3572,14 +3554,11 @@ export const EN_US_ROOT_MESSAGES = {
   "singleDrop.chatLabel": "Drop chat",
   "singleDrop.closeChat": "Close chat",
   ...artworkShareMessages,
+  ...pageShareMessages,
   ...COLLECT_MESSAGES,
   ...COLLECT_TDH_TARGET_MESSAGES,
   ...DROP_FORGE_ADMIN_MESSAGES,
   ...profileCmsStudioMessages,
-  ...profileCmsAgentMessages,
-  ...studioTemplateDescriptions,
-  ...profileCmsStudioUploadMessages,
-  ...studioWalletImportMessages,
   ...appWalletRecoveryFilesMessages,
   "nftActivity.loading": "Loading NFT activity…",
   "nftActivity.error": "Could not load NFT activity.",
@@ -3754,15 +3733,11 @@ export const EN_US_ROOT_MESSAGES = {
   "linkPreview.twitter.article.provider": "Article on X",
   "linkPreview.twitter.article.read": "Read article: {title}",
   ...IDENTITY_FILTER_MESSAGES,
-  ...XTDH_COLLECTION_MESSAGES,
-  ...XTDH_GRANT_MESSAGES,
-  ...XTDH_STATS_MESSAGES,
   ...WAVE_SLOW_MODE_NOTICE_MESSAGES,
   ...COLLECTION_DELEGATION_MESSAGES,
   ...DELEGATION_EXPIRY_MESSAGES,
   ...DELEGATION_REGISTER_MESSAGES,
   ...DELEGATION_SUMMARY_MESSAGES,
-  ...join6529Messages,
   ...identityGettingStartedMessages,
   "nextgen.brand": "NextGen",
   "nextgen.navigation.featured": "Featured",
@@ -3897,9 +3872,6 @@ export const EN_US_ROOT_MESSAGES = {
   "navigation.primary.loading.network": "Loading network",
   "navigation.primary.loading.collections": "Loading collections",
   "navigation.primary.loading.notifications": "Loading notifications",
-  "ensAddressInput.addressUsed": "Address used: {address}",
-  "ensAddressInput.noAddressUsed":
-    "No address is used yet. Enter a full 0x wallet address or an ENS name that resolves.",
   "appWallet.validation.name.alphanumericSpaces":
     "Name can only contain alphanumeric characters and spaces",
   "appWallet.validation.password.minLength":
@@ -3983,47 +3955,14 @@ export const EN_US_ROOT_MESSAGES = {
   "profileSetup.notificationsDescription":
     "Create a profile to access notifications.",
   "profileSetup.createAction": "Create profile",
-  "headerShare.trigger.ariaLabel": "Share this page",
-  "headerShare.trigger.title": "Share this page",
-  "headerShare.trigger.text": "Share",
-  "headerShare.shareModal.title": "Share",
-  "headerShare.shareModal.closeAriaLabel": "Close share modal",
-  "headerShare.shareModal.backdropAriaLabel": "Dismiss share modal",
-  "headerShare.connectModal.title": "Connect Device",
-  "headerShare.connectModal.mobileTitle": "Connect 6529 Mobile",
-  "headerShare.connectModal.newDesktopTitle": "Connect 6529 Desktop",
-  "headerShare.connectModal.desktopTitle": "Connect 6529 Desktop Classic",
-  "headerShare.connectModal.chooseApp": "Which app are you connecting?",
-  "headerShare.connectModal.only": "Connect only",
-  "headerShare.connectModal.secure":
-    "Connect with Post Signing & DM Encryption",
-  "headerShare.connectModal.as": "Connect as {name}",
-  "headerShare.connectModal.asSecure":
-    "Connect as {name} with Post Signing & DM Encryption",
-  "headerShare.connectModal.desktopMinimumVersion":
-    "Requires 6529 Desktop Classic {version} or later.",
-  "headerShare.connectModal.back": "Back",
-  "headerShare.connectModal.oneTime":
-    "Use only on a device you own. This code works once.",
-  "headerShare.connectModal.closeAriaLabel": "Close connect device modal",
-  "headerShare.connectModal.backdropAriaLabel": "Dismiss connect device modal",
-  "headerShare.connectModal.downloadApps": "Download apps",
-  "headerShare.connectModal.downloadAppsAriaLabel": "Open 6529 app downloads",
-  "headerShare.menu.deviceType": "Device type",
-  "headerShare.menu.qrTarget": "QR code target",
-  "headerShare.menu.browser": "Browser",
-  "headerShare.menu.app": "App",
-  "headerShare.menu.mobile": "Mobile",
-  "headerShare.menu.desktop": "Desktop",
-  "headerShare.menu.desktopClassic": "Desktop Classic",
   "desktop.profiles.restoreError":
-    "Your saved profiles could not be opened. You can browse signed out, or restart 6529 Desktop and allow access to the system keychain to restore them.",
-  "desktop.profiles.restart": "Restart to restore profiles",
+    "Your saved identities could not be opened. You can browse signed out, or restart 6529 Desktop and allow access to the system keychain to restore them.",
+  "desktop.profiles.restart": "Restart to restore identities",
   "desktop.profiles.restartError":
     "Could not restart 6529 Desktop. Quit and reopen it to try again.",
   "desktop.profiles.saveError":
-    "Could not save your profiles. Retry before quitting to keep your changes.",
-  "desktop.profiles.saveRetrying": "Retrying profile save…",
+    "Could not save your identities. Retry before quitting to keep your changes.",
+  "desktop.profiles.saveRetrying": "Saving your identities again…",
   "desktop.profiles.retry": "Retry",
   "desktopNotifications.someone": "Someone",
   "desktopNotifications.followed": "{handle} is now following you",
@@ -4295,8 +4234,12 @@ export const EN_US_ROOT_MESSAGES = {
     "The profile comes from 6529 profile data. It is not part of the transaction: check the address itself.",
   "browserConnector.tx.transfer.contract":
     "This address is a contract. If it cannot handle NFTs, they can be lost. Send only if you know this contract accepts them.",
+  "browserConnector.tx.transfer.codeChecking":
+    "Checking whether this address is a contract. Send only if you know this address can receive these NFTs.",
   "browserConnector.tx.transfer.codeUnavailable":
     "It could not be checked whether this address is a contract.",
+  "browserConnector.tx.transfer.codeCheckFailed":
+    "We couldn’t check whether this address is a contract. You could lose your NFTs. Send only if you know this address can receive them.",
   "browserConnector.tx.transfer.confirm":
     "I checked that this is the right recipient. Transfers cannot be undone.",
   "browserConnector.tx.sender.checking":
@@ -4307,6 +4250,10 @@ export const EN_US_ROOT_MESSAGES = {
     "This wallet is neither a publisher nor the owner of this registry, so the transaction would fail. Start again from 6529 Desktop with an authorized wallet.",
   "browserConnector.tx.sender.unavailable":
     "It could not be checked whether this wallet may publish. You can check again or send it anyway.",
+  "browserConnector.tx.sender.checkUnavailable":
+    "We couldn’t check whether this wallet may publish. You can check again.",
+  "browserConnector.tx.sender.confirmUnavailable":
+    "I want to continue without checking this wallet’s permission to publish.",
   "browserConnector.tx.provenance.none": "None",
   "browserConnector.tx.provenance.digest": "Hash",
   "browserConnector.tx.provenance.digestValue": "{algorithm} {digest}",
@@ -4367,12 +4314,17 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.tx.check.details": "Details",
   "browserConnector.tx.check.again": "Check again",
   "browserConnector.tx.check.sendAnyway": "Send anyway",
+  "browserConnector.tx.check.cannotSimulate":
+    "This transaction could not be checked right now.",
+  "browserConnector.tx.check.withoutSimulation": "Continue without simulation",
   "browserConnector.tx.price.checking": "Checking the current price…",
   "browserConnector.tx.price.ok": "The amount matches the current price.",
   "browserConnector.tx.price.mismatch":
     "The amount does not match the current price. Start again from 6529 Desktop.",
   "browserConnector.tx.price.unavailable":
     "The current price could not be read. Check that the amount is right before you send.",
+  "browserConnector.tx.price.confirmUnavailable":
+    "I want to continue without checking the current mint price.",
   "browserConnector.tx.tooLate":
     "Less than a minute is left for this request. Start again from 6529 Desktop.",
   "browserConnector.tx.safety":
@@ -4494,39 +4446,6 @@ export const EN_US_ROOT_MESSAGES = {
     "Everything this signature commits to",
   "browserConnector.wallet.content.message": "The message your wallet signs",
   "browserConnector.wallet.tellApp": "Tell 6529 Desktop and close",
-  "headerShare.qr.browserAlt": "Current page QR code",
-  "headerShare.qr.mobileAlt": "Mobile App Link - QR Code",
-  "headerShare.qr.shareConnectionAlt": "Connect 6529 Mobile QR code",
-  "headerShare.core.alt": "6529 Desktop Classic",
-  "headerShare.core.open": "Open in 6529 Desktop Classic",
-  "headerShare.connectionNotice.legacyTitle": "Update Authentication",
-  "headerShare.connectionNotice.loadingTitle": "Preparing Device Connection",
-  "headerShare.connectionNotice.errorTitle": "Device Connection Unavailable",
-  "headerShare.connectionNotice.unauthenticatedTitle": "Sign In Required",
-  "headerShare.connectionNotice.legacyMessage":
-    "You can't connect a device from your current authentication. Update to the new secure session first.",
-  "headerShare.connectionNotice.loadingMessage":
-    "Creating a one-time connection code.",
-  "headerShare.connectionNotice.errorMessage":
-    "We couldn't prepare this device connection. Use Generate new code to try again.",
-  "headerShare.connectionNotice.unauthenticatedMessage":
-    "Connect and authenticate your wallet before connecting a device.",
-  "headerShare.connectionNotice.cancel": "Cancel",
-  "headerShare.connectionNotice.update": "Update",
-  "headerShare.connectionRefresh.ready": "Connection ready",
-  "headerShare.connectionRefresh.action": "Generate new code",
-  "headerShare.connectionRefresh.loading": "Preparing connection…",
-  "headerShare.connectionRefresh.unavailable": "Connection unavailable",
-  "headerShare.invalidConnectTarget": "Invalid connection target",
-  "headerShare.copy.ariaLabel": "Copy link",
-  "headerShare.copy.default": "Copy Link",
-  "headerShare.copy.copied": "Copied",
-  "headerShare.social.x": "Share on X",
-  "headerShare.social.farcaster": "Share on Farcaster",
-  "headerShare.social.desktop": "Open in 6529 Desktop",
-  "headerShare.social.more": "More",
-  "headerShare.social.systemShare": "Share with another app",
-  "headerShare.social.systemShareUnavailable": "System sharing is unavailable.",
   "headerUserMenu.profile": "Profile",
   "headerUserMenu.connectDevice": "Connect Device",
   "headerUserMenu.profiles": "Profiles",
@@ -4548,6 +4467,13 @@ export const EN_US_ROOT_MESSAGES = {
   "appSidebar.disconnectAndLogout": "Disconnect & Logout",
   "appSidebar.signOutAllProfiles": "Sign Out All Profiles",
   "appSidebar.pushNotifications": "Push Notifications",
+  "appSidebar.pushNotificationsOff": "Notifications are off in iOS Settings.",
+  "appSidebar.openNotificationSettings": "Open Notification Settings",
+  "appSidebar.enableNotificationsManually":
+    "In Settings, go to Notifications, select this app, and turn on Allow Notifications.",
+  "appSidebar.storefrontCountryCode": "App Store storefront: {countryCode}",
+  "appSidebar.storefrontLoading": "Reading App Store storefront…",
+  "appSidebar.storefrontUnavailable": "App Store storefront unavailable",
   "appSidebar.network": "Network: {chain}",
   "appSidebar.switchChain": "Switch to {chain}",
   "headerUserMenu.switchToProfile": "Switch to {profile} ({wallet})",
@@ -4561,42 +4487,19 @@ export const EN_US_ROOT_MESSAGES = {
   "webSidebar.accountMenu.openAriaLabel": "Open account and profiles menu",
   "webSidebar.accountMenu.openWithSwitchAriaLabel":
     "Open account and profiles menu (double-click to switch profiles)",
-  "headerPageShare.trigger.ariaLabel": "Share page",
-  "headerPageShare.trigger.title": "Share page",
   "headerWaveLinkAction.share": "Share wave",
   "headerWaveLinkAction.copy": "Copy wave link",
   "headerWaveLinkAction.feedback.shared": "Link shared",
   "headerWaveLinkAction.feedback.copied": "Link copied",
   "acceptConnection.incoming.profileStats": "TDH: {tdh} · Level: {level}",
   "openData.metadata.description": "Download public 6529 datasets.",
-  "tools.api.metadata.description":
-    "Read the open REST API documentation, including authentication and drop media examples.",
-  "tools.api.authCallout.title": "v2 API authentication",
-  "tools.api.authCallout.description":
-    "New external clients should use session-v2 wallet authentication: request a signable message, sign it exactly, exchange the signature for an access token, then send that token as bearer auth.",
-  "tools.api.authCallout.link": "Read the full external-client auth guide",
-  "tools.api.authentication.title": "Authentication quickstart",
-  "tools.api.authentication.basedOnSignatures":
-    "Authentication is based on Ethereum signatures. For scripts and other external clients, request a native session-v2 challenge.",
-  "tools.api.authentication.externalNote":
-    "This example shows the short native/script flow for external API clients.",
-  "tools.api.authentication.fullGuideLink":
-    "Use the full guide for refresh, logout, and security notes.",
-  "tools.api.authentication.flowIntro": "The flow works as follows:",
-  "tools.api.authentication.requestSessionMessage":
-    "Request a session-v2 signable message for the wallet you want to authenticate.",
-  "tools.api.authentication.signMessage":
-    "Sign the signable message exactly using your wallet.",
-  "tools.api.authentication.sendSignature":
-    "Send the signature back to the server.",
-  "tools.api.authentication.receiveToken":
-    "Receive a JWT bearer token, which you can include in headers of subsequent requests.",
   "home.boostedDrop.anonymousAuthor": "Anonymous",
   "home.boostedDrop.badge": "Boosted drop",
   "home.boostedDrop.boost": "Boost",
   "home.boostedDrop.boostDrop": "Boost drop by {author}",
   "home.boostedDrop.boosted": "Boosted",
   "home.boostedDrop.boostCount.one": "{count} boost",
+  "home.boostedDrop.boostCount.few": "{count} boosts",
   "home.boostedDrop.boostCount.many": "{count} boosts",
   "home.boostedDrop.compactAuthor": "by {author}",
   "home.boostedDrop.internalLinkSource": "{source} link",
@@ -4619,6 +4522,8 @@ export const EN_US_ROOT_MESSAGES = {
   "home.mintSubscriptions.action.setUp": "Set up",
   "home.mintSubscriptions.subscribeLabel": "Subscribe",
   "home.mintSubscriptions.subscribedLabel": "Subscribed",
+  "home.mintSubscriptions.aboveEligibility":
+    "Requested {requested} · Eligible {eligible}",
   "home.mintSubscriptions.subscriptionsCount.none": "No subscriptions",
   "home.mintSubscriptions.subscriptionsCount.value":
     "x{count} subscription{pluralSuffix}",
@@ -4629,6 +4534,8 @@ export const EN_US_ROOT_MESSAGES = {
     "Subscription minting is closed for this drop.",
   "home.mintSubscriptions.tooltip.manage.one":
     "You are subscribed for x{count} copy of this drop.",
+  "home.mintSubscriptions.tooltip.manage.few":
+    "You are subscribed for x{count} copies of this drop.",
   "home.mintSubscriptions.tooltip.manage.many":
     "You are subscribed for x{count} copies of this drop.",
   "home.mintSubscriptions.tooltip.manageFallback":
@@ -4658,6 +4565,13 @@ export const EN_US_ROOT_MESSAGES = {
     "{phase} · {airdrop}x Airdrop · {allowlist}x Allowlist",
   "subscriptions.page.refreshError":
     "Some subscription data could not be refreshed. Previously loaded data may be out of date.",
+  "subscriptions.upcoming.changeError": "Could not change token subscription.",
+  "subscriptions.upcoming.countError": "Could not update subscription count.",
+  "subscriptions.upcoming.countLabel": "Subscription Count: x{count}",
+  "subscriptions.upcoming.countUpdatedDetail": "{title} #{token}: {count}.",
+  "subscriptions.upcoming.subscribeSuccess": "Subscribed.",
+  "subscriptions.upcoming.tokenTitle": "{title} #{token}",
+  "subscriptions.upcoming.unsubscribeSuccess": "Unsubscribed.",
   "subscriptions.upcoming.subscribed": "Subscribed",
   "subscriptions.upcoming.notSubscribed": "Not subscribed",
   "subscriptions.upcoming.quantity":
@@ -4766,6 +4680,8 @@ export const EN_US_ROOT_MESSAGES = {
     "{funded} of {total} editions funded",
   "subscriptions.coverage.summary.partialDeadline.one":
     "Top up by {deadline} to receive the remaining {count} edition of The Memes #{token}.",
+  "subscriptions.coverage.summary.partialDeadline.few":
+    "Top up by {deadline} to receive the remaining {count} editions of The Memes #{token}.",
   "subscriptions.coverage.summary.partialDeadline.many":
     "Top up by {deadline} to receive the remaining {count} editions of The Memes #{token}.",
   "subscriptions.coverage.summary.deadlinePassed": "Deadline passed",
@@ -4872,6 +4788,8 @@ export const EN_US_ROOT_MESSAGES = {
   "subscriptions.topUp.minimum": "Minimum for next drop",
   "subscriptions.topUp.coversDrops.one":
     "Funds {count} intended drop through The Memes #{token}",
+  "subscriptions.topUp.coversDrops.few":
+    "Funds {count} intended drops through The Memes #{token}",
   "subscriptions.topUp.coversDrops.many":
     "Funds {count} intended drops through The Memes #{token}",
   "subscriptions.topUp.chooseAmount": "Choose a top-up amount",
@@ -4919,10 +4837,6 @@ export const EN_US_ROOT_MESSAGES = {
   "home.nowMinting.editionDetails.season": "Season",
   "home.nowMinting.editionDetails.distributionPlan": "Distribution Plan",
   "home.nowMinting.editionDetails.view": "View",
-  "home.latestDrop.error":
-    "We couldn’t load the latest artwork. Please try again.",
-  "home.latestDrop.retry": "Try again",
-  "home.latestDrop.retrying": "Trying again…",
   "home.comingUp.title": "Coming up",
   "home.comingUp.credits.withNames": "with {names}",
   "home.comingUp.credits.moreNames": "+{count} more",
@@ -4931,6 +4845,9 @@ export const EN_US_ROOT_MESSAGES = {
   "home.comingUp.subtitle": "Next in queue and current vote leaders.",
   "home.comingUp.viewAll": "View all",
   "home.comingUp.loading": "Loading upcoming artwork…",
+  "home.nowMinting.countdown.startsIn": "{phase} Starts In",
+  "home.nowMinting.countdown.endsIn": "{phase} Ends In",
+  "home.nowMinting.stats.soldOut": "Sold Out",
   "home.nowMinting.stats.unavailable": "Unavailable",
   "home.nowMinting.stats.edition": "Edition",
   "home.nowMinting.stats.status": "Status",
@@ -5009,6 +4926,7 @@ export const EN_US_ROOT_MESSAGES = {
   "theMemes.mint.phaseEligibility.unavailable": "Eligibility unavailable",
   "theMemes.mint.phaseEligibility.none": "No eligible spots",
   "theMemes.mint.phaseEligibility.allowlist.one": "{allowlist} eligible spot",
+  "theMemes.mint.phaseEligibility.allowlist.few": "{allowlist} eligible spots",
   "theMemes.mint.phaseEligibility.allowlist.many": "{allowlist} eligible spots",
   "theMemes.mint.phaseEligibility.airdrop":
     "{airdrop}x Airdrop · nothing to mint",
@@ -5196,8 +5114,6 @@ export const EN_US_ROOT_MESSAGES = {
   "user.collected.filters.sort.tokenId": "Token ID",
   "user.collected.filters.sort.tdh": "TDH",
   "user.collected.filters.sort.rank": "Rank",
-  "user.collected.filters.sort.xtdh": "xTDH",
-  "user.collected.filters.sort.xtdhDay": "xTDH/day",
   "user.collected.filters.seized": "Seized",
   "user.collected.filters.seized.all": "All",
   "user.collected.filters.seized.allCards": "All Cards",
@@ -5263,332 +5179,17 @@ export const EN_US_ROOT_MESSAGES = {
     "This mobile view uses the static poster and 2D links for a lighter, more reliable experience.",
   "profileCms.interactive.openFallback": "Open 2D fallback",
   "profileCms.interactive.roomWorksLabel": "Room artworks",
+  "profileCms.interactive.lookLeft": "Look left",
+  "profileCms.interactive.lookRight": "Look right",
+  "profileCms.interactive.lookUp": "Look up",
+  "profileCms.interactive.lookDown": "Look down",
+  "profileCms.interactive.panLeft": "Pan left",
+  "profileCms.interactive.panRight": "Pan right",
+  "profileCms.interactive.panUp": "Pan up",
+  "profileCms.interactive.panDown": "Pan down",
   "profileCms.interactive.canvasLabel": "Interactive 3D preview",
   "profileCms.interactive.budgetWarning":
     "This 3D asset is above the declared performance budget, so loading may be slow.",
-  "profileCms.builder.pageTitle": "Profile CMS builder",
-  "profileCms.builder.pageDescription":
-    "Build and preview a profile-native CMS site package.",
-  "profileCms.builder.workspaceLabel": "CMS builder workspace",
-  "profileCms.builder.tab.editor": "Editor",
-  "profileCms.builder.tab.preview": "Preview",
-  "profileCms.builder.tab.json": "JSON",
-  "profileCms.builder.tab.agent": "Agent",
-  "profileCms.builder.cta.saveDraft": "Save draft",
-  "profileCms.builder.cta.serverValidate": "Server validate",
-  "profileCms.builder.cta.publish": "Publish",
-  "profileCms.builder.templates.title": "Site template",
-  "profileCms.builder.templates.homepage": "Basic homepage",
-  "profileCms.builder.templates.walletGallery": "Wallet gallery",
-  "profileCms.builder.templates.gallery": "Gallery",
-  "profileCms.builder.templates.room": "3D room",
-  "profileCms.builder.templates.status.comingSoon": "Coming soon",
-  "profileCms.builder.gallery.settings": "Gallery settings",
-  "profileCms.builder.gallery.wallets.title": "Wallet sources",
-  "profileCms.builder.gallery.wallets.label": "Wallets or ENS names",
-  "profileCms.builder.gallery.wallets.help":
-    "Paste one or more ETH addresses or ENS names, separated by commas, spaces, or new lines.",
-  "profileCms.builder.gallery.wallets.emptyError":
-    "Enter at least one ETH address or ENS name.",
-  "profileCms.builder.gallery.wallets.invalidError":
-    "These wallet entries need attention: {entries}",
-  "profileCms.builder.gallery.snapshot.request": "Request snapshot",
-  "profileCms.builder.gallery.snapshot.loading": "Requesting...",
-  "profileCms.builder.gallery.snapshot.loadingDetail":
-    "Collecting holdings and media candidates for review.",
-  "profileCms.builder.gallery.snapshot.signInRequired":
-    "Sign in to request a wallet snapshot.",
-  "profileCms.builder.gallery.snapshot.sessionExpired":
-    "Your session could not be verified. Sign in again to request a wallet snapshot.",
-  "profileCms.builder.gallery.snapshot.failed":
-    "Gallery snapshot could not be created.",
-  "profileCms.builder.gallery.snapshot.fixture": "Fixture snapshot",
-  "profileCms.builder.gallery.snapshot.api": "Backend snapshot",
-  "profileCms.builder.gallery.snapshot.warning.fixtureBackendDisabled":
-    "Fixture snapshot used until the gallery backend snapshot endpoint is enabled.",
-  "profileCms.builder.gallery.snapshot.warning.partialMedia":
-    "Some media may be pending or unavailable in the reviewed snapshot.",
-  "profileCms.builder.gallery.review.title": "Snapshot review",
-  "profileCms.builder.gallery.review.description":
-    "Review the frozen wallet snapshot before saving the generated gallery package.",
-  "profileCms.builder.gallery.review.empty":
-    "Request a wallet snapshot to review assets, collections, media status, and generated preview.",
-  "profileCms.builder.gallery.summary.wallets": "Wallets",
-  "profileCms.builder.gallery.summary.visible": "Visible works",
-  "profileCms.builder.gallery.summary.hidden": "Hidden works",
-  "profileCms.builder.gallery.summary.partial": "Partial media",
-  "profileCms.builder.gallery.collections.title": "Featured collections",
-  "profileCms.builder.gallery.collections.count": "{count} visible works",
-  "profileCms.builder.gallery.collections.feature": "Feature collection",
-  "profileCms.builder.gallery.collections.unfeature": "Unfeature collection",
-  "profileCms.builder.gallery.assets.title": "Works",
-  "profileCms.builder.gallery.assets.empty": "No works were found.",
-  "profileCms.builder.gallery.assets.mediaReady": "Media ready",
-  "profileCms.builder.gallery.assets.mediaPartial": "Media pending",
-  "profileCms.builder.gallery.assets.owner": "Owner: {owner}",
-  "profileCms.builder.gallery.assets.hide": "Hide",
-  "profileCms.builder.gallery.assets.unhide": "Unhide",
-  "profileCms.builder.gallery.assets.feature": "Feature work",
-  "profileCms.builder.gallery.assets.unfeature": "Unfeature work",
-  "profileCms.builder.gallery.assets.moveUp": "Move up",
-  "profileCms.builder.gallery.assets.moveDown": "Move down",
-  "profileCms.builder.siteSettings": "Site settings",
-  "profileCms.builder.pageSettings": "Homepage settings",
-  "profileCms.builder.field.siteTitle": "Site title",
-  "profileCms.builder.field.siteDescription": "Site description",
-  "profileCms.builder.field.themeAccent": "Theme accent",
-  "profileCms.builder.field.pageTitle": "Page title",
-  "profileCms.builder.field.pageDescription": "Page description",
-  "profileCms.builder.field.socialImageAsset": "Social image asset id",
-  "profileCms.builder.field.navigationLabel": "Primary nav label",
-  "profileCms.builder.blocks.title": "Blocks",
-  "profileCms.builder.block.heading": "Heading",
-  "profileCms.builder.block.richText": "Rich text",
-  "profileCms.builder.block.buttonLink": "Button link",
-  "profileCms.builder.block.image": "Image",
-  "profileCms.builder.block.callout": "Callout",
-  "profileCms.builder.block.quote": "Quote",
-  "profileCms.builder.block.roomViewer": "3D room",
-  "profileCms.builder.block.remove": "Remove",
-  "profileCms.builder.block.headingText": "Heading text",
-  "profileCms.builder.block.body": "Body",
-  "profileCms.builder.block.buttonLabel": "Button label",
-  "profileCms.builder.block.buttonUrl": "Button URL",
-  "profileCms.builder.block.imageUri": "Image URI",
-  "profileCms.builder.block.imageAlt": "Image alt text",
-  "profileCms.builder.block.caption": "Caption",
-  "profileCms.builder.block.tone": "Tone",
-  "profileCms.builder.block.calloutTitle": "Callout title",
-  "profileCms.builder.block.quoteText": "Quote text",
-  "profileCms.builder.block.citation": "Citation",
-  "profileCms.builder.block.roomStyle": "Room style",
-  "profileCms.builder.block.roomStyle.wall": "Simple wall",
-  "profileCms.builder.block.roomStyle.salon": "Salon",
-  "profileCms.builder.block.roomStyle.whiteCube": "White cube",
-  "profileCms.builder.block.roomStyle.darkRoom": "Dark room",
-  "profileCms.builder.block.roomTitle": "Room work title",
-  "profileCms.builder.block.roomImageUri": "Room artwork URI",
-  "profileCms.builder.json.title": "Package JSON",
-  "profileCms.builder.json.label": "Package candidate",
-  "profileCms.builder.json.import": "Import JSON",
-  "profileCms.builder.json.importFailed": "Package JSON could not be imported.",
-  "profileCms.builder.json.downloadPackage": "Download package JSON",
-  "profileCms.builder.json.downloadSourcePacket": "Download source packet",
-  "profileCms.builder.json.downloadSchemaBundle": "Download schemas",
-  "profileCms.builder.agent.source.title": "Source packet",
-  "profileCms.builder.agent.source.description":
-    "Export draft context for local tools and review the packet boundaries.",
-  "profileCms.builder.agent.packet.facts": "Facts",
-  "profileCms.builder.agent.packet.authorCopy": "Author copy",
-  "profileCms.builder.agent.packet.derivedMetadata": "Derived metadata",
-  "profileCms.builder.agent.packet.validation": "Validation diagnostics",
-  "profileCms.builder.agent.packet.safety": "Source rules",
-  "profileCms.builder.agent.packet.label.profile": "Profile",
-  "profileCms.builder.agent.packet.label.package": "Package",
-  "profileCms.builder.agent.packet.label.draft": "Draft",
-  "profileCms.builder.agent.packet.label.route": "Route",
-  "profileCms.builder.agent.packet.label.site": "Site",
-  "profileCms.builder.agent.packet.label.page": "Page",
-  "profileCms.builder.agent.packet.label.navigation": "Navigation",
-  "profileCms.builder.agent.packet.label.blocks": "Blocks",
-  "profileCms.builder.agent.packet.label.canonical": "Canonical",
-  "profileCms.builder.agent.packet.label.packageHash": "Package hash",
-  "profileCms.builder.agent.packet.label.payloadHash": "Payload hash",
-  "profileCms.builder.agent.packet.label.assets": "Assets",
-  "profileCms.builder.agent.packet.label.status": "Status",
-  "profileCms.builder.agent.packet.label.issues": "Issues",
-  "profileCms.builder.agent.packet.label.baseVersion": "Base version",
-  "profileCms.builder.agent.packet.label.writable": "Writable",
-  "profileCms.builder.agent.packet.value.yes": "Yes",
-  "profileCms.builder.agent.packet.value.no": "No",
-  "profileCms.builder.agent.patch.title": "Patch review",
-  "profileCms.builder.agent.patch.description":
-    "Paste or upload an agent patch, review the diff, then apply it to this draft.",
-  "profileCms.builder.agent.patch.upload": "Upload patch",
-  "profileCms.builder.agent.patch.fileTooLarge":
-    "Patch file is too large. Paste a smaller JSON patch.",
-  "profileCms.builder.agent.patch.review": "Review patch",
-  "profileCms.builder.agent.patch.apply": "Apply to draft",
-  "profileCms.builder.agent.patch.label": "Agent patch JSON",
-  "profileCms.builder.agent.patch.accepted":
-    "Patch validates against the current draft.",
-  "profileCms.builder.agent.patch.rejected":
-    "Patch was rejected before it could change the draft.",
-  "profileCms.builder.agent.patch.applied": "Patch applied to this draft.",
-  "profileCms.builder.agent.patch.diff": "Proposed diff",
-  "profileCms.builder.agent.error.codeLabel": "Code: {code}",
-  "profileCms.builder.agent.error.jsonInvalid":
-    "Patch JSON could not be parsed.",
-  "profileCms.builder.agent.error.schemaInvalid":
-    "Patch JSON does not match the agent patch schema.",
-  "profileCms.builder.agent.error.targetDraftMismatch":
-    "Patch target draft id does not match the current draft.",
-  "profileCms.builder.agent.error.baseVersionMismatch":
-    "Patch target base version is stale for the current draft.",
-  "profileCms.builder.agent.error.baseHashMissing":
-    "Patch target package hash is required.",
-  "profileCms.builder.agent.error.baseHashMismatch":
-    "Patch target package hash does not match the current draft.",
-  "profileCms.builder.agent.error.operationUnsupported":
-    "Builder review does not support {op}.",
-  "profileCms.builder.agent.error.pageMissing":
-    "Builder draft does not contain an editable homepage.",
-  "profileCms.builder.agent.error.valueInvalid":
-    "Patch value is not valid for this operation.",
-  "profileCms.builder.agent.error.pathUnsupported":
-    "Builder review cannot apply path {path}.",
-  "profileCms.builder.agent.error.metadataFieldUnsupported":
-    "Metadata field {field} is not editable by agent patches.",
-  "profileCms.builder.agent.error.blockFieldUnsupported":
-    "Block field {field} is not editable by agent patches.",
-  "profileCms.builder.agent.error.blockDuplicateId":
-    "Block id {id} already exists in this draft.",
-  "profileCms.builder.agent.error.blockStructuralMix":
-    "Structural block operations cannot be combined with other block mutations in one patch.",
-  "profileCms.builder.agent.error.navigationMissing":
-    "Builder draft does not contain an editable navigation item.",
-  "profileCms.builder.agent.error.validationRejected":
-    "Local package validation rejected this change ({code}).",
-  "profileCms.builder.validation.title": "Validation",
-  "profileCms.builder.validation.valid": "Package candidate is valid.",
-  "profileCms.builder.validation.invalid": "Package candidate needs changes.",
-  "profileCms.builder.validation.noIssues": "No validation issues.",
-  "profileCms.builder.validation.focusField": "Focus field",
-  "profileCms.builder.validation.severity.error": "Error",
-  "profileCms.builder.validation.severity.warning": "Warning",
-  "profileCms.builder.validation.issueDetail":
-    "Review this field before saving or publishing.",
-  "profileCms.builder.publishState.title": "Draft and publish state",
-  "profileCms.builder.publishState.draftId": "Draft id",
-  "profileCms.builder.publishState.noDraft": "No saved draft",
-  "profileCms.builder.publishState.packageHash": "Package hash",
-  "profileCms.builder.publishState.payloadHash": "Payload hash",
-  "profileCms.builder.publishState.pending":
-    "Save a draft to keep an editable version. Publish when you are ready to make this website public.",
-  "profileCms.builder.api.disabled":
-    "Builder API writes are not enabled in this frontend environment.",
-  "profileCms.builder.api.failed": "Builder API action failed.",
-  "profileCms.builder.api.missingDraftId":
-    "Save a draft before requesting publish.",
-  "profileCms.builder.api.missingProfileId":
-    "This route could not resolve a profile id for the builder API.",
-  "profileCms.builder.api.profileNotAuthorized":
-    "Connect as this profile before using backend builder actions.",
-  "profileCms.builder.api.publishRequiresSignedStorage":
-    "Publishing needs the signed decentralized storage flow and is not enabled in this MVP.",
-  "profileCms.builder.api.serverValidationCompleted":
-    "Server validation completed.",
-  "profileCms.builder.api.draftSaved": "Draft saved.",
-  "profileCms.builder.gallery.snapshot.warning.unresolvedWallets":
-    "Some wallet entries could not be resolved and are not part of this snapshot.",
-  "profileCms.builder.gallery.snapshot.warning.truncated":
-    "The snapshot hit the asset limit, so some indexed works are not shown.",
-  "profileCms.builder.api.serverValidationInvalid":
-    "Server validation found blocking issues in this package.",
-  "profileCms.builder.drafts.title": "Saved drafts",
-  "profileCms.builder.drafts.refresh": "Refresh drafts",
-  "profileCms.builder.drafts.loading": "Loading...",
-  "profileCms.builder.drafts.failed": "Could not load saved drafts.",
-  "profileCms.builder.drafts.empty": "No saved drafts yet.",
-  "profileCms.builder.drafts.version": "Version {version}",
-  "profileCms.builder.drafts.load": "Load",
-  "profileCms.builder.drafts.status.draft": "Draft",
-  "profileCms.builder.drafts.status.validating": "Validating",
-  "profileCms.builder.drafts.status.published": "Published",
-  "profileCms.builder.drafts.status.failed": "Failed",
-  "profileCms.builder.drafts.status.archived": "Archived",
-  "profileCms.builder.drafts.status.superseded": "Superseded",
-  "profileCms.builder.drafts.loadFailed":
-    "This draft could not be loaded into the editor.",
-  "profileCms.builder.publish.title": "Publish",
-  "profileCms.builder.publish.description":
-    "Save, validate, upload to decentralized storage, sign with your wallet, then publish this package as your primary profile website.",
-  "profileCms.builder.publish.publish": "Publish website",
-  "profileCms.builder.publish.publishing": "Publishing...",
-  "profileCms.builder.publish.retry": "Retry",
-  "profileCms.builder.publish.reSign": "Sign again",
-  "profileCms.builder.publish.walletRequired":
-    "Connect the wallet linked to this profile to sign the publish.",
-  "profileCms.builder.publish.safeNotice":
-    "Smart-contract wallet detected. Your wallet must support this signature request. If it cannot, use another authorized wallet for this profile.",
-  "profileCms.builder.publish.success":
-    "Published. Your profile website is now live at:",
-  "profileCms.builder.publish.savedNotCurrent":
-    "This signed publication is saved but is not the active website. Review version history before changing the website.",
-  "profileCms.builder.gallery.snapshot.warning.unmeasuredImages":
-    "Some image sizes could not be verified. Those works keep their NFT details without an image in the publication. Refresh the snapshot to try again.",
-  "profileCms.builder.gallery.snapshot.required":
-    "Request and review a wallet snapshot before saving or publishing this gallery.",
-  "profileCms.builder.publish.step.validate": "Save and validate draft",
-  "profileCms.builder.publish.step.upload": "Upload to storage",
-  "profileCms.builder.publish.step.sign": "Sign with wallet",
-  "profileCms.builder.publish.step.publish": "Make website live",
-  "profileCms.builder.publish.error.validationInvalid":
-    "Server validation found blocking issues. Fix them, then publish again.",
-  "profileCms.builder.publish.error.saveFailed":
-    "Could not save the draft before publishing.",
-  "profileCms.builder.publish.error.validateFailed":
-    "The server validation request failed.",
-  "profileCms.builder.publish.error.uploadFailed":
-    "Uploading the package to decentralized storage failed.",
-  "profileCms.builder.publish.error.signatureRejected":
-    "The signature request was canceled in your wallet.",
-  "profileCms.builder.publish.error.signatureFailed":
-    "Wallet signing failed. Check your wallet and try again.",
-  "profileCms.builder.publish.error.deadlineExpired":
-    "The signature deadline expired before publishing. Sign again to continue.",
-  "profileCms.builder.publish.error.publishConflict":
-    "The published website changed during this attempt. Review version history before publishing again.",
-  "profileCms.builder.publish.error.storagePending":
-    "Permanent storage is still making your signed publication available. Wait a moment, then retry. Your signature and saved version will be reused.",
-  "profileCms.builder.publish.signedPublication": "Signed publication",
-  "profileCms.builder.publish.signedPublicationHash": "Manifest hash: {hash}",
-  "profileCms.builder.publish.error.publishFailed":
-    "Publishing failed. Please try again.",
-  "profileCms.builder.history.title": "Version history",
-  "profileCms.builder.history.refresh": "Refresh",
-  "profileCms.builder.history.loading": "Loading...",
-  "profileCms.builder.history.unavailable":
-    "Connect as this profile owner to view published versions.",
-  "profileCms.builder.history.failed": "Could not load version history.",
-  "profileCms.builder.history.actionFailed":
-    "The website could not be updated. Refresh version history and try again.",
-  "profileCms.builder.json.pending":
-    "Apply or discard your JSON changes before saving or publishing.",
-  "profileCms.builder.json.reviewPending": "Review JSON changes",
-  "profileCms.builder.json.discardPending": "Discard JSON changes",
-  "profileCms.builder.history.empty": "No saved versions yet.",
-  "profileCms.builder.history.version": "Version {version}",
-  "profileCms.builder.history.primary": "Primary",
-  "profileCms.builder.history.rollback": "Make primary",
-  "profileCms.builder.history.rollbackFailed": "Rollback failed.",
-  "profileCms.builder.history.confirm.title": "Confirm rollback",
-  "profileCms.builder.history.confirm.body":
-    "Point your primary profile website back to version {version}? This replaces the currently published version.",
-  "profileCms.builder.history.confirm.confirm": "Confirm",
-  "profileCms.builder.history.confirm.working": "Rolling back...",
-  "profileCms.builder.history.confirm.cancel": "Cancel",
-  "profileCms.builder.history.unpublish": "Unpublish website",
-  "profileCms.builder.history.unpublishConfirm":
-    "Remove this website from the public profile? Its saved versions remain available to restore.",
-  "profileCms.builder.recovery.title":
-    "An unsaved draft is available on this device.",
-  "profileCms.builder.recovery.restore": "Recover draft",
-  "profileCms.builder.recovery.discard": "Discard recovery",
-  "profileCms.builder.recovery.failed":
-    "This browser could not save a recovery copy. Save a draft or download JSON before leaving.",
-  "profileCms.builder.recovery.unsaved": "Unsaved changes",
-  "profileCms.builder.recovery.saved": "All changes saved",
-  "profileCms.builder.recovery.leave":
-    "Leave the editor with unsaved changes or an operation in progress? A recovery copy is kept when browser storage is available.",
-  "profileCms.builder.recovery.replace":
-    "Replace the current editor contents? Save or download your changes first.",
-  "profileCms.builder.editor.advanced":
-    "This package contains a custom site. Use JSON or Agent to edit it while preserving every page and asset.",
-  "profileCms.builder.history.changed":
-    "The public website was updated. It may take a few seconds for visitors to see the change.",
-  "profileCms.builder.publish.error.stale":
-    "The draft or wallet changed. Start publishing again.",
   ...USER_COLLECTED_STATS_MESSAGES,
   ...USER_BRAIN_SIDEBAR_MESSAGES,
   ...USER_COLLECTED_STATS_DETAILS_MESSAGES,
@@ -5605,8 +5206,6 @@ export const EN_US_ROOT_MESSAGES = {
   "user.collected.networkCards.defaultTokenName": TOKEN_NUMBER_MESSAGE,
   "user.collected.networkCards.imageAlt": "Network token image for {name}",
   "user.collected.networkCards.tokenLabel": "#{tokenId}",
-  "user.collected.networkCards.xtdh": "xTDH",
-  "user.collected.networkCards.xtdhPerDay": "xTDH/day",
   "profile.mute.action.mute": "Mute notifications",
   "profile.mute.action.unmute": "Unmute notifications",
   "profile.mute.action.muteAriaLabel": "Mute notifications from this profile",
@@ -5670,6 +5269,13 @@ export const EN_US_ROOT_MESSAGES = {
   "media.download": "Download",
   "media.downloading": "Downloading",
   "media.saveOrShareMedia": "Save or share media",
+  "media.saveToPhotos": "Save to Photos",
+  "media.savedToPhotos": "Saved to Photos.",
+  "media.photosAccessDenied":
+    "Allow Photos access in iOS Settings to save this file.",
+  "media.photosSaveFailed":
+    "Couldn’t save this file to Photos. Try again or use Save to Files.",
+  "media.photosDismiss": "OK",
   "media.close": "Close media",
   "media.cancelDownload": "Cancel download",
   "media.downloadComplete": "Download complete",
@@ -5723,10 +5329,9 @@ export const EN_US_ROOT_MESSAGES = {
   "drops.additionalActionBadge.label": "Additional Action",
   "drops.additionalActionBadge.tooltip":
     "The creator marked this submission as promising an extra action beyond the artwork, such as an event, donation, physical item, airdrop, or future deliverable.",
+  "drops.validatorBadge.label": "Validator on record since {date}",
   ...USER_PROFILE_TABS_MESSAGES,
   ...USER_PROFILE_IDENTITY_MOBILE_TABS_MESSAGES,
-  ...USER_PROFILE_IDENTITY_STATEMENT_MESSAGES,
-  ...USER_PROFILE_IDENTITY_STATEMENTS_MESSAGES,
   ...MENTION_SHORTCUT_COMPOSER_MESSAGES,
   "waves.composer.mentions.level": "Level {level}",
   "waves.composer.mentions.profileAlt": "Profile for {handle}",
@@ -5798,20 +5403,18 @@ export const EN_US_ROOT_MESSAGES = {
   "profileActivity.types": "Activity types",
   "profileActivity.filterTypesLabel": "Filter activity types: {title}",
   "profileActivity.loading": "Loading activity log",
+  "profileActivity.empty": "No Activity Log",
   "profileActivity.loadError": "Unable to load activity log.",
   "profileActivity.retry": "Retry",
   ...USER_RATE_MESSAGES,
   ...aboutMessages,
   ...emmaSnapshotsMessages,
-  ...safeCollectingMessages,
-  ...delegationTapGuideMessages,
   ...pageMetadataMessages,
   ...toolsMessages,
   ...utcScheduleMessages,
   ...identityMoveMessages,
   ...displayTimeZoneMessages,
   ...shareDropsImageMessages,
-  ...worldTimeZonesMessages,
   ...ABOUT_TECH_MESSAGES,
   ...REVIEWBOT_USAGE_MESSAGES,
   ...REMEMES_DETAIL_MESSAGES,
@@ -5828,7 +5431,7 @@ export const EN_US_ROOT_MESSAGES = {
   ...OPEN_DATA_DOWNLOAD_MESSAGES,
   ...DATE_PICKER_MESSAGES,
   ...MEME_DATA_TABLE_MESSAGES,
-  ...HEADER_SEARCH_MESSAGES,
+  ...searchMessages,
   ...NEW_VERSION_TOAST_MESSAGES,
   ...NAVIGATION_MESSAGES,
   "navigation.nfts.theMemes": "The Memes",
@@ -5846,6 +5449,7 @@ export const EN_US_ROOT_MESSAGES = {
   "navigation.nfts.activity": "NFT Activity",
   "navigation.nfts.memesCalendar": "Memes Calendar",
   ...EULA_MESSAGES,
+  "access.pageTitle": "Access Page",
   "access.codeInput.label": "Team Login",
   "access.codeInput.placeholder": "Enter password",
   "access.denied": "Access Denied!",
@@ -5891,7 +5495,6 @@ export const EN_US_ROOT_MESSAGES = {
   ...THE_MEMES_MINT_PROGRESS_MESSAGES,
   ...CONTENT_MODERATION_MESSAGES,
   ...SIGNED_MESSAGES_MESSAGES,
-  ...DEVICES_SECURITY_MESSAGES,
   ...MODERATION_CHECK_MESSAGES,
   ...EN_US_RECEIPT_MESSAGES,
   "collect.selection.processing": "Processing",
@@ -5946,6 +5549,7 @@ export const EN_US_ROOT_MESSAGES = {
   "waves.discovery.votingEnds": "Voting ends {date}",
   "waves.discovery.nextDecision": "Next result {date}",
   "waves.discovery.activeSubmissions.one": "{count} active submission",
+  "waves.discovery.activeSubmissions.few": "{count} active submissions",
   "waves.discovery.activeSubmissions.other": "{count} active submissions",
   "waves.discovery.emptyVotes": "No active TDH votes right now.",
   "waves.discovery.emptyRecommendations": "No recommendations right now.",

@@ -58,7 +58,14 @@ function ProfileOrders({ initialOperationId, initialBatch }: ReceiptLinkProps) {
     isAuthenticated === true &&
     Boolean(connectedProfile?.id) &&
     !activeProfileProxy;
-  const { seizeConnect, connectionState } = useSeizeConnectContext();
+  const {
+    seizeConnect,
+    connectionState,
+    seizeConnectOpen,
+    hasActiveWalletAddress,
+    isSigningOutAll,
+    isWalletConnectionPending,
+  } = useSeizeConnectContext();
   const [selection, setSelected] = useState<{
     operation: ApiMarketOperationResult;
     cancel: boolean;
@@ -187,6 +194,14 @@ function ProfileOrders({ initialOperationId, initialBatch }: ReceiptLinkProps) {
         resolvingAuth={isAuthResolving(connectionState, fetchingProfile)}
         error={
           operations.isError ? t(locale, "collect.error.orders") : undefined
+        }
+        connectOpen={seizeConnectOpen}
+        connectPending={isWalletConnectionPending}
+        restoreGuestFocus={
+          !isAuthenticated &&
+          !hasActiveWalletAddress &&
+          !isSigningOutAll &&
+          (connectionState === "disconnected" || connectionState === "error")
         }
         onConnect={seizeConnect}
         onRetry={() => {

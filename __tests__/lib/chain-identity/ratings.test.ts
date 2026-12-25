@@ -2,13 +2,23 @@ import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { repCategoryId } from "@/lib/chain/codec/ids";
 import { chainGateway } from "@/lib/chain-identity/gateway";
-import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
+import {
+  ChainNonceGoneError,
+  ChainOperationError,
+  draftOperation,
+  submitAndAwait,
+} from "@/lib/chain-identity/operation";
+import type { ChainDraft } from "@/lib/chain-identity/gateway";
 import {
   readRatingAllowance,
   withinAllowance,
-  writeChainRating,
 } from "@/lib/chain-identity/ratings";
+import { writeChainRating } from "@/lib/chain-identity/ratingWriter";
 import { usableSessionKey } from "@/lib/chain-identity/session";
+import {
+  followRefusedNotFinal,
+  followWrite,
+} from "@/lib/chain-waves/followWrite";
 import { sessionSigner, walletSigner } from "@/lib/chain-identity/signers";
 import {
   readIdentityBalance,
@@ -46,6 +56,10 @@ jest.mock("@/lib/chain-identity/operation", () => ({
   ...jest.requireActual("@/lib/chain-identity/operation"),
   draftOperation: jest.fn(async () => mockRatingDraft("100")),
   submitAndAwait: jest.fn(async () => ({ status: "final" })),
+}));
+jest.mock("@/lib/chain-waves/followWrite", () => ({
+  followWrite: jest.fn(async (draft: unknown) => draft),
+  followRefusedNotFinal: jest.fn(async () => true),
 }));
 jest.mock("@/lib/chain-identity/session", () => ({
   usableSessionKey: jest.fn(),
@@ -200,8 +214,91 @@ it("asks the wallet, saying the fee first, when it is above the key's cap", asyn
       fee: expect.objectContaining({ maxFee: "100" }),
     }),
     [{ role: 0, keyType: 1, sig: "0x5167" }],
-    undefined
+    undefined,
+    "included",
+    // The submit's answer ends the write's turn (nonceTurn.ts).
+    expect.any(Function)
   );
+});
+
+describe("done once a block holds the rating", () => {
+  it("returns at inclusion and follows the rating until its block is final", async () => {
+    const status = { status: "in_block", final: false, height: 9 };
+    (usableSessionKey as jest.Mock).mockResolvedValue(null);
+    (walletSigner as jest.Mock).mockReturnValue({
+      keyType: 1,
+      sign: async () => "0x5151",
+    });
+    (submitAndAwait as jest.Mock).mockResolvedValueOnce(status);
+    await rate();
+    expect(submitAndAwait).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      undefined,
+      "included",
+      expect.any(Function)
+    );
+    // 6529.io's REP refreshes once it is final: the pages wait on this.
+    expect(followWrite).toHaveBeenCalledWith(
+      expect.objectContaining({ txId: `0x${"77".repeat(32)}` }),
+      status,
+      { wallet: WALLET, write: null }
+    );
+  });
+
+  it("throws a refusal, following one from a block not final yet", async () => {
+    const refusal = new ChainOperationError(
+      "failed",
+      "The 6529 Network refused this change: OVER_RATING_BUDGET.",
+      "OVER_RATING_BUDGET",
+      {},
+      { status: { status: "failed", final: false, height: 9 } }
+    );
+    (usableSessionKey as jest.Mock).mockResolvedValue(null);
+    (walletSigner as jest.Mock).mockReturnValue({
+      keyType: 1,
+      sign: async () => "0x5151",
+    });
+    (submitAndAwait as jest.Mock).mockRejectedValueOnce(refusal);
+    await expect(rate()).rejects.toBe(refusal);
+    expect(followRefusedNotFinal).toHaveBeenCalledWith(refusal, {
+      wallet: WALLET,
+      write: null,
+    });
+    expect(followWrite).not.toHaveBeenCalled();
+  });
+});
+
+it("reads, drafts and signs once more when another device took the nonce asked for", async () => {
+  const sign = jest.fn(async () => "0x5151");
+  (usableSessionKey as jest.Mock).mockResolvedValue(null);
+  (walletSigner as jest.Mock).mockReturnValue({ keyType: 1, sign });
+  const status = { status: "in_block", final: false, height: 9 };
+  (submitAndAwait as jest.Mock)
+    .mockRejectedValueOnce(
+      new ChainNonceGoneError(mockRatingDraft("100") as unknown as ChainDraft)
+    )
+    .mockResolvedValueOnce(status);
+  // The other device's write changed this rating: the second read has it.
+  (readRating as jest.Mock)
+    .mockResolvedValueOnce({ value: 50n, updatedHeight: 77 })
+    .mockResolvedValueOnce({ value: 60n, updatedHeight: 91 });
+  await rate();
+  expect(readRating).toHaveBeenCalledTimes(2);
+  expect(draftOperation).toHaveBeenCalledTimes(2);
+  const bodies = (draftOperation as jest.Mock).mock.calls.map(
+    ([request]) => (request as { body: { priorVersion: string } }).body
+  );
+  expect(bodies).toMatchObject([
+    { priorVersion: "77" },
+    { priorVersion: "91" },
+  ]);
+  expect(sign).toHaveBeenCalledTimes(2);
+  expect(followWrite).toHaveBeenCalledTimes(1);
+  expect(followWrite).toHaveBeenCalledWith(expect.anything(), status, {
+    wallet: WALLET,
+    write: null,
+  });
 });
 
 it("asks the wallet when this browser has no key", async () => {
@@ -325,7 +422,9 @@ it("signs and sends once the identity covers the fee", async () => {
       fee: expect.objectContaining({ maxFee: "100" }),
     }),
     [{ role: 0, keyType: 1, sig: "0x5151" }],
-    undefined
+    undefined,
+    "included",
+    expect.any(Function)
   );
 });
 

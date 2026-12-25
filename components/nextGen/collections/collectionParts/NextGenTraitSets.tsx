@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/nextgen-gallery";
 import {
   faArrowCircleRight,
   faCheckCircle,
@@ -8,7 +9,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
-import type { SetStateAction } from "react";
+import type { ReactNode as UiTextNode, SetStateAction } from "react";
 import { Tooltip } from "react-tooltip";
 import type { ApiNextgenTraitSetsPage } from "@/generated/models/ApiNextgenTraitSetsPage";
 import type {
@@ -31,8 +32,8 @@ import {
 } from "@/components/nextGen/nextgen_helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import CollectEntryLink from "@/components/collect/CollectEntryLink";
-import { formatInteger } from "@/i18n/format";
-import { t } from "@/i18n/messages";
+import { formatInteger, formatList } from "@/i18n/format";
+import { tRich, t } from "@/i18n/messages";
 import {
   getNextGenIconUrl,
   getNextGenImageUrl,
@@ -171,16 +172,22 @@ export default function NextGenTraitSets(
     if (!setsLoaded) {
       content = (
         <output
-          aria-label="Loading ultimate trait sets"
+          aria-label={t(
+            locale,
+            "nextgenGallery.collection.loadingUltimateTraitSets"
+          )}
           className="tw-flex tw-min-h-[40vh] tw-items-center tw-justify-center tw-gap-2 tw-py-8 tw-text-sm tw-text-iron-400"
         >
-          Loading ultimate trait sets <DotLoader />
+          {t(locale, "nextgenGallery.collection.loadingUltimateTraitSets")}{" "}
+          <DotLoader />
         </output>
       );
     } else if (totalResults == 0) {
       content = (
         <div className="tw-flex tw-min-h-[50vh] tw-flex-col tw-gap-4 tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-6">
-          <p className="tw-m-0 tw-text-sm tw-text-iron-300">None!</p>
+          <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+            {t(locale, "nextgenGallery.details.valueNone")}
+          </p>
           <div>
             <Image
               unoptimized
@@ -190,7 +197,7 @@ export default function NextGenTraitSets(
               height={1200}
               className="tw-h-auto tw-max-h-[60vh] tw-w-auto tw-max-w-full tw-object-contain"
               src="/nextgen/none-ultimate.jpeg"
-              alt="None Balloon"
+              alt={t(locale, "nextgenGallery.collection.noneBalloon")}
             />
           </div>
         </div>
@@ -215,17 +222,18 @@ export default function NextGenTraitSets(
     if (!setsLoaded) {
       return (
         <output
-          aria-label="Loading trait sets"
+          aria-label={t(locale, "nextgenGallery.collection.loadingTraitSets")}
           className="tw-flex tw-items-center tw-justify-center tw-gap-2 tw-py-8 tw-text-sm tw-text-iron-400"
         >
-          Loading trait sets <DotLoader />
+          {t(locale, "nextgenGallery.collection.loadingTraitSets")}{" "}
+          <DotLoader />
         </output>
       );
     }
     if (sets.length === 0) {
       return (
         <div className="tw-py-8 tw-text-sm tw-text-iron-400">
-          No trait sets match the selected filters.
+          {t(locale, "nextgenGallery.traits.noMatchingTraitSets")}
         </div>
       );
     }
@@ -263,7 +271,7 @@ export default function NextGenTraitSets(
       )}
       <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-4">
         <h2 className="tw-m-0 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-iron-100 sm:tw-text-2xl">
-          Trait Sets
+          {t(locale, "nextgenGallery.traitSets.listHeading")}
         </h2>
         {props.preview && (
           <Link
@@ -272,7 +280,7 @@ export default function NextGenTraitSets(
             )}/trait-sets`}
             className="tw-inline-flex tw-min-h-10 tw-items-center tw-gap-2 tw-rounded-lg tw-px-3 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-200 tw-no-underline tw-transition hover:tw-bg-white/5 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
           >
-            View All
+            {t(locale, "nextgenGallery.traits.viewAllAction")}
             <FontAwesomeIcon
               icon={faArrowCircleRight}
               className="tw-h-5 tw-w-5"
@@ -324,7 +332,7 @@ export default function NextGenTraitSets(
       {!hasAvailableTraits && (
         <div className="tw-mt-5 tw-rounded-xl tw-border tw-border-dashed tw-border-iron-700 tw-bg-iron-900/50 tw-px-6 tw-py-12 tw-text-center">
           <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-            No trait sets are configured for this collection.
+            {t(locale, "nextgenGallery.traitSets.emptyState")}
           </p>
         </div>
       )}
@@ -333,16 +341,32 @@ export default function NextGenTraitSets(
           <span className="tw-text-sm tw-text-iron-300">
             {traitsLoaded ? (
               <>
-                Unique values for <b>{selectedTrait}</b> trait: x
-                {formatInteger(locale, selectedTraitValues.length)}
+                {tRich<UiTextNode>(
+                  locale,
+                  "nextgenGallery.collection.uniqueValues",
+                  {
+                    trait: <b key="trait">{selectedTrait}</b>,
+                    count: formatInteger(locale, selectedTraitValues.length),
+                  }
+                )}
               </>
             ) : (
-              <DotLoader />
+              <>
+                <span className="tw-sr-only">
+                  {t(locale, "nextgenGallery.collection.loadingTraitSets")}
+                </span>
+                <DotLoader />
+              </>
             )}
           </span>
           <span className="tw-text-sm tw-text-iron-300">
             {!setsLoaded ? (
-              <DotLoader />
+              <>
+                <span className="tw-sr-only">
+                  {t(locale, "nextgenGallery.collection.loadingTraitSets")}
+                </span>
+                <DotLoader />
+              </>
             ) : (
               <>
                 {t(locale, "collect.sets.profiles", {
@@ -356,9 +380,13 @@ export default function NextGenTraitSets(
       {selectedTrait === ULTIMATE && hasAvailableTraits && (
         <div className="tw-mt-5 tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-4">
           <h3 className="tw-m-0 tw-text-lg tw-font-semibold tw-text-white">
-            {ULTIMATE} Set
+            {tRich<UiTextNode>(locale, "nextgenGallery.setValue", {
+              value: ULTIMATE,
+            })}
           </h3>
-          <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-text-iron-300">{`All ${availableTraits.join(", All ")} Types`}</p>
+          {t(locale, "nextgenGallery.collection.allTraitTypes", {
+            traits: formatList(locale, availableTraits),
+          })}
         </div>
       )}
       {selectedTrait !== null && selectedTrait !== ULTIMATE && (
@@ -398,7 +426,7 @@ export default function NextGenTraitSets(
               )}/trait-sets`}
               className="tw-inline-flex tw-min-h-10 tw-items-center tw-justify-center tw-gap-2 tw-rounded-lg tw-px-3 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-200 tw-no-underline tw-transition hover:tw-bg-white/5 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
             >
-              View All Trait Sets
+              {t(locale, "nextgenGallery.traits.viewAllTraitSetsAction")}
               <FontAwesomeIcon
                 icon={faArrowCircleRight}
                 className="tw-h-5 tw-w-5"
@@ -508,7 +536,11 @@ function TraitSetAccordion(
                 id={`complete-trait-${props.collection.id}-${props.trait}-${set.owner}`}
                 className="!tw-bg-iron-800 !tw-px-2 !tw-py-1 !tw-text-white"
               >
-                Complete <b>{props.trait}</b> trait set!
+                {tRich<UiTextNode>(
+                  locale,
+                  "nextgenGallery.collection.completeSet",
+                  { trait: <b key="trait">{props.trait}</b> }
+                )}
               </Tooltip>
             </>
           )}
@@ -600,7 +632,7 @@ function TraitSetAccordion(
         <div className="tw-pt-5 tw-text-sm tw-leading-6 tw-text-iron-300">
           {missingValues.length > 0 ? (
             <>
-              Not Seized:{" "}
+              {t(locale, "nextgenGallery.collection.notSeized")}{" "}
               {missingValues.map((mv, index) => (
                 <Fragment key={mv}>
                   <Link
@@ -619,7 +651,11 @@ function TraitSetAccordion(
             </>
           ) : (
             <>
-              All values for <b>{props.trait}</b> trait Seized!
+              {tRich<UiTextNode>(
+                locale,
+                "nextgenGallery.collection.allSeized",
+                { trait: <b key="trait">{props.trait}</b> }
+              )}
             </>
           )}
         </div>

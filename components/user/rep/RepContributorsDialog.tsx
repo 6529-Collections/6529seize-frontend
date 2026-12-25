@@ -1,5 +1,8 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/rating-display";
+import RatingDisplaySource from "./RatingDisplaySource";
 import CircleLoader, {
   CircleLoaderSize,
 } from "@/components/distribution-plan-tool/common/CircleLoader";
@@ -29,12 +32,11 @@ import {
 } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
-import { getContributorLabel, type RepDirection } from "./UserPageRep.helpers";
+import type { RepDirection } from "./UserPageRep.helpers";
 import RatingSortSelect, { type RatingListOrder } from "./RatingSortSelect";
 
 const REP_CONTRIBUTORS_QUERY_KEY = "REP_CONTRIBUTORS";
 const REP_CONTRIBUTORS_PAGE_SIZE = 100;
-const REP_CONTRIBUTORS_STALE_TIME_MS = 5 * 60 * 1000;
 
 type RepContributorScope = "overview" | "category";
 
@@ -78,21 +80,36 @@ function getRouteHref(handleOrWallet: string): string {
   return `/${encodeURIComponent(handleOrWallet.toLowerCase())}`;
 }
 
-function getDialogTitle({
-  scope,
-  category,
-  contributorLabel,
-}: {
-  readonly scope: RepContributorScope;
-  readonly category?: string | null | undefined;
-  readonly contributorLabel: string;
-}) {
-  if (scope === "category" && category) {
-    return `${category} ${contributorLabel}`;
-  }
-
-  return `All ${contributorLabel}`;
-}
+const contributorFeedback = {
+  received: {
+    one: {
+      empty: "ratingDisplay.contributors.noRater",
+      more: "ratingDisplay.contributors.moreRatersFailed",
+      category: "ratingDisplay.contributors.categoryRater",
+      overview: "ratingDisplay.contributors.allRaters",
+    },
+    other: {
+      empty: "ratingDisplay.contributors.noRaters",
+      more: "ratingDisplay.contributors.moreRatersFailed",
+      category: "ratingDisplay.contributors.categoryRaters",
+      overview: "ratingDisplay.contributors.allRaters",
+    },
+  },
+  given: {
+    one: {
+      empty: "ratingDisplay.contributors.noReceiver",
+      more: "ratingDisplay.contributors.moreReceiversFailed",
+      category: "ratingDisplay.contributors.categoryReceiver",
+      overview: "ratingDisplay.contributors.allReceivers",
+    },
+    other: {
+      empty: "ratingDisplay.contributors.noReceivers",
+      more: "ratingDisplay.contributors.moreReceiversFailed",
+      category: "ratingDisplay.contributors.categoryReceivers",
+      overview: "ratingDisplay.contributors.allReceivers",
+    },
+  },
+} as const;
 
 function mapOverviewContributor(
   contributor: ApiRatingWithProfileInfoAndLevelWithPfp
@@ -187,7 +204,7 @@ async function fetchRepContributorPage({
   if (scope === "overview") {
     const page =
       await commonApiFetch<ApiRatingWithProfileInfoAndLevelPageWithPfp>({
-        endpoint: `profiles/${identity}/rep/ratings/by-rater`,
+        endpoint: `profiles/${encodeURIComponent(identity)}/rep/ratings/by-rater`,
         params: {
           given: direction === "given" ? "true" : "false",
           page: pageParam.toString(),
@@ -210,7 +227,7 @@ async function fetchRepContributorPage({
   }
 
   const page = await commonApiFetch<ApiRepContributorsPage>({
-    endpoint: `profiles/${identity}/rep/categories/${encodeURIComponent(
+    endpoint: `profiles/${encodeURIComponent(identity)}/rep/categories/${encodeURIComponent(
       category
     )}/contributors`,
     params: {
@@ -237,6 +254,7 @@ export default function RepContributorsDialog({
   contributorCount,
   onClose,
 }: RepContributorsDialogProps) {
+  const locale = useBrowserLocale();
   const queryClient = useQueryClient();
   const viewRef = useRef<HTMLDivElement>(null);
   const [orderBy, setOrderBy] = useState<RatingListOrder>("rating");
@@ -289,17 +307,17 @@ export default function RepContributorsDialog({
       }),
     enabled: isOpen && (scope === "overview" || normalizedCategory !== null),
     initialPageParam: 1,
-    staleTime: REP_CONTRIBUTORS_STALE_TIME_MS,
+    staleTime: 0,
     getNextPageParam: (lastPage: RepContributorPage | undefined) =>
       lastPage?.next ? lastPage.page + 1 : undefined,
   });
 
-  const contributorLabel = getContributorLabel(direction, contributorCount);
-  const title = getDialogTitle({
-    scope,
-    category: normalizedCategory,
-    contributorLabel,
-  });
+  const feedback =
+    contributorFeedback[direction][contributorCount === 1 ? "one" : "other"];
+  const title =
+    scope === "category" && normalizedCategory
+      ? t(locale, feedback.category, { category: normalizedCategory })
+      : t(locale, feedback.overview);
   const items = useMemo(
     () => contributorsQuery.data?.pages.flatMap((page) => page.data) ?? [],
     [contributorsQuery.data?.pages]
@@ -310,7 +328,7 @@ export default function RepContributorsDialog({
   const errorMessage =
     contributorsQuery.error instanceof Error
       ? contributorsQuery.error.message
-      : "Failed to load contributors.";
+      : t(locale, "ratingDisplay.contributorsLoadFailed");
 
   const fetchNextPage = () => {
     contributorsQuery.fetchNextPage().catch(() => undefined);
@@ -344,6 +362,15 @@ export default function RepContributorsDialog({
       headerClassName="tw-pb-2 tw-pt-4"
     >
       <div ref={viewRef} className="tw-px-4 tw-pb-6 sm:tw-px-6">
+        {isOpen && (
+          <RatingDisplaySource
+            identity={
+              scope === "overview"
+                ? `profiles/${encodeURIComponent(identity)}/rep/ratings/by-rater`
+                : `profiles/${encodeURIComponent(identity)}/rep/categories/${encodeURIComponent(normalizedCategory ?? "")}/contributors`
+            }
+          />
+        )}
         {scope === "overview" && (
           <div className="tw-my-2">
             <RatingSortSelect
@@ -371,7 +398,7 @@ export default function RepContributorsDialog({
               onClick={refetchContributors}
               className="tw-mt-3"
             >
-              Retry
+              {t(locale, "common.retry")}
             </Button>
           </div>
         )}
@@ -379,7 +406,7 @@ export default function RepContributorsDialog({
         {contributorsQuery.status === "success" && items.length === 0 && (
           <div className="tw-border-white/8 tw-rounded-xl tw-border tw-border-solid tw-bg-white/[0.02] tw-p-4">
             <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
-              No {contributorLabel} found.
+              {t(locale, feedback.empty)}
             </p>
           </div>
         )}
@@ -402,14 +429,14 @@ export default function RepContributorsDialog({
             {showLoadMoreError && (
               <div className="tw-border-red-500/15 tw-bg-red-500/[0.03] tw-flex tw-items-center tw-justify-between tw-gap-3 tw-rounded-xl tw-border tw-border-solid tw-px-3 tw-py-3">
                 <p className="tw-mb-0 tw-text-xs tw-text-iron-400">
-                  Could not load more {contributorLabel}.
+                  {t(locale, feedback.more)}
                 </p>
                 <button
                   type="button"
                   onClick={fetchNextPage}
                   className="tw-cursor-pointer tw-border-none tw-bg-transparent tw-p-0 tw-text-xs tw-font-semibold tw-text-white tw-transition-colors hover:tw-text-iron-300"
                 >
-                  Retry
+                  {t(locale, "common.retry")}
                 </button>
               </div>
             )}

@@ -1,10 +1,10 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { WaveInformationPanelContext } from "@/components/brain/mobile/WaveInformationPanelContext";
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
 import WaveSettingSwitch from "./WaveSettingSwitch";
 import type { ApiWave } from "@/generated/models/ApiWave";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { useCallback, useContext, useState } from "react";
 import WaveChatStatusEditorForm from "./WaveChatStatusEditorForm";
@@ -20,15 +20,20 @@ export default function WaveChatStatus({
   wave,
   display = "settings",
 }: WaveChatStatusProps) {
+  const locale = useBrowserLocale();
   const phoneDetails =
     useContext(WaveInformationPanelContext)?.isPhone === true;
-  const { canEdit, mutating, saveChatUpdate } = useWaveSettingUpdater(wave);
+  const {
+    canEditChatStatus: canEdit,
+    mutating,
+    saveChatUpdate,
+  } = useWaveSettingUpdater(wave);
   const [confirmOff, setConfirmOff] = useState(false);
   const chatEnabled = wave.chat.enabled === true;
   const isDirectMessage = wave.chat.scope.group?.is_direct_message === true;
   const [draftChatEnabled, setDraftChatEnabled] = useState(chatEnabled);
   const valueLabel = t(
-    DEFAULT_LOCALE,
+    locale,
     chatEnabled
       ? "waves.chatSettings.status.enabled"
       : "waves.chatSettings.status.disabled"
@@ -68,7 +73,7 @@ export default function WaveChatStatus({
     return (
       <>
         <WaveSettingSwitch
-          label={t(DEFAULT_LOCALE, "waves.chatSettings.status.label")}
+          label={t(locale, "waves.chatSettings.status.label")}
           checked={chatEnabled}
           disabled={mutating || !canEdit || isDirectMessage}
           onChange={(enabled) => {
@@ -80,9 +85,9 @@ export default function WaveChatStatus({
           isOpen={confirmOff}
           onClose={() => setConfirmOff(false)}
           onConfirm={() => save(false)}
-          title={t(DEFAULT_LOCALE, "waves.information.turnOffChat")}
-          message={t(DEFAULT_LOCALE, "waves.information.turnOffChatMessage")}
-          confirmText={t(DEFAULT_LOCALE, "waves.information.turnOffChatAction")}
+          title={t(locale, "waves.information.turnOffChat")}
+          message={t(locale, "waves.information.turnOffChatMessage")}
+          confirmText={t(locale, "waves.information.turnOffChatAction")}
           confirmVariant="destructive"
           isConfirming={mutating}
           zIndexClassName="tw-z-[11000]"
@@ -95,8 +100,8 @@ export default function WaveChatStatus({
     <WaveSettingRow
       canEdit={canEdit && !isDirectMessage}
       editIcon={display === "configuration" ? "gear" : "pencil"}
-      editLabel={t(DEFAULT_LOCALE, "waves.chatSettings.status.editLabel")}
-      label={t(DEFAULT_LOCALE, "waves.chatSettings.status.label")}
+      editLabel={t(locale, "waves.chatSettings.status.editLabel")}
+      label={t(locale, "waves.chatSettings.status.label")}
       onOpen={resetEditor}
       renderEditor={renderEditor}
       valueLabel={valueLabel}

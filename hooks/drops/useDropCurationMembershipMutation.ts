@@ -1,5 +1,9 @@
 "use client";
 
+import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import { useAuth } from "@/components/auth/Auth";
 import { canReplyFromSession } from "@/helpers/waves/drop-reply-eligibility";
 import {
@@ -83,10 +87,12 @@ const getDropCurationMembershipHeaders = (): Record<string, string> => {
   };
 };
 
+const REQUEST_FAILED = "Request failed.";
+
 const getErrorMessageFromResponse = async (
   response: Response
 ): Promise<string> => {
-  const fallbackErrorMessage = response.statusText || "Request failed.";
+  const fallbackErrorMessage = response.statusText || REQUEST_FAILED;
 
   try {
     const rawContent = await response.text();
@@ -157,22 +163,25 @@ const isPermissionErrorMessage = (message: string): boolean => {
 };
 
 const getCurationMembershipErrorMessage = (
+  locale: SupportedLocale,
   error: unknown,
   action: DropCurationMembershipAction
 ): string => {
   const fallbackErrorMessage =
     action === "add"
-      ? "Couldn't add this drop to curation."
-      : "Couldn't remove this drop from curation.";
+      ? t(locale, "waveDropControls.curation.addFailed")
+      : t(locale, "waveDropControls.curation.removeFailed");
   const errorMessage = getErrorMessage(error, fallbackErrorMessage);
 
   if (isPermissionErrorMessage(errorMessage)) {
     return action === "add"
-      ? "You can't add this drop because you can't curate with the selected group."
-      : "You can't remove this drop because you can't curate with the selected group.";
+      ? t(locale, "waveDropControls.curation.addForbidden")
+      : t(locale, "waveDropControls.curation.removeForbidden");
   }
 
-  return errorMessage;
+  return errorMessage === REQUEST_FAILED
+    ? t(locale, "waveDropControls.curation.requestFailed")
+    : errorMessage;
 };
 
 export function useDropCurationMembershipMutation({
@@ -182,6 +191,7 @@ export function useDropCurationMembershipMutation({
   readonly dropId: string;
   readonly waveId: string;
 }) {
+  const locale = useBrowserLocale();
   const queryClient = useQueryClient();
   const { invalidateDrops } = useContext(ReactQueryWrapperContext);
   const auth = useAuth();
@@ -279,8 +289,8 @@ export function useDropCurationMembershipMutation({
           message:
             variables.options?.successMessage ??
             (variables.action === "add"
-              ? "Drop added to curation."
-              : "Drop removed from curation."),
+              ? t(locale, "waveDropControls.curation.added")
+              : t(locale, "waveDropControls.curation.removed")),
         });
       }
       invalidateDrops();
@@ -299,7 +309,11 @@ export function useDropCurationMembershipMutation({
       if (!variables.options?.suppressToast) {
         setToast({
           type: "error",
-          message: getCurationMembershipErrorMessage(error, variables.action),
+          message: getCurationMembershipErrorMessage(
+            locale,
+            error,
+            variables.action
+          ),
         });
       }
     },
@@ -326,7 +340,7 @@ export function useDropCurationMembershipMutation({
       hasProfileSession
         ? mutation.mutateAsync({ curationId, action, options })
         : Promise.reject(
-            new Error("Sign in as your own profile to curate drops.")
+            new Error(t(locale, "waveDropControls.curation.signIn"))
           ),
     isPending: mutation.isPending,
     pendingCurationId: mutation.isPending

@@ -167,6 +167,11 @@ profile picture, handle, and centered **Blocked · Reveal · Unblock** controls.
 - **Unblock** removes the saved block through the API and updates all mounted
   posts by that profile immediately.
 
+Emoji reactions from a profile you block disappear from your view of Wave drops.
+The reactions no longer count toward the emoji total or appear in the list of
+people who reacted. Other viewers still see the reactions. Unblocking the
+profile lets you see its reactions again.
+
 Blocked profiles remain reachable through their public profile pages. They can
 also be unblocked from the **Blocked Profiles** tab under `/preferences`; the
 profile picture and handle in that list link to the public profile. A blocked
@@ -505,16 +510,13 @@ mistake.
   Open reports can be withdrawn; the full moderation record remains available
   only in WatchTower.
 
-## Moderation localization follow-up
+## Moderation language support
 
-The private `/content-moderation/checks` surface and WatchTower access and
-recovery messages currently use the `en-US` source in `en-GB`, `fr-FR`, `es-ES`
-and `de-DE`. Dates and numbers still follow the selected locale. Frontend
-maintainers own the follow-up: translate these messages and verify expanded
-labels on mobile before declaring those locale dictionaries complete. Provider,
-model, policy-version and unknown
-future audit identifiers remain exact server values for diagnosis; known review
-actions and operations have translated message keys.
+The checks at `/content-moderation/checks` and WatchTower access and
+recovery messages follow your browser language. Missing text appears in US
+English. Dates and numbers follow the selected language. Provider, model,
+policy version and unknown audit identifiers keep their original values
+for diagnosis.
 
 ## Related pages
 

@@ -1,12 +1,12 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import CircleLoader, {
   CircleLoaderSize,
 } from "@/components/distribution-plan-tool/common/CircleLoader";
 import { NETWORK_PAGE_TITLE_CLASSES } from "@/components/network/networkPageLayoutClasses";
 import type { ApiGlobalRepCategorySuggestedCategory } from "@/generated/models/ApiGlobalRepCategorySuggestedCategory";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -20,7 +20,6 @@ import {
 } from "./globalRepCategory.api";
 
 const MIN_CATEGORY_SEARCH_LENGTH = 3;
-const REP_CATEGORY_LOCALE = DEFAULT_LOCALE;
 
 function RepCategorySearchResults({
   showPrompt,
@@ -35,10 +34,11 @@ function RepCategorySearchResults({
   readonly categories: string[] | undefined;
   readonly onSelect: (category: string) => void;
 }) {
+  const locale = useBrowserLocale();
   if (showPrompt) {
     return (
       <p className="tw-mb-0 tw-text-xs tw-text-iron-500">
-        {t(REP_CATEGORY_LOCALE, "rep.categories.search.minChars")}
+        {t(locale, "rep.categories.search.minChars")}
       </p>
     );
   }
@@ -46,7 +46,7 @@ function RepCategorySearchResults({
   if (isPending) {
     return (
       <output
-        aria-label={t(REP_CATEGORY_LOCALE, "rep.categories.search.loading")}
+        aria-label={t(locale, "rep.categories.search.loading")}
         className="tw-flex tw-justify-center tw-py-4"
       >
         <CircleLoader size={CircleLoaderSize.MEDIUM} />
@@ -57,7 +57,7 @@ function RepCategorySearchResults({
   if (isError) {
     return (
       <p className="tw-mb-0 tw-text-sm tw-text-error">
-        {t(REP_CATEGORY_LOCALE, "rep.categories.search.error")}
+        {t(locale, "rep.categories.search.error")}
       </p>
     );
   }
@@ -65,7 +65,7 @@ function RepCategorySearchResults({
   if (!categories || categories.length === 0) {
     return (
       <p className="tw-mb-0 tw-text-sm tw-text-iron-500">
-        {t(REP_CATEGORY_LOCALE, "rep.categories.search.empty")}
+        {t(locale, "rep.categories.search.empty")}
       </p>
     );
   }
@@ -81,7 +81,7 @@ function RepCategorySearchResults({
           >
             <span className="tw-min-w-0 tw-break-words">{category}</span>
             <span className="tw-flex-shrink-0 tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400 tw-transition-colors group-hover:tw-text-iron-200">
-              {t(REP_CATEGORY_LOCALE, "rep.categories.search.view")}
+              {t(locale, "rep.categories.search.view")}
             </span>
           </button>
         </li>
@@ -97,6 +97,7 @@ function SuggestedCategoryButton({
   readonly item: ApiGlobalRepCategorySuggestedCategory;
   readonly onSelect: (category: string) => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <button
       type="button"
@@ -108,18 +109,18 @@ function SuggestedCategoryButton({
       </span>
       <span className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
         <span className="tw-text-[0.6875rem] tw-font-semibold tw-uppercase tw-leading-none tw-tracking-wider tw-text-iron-500">
-          {t(REP_CATEGORY_LOCALE, "rep.categories.suggested.rep")}
+          {t(locale, "rep.categories.suggested.rep")}
         </span>
         <span className="tw-text-sm tw-leading-none tw-text-primary-300">
-          {formatNumberWithCommas(item.total_rep)}
+          {formatInteger(locale, item.total_rep)}
         </span>
       </span>
       <span className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
         <span className="tw-text-[0.6875rem] tw-font-semibold tw-uppercase tw-leading-none tw-tracking-wider tw-text-iron-500">
-          {t(REP_CATEGORY_LOCALE, "rep.categories.suggested.ratings")}
+          {t(locale, "rep.categories.suggested.ratings")}
         </span>
         <span className="tw-text-sm tw-leading-none tw-text-iron-400">
-          {formatNumberWithCommas(item.rating_count)}
+          {formatInteger(locale, item.rating_count)}
         </span>
       </span>
     </button>
@@ -137,6 +138,7 @@ function SuggestedCategories({
   readonly categories: ApiGlobalRepCategorySuggestedCategory[] | undefined;
   readonly onSelect: (category: string) => void;
 }) {
+  const locale = useBrowserLocale();
   if (isPending) {
     return (
       <div
@@ -146,7 +148,7 @@ function SuggestedCategories({
       >
         <CircleLoader size={CircleLoaderSize.LARGE} />
         <span className="tw-sr-only">
-          {t(REP_CATEGORY_LOCALE, "rep.categories.suggested.loading")}
+          {t(locale, "rep.categories.suggested.loading")}
         </span>
       </div>
     );
@@ -155,7 +157,7 @@ function SuggestedCategories({
   if (isError) {
     return (
       <p className="tw-mb-0 tw-text-sm tw-text-error">
-        {t(REP_CATEGORY_LOCALE, "rep.categories.suggested.error")}
+        {t(locale, "rep.categories.suggested.error")}
       </p>
     );
   }
@@ -163,7 +165,7 @@ function SuggestedCategories({
   if (!categories || categories.length === 0) {
     return (
       <p className="tw-mb-0 tw-text-sm tw-text-iron-500">
-        {t(REP_CATEGORY_LOCALE, "rep.categories.suggested.empty")}
+        {t(locale, "rep.categories.suggested.empty")}
       </p>
     );
   }
@@ -180,6 +182,7 @@ function SuggestedCategories({
 }
 
 export default function RepCategoryExplorer() {
+  const locale = useBrowserLocale();
   const [input, setInput] = useState("");
   const [debouncedInput, setDebouncedInput] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -256,7 +259,7 @@ export default function RepCategoryExplorer() {
           htmlFor="global-rep-category-search"
           className={`${NETWORK_PAGE_TITLE_CLASSES} tw-mb-3 tw-block`}
         >
-          {t(REP_CATEGORY_LOCALE, "rep.categories.search.label")}
+          {t(locale, "rep.categories.search.label")}
         </label>
         <input
           id="global-rep-category-search"
@@ -264,20 +267,14 @@ export default function RepCategoryExplorer() {
           value={input}
           onChange={(event) => setInput(event.target.value)}
           className="[&::-webkit-search-cancel-button]:tw-[filter:brightness(0)_saturate(100%)_invert(60%)_sepia(89%)_saturate(1732%)_hue-rotate(319deg)_brightness(101%)_contrast(96%)] tw-form-input tw-block tw-w-full tw-max-w-2xl tw-rounded-lg tw-border-0 tw-bg-iron-950 tw-px-4 tw-py-3 tw-text-base tw-font-medium tw-text-iron-100 tw-ring-1 tw-ring-inset tw-ring-iron-800 tw-transition placeholder:tw-text-iron-500 hover:tw-ring-iron-700 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400 sm:tw-text-sm [&::-webkit-search-cancel-button]:tw-cursor-pointer"
-          placeholder={t(
-            REP_CATEGORY_LOCALE,
-            "rep.categories.search.placeholder"
-          )}
+          placeholder={t(locale, "rep.categories.search.placeholder")}
           autoComplete="off"
         />
 
         <section
           className="tw-mt-2 tw-max-w-2xl"
           aria-live="polite"
-          aria-label={t(
-            REP_CATEGORY_LOCALE,
-            "rep.categories.search.resultsLabel"
-          )}
+          aria-label={t(locale, "rep.categories.search.resultsLabel")}
         >
           <RepCategorySearchResults
             showPrompt={showPrompt}
@@ -293,10 +290,10 @@ export default function RepCategoryExplorer() {
         <section className="tw-flex tw-flex-col tw-gap-5">
           <div>
             <h2 className="tw-mb-1 tw-mt-0 tw-text-xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50">
-              {t(REP_CATEGORY_LOCALE, "rep.categories.suggested.title")}
+              {t(locale, "rep.categories.suggested.title")}
             </h2>
             <p className="tw-mb-0 tw-mt-0 tw-text-sm tw-text-iron-400">
-              {t(REP_CATEGORY_LOCALE, "rep.categories.suggested.description")}
+              {t(locale, "rep.categories.suggested.description")}
             </p>
           </div>
           <SuggestedCategories

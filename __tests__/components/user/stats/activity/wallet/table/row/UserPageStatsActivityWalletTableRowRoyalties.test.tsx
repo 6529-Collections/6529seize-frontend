@@ -1,3 +1,4 @@
+import { loadLocaleMessages } from "@/i18n/messages";
 import UserPageStatsActivityWalletTableRowRoyalties from "@/components/user/stats/activity/wallet/table/row/UserPageStatsActivityWalletTableRowRoyalties";
 import { render, screen } from "@testing-library/react";
 import type { CSSProperties, ReactNode } from "react";
@@ -60,4 +61,18 @@ describe("UserPageStatsActivityWalletTableRowRoyalties", () => {
 
     expect(screen.getByAltText("pepe-xglasses")).toBeInTheDocument();
   });
+});
+
+it("localizes precision-limited royalties and percentages", async () => {
+  await loadLocaleMessages("de-DE");
+  render(
+    <UserPageStatsActivityWalletTableRowRoyalties
+      locale="de-DE"
+      royalties={0.0123456789}
+      transactionValue={1}
+    />
+  );
+  const tooltip = screen.getByTestId(/tooltip-.*royalties-information/);
+  expect(tooltip).toHaveTextContent("0,0123457");
+  expect(tooltip).toHaveTextContent("1,23");
 });

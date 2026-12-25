@@ -16,8 +16,7 @@ Coverage includes:
 
 - [Navigation](navigation/README.md): route resolution, tab visibility, canonical-handle redirects, legacy alias redirects, and header behavior.
 - [Tabs](tabs/README.md): Identity (`Rep` + `NIC`), Curation, Brain, Collected
-  (including integrated stats/details), xTDH, Subscriptions, and Proxy tab
-  behavior.
+  (including integrated stats/details), Subscriptions, and Proxy tab behavior.
 - [About](about/README.md): public `/about/primary-address` route behavior, table states, and row-link expectations.
 - [Profile Website Studio](feature-profile-cms-builder.md): 39 complete templates,
   visual page editing, image uploads, wallet galleries, publishing, and recovery.
@@ -27,8 +26,10 @@ Coverage includes:
   the notice before the freeze and the profile, rating and proxy edits that
   pause from it.
 - [Your Identity on the 6529 Network](feature-identity-on-6529-network.md):
-  `/network/identity`, where identity, handle, profile, wallet, fee and
-  delegation changes go through the 6529 Network.
+  create or join an identity at `/network/identity`. Manage your handle,
+  details, wallets and browser key on your own identity page.
+- [Your xTDH Record](feature-xtdh-record-download.md): the notice on your own
+  identity page that xTDH is being retired, and the CSV of your xTDH it saves.
 
 ## Flows
 

@@ -21,6 +21,10 @@ jest.mock("@tanstack/react-query", () => ({
   useMutation: jest.fn(),
   useQueryClient: jest.fn(),
 }));
+let mockChainWriters: { readonly vote: jest.Mock } | null = null;
+jest.mock("@/components/chain-waves/useChainWavesWriters", () => ({
+  useChainWavesWriters: () => mockChainWriters,
+}));
 
 const useMutationMock = useMutation as jest.Mock;
 const useQueryClientMock = useQueryClient as jest.Mock;
@@ -473,6 +477,39 @@ describe("MyStreamWaveMyVoteInput", () => {
 
     expect(auth.requestAuth).not.toHaveBeenCalled();
     expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("leaves saying a vote on the 6529 Network is in to the vote's own toast", async () => {
+    mockChainWriters = { vote: jest.fn().mockResolvedValue("sent") };
+    try {
+      render(<MyStreamWaveMyVoteInput drop={drop} />, { wrapper });
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "5" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Save vote" }));
+      await waitFor(() =>
+        expect(mutateAsync).toHaveBeenCalledWith({ rate: 5, previousRate: 0 })
+      );
+      // The mutation's success runs after the vote resolves.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(auth.setToast).not.toHaveBeenCalled();
+    } finally {
+      mockChainWriters = null;
+    }
+  });
+
+  it("says a vote on 6529.io is updated, with no note", async () => {
+    render(<MyStreamWaveMyVoteInput drop={drop} />, { wrapper });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save vote" }));
+    await waitFor(() =>
+      expect(auth.setToast).toHaveBeenCalledWith({
+        message: "Vote updated.",
+        type: "success",
+      })
+    );
   });
 
   it("updates input value immediately after successful vote", async () => {

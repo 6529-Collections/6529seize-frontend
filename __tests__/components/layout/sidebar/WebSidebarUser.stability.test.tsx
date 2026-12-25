@@ -9,6 +9,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
+import { loadLocaleMessages } from "@/i18n/messages";
 import WebSidebarUser from "@/components/layout/sidebar/WebSidebarUser";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -151,6 +152,30 @@ it("distinguishes initializing from signed out and keeps the same account footpr
   setAccount("0xalice");
   rerender(accountUi());
   expect(container.firstElementChild?.className).toBe(loadingClasses);
+});
+
+it("updates signed-out and signed-in account names in the selected language", async () => {
+  await loadLocaleMessages("es-ES");
+  const languages = jest
+    .spyOn(navigator, "languages", "get")
+    .mockReturnValue(["es-ES"]);
+  try {
+    setAccount(undefined, "disconnected");
+    const { rerender } = render(accountUi(false));
+    const connectWallet = screen.getByRole("button", {
+      name: "Conectar wallet",
+    });
+    expect(connectWallet).toHaveTextContent("Conectar wallet");
+    setAccount("0xalice");
+    rerender(accountUi());
+    expect(
+      screen.getByRole("button", {
+        name: "Abrir el menú de cuenta y perfiles",
+      })
+    ).toHaveAttribute("aria-expanded", "false");
+  } finally {
+    languages.mockRestore();
+  }
 });
 
 it("marks the signed-out connect button busy while the wallet connection opens", () => {
@@ -304,6 +329,22 @@ it("starts availability before opening and does not repeat its request across me
   fireEvent.click(button);
   expect(screen.getByText("Documentation")).toBeInTheDocument();
   expect(getDocumentationProfiles).toHaveBeenCalledTimes(1);
+});
+
+it("keeps a fallback wallet address left to right in a Persian sidebar", async () => {
+  const wallet = "0x1234567890123456789012345678901234567890";
+  setAccount(wallet);
+  jest.mocked(useSidebarIdentity).mockReturnValue({
+    profile: { ...alice, handle: null },
+    isLoading: false,
+    refetch,
+  } as unknown as ReturnType<typeof useSidebarIdentity>);
+  render(<div dir="rtl">{accountUi(false)}</div>);
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  const addresses = screen.getAllByText(wallet);
+  expect(addresses).toHaveLength(2);
+  for (const address of addresses)
+    expect(address).toHaveAttribute("dir", "ltr");
 });
 
 it("does not carry documentation visibility across account changes", async () => {

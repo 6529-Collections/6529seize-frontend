@@ -1,0 +1,19 @@
+Byte identity of the vote section's move into its own module (commit 10028f746 on top of 73d12ae9319).
+
+Staging 576de262f7, where round 01 was captured, carries the repair to 73d12ae9319. The candidate 5bce2a661 adds
+10028f746, which moves the vote section out of app/museum/network/decisions/[id]/page.tsx into
+app/museum/network/decisions/VoteSection.tsx, and a merge of main. The commands below take the section's code
+from each commit: from its doc comment "Votes the table shows before the rest fold away under a disclosure."
+to the page's default export at 73d12ae9319, and to the end of the new file at 10028f746 with `export` dropped
+from VoteSection. Trailing blank lines are trimmed from both.
+
+git show '73d12ae9319:app/museum/network/decisions/[id]/page.tsx' \
+  | awk '/^\/\*\* Votes the table shows before the rest fold away under a disclosure. \*\//{p=1} /^export default async function DecisionPage/{p=0} p' \
+  | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' > before.tsx
+git show '10028f746:app/museum/network/decisions/VoteSection.tsx' \
+  | awk '/^\/\*\* Votes the table shows before the rest fold away under a disclosure. \*\//{p=1} p' \
+  | sed 's/^export function VoteSection(/function VoteSection(/' \
+  | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' > after.tsx
+git diff --no-index --exit-code before.tsx after.tsx
+
+Result, 7 December 2026: both files 535 lines; git diff printed nothing and exited 0.

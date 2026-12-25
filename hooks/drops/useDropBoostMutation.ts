@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import { useAuth } from "@/components/auth/Auth";
 import { useMyStreamActionsOptional } from "@/contexts/wave/MyStreamContext";
 import type { ApiDropContextProfileContext } from "@/generated/models/ApiDropContextProfileContext";
@@ -28,6 +31,7 @@ interface UseDropBoostMutationReturn {
 }
 
 export const useDropBoostMutation = (): UseDropBoostMutationReturn => {
+  const locale = useBrowserLocale();
   const auth = useAuth();
   const { setToast, connectedProfile } = auth;
   const hasProfileSession = canReplyFromSession(auth);
@@ -125,9 +129,9 @@ export const useDropBoostMutation = (): UseDropBoostMutationReturn => {
         type: "error",
         title:
           action === "boost"
-            ? "Couldn't boost this drop."
-            : "Couldn't remove this boost.",
-        description: "Please try again.",
+            ? t(locale, "waveDropControls.boost.failed")
+            : t(locale, "waveDropControls.boost.removeFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     },
@@ -137,7 +141,7 @@ export const useDropBoostMutation = (): UseDropBoostMutationReturn => {
     (drop: ExtendedDrop) => {
       if (!connectedProfile) {
         setToast({
-          message: "Connect your wallet to boost drops.",
+          message: t(locale, "waveDropControls.boost.connect"),
           type: "warning",
         });
         return;
@@ -157,7 +161,7 @@ export const useDropBoostMutation = (): UseDropBoostMutationReturn => {
 
       mutation.mutate({ drop, action: "boost" });
     },
-    [connectedProfile, hasProfileSession, mutation, setToast]
+    [connectedProfile, hasProfileSession, locale, mutation, setToast]
   );
 
   const unboostDrop = useCallback(

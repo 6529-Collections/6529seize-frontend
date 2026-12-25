@@ -1,8 +1,10 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
 import { isAuthResolving } from "@/components/auth/authResolution";
 import AuthLoadingPlaceholder from "@/components/auth/AuthLoadingPlaceholder";
 import { E2eeMessagesSection } from "@/components/e2ee/sidebar/E2eeMessagesSection";
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import PreferencesGearLink from "@/components/preferences/PreferencesGearLink";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -73,9 +75,14 @@ const WebDirectMessagesList: React.FC<WebDirectMessagesListProps> = ({
   const haveDirectMessages = directMessages.list.length > 0;
   const isEmpty = !directMessages.isFetching && !haveDirectMessages;
   const isInitialLoad = directMessages.isFetching && !haveDirectMessages;
+  // Closed unencrypted DMs are deleted: no list and no empty state, only the
+  // encrypted chats above.
+  const legacyDmsClosed = useLegacyDmClosed();
 
   let listContent: ReactNode;
-  if (isInitialLoad) {
+  if (legacyDmsClosed) {
+    listContent = null;
+  } else if (isInitialLoad) {
     listContent = (
       <UnifiedWavesListLoader isFetching={true} isFetchingNextPage={false} />
     );
@@ -122,10 +129,10 @@ const WebDirectMessagesList: React.FC<WebDirectMessagesListProps> = ({
           />
           <div className="tw-flex tw-flex-col tw-gap-y-2">
             <span className="tw-text-lg tw-font-semibold tw-text-iron-50">
-              Welcome to Seize
+              {t(locale, "waves.streamControls.directMessages.welcomeToSeize")}
             </span>
             <span className="tw-text-sm tw-text-iron-400">
-              Connect your wallet to access direct messages
+              {t(locale, "waveStreamControls.connectWalletForDirectMessages")}
             </span>
           </div>
         </div>
@@ -149,10 +156,13 @@ const WebDirectMessagesList: React.FC<WebDirectMessagesListProps> = ({
           />
           <div className="tw-flex tw-flex-col tw-gap-y-2">
             <span className="tw-text-lg tw-font-semibold tw-text-iron-50">
-              Set up your profile
+              {t(locale, "waves.streamControls.directMessages.setUpProfile")}
             </span>
             <span className="tw-text-sm tw-text-iron-400">
-              Create a profile to start messaging
+              {t(
+                locale,
+                "waves.streamControls.directMessages.createProfileToMessage"
+              )}
             </span>
           </div>
         </div>

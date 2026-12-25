@@ -1,5 +1,7 @@
+import { createDeferredPromise as deferred } from "@/__tests__/utils/deferredPromise";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useMemesQuickVoteSubmit } from "@/hooks/useMemesQuickVoteSubmit";
 import { commonApiPost } from "@/services/api/common-api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -11,6 +13,9 @@ import { isChainIdentityActive } from "@/lib/chain-identity/active";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { identityOfWallet } from "@/lib/chain-waves/signing";
 
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
 jest.mock("@/services/api/common-api", () => ({ commonApiPost: jest.fn() }));
 jest.mock("@/components/chain-waves/useChainWavesWriters", () => ({
   useChainWavesWriters: jest.fn(() => null),
@@ -29,13 +34,6 @@ const drop = (id: string, wave: object = { id: "memes-wave" }) =>
 /** A drop whose wave moved to the 6529 Network. */
 const movedDrop = (id: string) =>
   drop(id, { id: "moved-wave", stays_on_site: false });
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
 function setup(requestAuth = jest.fn().mockResolvedValue({ success: true })) {
   const client = new QueryClient();
   const options = {
@@ -106,6 +104,45 @@ it("continues queued votes while the same runtime remains mounted", async () => 
   expect(result.current.pendingDropIds).toEqual([]);
 });
 
+it("finishes a queued skip after the vote ahead of it fails", async () => {
+  const firstRating = deferred<ApiDrop>();
+  const secondRating = deferred<ExtendedDrop>();
+  post
+    .mockReturnValueOnce(firstRating.promise)
+    .mockReturnValueOnce(secondRating.promise);
+  const { result, onRatingFailure, onRatingSuccess } = setup();
+  await act(async () => {
+    await result.current.submitVote(drop("first"), 100);
+    await result.current.submitSkip(drop("second"));
+  });
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(result.current.pendingDropIds).toEqual(["first", "second"]);
+
+  await act(async () => firstRating.reject(new Error("refused")));
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(result.current.pendingDropIds).toEqual(["second"]);
+  expect(onRatingFailure).toHaveBeenCalledWith(
+    drop("first"),
+    100,
+    "vote",
+    "refused"
+  );
+  expect(onRatingSuccess).not.toHaveBeenCalled();
+
+  await act(async () => secondRating.resolve(drop("second")));
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(onRatingFailure).toHaveBeenCalledTimes(1);
+  expect(onRatingSuccess).toHaveBeenCalledTimes(1);
+  expect(onRatingSuccess).toHaveBeenCalledWith(
+    drop("second"),
+    0,
+    1000,
+    "skip",
+    false
+  );
+  expect(result.current.pendingDropIds).toEqual([]);
+});
+
 it("keeps quiet when the wallet prompt is declined, and restores the drop", async () => {
   post.mockRejectedValue(
     Object.assign(new Error("User rejected the request."), { code: 4001 })
@@ -139,9 +176,9 @@ describe("a quick vote sent to the 6529 Network", () => {
   /** The vote stops where the chain writer looks up the wallet. */
   const voteWithoutIdentity = () => {
     jest.spyOn(chainGateway, "getIdentityByWallet").mockResolvedValue(null);
-    return identityOfWallet(`0x${"12".repeat(20)}`).then(() => undefined);
+    return identityOfWallet(`0x${"12".repeat(20)}`).then(() => "sent" as const);
   };
-  const chainVote = (vote: () => Promise<void>) =>
+  const chainVote = (vote: () => Promise<"sent" | "unchanged">) =>
     jest.mocked(useChainWavesWriters).mockReturnValue({
       vote: jest.fn(vote),
       pollBallot: jest.fn(),
@@ -149,6 +186,7 @@ describe("a quick vote sent to the 6529 Network", () => {
     });
 
   afterEach(() => {
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
     jest.mocked(useChainWavesWriters).mockReturnValue(null);
     jest.mocked(isChainIdentityActive).mockReturnValue(false);
     jest.restoreAllMocks();
@@ -171,6 +209,26 @@ describe("a quick vote sent to the 6529 Network", () => {
       "vote",
       "This wallet has no identity on the 6529 Network yet."
     );
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("translates both the failure title and the identity link", async () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("fr-FR");
+    jest.mocked(isChainIdentityActive).mockReturnValue(true);
+    chainVote(voteWithoutIdentity);
+    const { result, setToast } = setup();
+    await act(async () => {
+      await result.current.submitVote(movedDrop("first"), 100);
+    });
+    const toast = setToast.mock.calls.at(-1)?.[0] as {
+      readonly title: ReactNode;
+      readonly description: ReactNode;
+    };
+    expect(toast.title).toBe("Impossible d’envoyer votre vote.");
+    render(<p>{toast.description}</p>);
+    expect(
+      screen.getByRole("link", { name: "votre page d’identité" })
+    ).toHaveAttribute("href", "/network/identity");
     expect(post).not.toHaveBeenCalled();
   });
 

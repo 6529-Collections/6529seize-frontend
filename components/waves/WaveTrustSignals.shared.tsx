@@ -3,7 +3,8 @@ import type { ApiWaveScore } from "@/generated/models/ApiWaveScore";
 import HoverCard from "@/components/utils/tooltip/HoverCard";
 
 import { formatInteger, formatNumber } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import Link from "next/link";
 import type { ReactElement, ReactNode } from "react";
@@ -31,41 +32,47 @@ export interface WaveTrustSignalsProps {
   readonly scoreDetailsDisabled?: boolean | undefined;
 }
 
-const WAVE_TRUST_LOCALE = DEFAULT_LOCALE;
-const compactNumber = (value: number): string =>
-  formatNumber(WAVE_TRUST_LOCALE, value, {
+const compactNumber = (locale: MessageLocale, value: number): string =>
+  formatNumber(locale, value, {
     notation: "compact",
     maximumFractionDigits: 1,
   });
 
-const formatScore = (value: number | null | undefined): string | null => {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    return null;
-  }
-
-  return formatInteger(WAVE_TRUST_LOCALE, Math.round(value));
-};
-
-const formatRep = (value: number | null | undefined): string | null => {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    return null;
-  }
-
-  if (value > 0) {
-    return `+${compactNumber(value)}`;
-  }
-
-  return compactNumber(value);
-};
-
-const formatSignedFullNumber = (
+const formatScore = (
+  locale: MessageLocale,
   value: number | null | undefined
 ): string | null => {
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return null;
   }
 
-  const formatted = formatInteger(WAVE_TRUST_LOCALE, Math.abs(value));
+  return formatInteger(locale, Math.round(value));
+};
+
+const formatRep = (
+  locale: MessageLocale,
+  value: number | null | undefined
+): string | null => {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return null;
+  }
+
+  if (value > 0) {
+    return `+${compactNumber(locale, value)}`;
+  }
+
+  return compactNumber(locale, value);
+};
+
+const formatSignedFullNumber = (
+  locale: MessageLocale,
+  value: number | null | undefined
+): string | null => {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return null;
+  }
+
+  const formatted = formatInteger(locale, Math.abs(value));
   if (value > 0) {
     return `+${formatted}`;
   }
@@ -76,24 +83,25 @@ const formatSignedFullNumber = (
 };
 
 const formatRepAccessibleValue = (
+  locale: MessageLocale,
   value: number | null | undefined
 ): string | null => {
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return null;
   }
 
-  const formatted = formatInteger(WAVE_TRUST_LOCALE, Math.abs(value));
+  const formatted = formatInteger(locale, Math.abs(value));
   if (value > 0) {
-    return t(WAVE_TRUST_LOCALE, "waves.score.details.repPositive", {
+    return t(locale, "waves.score.details.repPositive", {
       value: formatted,
     });
   }
   if (value < 0) {
-    return t(WAVE_TRUST_LOCALE, "waves.score.details.repNegative", {
+    return t(locale, "waves.score.details.repNegative", {
       value: formatted,
     });
   }
-  return t(WAVE_TRUST_LOCALE, "waves.score.details.repNeutral", {
+  return t(locale, "waves.score.details.repNeutral", {
     value: formatted,
   });
 };
@@ -277,7 +285,7 @@ const getChipClasses = (
     if (variant === "sidebar") {
       summaryClasses = `${summaryClasses} tw-w-[4.75rem]`;
     } else if (isInlineSidebarVariant(variant)) {
-      summaryClasses = `${summaryClasses} tw-min-w-[2.35rem]`;
+      summaryClasses = `${summaryClasses} tw-min-h-6 tw-min-w-[2.35rem]`;
     }
   }
 
@@ -356,45 +364,49 @@ const getTooltipAttributes = (
 };
 
 const getRepScore = ({
+  locale,
   waveRep,
   waveScore,
 }: {
+  readonly locale: MessageLocale;
   readonly waveRep?: ApiWaveRepSummary | null | undefined;
   readonly waveScore?: ApiWaveScore | null | undefined;
 }): string | null => {
   if (waveRep === null || waveRep === undefined) {
-    return formatScore(waveScore?.rep_sort_score);
+    return formatScore(locale, waveScore?.rep_sort_score);
   }
 
-  return formatRep(waveRep.total_rep);
+  return formatRep(locale, waveRep.total_rep);
 };
 
 export const hasWaveTrustSummaryScore = (
   waveScore?: ApiWaveScore | null | undefined
-): boolean => formatScore(waveScore?.visibility_score) !== null;
+): boolean => Number.isFinite(waveScore?.visibility_score);
 
 const buildSummaryRepDetail = ({
+  locale,
   rawRep,
   repSortScore,
 }: {
+  readonly locale: MessageLocale;
   readonly rawRep: string | null;
   readonly repSortScore: string | null;
 }): string | null => {
   if (rawRep !== null && repSortScore !== null) {
-    return t(WAVE_TRUST_LOCALE, "waves.score.summary.repRawAndScore", {
+    return t(locale, "waves.score.summary.repRawAndScore", {
       rawRep,
       repSortScore,
     });
   }
 
   if (rawRep !== null) {
-    return t(WAVE_TRUST_LOCALE, "waves.score.summary.repRaw", {
+    return t(locale, "waves.score.summary.repRaw", {
       rawRep,
     });
   }
 
   if (repSortScore !== null) {
-    return t(WAVE_TRUST_LOCALE, "waves.score.summary.repScore", {
+    return t(locale, "waves.score.summary.repScore", {
       repSortScore,
     });
   }
@@ -403,36 +415,38 @@ const buildSummaryRepDetail = ({
 };
 
 const buildSummaryDetails = ({
+  locale,
   visibilityScore,
   qualityScore,
   hotnessScore,
   repSortScore,
   waveRep,
 }: {
+  readonly locale: MessageLocale;
   readonly visibilityScore: string;
   readonly qualityScore: string | null;
   readonly hotnessScore: string | null;
   readonly repSortScore: string | null;
   readonly waveRep: ApiWaveRepSummary | null | undefined;
 }): string[] => {
-  const rawRep = formatSignedFullNumber(waveRep?.total_rep);
-  const repDetail = buildSummaryRepDetail({ rawRep, repSortScore });
+  const rawRep = formatSignedFullNumber(locale, waveRep?.total_rep);
+  const repDetail = buildSummaryRepDetail({ locale, rawRep, repSortScore });
 
   return [
-    t(WAVE_TRUST_LOCALE, "waves.score.summary.scoreAria", {
+    t(locale, "waves.score.summary.scoreAria", {
       visibilityScore,
     }),
     ...(qualityScore === null
       ? []
       : [
-          t(WAVE_TRUST_LOCALE, "waves.score.summary.qualityAria", {
+          t(locale, "waves.score.summary.qualityAria", {
             qualityScore,
           }),
         ]),
     ...(hotnessScore === null
       ? []
       : [
-          t(WAVE_TRUST_LOCALE, "waves.score.summary.hotnessAria", {
+          t(locale, "waves.score.summary.hotnessAria", {
             hotnessScore,
           }),
         ]),
@@ -441,53 +455,57 @@ const buildSummaryDetails = ({
 };
 
 const buildHotnessDetails = ({
+  locale,
   hotnessScore,
   qualityScore,
 }: {
+  readonly locale: MessageLocale;
   readonly hotnessScore: string;
   readonly qualityScore: string | null;
 }): string[] => {
   return [
-    t(WAVE_TRUST_LOCALE, "waves.score.details.hotnessTitle", {
+    t(locale, "waves.score.details.hotnessTitle", {
       hotnessScore,
     }),
     ...(qualityScore === null
       ? []
       : [
-          t(WAVE_TRUST_LOCALE, "waves.score.details.qualityInput", {
+          t(locale, "waves.score.details.qualityInput", {
             qualityScore,
           }),
         ]),
-    t(WAVE_TRUST_LOCALE, "waves.score.details.recentTrustedActivity"),
-    t(WAVE_TRUST_LOCALE, "waves.score.details.hotnessQualityGate"),
+    t(locale, "waves.score.details.recentTrustedActivity"),
+    t(locale, "waves.score.details.hotnessQualityGate"),
   ];
 };
 
 const buildRepDetails = ({
+  locale,
   repSortScore,
   waveRep,
 }: {
+  readonly locale: MessageLocale;
   readonly repSortScore: string | null;
   readonly waveRep: ApiWaveRepSummary | null | undefined;
 }): string[] => {
-  const rawRep = formatSignedFullNumber(waveRep?.total_rep);
+  const rawRep = formatSignedFullNumber(locale, waveRep?.total_rep);
 
   return [
     ...(rawRep === null
       ? []
       : [
-          t(WAVE_TRUST_LOCALE, "waves.score.details.repRaw", {
+          t(locale, "waves.score.details.repRaw", {
             rawRep,
           }),
         ]),
     ...(repSortScore === null
       ? []
       : [
-          t(WAVE_TRUST_LOCALE, "waves.score.details.repScore", {
+          t(locale, "waves.score.details.repScore", {
             repSortScore,
           }),
         ]),
-    t(WAVE_TRUST_LOCALE, "waves.score.details.repQualityWeight"),
+    t(locale, "waves.score.details.repQualityWeight"),
   ];
 };
 
@@ -508,14 +526,15 @@ function WaveScoreSummaryPopoverContent({
   readonly repSortScore: string | null;
   readonly waveRep: ApiWaveRepSummary | null | undefined;
 }) {
-  const rawRep = formatSignedFullNumber(waveRep?.total_rep);
+  const locale = useBrowserLocale();
+  const rawRep = formatSignedFullNumber(locale, waveRep?.total_rep);
   const rows = [
     ...(qualityScore === null
       ? []
       : [
           {
-            label: t(WAVE_TRUST_LOCALE, "waves.score.summary.quality"),
-            value: t(WAVE_TRUST_LOCALE, "waves.score.summary.qualityValue", {
+            label: t(locale, "waves.score.summary.quality"),
+            value: t(locale, "waves.score.summary.qualityValue", {
               qualityScore,
             }),
           },
@@ -524,8 +543,8 @@ function WaveScoreSummaryPopoverContent({
       ? []
       : [
           {
-            label: t(WAVE_TRUST_LOCALE, "waves.score.summary.hotness"),
-            value: t(WAVE_TRUST_LOCALE, "waves.score.summary.hotnessValue", {
+            label: t(locale, "waves.score.summary.hotness"),
+            value: t(locale, "waves.score.summary.hotnessValue", {
               hotnessScore,
             }),
           },
@@ -534,19 +553,15 @@ function WaveScoreSummaryPopoverContent({
       ? []
       : [
           {
-            label: t(WAVE_TRUST_LOCALE, "waves.score.summary.waveRep"),
+            label: t(locale, "waves.score.summary.waveRep"),
             value:
               rawRep !== null && repSortScore !== null
-                ? t(
-                    WAVE_TRUST_LOCALE,
-                    "waves.score.summary.repRawAndScoreValue",
-                    {
-                      rawRep,
-                      repSortScore,
-                    }
-                  )
+                ? t(locale, "waves.score.summary.repRawAndScoreValue", {
+                    rawRep,
+                    repSortScore,
+                  })
                 : (rawRep ??
-                  t(WAVE_TRUST_LOCALE, "waves.score.summary.repScoreValue", {
+                  t(locale, "waves.score.summary.repScoreValue", {
                     repSortScore: repSortScore ?? "",
                   })),
           },
@@ -574,7 +589,7 @@ function WaveScoreSummaryPopoverContent({
       )}
       <div className="tw-flex tw-items-baseline tw-justify-between tw-gap-3">
         <span className="tw-font-semibold tw-text-white">
-          {t(WAVE_TRUST_LOCALE, "waves.score.summary.title")}
+          {t(locale, "waves.score.summary.title")}
         </span>
         <span className="tw-font-semibold tw-tabular-nums tw-text-primary-300">
           {visibilityScore}
@@ -585,11 +600,9 @@ function WaveScoreSummaryPopoverContent({
           {rows.map((row) => (
             <div
               key={row.label}
-              className="tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-baseline tw-gap-2.5"
+              className="tw-[overflow-wrap:anywhere] tw-grid tw-grid-cols-[minmax(0,1fr)_minmax(0,auto)] tw-items-baseline tw-gap-2.5"
             >
-              <span className="tw-min-w-0 tw-truncate tw-text-iron-500">
-                {row.label}
-              </span>
+              <span className="tw-min-w-0 tw-text-iron-400">{row.label}</span>
               <span className="tw-text-right tw-font-medium tw-tabular-nums tw-text-iron-200">
                 {row.value}
               </span>
@@ -602,7 +615,7 @@ function WaveScoreSummaryPopoverContent({
           href={learnMoreHref}
           className="desktop-hover:hover:tw-text-primary-200 tw-mt-2 tw-inline-flex tw-min-h-6 tw-items-center tw-rounded-md tw-text-[11px] tw-font-semibold tw-text-primary-300 tw-no-underline tw-transition focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
         >
-          {t(WAVE_TRUST_LOCALE, "waves.score.summary.learnMore")}
+          {t(locale, "waves.score.summary.learnMore")}
         </Link>
       )}
     </div>
@@ -630,10 +643,11 @@ export function WaveScoreSummaryHoverCard({
   readonly waveRep: ApiWaveRepSummary | null | undefined;
   readonly waveScore: ApiWaveScore | null | undefined;
 }) {
-  const visibilityScore = formatScore(waveScore?.visibility_score);
-  const qualityScore = formatScore(waveScore?.quality_score);
-  const hotnessScore = formatScore(waveScore?.hotness_score);
-  const repSortScore = formatScore(waveScore?.rep_sort_score);
+  const locale = useBrowserLocale();
+  const visibilityScore = formatScore(locale, waveScore?.visibility_score);
+  const qualityScore = formatScore(locale, waveScore?.quality_score);
+  const hotnessScore = formatScore(locale, waveScore?.hotness_score);
+  const repSortScore = formatScore(locale, waveScore?.rep_sort_score);
 
   if (visibilityScore === null) {
     return children;
@@ -642,7 +656,7 @@ export function WaveScoreSummaryHoverCard({
   return (
     <HoverCard
       disabled={disabled}
-      ariaLabel={t(WAVE_TRUST_LOCALE, "waves.score.summary.detailsAriaLabel")}
+      ariaLabel={t(locale, "waves.score.summary.detailsAriaLabel")}
       placement="bottom"
       delayShow={100}
       delayHide={120}
@@ -691,5 +705,4 @@ export {
   isInlineSidebarVariant,
   isInlineVariant,
   isSidebarVariant,
-  WAVE_TRUST_LOCALE,
 };

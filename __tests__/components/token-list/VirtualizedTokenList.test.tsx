@@ -85,6 +85,18 @@ describe("VirtualizedTokenList", () => {
     expect(screen.queryByTestId("empty")).not.toBeInTheDocument();
   });
 
+  it("uses the translated fallback when emptyState is omitted", () => {
+    render(<VirtualizedTokenList {...defaultProps} ranges={[]} />);
+    expect(screen.getByText("No tokens available.")).toBeInTheDocument();
+  });
+
+  it("respects an explicitly hidden empty state", () => {
+    render(
+      <VirtualizedTokenList {...defaultProps} ranges={[]} emptyState={null} />
+    );
+    expect(screen.queryByText("No tokens available.")).not.toBeInTheDocument();
+  });
+
   it("renders empty state when no tokens", () => {
     render(
       <VirtualizedTokenList

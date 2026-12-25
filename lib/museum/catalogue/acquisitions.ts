@@ -1,9 +1,19 @@
-import { identifiersOf } from "@/lib/museum/onchain/fields";
+import {
+  asRecord,
+  documentPath,
+  identifiersOf,
+} from "@/lib/museum/onchain/fields";
 import { artistLink } from "./artists";
 import { pathOf } from "./classify";
 import type { CatalogueContext, DecisionDraft } from "./context";
 import { decisionDate, decisionId } from "./decisions";
-import { eventSteps, eventsFor, fundingOf, recordLinesFor } from "./events";
+import {
+  eventSteps,
+  eventsFor,
+  fundingOf,
+  recordLinesFor,
+  type FunderName,
+} from "./events";
 import {
   acquisitionTitleOf,
   groupOfAbout,
@@ -25,8 +35,10 @@ import {
   uniqueBy,
   type Rec,
 } from "./recordFields";
-import { membersOf, textOf, titleOf } from "./recordViews";
+import { membersOf, textOf, titleOf, workOf } from "./recordViews";
 import { museumRoutes } from "./routes";
+import { DEED_OF_GIFT_INSTRUMENT } from "./statements";
+import { isAcquisitionStory } from "./textHomes";
 import type {
   AcquisitionPath,
   CatalogueAcquisition,
@@ -36,6 +48,7 @@ import type {
   CatalogueStatus,
   CatalogueText,
   CatalogueWork,
+  CollectionEntry,
   Funding,
   PathStep,
 } from "./types";
@@ -71,7 +84,7 @@ export function accessions(draft: DecisionDraft): boolean {
  * Whether a decision went the acquisition's way: a Wave vote adopted, an
  * open-call work selected, a Museum acceptance or approval made.
  */
-function isAdopted(draft: DecisionDraft): boolean {
+export function isAdopted(draft: DecisionDraft): boolean {
   if (draft.type === "accession") return accessions(draft);
   if (draft.type === "selection")
     return draft.recordOutcome === "selected" || draft.outcome === "adopted";
@@ -133,11 +146,25 @@ function decisionStep(draft: DecisionDraft): PathStep["step"] | null {
     : null;
 }
 
+/** A work's page as a link, by its record's subject. */
+type WorkLinkFor = (subjectId: string) => CatalogueLink | null;
+
+/** The one work a selection names; null for any other decision. */
+function selectedWork(
+  draft: DecisionDraft,
+  workLink: WorkLinkFor
+): CatalogueLink | null {
+  if (draft.type !== "selection" || draft.works.size !== 1) return null;
+  const [subjectId] = draft.works;
+  return subjectId === undefined ? null : workLink(subjectId);
+}
+
 function acquisitionSteps(
   context: CatalogueContext,
   drafts: readonly DecisionDraft[],
   events: readonly Rec[],
-  statements: readonly CatalogueSignedStatement[]
+  statements: readonly CatalogueSignedStatement[],
+  workLink: WorkLinkFor
 ): PathStep[] {
   const steps: PathStep[] = [];
   for (const draft of drafts) {
@@ -148,15 +175,34 @@ function acquisitionSteps(
       date: decisionDate(draft),
       evidence: decisionLink(context, draft),
       transactionHash: null,
+      work: selectedWork(draft, workLink),
+      amountWei: null,
     });
   }
-  steps.push(...eventSteps(events));
+  // A payment or transfer concerns every work it is about: the work itself,
+  // or an object of the lot, which stands for its work. A receipt is about
+  // every object its transaction moved, so it can concern many works.
+  const worksFor = (record: Rec): CatalogueLink[] =>
+    uniqueBy(
+      context.view.aboutOf(record).flatMap((item) => {
+        const work = workOf(context.view, item, context.workRecords);
+        const link = workLink(work?.subjectId ?? item.subjectId);
+        return link === null ? [] : [link];
+      }),
+      (link) => link.href
+    );
+  steps.push(...eventSteps(events, worksFor));
+  // Only a deed of gift transfers title. A statement of a gift of funds, or
+  // a purchasing agent's statement, moves none.
   for (const statement of statements) {
+    if (statement.instrument !== DEED_OF_GIFT_INSTRUMENT) continue;
     steps.push({
       step: "title",
       date: isoDate(statement.signedOn),
       evidence: null,
       transactionHash: null,
+      work: null,
+      amountWei: null,
     });
   }
   steps.sort((left, right) =>
@@ -185,6 +231,7 @@ function recordTextsFor(
     .filter((item) => item.text !== null)
     .map(({ record, text }) => ({
       label: text!.title,
+      kind: "other" as const,
       date: isoDate(record.profile?.effectiveAt ?? null),
       proof: proofOf(record),
       text,
@@ -235,8 +282,12 @@ function lotObjects(context: CatalogueContext, group: readonly Rec[]): Rec[] {
     .filter((item) => entityKind(item) === "object");
 }
 
-/** The Main Stage drop of the Network approval that funded a Meme Card or open-call acquisition. */
+/**
+ * The Network approval, voted on the Main Stage, of the Meme Card that funded
+ * a Meme Card or open-call acquisition: its decision page, which links the vote.
+ */
 function memeCardOf(
+  context: CatalogueContext,
   drafts: readonly DecisionDraft[],
   path: AcquisitionPath | null
 ): CatalogueLink | null {
@@ -247,7 +298,89 @@ function memeCardOf(
       (ref): ref is string =>
         typeof ref === "string" && ref.startsWith("https://6529.io/waves/")
     );
-    if (drop !== undefined) return { label: decisionId(draft), href: drop };
+    if (drop !== undefined) return decisionLink(context, draft);
+  }
+  return null;
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/u;
+
+/** A calendar day written `YYYY-MM-DD`, or null for anything else. */
+function isoDay(value: unknown): string | null {
+  if (typeof value !== "string" || !ISO_DAY.test(value)) return null;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return Number.isNaN(time) ||
+    new Date(time).toISOString().slice(0, 10) !== value
+    ? null
+    : value;
+}
+
+/** The UTC day of a step's date, which is a day or an instant. */
+function utcDayOf(date: string | null): string | null {
+  if (date === null) return null;
+  if (ISO_DAY.test(date)) return isoDay(date);
+  const time = Date.parse(date);
+  return Number.isNaN(time) ? null : new Date(time).toISOString().slice(0, 10);
+}
+
+/**
+ * The `collection_entry` of a curated acquisition record's Museum profile:
+ * `entered` with `entered_on`, or `not_entered` with `decided_on`. Null when
+ * it is absent, names another status, or its day is not a `YYYY-MM-DD` day.
+ */
+export function collectionEntryOf(
+  profile: Readonly<Record<string, unknown>>
+): CollectionEntry | null {
+  const entry = asRecord(profile["collection_entry"]);
+  if (entry === null) return null;
+  if (entry["status"] === "entered") {
+    const date = isoDay(entry["entered_on"]);
+    return date === null ? null : { kind: "entered", date };
+  }
+  if (entry["status"] === "not_entered") {
+    const date = isoDay(entry["decided_on"]);
+    return date === null ? null : { kind: "decided", date };
+  }
+  return null;
+}
+
+/** The decision steps a lot's decision date is taken from, preferred first. */
+const DECISION_STEPS: readonly PathStep["step"][] = [
+  "voted",
+  "accepted",
+  "authorized",
+];
+
+/** The UTC days of the steps of one kind, earliest first. */
+function stepDays(
+  steps: readonly PathStep[],
+  kind: PathStep["step"]
+): string[] {
+  return steps
+    .filter((step) => step.step === kind)
+    .map((step) => utcDayOf(step.date))
+    .filter((day): day is string => day !== null)
+    .sort((left, right) => left.localeCompare(right));
+}
+
+/**
+ * The entry while no record carries `collection_entry`: for a lot in the
+ * Collection, the day of its last custody receipt; for one coming or
+ * proposed, the earliest day of its first kind of decision (the Network's
+ * vote, else the Museum's acceptance, else a selection). Null otherwise.
+ */
+export function collectionEntryFromSteps(
+  status: CatalogueStatus | null,
+  steps: readonly PathStep[]
+): CollectionEntry | null {
+  if (status === "inCollection") {
+    const date = stepDays(steps, "received").at(-1);
+    return date === undefined ? null : { kind: "entered", date };
+  }
+  if (status !== "coming" && status !== "proposed") return null;
+  for (const kind of DECISION_STEPS) {
+    const date = stepDays(steps, kind)[0];
+    if (date !== undefined) return { kind: "decided", date };
   }
   return null;
 }
@@ -318,14 +451,26 @@ function catalogueAcquisition(
     index
   );
   const statements = statementsFor(context, group, subjects, index);
-  const steps = acquisitionSteps(context, drafts, events, statements);
+  const workLink: WorkLinkFor = (subjectId) => {
+    const work = workBySubject.get(subjectId);
+    return work === undefined ? null : { label: work.title, href: work.href };
+  };
+  const steps = acquisitionSteps(context, drafts, events, statements, workLink);
+  const ofGroup = (about: readonly Rec[], record: Rec) =>
+    groupOfAbout(context, about) === index ||
+    groupOfPath(context, record) === index;
   const groupTexts: CatalogueText[] = context.textsFor((home, record) => {
-    if (home.kind !== "acquisition") return false;
+    if (home.kind === "acquisition") return ofGroup(home.about, record);
+    // A story with a page of its own keeps that page and is shown here too.
     return (
-      groupOfAbout(context, home.about) === index ||
-      groupOfPath(context, record) === index
+      home.kind === "essay" &&
+      isAcquisitionStory(documentPath(record)) &&
+      ofGroup(context.view.aboutOf(record), record)
     );
   });
+  const recordTexts = recordTextsFor(context, index);
+  const isStory = (text: CatalogueText | null): text is CatalogueText =>
+    text !== null && isAcquisitionStory(text.path);
   const credit =
     group
       .map((record) => stringOf(museumProfile(record)["public_credit"]))
@@ -334,21 +479,23 @@ function catalogueAcquisition(
   const primary =
     group.find((record) => oldRoute(record) !== null) ?? group[0]!;
   const path = pathOf(group, programTitlesFor(context, group));
-  const linkFor = (record: Rec): CatalogueLink | null => {
-    const href = context.subjectHref.get(context.currentOf(record).subjectId);
-    return href === undefined
-      ? null
-      : { label: titleOf(context.view, context.currentOf(record)), href };
+  const nameFor = (record: Rec): FunderName => {
+    const current = context.currentOf(record);
+    return {
+      label: titleOf(context.view, current),
+      href: context.subjectHref.get(current.subjectId) ?? null,
+    };
   };
   const funding: Funding | null = fundingOf(
     context.view,
     events,
-    linkFor,
-    memeCardOf(drafts, path)
+    nameFor,
+    memeCardOf(context, drafts, path)
   );
   const recordSubjects = context.classified
     ? subjects.filter((record) => entityKind(record) !== "work")
     : group;
+  const status = acquisitionStatus(groupWorks, drafts, path);
   return {
     slug: context.acquisitionSlugs[index]!,
     href: link.href,
@@ -356,7 +503,7 @@ function catalogueAcquisition(
     accessionNumber:
       group.flatMap((record) => identifiersOf(record, "accession_number"))[0] ??
       null,
-    status: acquisitionStatus(groupWorks, drafts, path),
+    status,
     path,
     source: donorLink(context, credit, builtArtists),
     decisions: drafts.map((draft) => decisionLink(context, draft)),
@@ -367,13 +514,23 @@ function catalogueAcquisition(
       groupWorks.flatMap((work) => work.artists),
       (item) => item.href
     ),
-    texts: groupTexts,
+    texts: groupTexts.filter((text) => !isStory(text)),
+    // A story filed as a text or as a report is told in one place.
+    stories: [
+      ...groupTexts.filter(isStory),
+      ...recordTexts.map((line) => line.text).filter(isStory),
+    ],
     statements,
     records: [
-      ...recordTextsFor(context, index),
+      ...recordTexts.filter((line) => !isStory(line.text)),
       ...recordLinesFor(context.view, recordSubjects),
     ],
     date: accessionStep?.date ?? steps.at(-1)?.date ?? null,
+    entry:
+      group
+        .map((record) => collectionEntryOf(museumProfile(record)))
+        .find((item): item is CollectionEntry => item !== null) ??
+      collectionEntryFromSteps(status, steps),
     proof: proofOf(primary),
   };
 }

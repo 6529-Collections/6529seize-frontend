@@ -2,15 +2,15 @@
 
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
-import { formatLargeNumber, formatNumberWithCommas } from "@/helpers/Helpers";
+import {
+  formatCompactVote,
+  formatVoteNumber,
+} from "@/components/waves/utils/formatVoteNumber";
 import {
   formatApprovalCountdownTime,
   type ApprovalDropStatus,
 } from "@/helpers/waves/approve-wave.helpers";
-import {
-  WAVE_VOTE_STATS_LABELS,
-  WAVE_VOTING_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useApprovalDropStatus } from "@/hooks/waves/useApprovalDropStatus";
 import { formatInteger } from "@/i18n/format";
@@ -46,7 +46,7 @@ const getApprovalStatusLabel = (
 
   if (status.kind === "approving") {
     return t(locale, "waves.leaderboard.grid.status.approvingIn", {
-      time: formatApprovalCountdownTime(status.countdownMs ?? 0),
+      time: formatApprovalCountdownTime(status.countdownMs ?? 0, locale),
     });
   }
 
@@ -101,15 +101,6 @@ const getCurrentValueClass = ({
   }
 
   return "tw-text-emerald-500";
-};
-
-const formatSignedVote = (vote: number): string => {
-  if (vote === 0) {
-    return "0";
-  }
-
-  const sign = vote > 0 ? "+" : "-";
-  return `${sign}${formatNumberWithCommas(Math.abs(vote))}`;
 };
 
 export default function ApprovalDropVoteSummary({
@@ -217,9 +208,10 @@ export default function ApprovalDropVoteSummary({
   }
 
   if (variant === "chat" || variant === "leaderboard") {
-    const scoreLabel = `${formatNumberWithCommas(
+    const scoreLabel = `${formatVoteNumber(
+      locale,
       current
-    )} / ${formatNumberWithCommas(winningThreshold)} ${votingLabel}`;
+    )} / ${formatVoteNumber(locale, winningThreshold)} ${votingLabel}`;
     const leaderboardGapClass = emphasizeCurrent ? "tw-gap-x-6" : "tw-gap-x-4";
     const wrapperClassName =
       variant === "chat"
@@ -244,7 +236,7 @@ export default function ApprovalDropVoteSummary({
               aria-hidden="true"
               className={`tw-font-mono tw-font-medium ${totalVoteClass}`}
             >
-              {formatLargeNumber(current)}
+              {formatCompactVote(locale, current)}
             </span>
             <span
               aria-hidden="true"
@@ -258,7 +250,7 @@ export default function ApprovalDropVoteSummary({
                 emphasizeCurrent ? "tw-font-semibold" : "tw-font-medium"
               } ${emphasizeCurrent ? "tw-text-iron-400" : "tw-text-iron-50"}`}
             >
-              {formatLargeNumber(winningThreshold)}
+              {formatCompactVote(locale, winningThreshold)}
             </span>
             <span
               aria-hidden="true"
@@ -271,7 +263,7 @@ export default function ApprovalDropVoteSummary({
               projected={drop.realtime_rating}
               projectedLabel={
                 typeof drop.realtime_rating === "number"
-                  ? formatLargeNumber(drop.realtime_rating)
+                  ? formatCompactVote(locale, drop.realtime_rating)
                   : undefined
               }
               tooltipLabel={t(locale, "waves.leaderboard.grid.votesNow")}
@@ -297,12 +289,12 @@ export default function ApprovalDropVoteSummary({
           <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-1.5">
             <span className="tw-min-w-0">
               <span className="tw-font-normal tw-text-iron-400">
-                {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:{" "}
+                {t(locale, "waves.myVotes.yourVotes")}:{" "}
               </span>
               <span
                 className={`tw-whitespace-nowrap tw-font-mono tw-font-medium ${userVoteClass}`}
               >
-                {formatSignedVote(userVote)}
+                {formatVoteNumber(locale, userVote, "exceptZero")}
               </span>{" "}
               <span className={userVoteClass}>{votingLabel}</span>
             </span>
@@ -321,16 +313,18 @@ export default function ApprovalDropVoteSummary({
         <div className="tw-relative tw-inline-flex tw-items-center tw-gap-x-1.5">
           <span className={`tw-font-mono tw-font-medium ${totalVoteClass}`}>
             {current < 0 && "-"}
-            {formatNumberWithCommas(Math.abs(current))}
+            {formatVoteNumber(locale, Math.abs(current))}
           </span>
-          <span className="tw-font-mono tw-font-medium tw-text-iron-500">/</span>
+          <span className="tw-font-mono tw-font-medium tw-text-iron-500">
+            /
+          </span>
           <span className="tw-font-mono tw-font-medium tw-text-iron-50">
-            {formatNumberWithCommas(winningThreshold)}
+            {formatVoteNumber(locale, winningThreshold)}
           </span>
           <DropVoteProgressing
             current={current}
             projected={drop.realtime_rating}
-            tooltipLabel="Votes given now"
+            tooltipLabel={t(locale, "waves.myVotes.votesGivenNow")}
             compact
           />
         </div>
@@ -349,10 +343,10 @@ export default function ApprovalDropVoteSummary({
         <div className="tw-flex tw-items-center tw-gap-1.5 tw-text-sm tw-leading-5">
           <span className="tw-whitespace-nowrap">
             <span className="tw-font-normal tw-text-iron-400">
-              {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:{" "}
+              {t(locale, "waves.myVotes.yourVotes")}:{" "}
             </span>
             <span className={`tw-font-mono tw-font-medium ${userVoteClass}`}>
-              {formatSignedVote(userVote)}
+              {formatVoteNumber(locale, userVote, "exceptZero")}
             </span>{" "}
             <span className={userVoteClass}>{votingLabel}</span>
           </span>

@@ -8,7 +8,7 @@ import VotingModalButton from "@/components/voting/VotingModalButton";
 import { useVotingModalState } from "@/components/voting/useVotingModalState";
 import ParticipationDropVoteDetailsTrigger from "@/components/waves/drops/participation/ratings/ParticipationDropVoteDetailsTrigger";
 import WinnerDropBadge from "@/components/waves/drops/winner/WinnerDropBadge";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { ImageScale } from "@/helpers/image.helpers";
 import {
   ExtendedDrop,
@@ -36,6 +36,8 @@ import { isOfficiallyApprovedDrop } from "@/helpers/waves/approve-wave.helpers";
 import { AdditionalActionPromiseBadge } from "@/components/waves/drops/AdditionalActionPromiseBadge";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import type { ApiWave } from "@/generated/models/ApiWave";
+import { MemesArtEditActionSlot } from "@/components/waves/memes/submission/edit/MemesArtEditActionSlot";
 
 interface WaveLeaderboardGalleryItemProps {
   readonly drop: ExtendedDrop;
@@ -48,6 +50,8 @@ interface WaveLeaderboardGalleryItemProps {
   readonly isVotingControlsLocked?: boolean | undefined;
   readonly winningThreshold?: number | null | undefined;
   readonly winningThresholdMinDurationMs?: number | null | undefined;
+  /** The Memes wave: the artist's own new entry offers Edit on its card. */
+  readonly wave?: ApiWave | undefined;
 }
 
 interface LeaderboardResultBadgeProps {
@@ -183,6 +187,7 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
     isVotingControlsLocked = false,
     winningThreshold,
     winningThresholdMinDurationMs,
+    wave,
   }) => {
     const isVotingActionLocked = isVotingClosed || isVotingControlsLocked;
     const {
@@ -272,7 +277,8 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
     const votePrefix = isNegativeVote ? "-" : "";
     let voteButtonLabel: string | undefined;
     if (hasUserVoted) {
-      voteButtonLabel = `You: ${votePrefix}${formatNumberWithCommas(
+      voteButtonLabel = `${t(locale, "waves.leaderboard.grid.you")}: ${votePrefix}${formatVoteNumber(
+        locale,
         Math.abs(userVote)
       )} ${votingCreditLabel}`;
     }
@@ -458,6 +464,14 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
                     {voteButtonLabel}
                   </VotingModalButton>
                 </div>
+              )}
+              {/* On its own row: it never squeezes or covers Vote. */}
+              {wave && (
+                <MemesArtEditActionSlot
+                  drop={drop}
+                  wave={wave}
+                  variant="compact"
+                />
               )}
             </div>
           </div>

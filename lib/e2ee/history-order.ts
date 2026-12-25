@@ -1,5 +1,15 @@
 import type { StoredMessage } from "./records";
 
+/** Zero keeps an undated conversation accessible without showing January 1970. */
+export function validActivityTime(at: number | undefined): number {
+  return at !== undefined &&
+    Number.isSafeInteger(at) &&
+    at > 0 &&
+    at <= 8_640_000_000_000_000
+    ? at
+    : 0;
+}
+
 /** IndexedDB-safe total order, shared by disk paging and the UI. */
 export type HistoryKey = [number, number, number, string];
 export function historyKey(

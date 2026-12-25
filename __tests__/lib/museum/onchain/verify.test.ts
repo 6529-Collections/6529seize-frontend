@@ -13,8 +13,9 @@ import {
   RFC8785_JCS_LITERAL,
 } from "@/lib/museum/onchain/constants";
 import { canonicalizeJson, JcsError } from "@/lib/museum/onchain/jcs";
+import { unixfsFileCidV1 } from "@/lib/provenance-core/cid";
 import {
-  checkRawCid,
+  checkCid,
   normalizeLineEndings,
   verifyOnchainContent,
 } from "@/lib/museum/onchain/verify";
@@ -78,7 +79,53 @@ describe("raw CIDs", () => {
     expect(
       sha256FromRawCid(("0x01701220" + "00".repeat(32)) as Hex)
     ).toBeNull();
-    expect(checkRawCid("0x", new Uint8Array())).toBeNull();
+  });
+});
+
+describe("checkCid", () => {
+  const bytes = new TextEncoder().encode('{"a":1}');
+  const hex = (value: Uint8Array) =>
+    `0x${Buffer.from(value).toString("hex")}` as Hex;
+
+  it("matches raw CIDs over SHA-256, Keccak-256 and the identity multihash", () => {
+    expect(checkCid(rawCidFromSha256(sha256(bytes)), bytes)).toBe("match");
+    expect(
+      checkCid(`0x01551b20${keccak256(bytes).slice(2)}` as Hex, bytes)
+    ).toBe("match");
+    const identity = `0x015500${bytes.length.toString(16).padStart(2, "0")}${hex(bytes).slice(2)}`;
+    // Shorter than the registry's 34 bytes, but a valid CID the toolkit reads.
+    expect(checkCid(identity as Hex, bytes)).toBe("match");
+  });
+
+  it("matches a json CID only when the bytes decode as JSON", () => {
+    // The json codec, 0x0200, is the varint 0x80 0x04.
+    const json = `0x0180041220${sha256(bytes).slice(2)}` as Hex;
+    expect(checkCid(json, bytes)).toBe("match");
+    const notJson = new TextEncoder().encode("{not json");
+    const cid = `0x0180041220${sha256(notJson).slice(2)}` as Hex;
+    expect(checkCid(cid, notJson)).toBe("unchecked");
+  });
+
+  it("reports a CID whose multihash names other bytes, or no CID at all", () => {
+    const other = new TextEncoder().encode('{"a":2}');
+    expect(checkCid(rawCidFromSha256(sha256(other)), bytes)).toBe("mismatch");
+    expect(checkCid("0x0102", bytes)).toBe("mismatch");
+    expect(checkCid("0x", bytes)).toBe("absent");
+  });
+
+  it("matches a dag-pb root the 1 MiB raw-leaf import rebuilds", () => {
+    const large = new Uint8Array(1024 * 1024 + 10).fill(7);
+    expect(checkCid(hex(unixfsFileCidV1(large)), large)).toBe("match");
+  });
+
+  it("leaves a dag-pb CID from other import settings, or another hash, unchecked", () => {
+    expect(checkCid(`0x01701220${sha256(bytes).slice(2)}` as Hex, bytes)).toBe(
+      "unchecked"
+    );
+    // blake2b-256 (0xb220), which the toolkit does not compute.
+    expect(checkCid(`0x0155a0e40220${"11".repeat(32)}` as Hex, bytes)).toBe(
+      "unchecked"
+    );
   });
 });
 
@@ -164,6 +211,28 @@ describe("verifyOnchainContent", () => {
       { kind: "bytes", bytes: hexToBytes(first!.payloadJcs as Hex) }
     );
     expect(result.status).toBe("cid_mismatch");
+  });
+
+  it("does not verify a record whose CID the bytes cannot tie, though its digest matches", () => {
+    const [record] = vectors.records;
+    const bytes = hexToBytes(record!.payloadJcs as Hex);
+    const result = verifyOnchainContent(
+      {
+        contentHash: {
+          algorithm: 1,
+          digest: record!.keccak256 as Hex,
+          canonicalizationId: JCS_ID,
+        },
+        canonicalizationLiteral: RFC8785_JCS_LITERAL,
+        cid: `0x01701220${(record!.sha256 as string).slice(2)}` as Hex,
+      },
+      { kind: "bytes", bytes }
+    );
+    expect(result).toEqual({
+      status: "cid_unchecked",
+      computedDigest: record!.keccak256,
+      cidMatches: null,
+    });
   });
 
   it("leaves unknown algorithms and canonicalizations unverified", () => {

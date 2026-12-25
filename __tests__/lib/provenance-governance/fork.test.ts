@@ -32,17 +32,27 @@ import { signWithWallet } from "@/lib/provenance-governance/wallet";
 
 const RPC = process.env["PROVENANCE_FORK_RPC"];
 const run = RPC ? describe : describe.skip;
-const pin = { ...registryPins[0]!, chainId: 31337 };
+const SEPOLIA_PINS = registryPins.filter((p) => p.chainId === 11155111);
+const pin = { ...SEPOLIA_PINS[0]!, chainId: 31337 };
 
 run("governance flow on a fork", () => {
   jest.setTimeout(120_000);
   const client = makeClient(31337, RPC ?? "");
 
   it("recognizes every pinned registry's build and passes the checks before signing", async () => {
-    // The package pins the v1.0.0-beta.1 registry the Museum publishes to.
-    for (const p of registryPins.map((x) => ({ ...x, chainId: 31337 }))) {
+    // A fork of Sepolia holds the package's two Sepolia pins: the beta.3 registry, whose build
+    // the package names v1.0.0 (the same code), and the beta.1 registry that keeps the Sepolia
+    // catalog's earlier releases.
+    const builds: Readonly<Record<string, string>> = {
+      "0xd21b24ae64d82685b0752db11fe6af473999a55c": "v1.0.0",
+      "0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03": "v1.0.0-beta.1",
+    };
+    for (const p of SEPOLIA_PINS.map((x) => ({ ...x, chainId: 31337 }))) {
       const reg = await checkRegistry(client, p.registry, { chainId: 31337 });
-      expect([p.name, reg.build?.name]).toEqual([p.name, "v1.0.0-beta.1"]);
+      expect([p.name, reg.build?.name]).toEqual([
+        p.name,
+        builds[p.registry.toLowerCase()],
+      ]);
       const safe = (await readSafe(client, p.safe))!;
       const [g] = buildGovernanceSafeTxs(p, [{ kind: "freeze" }], safe.nonce);
       const check = await checkBeforeSigning(

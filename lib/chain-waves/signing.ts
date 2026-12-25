@@ -1,10 +1,17 @@
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
-import { chainGateway, type ChainIdentity } from "@/lib/chain-identity/gateway";
+import {
+  ChainGatewayError,
+  WRITE_READINESS_TIMEOUT_MS,
+  chainGateway,
+  type ChainDraft,
+  type ChainIdentity,
+} from "@/lib/chain-identity/gateway";
 import type { ChainActor } from "@/lib/chain-identity/identityOps";
 import {
   ChainOperationError,
   draftOperation,
+  inNonceTurn,
   runOperation,
   submitAndAwait,
   type ChainSigner,
@@ -16,6 +23,8 @@ import {
 } from "@/lib/chain-identity/session";
 import { withinSessionFeeCap } from "@/lib/chain-identity/sessionFeeCap";
 import { sessionSigner, walletSigner } from "@/lib/chain-identity/signers";
+import { followRefusedNotFinal, followWrite } from "./followWrite";
+import type { InBlockAbout } from "./inBlock";
 import type { ChainOperationRequest } from "./ops";
 
 /** Who signs a write: the actor the draft names and the signer it uses. */
@@ -80,48 +89,212 @@ export async function sessionOrWalletSigning(
   return walletSigning(config, wallet);
 }
 
+/** The wallet a write is signed for: its own, or the session key's wallet. */
+function walletOf(signing: ChainSigning): Hex | null {
+  if (signing.actor.kind === "wallet") {
+    return signing.actor.address;
+  }
+  const instead = signing.walletInstead?.actor;
+  return instead?.kind === "wallet" ? instead.address : null;
+}
+
+/**
+ * How long a writer's readiness check stands for runChainWrite's backstop:
+ * the seconds from a writer's check to its draft when no wallet prompt
+ * comes between them.
+ */
+const READY_STANDS_MS = 10_000;
+/**
+ * When the gateway last said it was ready, on the page's steady clock
+ * (performance.now), which a change to the computer's clock doesn't move.
+ */
+let readyAt = Number.NEGATIVE_INFINITY;
+/** The readiness reads started, and the latest whose answer counts. */
+let readsStarted = 0;
+let latestCounted = 0;
+
+/**
+ * Holds a write while the gateway says it isn't ready: its head is behind
+ * the chain, so its reads are old, a draft would build on old state, and a
+ * write could wait minutes for a block or never get one. Each waves writer
+ * calls it first, before its own reads, the author's consent and any
+ * signature, so a held write has asked the wallet for nothing. A status
+ * that can't be read holds the write as well: the gateway's own 503 or 502
+ * when no node answers it, no answer within 10 s, or no answer at all.
+ * Its sentence says the 6529 Network can't be reached, not that it is
+ * catching up, and a 429 says it is busy.
+ * `signed`: the write arrives with something the author already signed,
+ * such as a drop the composer had signed, or it runs again after the chain
+ * refused the nonce of a draft already signed (withNonceRedraft), so the
+ * hold says nothing was sent.
+ */
+export async function assertGatewayReady(
+  signal?: AbortSignal,
+  options: { readonly signed?: boolean } = {}
+): Promise<void> {
+  await holdUnlessReady(signal, options.signed === true);
+}
+
+async function holdUnlessReady(
+  signal: AbortSignal | undefined,
+  beforeSend: boolean
+): Promise<void> {
+  const read = ++readsStarted;
+  let ready: boolean | undefined;
+  let unread: HeldCause | null = null;
+  try {
+    ready = (
+      await chainGateway.getReadiness(signal, WRITE_READINESS_TIMEOUT_MS)
+    )?.ready;
+  } catch (error) {
+    if (signal?.aborted === true) {
+      throw error;
+    }
+    unread =
+      error instanceof ChainGatewayError && error.status === 429
+        ? "busy"
+        : "unreachable";
+  }
+  // An answer to an older read that comes after a newer one's answer
+  // decides only its own write: the newer answer sets the window.
+  const counts = read > latestCounted;
+  if (counts) {
+    latestCounted = read;
+  }
+  if (unread !== null || ready === false) {
+    if (counts) {
+      readyAt = Number.NEGATIVE_INFINITY;
+    }
+    throw heldError(unread ?? "catching_up", beforeSend);
+  }
+  if (counts) {
+    readyAt = performance.now();
+  }
+}
+
+/** Why a write was held: the node's own answer, or no usable answer. */
+type HeldCause = "catching_up" | "unreachable" | "busy";
+
+const HELD_CAUSE: Readonly<Record<HeldCause, string>> = {
+  catching_up: "The 6529 Network connection is catching up",
+  unreachable: "The 6529 Network can't be reached right now",
+  busy: "The 6529 Network is busy right now",
+};
+
+/**
+ * The hold's error. Held at the backstop, or after the composer's own
+ * signature, a write may carry something the author signed: only the
+ * write itself is certainly unsent.
+ */
+function heldError(cause: HeldCause, beforeSend: boolean): ChainOperationError {
+  return new ChainOperationError(
+    "not_ready",
+    `${HELD_CAUSE[cause]}, so nothing was ${beforeSend ? "sent" : "signed"}.`,
+    null,
+    {
+      ...(beforeSend ? { held: "before_send" } : {}),
+      ...(cause === "catching_up" ? {} : { cause }),
+    }
+  );
+}
+
+/**
+ * runChainWrite's backstop, for a writer that didn't check first: reads
+ * again unless a check passed within READY_STANDS_MS.
+ */
+async function backstopReady(signal: AbortSignal | undefined): Promise<void> {
+  if (performance.now() - readyAt < READY_STANDS_MS) {
+    return;
+  }
+  await holdUnlessReady(signal, true);
+}
+
 /**
  * Drafts, checks, signs and sends one write, and waits as `until` says:
- * "included" for votes, ballots and ratings, which a later write replaces;
- * "final" for everything a later write builds on. Returns the draft, whose
- * txId names the objects the write creates. The session key signs only a
- * fee within its cap; above it the wallet signs a draft of its own, and
- * `onWalletFee` hears that draft's fee just before the wallet is asked.
+ * "included" until a block holds it with its result known (every waves
+ * write), or "final". Its writer has checked that the gateway is ready
+ * (assertGatewayReady); this checks again unless that check is seconds old
+ * (backstopReady). Returns the draft, whose txId names the objects the
+ * write creates; a write a block took is followed until its block is final
+ * (inBlockWatch.ts). The session key signs only a fee within its cap; above
+ * it the wallet signs a draft of its own, and `onWalletFee` hears that
+ * draft's fee just before the wallet is asked. `about` says what the
+ * write is about on 6529.io, for the pages that show it until final, and
+ * the record keeps the wallet it is signed for, whose pages alone show it. A
+ * refusal in a block the node says isn't final is followed too, its fee
+ * not yet certain, and thrown as before.
  */
 export async function runChainWrite(
   build: (actor: ChainActor) => ChainOperationRequest,
   signing: ChainSigning,
   until: ChainWait,
   signal?: AbortSignal,
-  onWalletFee?: (maxFee: bigint) => void
-) {
+  onWalletFee?: (maxFee: bigint) => void,
+  about: InBlockAbout = {}
+): Promise<ChainDraft> {
+  await backstopReady(signal);
+  const signed: InBlockAbout = { ...about, wallet: walletOf(signing) };
+  try {
+    return await runChainWriteOnce(build, signing, until, {
+      signal,
+      onWalletFee,
+      about: signed,
+    });
+  } catch (error) {
+    await followRefusedNotFinal(error, signed);
+    throw error;
+  }
+}
+
+/** How one write runs, beside what it is and who signs it. */
+interface WriteRun {
+  readonly signal: AbortSignal | undefined;
+  readonly onWalletFee: ((maxFee: bigint) => void) | undefined;
+  readonly about: InBlockAbout;
+}
+
+async function runChainWriteOnce(
+  build: (actor: ChainActor) => ChainOperationRequest,
+  signing: ChainSigning,
+  until: ChainWait,
+  { signal, onWalletFee, about }: WriteRun
+): Promise<ChainDraft> {
   const wallet = signing.walletInstead;
   if (wallet === undefined) {
     const operation = build(signing.actor);
-    const { draft } = await runOperation(
+    const { draft, status } = await runOperation(
       operation.request,
       operation.primaryType,
       signing.signer,
       signal,
       until
     );
-    return draft;
+    return followWrite(draft, status, about);
   }
   const operation = build(signing.actor);
-  const keyDraft = await draftOperation(
-    operation.request,
-    operation.primaryType,
-    signal
-  );
-  if (withinSessionFeeCap(keyDraft)) {
+  // In turn with the key's other writes, from the draft to the submit's
+  // answer (nonceTurn.ts).
+  const sent = await inNonceTurn(operation.request, async (endTurn) => {
+    const keyDraft = await draftOperation(
+      operation.request,
+      operation.primaryType,
+      signal
+    );
+    if (!withinSessionFeeCap(keyDraft)) {
+      return null;
+    }
     const sig = await signing.signer.sign(keyDraft);
-    await submitAndAwait(
+    const status = await submitAndAwait(
       keyDraft,
       [{ role: 0, keyType: signing.signer.keyType, sig }],
       signal,
-      until
+      until,
+      endTurn
     );
-    return keyDraft;
+    return { keyDraft, status };
+  });
+  if (sent !== null) {
+    return followWrite(sent.keyDraft, sent.status, about);
   }
   const saysFee: ChainSigner = {
     keyType: wallet.signer.keyType,
@@ -130,5 +303,9 @@ export async function runChainWrite(
       return wallet.signer.sign(draft);
     },
   };
-  return runChainWrite(build, { ...wallet, signer: saysFee }, until, signal);
+  return runChainWriteOnce(build, { ...wallet, signer: saysFee }, until, {
+    signal,
+    onWalletFee: undefined,
+    about,
+  });
 }

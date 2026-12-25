@@ -68,6 +68,11 @@ function executePlan(changedFiles: string[]): EffectivePlan {
 it.each([
   "services/analytics/mixpanelPrivacy.ts",
   "hooks/useWaveFeatureUsage.ts",
+  "components/brain/my-stream/tabs/PublicWaveDialog.tsx",
+  "lib/wave-peer/public-account.ts",
+  "lib/wave-peer/public-panel.ts",
+  "lib/wave-peer/public-enrollment.ts",
+  "tests/support/waveFeaturePeerFixture.tsx",
   "components/brain/left-sidebar/waves/SidebarDiscovery.tsx",
   "components/brain/my-stream/MyStreamWaveDesktopTabs.tsx",
   "components/waves/leaderboard/header/WaveleaderboardSort.tsx",
@@ -117,11 +122,9 @@ describe("effective App PR CI plan", () => {
     "hooks/useRepAllocation.ts",
     "tests/social/profile-rep-edit-sandbox.spec.ts",
     "tests/social/profile-about-sandbox.spec.ts",
-    "tests/social/profile-xtdh-sandbox.spec.ts",
     "tests/social/profile-proxy-sandbox.spec.ts",
     "components/user/proxy/proxy/list/ProxyActionRowDataMode.tsx",
-    "components/user/xtdh/UserPageXtdh.tsx",
-    "components/xtdh/received/index.tsx",
+    "components/user/xtdh/utils/xtdhGrantFormatters.ts",
     "components/user/user-page-header/about/UserPageHeaderAbout.tsx",
     "components/user/user-page-header/UserPageHeaderClient.tsx",
     "components/user/brain/UserPageBrainSidebarMobileStrip.tsx",
@@ -133,6 +136,7 @@ describe("effective App PR CI plan", () => {
     "components/user/user-page-header/UserPageHeaderProfileEditor.tsx",
     "components/user/user-page-header/useProfileEditor.ts",
     "components/user/settings/UserSettingsBackground.tsx",
+    "tests/support/composerSandboxServer.cjs",
   ])("selects the profile dialog browser pack for %s", (file) => {
     const input = plan([file]);
     input.checks.playwright_critical_shell = {
@@ -604,6 +608,7 @@ it.each([
   "config/securityHeaders.ts",
   "tests/media/pdf-attachment-preview-sandbox.spec.ts",
   "tests/fixtures/pdf/one-page.pdf",
+  "tests/support/composerSandboxServer.cjs",
 ])("selects PDF attachment WebKit coverage for %s", (file) => {
   expect(executePlan([file]).checks.playwright_pdf_attachments.required).toBe(
     true
@@ -685,7 +690,9 @@ function runWorkflowScript(
   const outputPath = path.join(outputDir, "output");
   fs.writeFileSync(outputPath, "");
   try {
-    const result = spawnSync(bash, ["-c", script], {
+    // A long workflow step can exceed the Windows command-line limit.
+    const result = spawnSync(bash, ["-s"], {
+      input: script,
       cwd,
       encoding: "utf8",
       timeout: 20_000,
@@ -807,7 +814,7 @@ describe("Profile browser job isolation", () => {
   );
 
   it.each([true, false])(
-    "preserves shell selection and both profile shards when required=%s",
+    "preserves shell selection and all four profile shards when required=%s",
     (required) => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), "profile-ci-plan-"));
       const planDir = path.join(root, "test-results/app-pr-ci");
@@ -847,7 +854,7 @@ describe("Profile browser job isolation", () => {
           matrix.include
             .filter((job) => job.lane === "playwright-critical-shell-profile")
             .map((job) => job.shard)
-        ).toEqual(required ? [1, 2] : []);
+        ).toEqual(required ? [1, 2, 3, 4] : []);
         expect(
           matrix.include.filter(
             (job) => job.lane === "playwright-profile-following"

@@ -14,7 +14,13 @@
 import { HttpFile } from '../http/http';
 
 export class ApiIdentityActivity {
+    /**
+    * Today in UTC, written as day.month.year. The last count in `date_samples` is for this day.
+    */
     'last_date': string;
+    /**
+    * Drops posted on each of the last 365 days, oldest first. The count for today grows until the day ends.
+    */
     'date_samples': Array<number>;
 
     static readonly discriminator: string | undefined = undefined;

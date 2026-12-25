@@ -31,12 +31,14 @@ export interface ProfileDocWriter {
    * chain identity tools' `ProfileDoc.fields`; null when there is no document),
    * writes and uploads the next version with the fields it returns, signs
    * PROFILE_REPLACE with `signer` and submits it. Calls `edit` again on the
-   * newer document after a version conflict.
+   * newer document after a version conflict. Resolves once a block holds
+   * the change with its result OK: it is done. `final` false: its block is
+   * final in a few minutes, which the page says beside done.
    */
   replaceProfileDoc(
     edit: (current: ReadonlyMap<string, string> | null) => Map<string, string>,
     signer: ProfileDocSigner
-  ): Promise<{ readonly txId: string }>;
+  ): Promise<{ readonly txId: string; readonly final: boolean }>;
 }
 
 let registeredWriter: ProfileDocWriter | null = null;

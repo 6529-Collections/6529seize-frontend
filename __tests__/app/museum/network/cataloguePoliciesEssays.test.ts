@@ -1,7 +1,12 @@
-import { aboutFigures } from "@/app/museum/network/about/aboutFigures";
+import { act, render } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
+import { museumDay } from "@/components/museum/catalogue/museumText";
+import { collectionToday } from "@/app/museum/network/about/aboutFigures";
 import {
   essayDescription,
   essayExcerpt,
+  essayPublicationDay,
   essayPublishedOn,
   sortEssays,
 } from "@/app/museum/network/essays/essayList";
@@ -64,13 +69,31 @@ const decisions = [
 
 describe("policy facts", () => {
   it("names and dates the adoption from the adopting decision", () => {
-    expect(policyAdoption(policy(), decisions)).toEqual({
-      decision: {
-        label: "Policy adoption: Collecting policy",
-        href: "/museum/network/decisions/12",
-      },
-      date: "2026-10-02",
-    });
+    const adoption = policyAdoption(policy(), decisions);
+    expect(adoption?.date).toBe("2026-10-02");
+    expect(adoption?.decision.href).toBe("/museum/network/decisions/12");
+    expect(render(adoption?.decision.label).container.textContent).toBe(
+      "Policy adoption: Collecting policy"
+    );
+  });
+
+  it("keeps the localized kind before a decision's own title", async () => {
+    await loadLocaleMessages("fr-FR");
+    const own = decisions.map((item) => ({
+      ...item,
+      title: "Collecting policy",
+      ownTitle: true,
+    }));
+    const { container } = render(policyAdoption(policy(), own)?.decision.label);
+    expect(container.textContent).toBe("Policy adoption: Collecting policy");
+    try {
+      act(() => saveLanguagePreference("fr-FR"));
+      expect(container.textContent).toBe(
+        "Adoption de politique : Collecting policy"
+      );
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
   });
 
   it("keeps the link's label and no date when the catalogue lacks the decision", () => {
@@ -125,7 +148,8 @@ describe("essays", () => {
     );
   });
 
-  it("prints the essay's own publication date over its record's date", () => {
+  it("prints the essay's own publication date over its record's date", async () => {
+    await loadLocaleMessages("de-DE");
     const own = essay(
       "Dated",
       "2026-08-15",
@@ -139,6 +163,16 @@ describe("essays", () => {
       ].join("\n")
     );
     expect(essayPublishedOn(own)).toBe("4 August 2026");
+    const { container } = render(museumDay(essayPublicationDay(own)));
+    const description = essayDescription(own);
+    expect(container.textContent).toBe("4 August 2026");
+    try {
+      act(() => saveLanguagePreference("de-DE"));
+      expect(container.textContent).toBe("4. August 2026");
+      expect(essayDescription(own)).toBe(description);
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
     expect(essayPublishedOn(essay("Plain", "2026-08-15"))).toBe(
       "15 August 2026"
     );
@@ -161,6 +195,23 @@ describe("essays", () => {
     expect(essayExcerpt(fielded)).toBe("The essay opens here.");
   });
 
+  it("skips a publication line whose edition number has full stops", () => {
+    const published = essay(
+      "conflict",
+      null,
+      [
+        "# Conflict at Its Edges",
+        "",
+        "*6529 Network Museum, Curatorial Research · Edition 1.0.0 · Published 9 August 2026 · Research through 9 August 2026 · Publication record and suggested citation*",
+        "",
+        "These five photographs show conflict at a remove from battle. More follows.",
+      ].join("\n")
+    );
+    expect(essayExcerpt(published)).toBe(
+      "These five photographs show conflict at a remove from battle."
+    );
+  });
+
   it("writes a description of 110 to 160 characters", () => {
     const description = essayDescription(essay("On the grid", "2026-11-01"));
     expect(description).toBe(
@@ -172,7 +223,7 @@ describe("essays", () => {
 });
 
 describe("about figures", () => {
-  it("counts what the home page counts, and only what the records hold", () => {
+  it("counts what the home page counts", () => {
     const counts = {
       works: 29,
       worksInCollection: 13,
@@ -186,11 +237,15 @@ describe("about figures", () => {
     const held = work("held");
     const picked = work("picked", { status: null });
     expect(
-      aboutFigures({
+      collectionToday({
         counts,
         artists: [
           artist("Casey Reas", [], { works: [held] }),
           artist("Open Call Artist", [], { works: [picked] }),
+          artist("Coming Artist", [], {
+            works: [work("coming", { status: "coming" })],
+          }),
+          artist("Magnum Photos", [], { isOrganization: true, works: [held] }),
         ],
         acquisitions: [
           acquisition("reas", "gift", [held]),
@@ -199,11 +254,15 @@ describe("about figures", () => {
           }),
         ],
       })
-    ).toEqual([
-      { label: "museum.catalogue.about.count.inCollection", value: 13 },
-      { label: "museum.catalogue.about.count.artists", value: 1 },
-      { label: "museum.catalogue.about.count.acquisitions", value: 1 },
-      { label: "museum.catalogue.about.count.decisions", value: 6 },
-    ]);
+    ).toEqual({
+      works: 13,
+      coming: 0,
+      // People with a work in the Collection or coming: Casey Reas and the
+      // coming artist. The open call's pick has no status, and an
+      // organization is no artist of the count.
+      artists: 2,
+      acquisitions: 1,
+      decisions: 6,
+    });
   });
 });

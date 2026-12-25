@@ -1,7 +1,7 @@
 import { publicEnv } from "@/config/env";
 
 /**
- * Profiles, handles, ratings, consolidations and delegations move from
+ * Identities, handles, ratings, consolidations and delegations move from
  * 6529.io's database to the 6529 Network. 6529.io stops taking changes at the
  * freeze, and the network opens them at the switch-on, a day or more later.
  *

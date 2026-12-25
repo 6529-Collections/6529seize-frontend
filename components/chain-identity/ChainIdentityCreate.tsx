@@ -7,7 +7,7 @@ import type { Config } from "wagmi";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatDate } from "@/i18n/format";
+import { formatUtcDateTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
@@ -31,13 +31,8 @@ import {
   CHAIN_LABEL_CLASS,
   ChainSection,
 } from "./chainIdentityUi";
-import { useChainAction } from "./useChainAction";
+import { shownBeforeHandOff, useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
-
-const DATE_TIME: Intl.DateTimeFormatOptions = {
-  dateStyle: "medium",
-  timeStyle: "short",
-};
 
 /**
  * From this rule version the chain refuses a handle at create: the identity
@@ -98,12 +93,18 @@ export default function ChainIdentityCreate({
   config,
   rejoinWaitMs,
   onChanged,
+  onIncluded,
 }: {
   readonly wallet: Hex;
   readonly config: Config;
   /** The chain's wait before a wallet that left can create again; null: unknown. */
   readonly rejoinWaitMs: number | null;
   readonly onChanged: () => void;
+  /**
+   * Hears the create once a block holds it: this section goes as soon as
+   * the identity reads at the head, so the page shows where it stands.
+   */
+  readonly onIncluded?: ((txId: Hex, final: boolean) => void) | undefined;
 }) {
   const locale = useBrowserLocale();
   // A wallet that just left an identity waits before it can create one.
@@ -118,7 +119,17 @@ export default function ChainIdentityCreate({
     : null;
   const waiting = readiness?.kind === "waiting" ? readiness : null;
   const [handle, setHandle] = useState("");
-  const action = useChainAction(onChanged);
+  const [handedOff, setHandedOff] = useState(false);
+  const action = useChainAction(
+    (draft, final) => {
+      if (onIncluded) {
+        setHandedOff(true);
+        onIncluded(draft.txId, final);
+      }
+      onChanged();
+    },
+    { onMove: onChanged, wallet }
+  );
   const ruleVersion = useChainRuleVersion();
   const handleAtCreate =
     ruleVersion !== null && ruleVersion < CREATE_THEN_CLAIM_FROM_RULE_VERSION;
@@ -145,6 +156,8 @@ export default function ChainIdentityCreate({
     if (normalized === null || !handleOk) {
       return;
     }
+    // A new create shows its own steps here again.
+    setHandedOff(false);
     void action.prepare(async () => {
       const operation = identityCreate(wallet, normalized, null);
       try {
@@ -210,8 +223,8 @@ export default function ChainIdentityCreate({
       {waiting && (
         <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-200">
           {t(locale, "chainIdentity.create.waiting", {
-            left: formatDate(locale, waiting.leftMs, DATE_TIME),
-            until: formatDate(locale, waiting.untilMs, DATE_TIME),
+            left: formatUtcDateTime(locale, waiting.leftMs),
+            until: formatUtcDateTime(locale, waiting.untilMs),
           })}
         </p>
       )}
@@ -232,7 +245,7 @@ export default function ChainIdentityCreate({
         </Button>
       </div>
       <ChainActionStatus
-        state={action.state}
+        state={shownBeforeHandOff(action.state, handedOff)}
         onConfirm={() => void action.confirm()}
         onCancel={action.cancel}
       />

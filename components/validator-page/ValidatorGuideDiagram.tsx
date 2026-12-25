@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 
 import { ABOUT_CARD_CLASS_NAME } from "@/components/about/AboutLayout";
 
+import { GuideCaption, GuideMarker, GuideText } from "./ValidatorGuideText";
+
 const ICON = {
   width: 40,
   height: 40,
@@ -65,7 +67,7 @@ const STEPS: readonly {
   {
     icon: DAILY,
     title: "It runs by itself",
-    text: "Each day it works out every holder's TDH and signs the result. All day it votes on the 6529 chain.",
+    text: "Each day it works out every holder's TDH and signs the result. All day it votes on the 6529 Network.",
   },
 ];
 
@@ -73,7 +75,9 @@ const STEPS: readonly {
 export default function ValidatorGuideDiagram() {
   return (
     <figure className="tw-m-0 tw-mt-8">
-      <figcaption className="tw-sr-only">How a 6529 validator works</figcaption>
+      <figcaption className="tw-sr-only">
+        <GuideCaption captionKey="diagram" />
+      </figcaption>
       <ol className="tw-m-0 tw-grid tw-list-none tw-gap-8 tw-p-0 md:tw-grid-cols-3 md:tw-gap-10">
         {STEPS.map((step, index) => (
           <li
@@ -81,15 +85,15 @@ export default function ValidatorGuideDiagram() {
             className={`${ABOUT_CARD_CLASS_NAME} tw-relative tw-flex tw-items-start tw-gap-4 tw-p-5 md:tw-flex-col md:tw-gap-3`}
           >
             <span className="tw-flex-none">{step.icon}</span>
-            <div className="tw-min-w-0">
+            <div className="tw-min-w-0 tw-break-words">
               <p className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400">
-                Step {index + 1}
+                <GuideMarker kind="step" index={index} />
               </p>
               <p className="tw-m-0 tw-mt-1 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-50">
-                {step.title}
+                <GuideText text={step.title} />
               </p>
               <p className="tw-m-0 tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-300">
-                {step.text}
+                <GuideText text={step.text} />
               </p>
             </div>
             {index < STEPS.length - 1 && (

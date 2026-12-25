@@ -1,4 +1,6 @@
 "use client";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/art-browse";
 
 import NFTImage from "@/components/nft-image/NFTImage";
 import clsx from "clsx";
@@ -99,6 +101,8 @@ export function MemePageArtViewer({
   readonly actions?: ReactNode;
   readonly mobileControls?: boolean;
 }) {
+  const uiLocale = useBrowserLocale();
+
   const { connectedProfile } = useAuth();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [fullscreenOriginalTargetId, setFullscreenOriginalTargetId] = useState<
@@ -154,7 +158,7 @@ export function MemePageArtViewer({
     fullscreen: t(locale, "theMemes.detail.art.media.fullscreen"),
   };
   const showBalanceControl = showBalance && Boolean(connectedProfile);
-  const { downloadMedia, isDownloading, openLabel, openMedia } =
+  const { downloadMedia, shareMedia, isDownloading, openLabel, openMedia } =
     useMediaActions({
       url: activeMediaUrl,
       fallbackFileName: activeMedia.fallbackFileName,
@@ -290,6 +294,7 @@ export function MemePageArtViewer({
         }
         variant={activeMedia.variant}
         onDownload={canUseBrowserMediaActions ? downloadMedia : undefined}
+        onShare={canUseBrowserMediaActions ? shareMedia : undefined}
         onOpen={canUseBrowserMediaActions ? openMedia : undefined}
         openLabel={canUseBrowserMediaActions ? openLabel : undefined}
         isDownloading={isDownloading}
@@ -392,7 +397,7 @@ export function MemePageArtViewer({
             >
               <section
                 className={clsx(artworkLayout.carousel, "tw-w-full")}
-                aria-roledescription="carousel"
+                aria-roledescription={t(uiLocale, "artBrowse.carousel")}
                 onTouchStart={handleSlideTouchStart}
                 onTouchEnd={handleSlideTouchEnd}
               >

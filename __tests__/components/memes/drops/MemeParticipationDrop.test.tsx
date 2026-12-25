@@ -1,4 +1,5 @@
-import React from "react";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { ActiveDropAction } from "@/types/dropInteractionTypes";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MemeParticipationDrop from "@/components/memes/drops/MemeParticipationDrop";
@@ -113,9 +114,8 @@ describe("MemeParticipationDrop", () => {
         drop={drop}
         activeDrop={null}
         showReplyAndQuote
-        location={DropLocation.FEED}
+        location={DropLocation.MY_STREAM}
         onReply={jest.fn()}
-        onQuote={jest.fn()}
       />
     );
     expect(screen.getByTestId("modal")).toBeInTheDocument();
@@ -125,9 +125,8 @@ describe("MemeParticipationDrop", () => {
         drop={drop}
         activeDrop={null}
         showReplyAndQuote
-        location={DropLocation.FEED}
+        location={DropLocation.MY_STREAM}
         onReply={jest.fn()}
-        onQuote={jest.fn()}
       />
     );
     expect(screen.getByTestId("mobile")).toBeInTheDocument();
@@ -138,16 +137,53 @@ describe("MemeParticipationDrop", () => {
     const { container } = render(
       <MemeParticipationDrop
         drop={drop}
-        activeDrop={{ drop }}
+        activeDrop={{ drop, action: ActiveDropAction.REPLY, partId: 1 }}
         showReplyAndQuote
-        location={DropLocation.FEED}
+        location={DropLocation.MY_STREAM}
         onReply={jest.fn()}
-        onQuote={jest.fn()}
       />
     );
     expect(
       container.querySelector('[class*="tw-bg-[#3CCB7F]/5"]')
     ).toBeTruthy();
+  });
+
+  it("localizes the fallback title and description without replacing artist metadata", () => {
+    rules.mockReturnValue({ canShowVote: false });
+    const props = {
+      activeDrop: null,
+      showReplyAndQuote: true,
+      location: DropLocation.MY_STREAM,
+      onReply: jest.fn(),
+      onDropContentClick: jest.fn(),
+    };
+    const { rerender } = render(
+      <RouteLanguageContext.Provider value="fr-FR">
+        <MemeParticipationDrop {...props} drop={drop} />
+      </RouteLanguageContext.Provider>
+    );
+    expect(
+      screen.getByRole("button", { name: /Titre de l’œuvre/ })
+    ).toHaveAccessibleName(
+      "Titre de l’œuvre Cette œuvre a été soumise pour la collection The Memes."
+    );
+    rerender(
+      <RouteLanguageContext.Provider value="fr-FR">
+        <MemeParticipationDrop
+          {...props}
+          drop={{
+            ...drop,
+            metadata: [
+              { data_key: "title", data_value: "A language of my own" },
+              { data_key: "description", data_value: "私の作品" },
+            ],
+          }}
+        />
+      </RouteLanguageContext.Provider>
+    );
+    expect(
+      screen.getByRole("button", { name: "A language of my own 私の作品" })
+    ).toBeInTheDocument();
   });
 
   it("prefers drop title and part content over defaults", () => {
@@ -161,7 +197,7 @@ describe("MemeParticipationDrop", () => {
         }}
         activeDrop={null}
         showReplyAndQuote
-        location={DropLocation.FEED}
+        location={DropLocation.MY_STREAM}
         onReply={jest.fn()}
       />
     );
@@ -179,7 +215,7 @@ describe("MemeParticipationDrop", () => {
         drop={drop}
         activeDrop={null}
         showReplyAndQuote
-        location={DropLocation.FEED}
+        location={DropLocation.MY_STREAM}
         onReply={jest.fn()}
         onDropContentClick={onDropContentClick}
       />
@@ -215,9 +251,8 @@ describe("MemeParticipationDrop", () => {
         drop={drop}
         activeDrop={null}
         showReplyAndQuote
-        location={DropLocation.FEED}
+        location={DropLocation.MY_STREAM}
         onReply={jest.fn()}
-        onQuote={jest.fn()}
       />
     );
 
@@ -239,9 +274,8 @@ describe("MemeParticipationDrop", () => {
         drop={drop}
         activeDrop={null}
         showReplyAndQuote
-        location={DropLocation.FEED}
+        location={DropLocation.MY_STREAM}
         onReply={jest.fn()}
-        onQuote={jest.fn()}
       />
     );
 

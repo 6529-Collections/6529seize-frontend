@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import type { FC } from "react";
 import { useMemo, useRef } from "react";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -14,6 +17,7 @@ interface MyStreamWaveOutcomeProps {
 }
 
 const MyStreamWaveOutcome: FC<MyStreamWaveOutcomeProps> = ({ wave }) => {
+  const locale = useBrowserLocale();
   // Get the pre-calculated style from LayoutContext
   const { outcomeViewStyle } = useLayout();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -50,15 +54,17 @@ const MyStreamWaveOutcome: FC<MyStreamWaveOutcomeProps> = ({ wave }) => {
       style={outcomeViewStyle}
       ref={scrollContainerRef}
     >
-      {isInitialLoading && <SpinnerLoader text="Loading outcomes..." />}
+      {isInitialLoading && (
+        <SpinnerLoader text={t(locale, "waveStreamControls.loadingOutcomes")} />
+      )}
       {!isInitialLoading && errorMessage && (
-        <div className="tw-px-[13px] tw-text-sm tw-text-red-400 sm:tw-px-[21px]">
+        <div className="tw-text-red-400 tw-px-[13px] tw-text-sm sm:tw-px-[21px]">
           {errorMessage}
         </div>
       )}
       {!isInitialLoading && !errorMessage && !hasOutcomes && !isFetching && (
         <div className="tw-px-[13px] tw-text-sm tw-text-iron-500 sm:tw-px-[21px]">
-          No outcomes to show.
+          {t(locale, "waves.streamControls.outcomes.emptyState")}
         </div>
       )}
       {hasOutcomes && (
@@ -72,7 +78,9 @@ const MyStreamWaveOutcome: FC<MyStreamWaveOutcomeProps> = ({ wave }) => {
           ))}
           <div ref={sentinelRef} style={{ height: "1px" }} />
           {isFetchingNextPage && (
-            <SpinnerLoader text="Loading more outcomes..." />
+            <SpinnerLoader
+              text={t(locale, "waveStreamControls.loadingMoreOutcomes")}
+            />
           )}
         </div>
       )}

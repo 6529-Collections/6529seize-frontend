@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import ProfileCmsBuilder from "@/components/profile-cms-builder/ProfileCmsBuilder";
 import { publicEnv } from "@/config/env";
+import { t } from "@/i18n/messages";
 import * as cmsApi from "@/lib/profile-cms/builder/api";
 import * as cmsImageUpload from "@/lib/profile-cms/studio/image-upload";
 import {
@@ -686,3 +687,31 @@ it.each(["initializing", "connecting"])(
     mockConnectionState = "connected";
   }
 );
+
+it("keeps unapplied JSON when the browser language changes", async () => {
+  const languages = jest
+    .spyOn(navigator, "languages", "get")
+    .mockReturnValue(["en-US"]);
+  const { container } = showBuilder();
+  tab("JSON");
+  const draft = '{"title":"My own words"}';
+  change("Package candidate", draft);
+  click("Import JSON");
+  expect(
+    screen.getAllByText("Package JSON could not be imported.").length
+  ).toBeGreaterThan(0);
+  languages.mockReturnValue(["de-DE"]);
+  act(() => {
+    globalThis.dispatchEvent(new Event("languagechange"));
+  });
+  await waitFor(() =>
+    expect(container.firstElementChild).toHaveAttribute("lang", "de-DE")
+  );
+  expect(screen.getByDisplayValue(draft)).toBeInTheDocument();
+  const error = t("de-DE", "profileCms.builder.json.importFailed");
+  expect(error).not.toBe("Package JSON could not be imported.");
+  expect(screen.getAllByText(error).length).toBeGreaterThan(0);
+  expect(
+    screen.queryAllByText("Package JSON could not be imported.")
+  ).toHaveLength(0);
+});

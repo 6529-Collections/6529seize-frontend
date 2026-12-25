@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { faSearch, faTimesCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Description } from "@headlessui/react";
@@ -145,9 +146,10 @@ function SearchModal(props: Readonly<Props>) {
             <p className="tw-m-0 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wide tw-text-iron-400">
               {t(
                 locale,
-                props.searchWallets.length === 1
-                  ? "identityFilter.selected.one"
-                  : "identityFilter.selected.other",
+                selectCountKey(locale, props.searchWallets.length, {
+                  one: "identityFilter.selected.one",
+                  other: "identityFilter.selected.other",
+                }),
                 { count: formatInteger(locale, props.searchWallets.length) }
               )}
             </p>
@@ -235,7 +237,9 @@ export function SearchWalletsDisplay(
                     ? "tw-border-white/15 tw-bg-white/[0.08] tw-text-iron-300 hover:tw-bg-white/[0.14] hover:tw-text-white"
                     : ""
                 }`}
-                aria-label={`Remove ${sw} from search`}
+                aria-label={t(locale, "identityFilter.removeFromSearch", {
+                  identity: sw,
+                })}
                 onClick={() =>
                   setSearchWallets(searchWallets.filter((s) => s !== sw))
                 }
@@ -254,7 +258,7 @@ export function SearchWalletsDisplay(
                   padding: "4px 8px",
                 }}
               >
-                Clear
+                {t(locale, "identityFilter.removeTooltip")}
               </Tooltip>
             </>
             <span
@@ -269,7 +273,7 @@ export function SearchWalletsDisplay(
       {hasSearchWallets && (
         <>
           <button
-            aria-label="Clear all search wallets"
+            aria-label={t(locale, "identityFilter.clearSearch")}
             onClick={() => setSearchWallets([])}
             className={`tw-mr-2.5 tw-inline-flex tw-size-9 tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-inherit tw-transition hover:tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 ${
               isDark ? "tw-mr-0 tw-rounded-full" : ""
@@ -289,7 +293,7 @@ export function SearchWalletsDisplay(
               padding: "4px 8px",
             }}
           >
-            Clear All
+            {t(locale, "identityFilter.clearAllTooltip")}
           </Tooltip>
         </>
       )}

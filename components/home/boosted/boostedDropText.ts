@@ -1,7 +1,8 @@
+import { selectCountKey } from "@/i18n/count-key";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { markdownToPlainText } from "@/helpers/waves/waveDescriptionPreview";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 const COMPACT_PREVIEW_MAX_LENGTH = 240;
@@ -15,17 +16,23 @@ const truncateCompactPreviewText = (value: string): string =>
     ? `${value.slice(0, COMPACT_PREVIEW_MAX_LENGTH).trimEnd()}...`
     : value;
 
-export const getBoostedDropBoostLabel = (boosts: number): string =>
+export const getBoostedDropBoostLabel = (
+  boosts: number,
+  locale: MessageLocale
+): string =>
   t(
-    DEFAULT_LOCALE,
-    boosts === 1
-      ? "home.boostedDrop.boostCount.one"
-      : "home.boostedDrop.boostCount.many",
-    { count: formatInteger(DEFAULT_LOCALE, boosts) }
+    locale,
+    selectCountKey(locale, boosts, {
+      one: "home.boostedDrop.boostCount.one",
+      other: "home.boostedDrop.boostCount.many",
+      few: "home.boostedDrop.boostCount.few",
+    }),
+    { count: formatInteger(locale, boosts) }
   );
 
 export const getBoostedDropAuthorLabel = (
-  handle: string | null | undefined
+  handle: string | null | undefined,
+  locale: MessageLocale
 ): string => {
   const trimmedHandle = handle?.trim() ?? "";
 
@@ -33,21 +40,23 @@ export const getBoostedDropAuthorLabel = (
     return trimmedHandle;
   }
 
-  return t(DEFAULT_LOCALE, "home.boostedDrop.anonymousAuthor");
+  return t(locale, "home.boostedDrop.anonymousAuthor");
 };
 
 export const getBoostedDropOpenLabel = (
-  authorHandle: string | null | undefined
+  authorHandle: string | null | undefined,
+  locale: MessageLocale
 ): string =>
-  t(DEFAULT_LOCALE, "home.boostedDrop.openDrop", {
-    author: getBoostedDropAuthorLabel(authorHandle),
+  t(locale, "home.boostedDrop.openDrop", {
+    author: getBoostedDropAuthorLabel(authorHandle, locale),
   });
 
 export const getBoostedDropCompactAuthorLabel = (
-  authorHandle: string | null | undefined
+  authorHandle: string | null | undefined,
+  locale: MessageLocale
 ): string =>
-  t(DEFAULT_LOCALE, "home.boostedDrop.compactAuthor", {
-    author: getBoostedDropAuthorLabel(authorHandle),
+  t(locale, "home.boostedDrop.compactAuthor", {
+    author: getBoostedDropAuthorLabel(authorHandle, locale),
   });
 
 export const getBoostedDropCompactPreviewText = ({

@@ -20,14 +20,14 @@ const COLLECTION_ROUTE_PREFIXES = [
   "/nextgen",
   "/meme-lab",
   "/rememes",
+  "/stream",
 ] as const;
 
 const isNetworkRoute = (pathname: string): boolean =>
   pathname.startsWith("/[user]") ||
   pathname === "/network" ||
   pathname.startsWith("/network/") ||
-  pathname === "/nft-activity" ||
-  pathname === "/xtdh";
+  pathname === "/nft-activity";
 
 const isCollectionsRoute = (pathname: string): boolean =>
   COLLECTION_ROUTE_PREFIXES.some((href) => pathname.startsWith(href));

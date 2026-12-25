@@ -1,5 +1,8 @@
 "use client";
 
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import DropPfp from "@/components/drops/create/utils/DropPfp";
 import { DropAuthorBadges } from "@/components/waves/drops/DropAuthorBadges";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
@@ -33,6 +36,7 @@ interface ParticipationIdentityProfileCardProps {
 }
 
 interface IdentityStatLinkProps {
+  readonly locale: SupportedLocale;
   readonly href: string;
   readonly label: string;
   readonly value: number;
@@ -50,6 +54,7 @@ const IDENTITY_STAT_RATE_CLASS =
   "tw-text-xs tw-font-medium tw-leading-none tw-text-emerald-400";
 
 function IdentityStatLink({
+  locale,
   href,
   label,
   value,
@@ -65,11 +70,11 @@ function IdentityStatLink({
       onClick={(event) => event.stopPropagation()}
       className={IDENTITY_STAT_LINK_CLASS}
     >
-      <span className={valueClass}>{formatStatFloor(value)}</span>
+      <span className={valueClass}>{formatStatFloor(value, 0, locale)}</span>
       <span className={IDENTITY_STAT_LABEL_CLASS}>{label}</span>
       {typeof rate === "number" && rate > 0 && (
         <span className={IDENTITY_STAT_RATE_CLASS}>
-          +{formatStatFloor(rate)}
+          +{formatStatFloor(rate, 0, locale)}
         </span>
       )}
     </Link>
@@ -84,6 +89,7 @@ export default function ParticipationIdentityProfileCard({
   supplementFullWidth: _supplementFullWidth = false,
 }: ParticipationIdentityProfileCardProps) {
   const compact = useCompactMode();
+  const locale = useBrowserLocale();
   const isChat = variant === "chat";
   const avatarSize =
     isChat && compact ? ProfileBadgeSize.COMPACT : ProfileBadgeSize.MEDIUM;
@@ -130,7 +136,9 @@ export default function ParticipationIdentityProfileCard({
                 prefetch={false}
                 onClick={(event) => event.stopPropagation()}
                 className="tw-block tw-flex-shrink-0 tw-self-start tw-no-underline"
-                aria-label={`View ${profileLabel}'s profile`}
+                aria-label={t(locale, "followers.profile.linkAriaLabel", {
+                  handle: profileLabel,
+                })}
               >
                 <DropPfp pfpUrl={profile.pfp} profileSize={avatarSize} />
               </Link>
@@ -204,6 +212,7 @@ export default function ParticipationIdentityProfileCard({
           }`}
         >
           <IdentityStatLink
+            locale={locale}
             href={`${rootHref}/collected`}
             label="TDH"
             value={profile.tdh}
@@ -211,19 +220,14 @@ export default function ParticipationIdentityProfileCard({
             compact={isChat}
           />
           <IdentityStatLink
-            href={`${rootHref}/xtdh`}
-            label="xTDH"
-            value={profile.xtdh}
-            rate={profile.xtdh_rate}
-            compact={isChat}
-          />
-          <IdentityStatLink
+            locale={locale}
             href={rootHref}
             label="NIC"
             value={profile.cic}
             compact={isChat}
           />
           <IdentityStatLink
+            locale={locale}
             href={rootHref}
             label="Rep"
             value={profile.rep}

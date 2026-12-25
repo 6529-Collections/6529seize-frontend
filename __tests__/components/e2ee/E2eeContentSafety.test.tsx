@@ -209,6 +209,37 @@ describe("attachments", () => {
     }
   });
 
+  it("offers Download and Share for a file in apps that save to the phone", () => {
+    const nativeSpy = jest
+      .spyOn(Capacitor, "isNativePlatform")
+      .mockReturnValue(true);
+    const pluginSpy = jest
+      .spyOn(Capacitor, "isPluginAvailable")
+      .mockImplementation((name) => name === "MediaSave");
+    try {
+      render(
+        <E2eeAttachmentView
+          engine={createFakeE2eeEngine()}
+          g={GROUP_G}
+          messageId="m1"
+          attachment={attachment({ name: "report.pdf" })}
+        />
+      );
+      expect(
+        screen.getByRole("button", { name: "Download report.pdf" })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Share report.pdf" })
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Save or share report.pdf" })
+      ).not.toBeInTheDocument();
+    } finally {
+      nativeSpy.mockRestore();
+      pluginSpy.mockRestore();
+    }
+  });
+
   it("renders an image inline once its real size fits", async () => {
     prepareMock.mockResolvedValue(true);
     render(

@@ -1,8 +1,12 @@
+import { isChunkLoadError } from "@/components/providers/walletChunkRecovery";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { ChainGatewayError } from "@/lib/chain-identity/gateway";
-import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  ChainOperationError,
+  isRefusedNotFinal,
+} from "@/lib/chain-identity/operation";
 import { ChainRelayError } from "@/lib/chain-identity/relay";
 import { formatFake6529 } from "./chainAmount";
 
@@ -16,6 +20,7 @@ const KNOWN_NAMES = new Set([
   "BAD_SIGNATURE",
   "BAD_WALLET_SIGNATURE",
   "CATEGORY_NOT_FOUND",
+  "CHANGE_LIMIT",
   "CLUSTER_BOUND",
   "CREATE_THEN_CLAIM",
   "DELEGATION_ABSENT",
@@ -36,6 +41,7 @@ const KNOWN_NAMES = new Set([
   "IDENTITY_FEE_SHORT",
   "IDENTITY_FULL",
   "IDENTITY_HELD",
+  "IDENTITY_LOADING",
   "IMPORT_RUNNING",
   "INSUFFICIENT_BALANCE",
   "KEY_NOT_BOUND",
@@ -54,10 +60,15 @@ const KNOWN_NAMES = new Set([
   "NONCE",
   "NONCE_WINDOW",
   "NOT_DELEGATOR",
+  "NOT_IN_BLOCK",
   "NOT_IN_IDENTITY",
+  "NOT_SENIOR",
+  "NOT_SIGNED_IN",
+  "OTHER_IDENTITY_WALLET",
   "OVER_GRANT_BUDGET",
   "OVER_RATING_BUDGET",
   "PRINCIPAL_INACTIVE",
+  "PROXY_ACTIVE",
   "RATING_LIMIT",
   "REDUCTION_UNDER_WAY",
   "REJOIN_WAIT",
@@ -95,6 +106,41 @@ const DETAIL = /\b0x[0-9a-fA-F]{4} [A-Z][A-Z0-9_]+, detail (\d+)\b/;
  */
 const FEE_LIMIT_DETAIL = (0x100 + 13) * 0x10000;
 const FEE_KEY_DETAIL = (0x100 + 5) * 0x10000;
+
+// A provider can wrap a Ledger verification failure in a generic 4001.
+const LEDGER_MISMATCH =
+  /^(?:Details: )?Ledger: The signature doesn['’]?t match the right address\.?$/m;
+
+export function ledgerMismatchMessage(
+  locale: SupportedLocale,
+  error: unknown
+): string | null {
+  let current = error;
+  for (let depth = 0; depth < 5; depth += 1) {
+    if (
+      typeof current !== "object" ||
+      current === null ||
+      current instanceof ChainOperationError ||
+      current instanceof ChainGatewayError ||
+      current instanceof ChainRelayError
+    ) {
+      return null;
+    }
+    const { message, details, cause } = current as {
+      message?: unknown;
+      details?: unknown;
+      cause?: unknown;
+    };
+    if (
+      (typeof message === "string" && LEDGER_MISMATCH.test(message)) ||
+      (typeof details === "string" && LEDGER_MISMATCH.test(details))
+    ) {
+      return t(locale, "chainIdentity.error.ledgerMismatch");
+    }
+    current = cause;
+  }
+  return null;
+}
 
 const USER_REJECTION = /user (rejected|denied)/i;
 
@@ -211,11 +257,33 @@ function relayErrorMessage(
   return t(locale, "chainIdentity.error.generic");
 }
 
+/** The sentence for a write held before the 6529 Network took it. */
+function notReadyKey(error: ChainOperationError): MessageKey {
+  const unsent = error.values["held"] === "before_send";
+  if (error.values["cause"] === "unreachable") {
+    return unsent
+      ? "chainIdentity.error.unreachableUnsent"
+      : "chainIdentity.error.unreachable";
+  }
+  if (error.values["cause"] === "busy") {
+    return unsent
+      ? "chainIdentity.error.busyUnsent"
+      : "chainIdentity.error.busyUnsigned";
+  }
+  return unsent
+    ? "chainIdentity.error.catchingUpUnsent"
+    : "chainIdentity.error.catchingUp";
+}
+
 /** The reason to show, or null when the person declined in the wallet. */
 export function chainErrorMessage(
   locale: SupportedLocale,
   error: unknown
 ): string | null {
+  const ledgerMessage = ledgerMismatchMessage(locale, error);
+  if (ledgerMessage !== null) {
+    return ledgerMessage;
+  }
   if (isUserRejection(error)) {
     return null;
   }
@@ -237,6 +305,12 @@ export function chainErrorMessage(
   }
   if (error instanceof ChainOperationError) {
     return siteRefusalMessage(locale, error);
+  }
+  // A write loads parts of its code with its first use. After a deploy since
+  // the page opened, or with the network down, such a part doesn't load, and
+  // only a fresh page load fetches it again.
+  if (isChunkLoadError(error)) {
+    return t(locale, "chainIdentity.error.pageNotLoaded");
   }
   return t(locale, "chainIdentity.error.generic");
 }
@@ -272,6 +346,9 @@ function siteRefusalMessage(
   if (error.reason === "timeout") {
     return t(locale, "chainIdentity.error.notFinalYet");
   }
+  if (error.reason === "not_ready") {
+    return t(locale, notReadyKey(error));
+  }
   const maxFee = error.values["maxFee"];
   if (error.reason === "fee_above_cap" && maxFee !== undefined) {
     return t(locale, "chainIdentity.error.sessionFeeCap", {
@@ -284,7 +361,9 @@ function siteRefusalMessage(
 
 /**
  * What the page says after a change didn't go through: the reason, and
- * whether the fee was still paid (a change the chain ran and failed).
+ * whether the fee was still paid (a change the chain ran and failed). A
+ * refusal in a block the node says isn't final gets the reason alone: it
+ * may not stand, and its fee isn't certain until that block is final.
  */
 export function chainFailureText(
   locale: SupportedLocale,
@@ -294,11 +373,17 @@ export function chainFailureText(
   if (reason === null) {
     return t(locale, "chainIdentity.action.declined");
   }
-  // Sent or kept, not refused: the reason says where it stands.
+  // Sent or kept, not refused, or held before anything was signed: the
+  // reason says where it stands.
   if (
     error instanceof ChainOperationError &&
-    (error.reason === "timeout" || error.reason === "stated")
+    (error.reason === "timeout" ||
+      error.reason === "stated" ||
+      error.reason === "not_ready")
   ) {
+    return reason;
+  }
+  if (isRefusedNotFinal(error)) {
     return reason;
   }
   // 6529.io didn't answer: it may already hold the signature or have sent it.
@@ -313,6 +398,14 @@ export function chainFailureText(
     : t(locale, "chainIdentity.action.failed", { reason });
 }
 
+export function withFeeHint(locale: SupportedLocale, reason: string): string {
+  return t(locale, "chainIdentity.fee.shortWithHint", {
+    reason,
+    walletsTab: t(locale, "chainIdentity.wallets.heading"),
+    getAction: t(locale, "chainIdentity.fees.drip"),
+  });
+}
+
 /**
  * A REP or NIC change on a profile page that the 6529 Network path didn't
  * complete, in plain words for the toast: never the generic sanitized text,
@@ -323,9 +416,7 @@ export function chainRatingFailureText(
   error: unknown
 ): string {
   const text = chainFailureText(locale, error);
-  return isFeeShortfall(error)
-    ? `${text} ${t(locale, "chainIdentity.rating.feeHint")}`
-    : text;
+  return isFeeShortfall(error) ? withFeeHint(locale, text) : text;
 }
 
 /** Refusals no retry can fix: the rater or the profile has no identity yet. */

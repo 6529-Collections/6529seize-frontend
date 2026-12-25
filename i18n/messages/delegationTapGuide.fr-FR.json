@@ -83,6 +83,7 @@
   "delegation.tapGuide.platform.airdrops.body": "Sans délégation, les airdrops vont au portefeuille ayant le plus de TDH. C’est généralement votre coffre.",
   "delegation.tapGuide.platform.airdrops.link": "Voir les étapes de configuration",
   "delegation.tapGuide.platform.technical": "Pour les curieux : ce sont des enregistrements publics dans le contrat NFTDelegation. La consolidation correspond au cas d’usage 999, le gestionnaire au 998, la délégation de mint au 2 et la délégation d’airdrop au 3.",
+  "delegation.tapGuide.platform.technicalMoved": "Pour les curieux : ce sont des enregistrements publics sur le 6529 Network, copiés depuis le contrat NFTDelegation lors du gel du {moveDate}. Les portefeuilles combinés sont les portefeuilles d’une même identité. Les délégations gardent les cas d’usage de NFTDelegation : le gestionnaire correspond au 998, la délégation de mint au 2 et la délégation d’airdrop au 3.",
   "delegation.tapGuide.caveats.title": "À savoir",
   "delegation.tapGuide.caveats.description": "Les précisions importantes.",
   "delegation.tapGuide.caveats.manager": "Un gestionnaire de délégation ne peut pas déplacer vos NFT, mais peut tout enregistrer au nom de votre coffre : le consolider avec un autre portefeuille, rediriger le mint et les airdrops, définir son adresse principale et désigner d’autres gestionnaires. Il peut aussi révoquer les enregistrements du coffre. Utilisez un portefeuille matériel.",

@@ -1,4 +1,8 @@
 import {
+  MuseumLabel,
+  OmittedMedia,
+} from "@/components/museum/catalogue/MuseumLanguage";
+import {
   Children,
   cloneElement,
   isValidElement,
@@ -9,9 +13,8 @@ import {
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import { isMuseumRepositoryUrl } from "@/lib/museum/catalogue/sourceFiles";
+import { SCROLL_AREA } from "@/components/museum/catalogue/styles";
 
 interface MuseumMarkdownProps {
   readonly children: string;
@@ -538,19 +541,20 @@ function MuseumMarkdownTable({ children }: { readonly children?: ReactNode }) {
 
   return (
     <div>
-      <div
-        aria-label={t(
-          DEFAULT_LOCALE,
-          "museum.network.markdown.scrollableTable"
-        )}
-        className="tw-max-w-full tw-overflow-x-auto focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+      <MuseumLabel
+        as="div"
+        labelName="scrollableTable"
+        className={`tw-max-w-full tw-overflow-x-auto focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 ${SCROLL_AREA}`}
         role="region"
         tabIndex={0}
       >
-        <table className="tw-block tw-w-full tw-table-fixed tw-border-collapse tw-text-left tw-text-sm tw-leading-6 tw-text-iron-200 lg:tw-table lg:tw-table-auto">
+        <table
+          lang="en-US"
+          className="tw-block tw-w-full tw-table-fixed tw-border-collapse tw-text-left tw-text-sm tw-leading-6 tw-text-iron-200 lg:tw-table lg:tw-table-auto"
+        >
           {labelledChildren}
         </table>
-      </div>
+      </MuseumLabel>
     </div>
   );
 }
@@ -600,14 +604,16 @@ const baseComponents: Components = {
     const isInline = !codeText.includes("\n");
     return (
       <code
-        className={`tw-rounded-md tw-bg-iron-900 tw-px-1.5 tw-py-0.5 tw-text-sm tw-text-iron-100 ${isInline ? "tw-inline-block tw-max-w-full tw-whitespace-normal tw-align-bottom sm:tw-overflow-x-auto sm:tw-whitespace-nowrap" : ""} ${className ?? ""}`}
+        className={`tw-rounded-md tw-bg-iron-900 tw-px-1.5 tw-py-0.5 tw-text-sm tw-text-iron-100 ${isInline ? "${SCROLL_AREA} tw-inline-block tw-max-w-full tw-whitespace-normal tw-align-bottom sm:tw-overflow-x-auto sm:tw-whitespace-nowrap" : ""} ${className ?? ""}`}
       >
         {isInline ? renderInlineCodeWithSafeBreaks(codeText) : children}
       </code>
     );
   },
   pre: ({ children }) => (
-    <pre className="tw-max-w-full tw-overflow-x-auto tw-rounded-lg tw-border tw-border-white/10 tw-bg-iron-950 tw-p-4 tw-text-sm tw-text-iron-200">
+    <pre
+      className={`tw-max-w-full tw-overflow-x-auto tw-rounded-lg tw-border tw-border-white/10 tw-bg-iron-950 tw-p-4 tw-text-sm tw-text-iron-200 ${SCROLL_AREA}`}
+    >
       {children}
     </pre>
   ),
@@ -621,9 +627,7 @@ const baseComponents: Components = {
   // separately; arbitrary Markdown image URLs stay inert.
   img: ({ alt }) => (
     <span className="tw-inline-flex tw-rounded-md tw-border tw-border-white/10 tw-bg-iron-900 tw-px-3 tw-py-2 tw-text-sm tw-text-iron-300">
-      {t(DEFAULT_LOCALE, "museum.network.markdown.mediaOmitted", {
-        suffix: alt ? `: ${alt}` : "",
-      })}
+      <OmittedMedia suffix={alt ? `: ${alt}` : ""} />
     </span>
   ),
   hr: () => <hr className="tw-border-white/10" />,
@@ -703,7 +707,7 @@ export function MuseumMarkdown({
   );
 
   return (
-    <div className={`tw-space-y-4 tw-text-base ${className}`}>
+    <div lang="en-US" className={`tw-space-y-4 tw-text-base ${className}`}>
       {renderedMarkdown}
     </div>
   );

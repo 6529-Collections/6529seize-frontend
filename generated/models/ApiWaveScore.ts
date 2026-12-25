@@ -19,16 +19,34 @@ import { ApiWaveVisibilityTier } from '../models/ApiWaveVisibilityTier';
 import { HttpFile } from '../http/http';
 
 export class ApiWaveScore {
+    /**
+    * The version of the score formula.
+    */
     'score_version': string;
     'visibility_tier': ApiWaveVisibilityTier;
+    /**
+    * From 0 to 100. Grows with the level of the wave\'s creator, with the posts and followers it has from higher-level identities, and with the REP it received.
+    */
     'quality_score': number;
+    /**
+    * From 0 to 100. Measures the posts of the last 7 days, weighted by their authors\' level, and falls as the wave goes quiet. Part of it comes from `quality_score`.
+    */
     'hotness_score': number;
+    /**
+    * From 0 to 100. The wave\'s total REP on a logarithmic scale where 50 means none: positive REP raises it, and negative REP lowers it.
+    */
     'rep_sort_score': number;
+    /**
+    * From 0 to 100. Combines `quality_score` and `hotness_score`. Hotness counts in full only once `quality_score` reaches 25. `visibility_tier` follows from it: `TRUSTED_VISIBLE` from 55, `EXPLORATION_NEUTRAL` from 25, `DEMOTED` from 10, and `SUPPRESSED` below that.
+    */
     'visibility_score': number;
     'components': ApiWaveScoreComponents;
     'penalties': ApiWaveScorePenalties;
     'quality_gate': ApiWaveScoreQualityGate;
     'formula': ApiWaveScoreFormula;
+    /**
+    * When the scores were calculated, in milliseconds since 1970.
+    */
     'calculated_at': number;
 
     static readonly discriminator: string | undefined = undefined;

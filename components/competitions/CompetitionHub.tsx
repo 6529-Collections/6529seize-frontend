@@ -137,8 +137,8 @@ function CompetitionCollection({ hub }: { readonly hub: ApiWaveV3 }) {
   const isPhone = useMediaQuery(PHONE_WAVES_LAYOUT_QUERY);
   const useCompactFilters = isApp || isPhone;
   const isMobileViewport = useIsMobileLayoutViewport();
-  // New decisions move to the 6529 Network.
-  const wavesWritesPaused = useWavesWritesPaused();
+  // New decisions move to the 6529 Network and open there at the switch-on.
+  const wavesWritesPaused = useWavesWritesPaused("decisions");
   const canCreateCompetition =
     hub.permissions.create_competition && !wavesWritesPaused;
   const createClassName = `${COMPACT_ACTION_BUTTON_CLASS} ${isMobileViewport ? COMPACT_ACTION_TOUCH_TARGET_CLASS : ""} tw-h-8 tw-no-underline hover:tw-no-underline`;

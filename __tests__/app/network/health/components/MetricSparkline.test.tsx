@@ -2,6 +2,11 @@ import type { ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
 import MetricSparkline from "@/app/network/health/components/MetricSparkline";
 
+let mockLocale = "en-US";
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => mockLocale,
+}));
+
 jest.mock("@/components/utils/tooltip/CustomTooltip", () => ({
   __esModule: true,
   default: ({
@@ -18,6 +23,25 @@ jest.mock("@/components/utils/tooltip/CustomTooltip", () => ({
 }));
 
 describe("MetricSparkline", () => {
+  beforeEach(() => {
+    mockLocale = "en-US";
+  });
+
+  it("formats chart dates and compact values in the selected language", () => {
+    mockLocale = "ja-JP";
+    render(
+      <MetricSparkline
+        data={[12_000]}
+        dates={[new Date(2026, 0, 1, 12).getTime()]}
+        color="tw-bg-teal-500"
+      />
+    );
+    expect(screen.getByTestId("tooltip")).toHaveAttribute(
+      "data-content",
+      "1月1日: 1.2万"
+    );
+  });
+
   it("renders bars in original data order", () => {
     render(<MetricSparkline data={[10, 20, 30]} color="tw-bg-blue-500" />);
 

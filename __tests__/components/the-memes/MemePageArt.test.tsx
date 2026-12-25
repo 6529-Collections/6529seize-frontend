@@ -182,6 +182,13 @@ describe("MemePageArt", () => {
     );
 
     expect(
+      mockNftHelpers.getAnimationDimensionsFromMetadata
+    ).toHaveBeenCalledWith(nft.metadata, "de-DE");
+    expect(mockNftHelpers.getImageDimensionsFromMetadata).toHaveBeenCalledWith(
+      nft.metadata,
+      "de-DE"
+    );
+    expect(
       screen.getByRole("heading", {
         name: t("de-DE", "theMemes.detail.art.sections.arweaveLinks"),
       })

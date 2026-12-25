@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-drop-controls";
 import { useAuth } from "@/components/auth/Auth";
 import { QueryKey as AppQueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
@@ -8,7 +9,10 @@ import type { ApiDropReaction } from "@/generated/models/ApiDropReaction";
 import { ChatRestriction } from "@/hooks/useDropPriviledges";
 import type { ApiDropContextProfileContext } from "@/generated/models/ApiDropContextProfileContext";
 import { recordReaction } from "@/helpers/reactions/reactionHistory";
-import { enqueueDropReactionRequest } from "@/helpers/reactions/dropReactionRequestQueue";
+import {
+  beginDropReactionWrite,
+  enqueueDropReactionRequest,
+} from "@/helpers/reactions/dropReactionRequestQueue";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { DropSize } from "@/helpers/waves/drop.helpers";
 import { canReplyFromSession } from "@/helpers/waves/drop-reply-eligibility";
@@ -586,7 +590,9 @@ export function useDropReaction(
 
         const errorMessage = getReactionErrorMessage(
           error,
-          isRemoving ? "Error removing reaction" : "Error adding reaction",
+          isRemoving
+            ? t(locale, "waveDropControls.reactions.removeFailed")
+            : t(locale, "waveDropControls.reactions.addFailed"),
           locale
         );
         // A reaction cancelled at the signing prompt was never sent: roll
@@ -602,6 +608,7 @@ export function useDropReaction(
 
       let succeeded = false;
 
+      const finishWrite = beginDropReactionWrite(dropId);
       try {
         await enqueueDropReactionRequest(dropId, async (signal) => {
           if (!owner.isCurrent()) return;
@@ -623,6 +630,8 @@ export function useDropReaction(
       } catch (error) {
         await handleFailure(error);
         return;
+      } finally {
+        finishWrite();
       }
 
       if (succeeded && owner.isMounted() && isCurrent()) {

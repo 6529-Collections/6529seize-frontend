@@ -28,7 +28,7 @@ import { useMediaActions } from "@/components/drops/view/item/content/media/useM
 import { useDropImageGallery } from "@/components/drops/view/part/DropImageGalleryProvider";
 import { ImageScale } from "@/helpers/image.helpers";
 import useCapacitor from "@/hooks/useCapacitor";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import React, {
   useCallback,
@@ -71,23 +71,25 @@ function withRetryCacheBust(src: string, retryTick: number): string {
 }
 
 function ImageProcessingRetryState() {
+  const locale = useBrowserLocale();
   return (
     <div
       className="tw-flex tw-h-full tw-min-h-40 tw-w-full tw-items-center tw-justify-center tw-px-4 tw-py-8"
       aria-live="polite"
     >
       <span className="tw-text-sm tw-text-iron-400">
-        {t(DEFAULT_LOCALE, "drop.media.processing")}
+        {t(locale, "drop.media.processing")}
       </span>
     </div>
   );
 }
 
 function ImageLoadErrorState({ onRetry }: { readonly onRetry: () => void }) {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-absolute tw-inset-0 tw-flex tw-h-full tw-min-h-40 tw-w-full tw-flex-col tw-items-center tw-justify-center tw-gap-2 tw-rounded-xl tw-bg-iron-900 tw-px-4 tw-py-8">
       <span className="tw-text-sm tw-text-iron-400">
-        {t(DEFAULT_LOCALE, "drop.media.previewUnavailable")}
+        {t(locale, "drop.media.previewUnavailable")}
       </span>
       <Button
         type="button"
@@ -96,7 +98,7 @@ function ImageLoadErrorState({ onRetry }: { readonly onRetry: () => void }) {
         size="xs"
         className="tw-pointer-events-auto tw-relative tw-z-30"
       >
-        {t(DEFAULT_LOCALE, "drop.media.retry")}
+        {t(locale, "drop.media.retry")}
       </Button>
     </div>
   );
@@ -104,6 +106,7 @@ function ImageLoadErrorState({ onRetry }: { readonly onRetry: () => void }) {
 
 function NaturalHeightImage({
   imgRef,
+  alt,
   src,
   imageScale,
   retryTick,
@@ -111,6 +114,7 @@ function NaturalHeightImage({
   onFinalError,
   imageObjectPosition,
 }: {
+  readonly alt: string;
   readonly imgRef: React.RefObject<HTMLImageElement | null>;
   readonly src: string;
   readonly imageScale: ImageScale;
@@ -149,7 +153,7 @@ function NaturalHeightImage({
         originalSrc={src}
         fallback={null}
         imageScale={imageScale}
-        alt={t(DEFAULT_LOCALE, "drop.media.alt")}
+        alt={alt}
         fill
         sizes="(max-width: 768px) 100vw, 768px"
         className="tw-object-contain"
@@ -163,6 +167,7 @@ function NaturalHeightImage({
 
 function FillContainerImage({
   imgRef,
+  alt,
   src,
   imageScale,
   retryTick,
@@ -170,6 +175,7 @@ function FillContainerImage({
   onFinalError,
   imageObjectPosition,
 }: {
+  readonly alt: string;
   readonly imgRef: React.RefObject<HTMLImageElement | null>;
   readonly src: string;
   readonly imageScale: ImageScale;
@@ -187,7 +193,7 @@ function FillContainerImage({
         originalSrc={src}
         fallback={null}
         imageScale={imageScale}
-        alt={t(DEFAULT_LOCALE, "drop.media.alt")}
+        alt={alt}
         fill
         sizes="(max-width: 768px) 100vw, 768px"
         className="tw-object-contain"
@@ -364,6 +370,7 @@ function WaveDropPartContentMediaImageContent({
   galleryItemId,
   fillContainer = false,
 }: WaveDropPartContentMediaImageProps & { readonly imageScale: ImageScale }) {
+  const locale = useBrowserLocale();
   const [imageViewState, dispatchImageView] = useReducer(
     imageViewReducer,
     initialImageViewState
@@ -388,11 +395,11 @@ function WaveDropPartContentMediaImageContent({
       ? lastPreviewSource
       : null;
   const checksProxyFailures = proxyPreviewSrc !== null;
-  const { downloadMedia, isDownloading, openLabel, openMedia } =
+  const { downloadMedia, shareMedia, isDownloading, openLabel, openMedia } =
     useMediaActions({
       url: src,
       fallbackFileName: "image",
-      dialogTitle: t(DEFAULT_LOCALE, "drop.media.saveDialogTitle"),
+      dialogTitle: t(locale, "drop.media.saveDialogTitle"),
       mimeType: "image",
     });
 
@@ -503,6 +510,7 @@ function WaveDropPartContentMediaImageContent({
   const image = fillContainer ? (
     <FillContainerImage
       key={imageViewState.retryTick}
+      alt={t(locale, "drop.media.alt")}
       imgRef={imgRef}
       src={previewSrc}
       imageScale={imageScale}
@@ -514,6 +522,7 @@ function WaveDropPartContentMediaImageContent({
   ) : (
     <NaturalHeightImage
       key={imageViewState.retryTick}
+      alt={t(locale, "drop.media.alt")}
       imgRef={imgRef}
       src={previewSrc}
       imageScale={imageScale}
@@ -530,7 +539,7 @@ function WaveDropPartContentMediaImageContent({
       videoRef={videoRef}
       videoSrc={giphyVideo.videoSrc}
       posterSrc={giphyVideo.posterSrc}
-      alt={t(DEFAULT_LOCALE, "drop.media.gifAnimationAlt")}
+      alt={t(locale, "drop.media.gifAnimationAlt")}
       fillContainer={fillContainer}
       objectPosition={imageObjectPosition}
       onLoad={handleVideoLoad}
@@ -564,7 +573,7 @@ function WaveDropPartContentMediaImageContent({
           <button
             type="button"
             onClick={handleOpenModal}
-            aria-label={t(DEFAULT_LOCALE, "drop.media.openMedia")}
+            aria-label={t(locale, "drop.media.openMedia")}
             className="tw-pointer-events-auto tw-absolute tw-inset-0 tw-z-10 tw-cursor-zoom-in tw-border-0 tw-bg-transparent tw-p-0 focus-visible:tw-shadow-[0_0_0_4px_rgba(0,0,0,0.72)] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-white"
           />
           {usesGiphyVideo && !showError && (
@@ -580,6 +589,7 @@ function WaveDropPartContentMediaImageContent({
               onOpen={openMedia}
               openLabel={openLabel}
               onDownload={downloadMedia}
+              onShare={shareMedia}
               isDownloading={isDownloading}
               onFullscreen={handleFullScreen}
               fullscreenTargetAvailable={!isCapacitor && imageViewState.loaded}
@@ -591,10 +601,10 @@ function WaveDropPartContentMediaImageContent({
 
       <div className="tw-sr-only" role="status">
         {showError
-          ? t(DEFAULT_LOCALE, "drop.media.previewUnavailable")
+          ? t(locale, "drop.media.previewUnavailable")
           : !imageViewState.loaded &&
             !showGifLoading &&
-            t(DEFAULT_LOCALE, "drop.media.loading")}
+            t(locale, "drop.media.loading")}
       </div>
 
       {imageViewState.isModalOpen && (
@@ -605,6 +615,7 @@ function WaveDropPartContentMediaImageContent({
           onOpen={openMedia}
           openLabel={openLabel}
           onDownload={downloadMedia}
+          onShare={shareMedia}
           isDownloading={isDownloading}
           onFullscreen={handleFullScreen}
           fullscreenTargetAvailable={!isCapacitor}

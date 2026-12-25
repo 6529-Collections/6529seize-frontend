@@ -1,5 +1,7 @@
 "use client";
+import PendingDecisionEntries from "@/components/chain-waves/PendingDecisionEntries";
 import { isCompetitionSubmissionHistory } from "@/helpers/competition-lifecycle.helpers";
+import { EntryEditFormOwner } from "@/components/waves/memes/submission/edit/EntryEditFormOwner";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { ApiCompetitionLifecycle } from "@/generated/models/ApiCompetitionLifecycle";
@@ -145,6 +147,7 @@ function CompetitionLeaderboardEntry({
         {...props}
         artFocused={viewMode === "grid_content_only"}
         activeSort={sort}
+        wave={presentation}
       />
     );
   else
@@ -405,12 +408,28 @@ export default function CompetitionLeaderboard({
       className="tw-space-y-4"
       ref={providedScrollContainer ? undefined : localScrollContainer}
     >
-      {isMainStage ? (
-        renderLeaderboard(<CompetitionMySubmissions />)
-      ) : (
-        <CompetitionMySubmissions renderLeaderboard={renderLeaderboard} />
-      )}
-      {content}
+      {competition.chain_id &&
+        !additionalActionOnly &&
+        priceRange.minPrice === undefined &&
+        priceRange.maxPrice === undefined && (
+          <PendingDecisionEntries
+            waveId={wave.id}
+            competitionId={competition.id}
+            listed={entries.map(({ drop_id, chain_id }) => ({
+              id: drop_id,
+              chain_id,
+            }))}
+          />
+        )}
+      {/* Edit forms live above the rows: a save can move its entry. */}
+      <EntryEditFormOwner>
+        {isMainStage ? (
+          renderLeaderboard(<CompetitionMySubmissions />)
+        ) : (
+          <CompetitionMySubmissions renderLeaderboard={renderLeaderboard} />
+        )}
+        {content}
+      </EntryEditFormOwner>
     </div>
   );
 }

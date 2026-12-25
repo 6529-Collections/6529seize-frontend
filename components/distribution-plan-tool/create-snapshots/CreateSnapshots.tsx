@@ -1,5 +1,10 @@
 "use client";
 
+import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import "@/i18n/namespaces/distribution-plan-actions";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import type { DistributionPlanTokenPoolDownload } from "@/components/allowlist-tool/allowlist-tool.types";
 import {
   AllowlistOperationCode,
@@ -101,6 +106,7 @@ const loadTokenPoolDownloads = async (
 };
 
 export default function CreateSnapshots() {
+  const locale = useBrowserLocale();
   const { setStep, distributionPlan, operations, tokenPools } = useContext(
     DistributionPlanToolContext
   );
@@ -199,7 +205,7 @@ export default function CreateSnapshots() {
   const unresolvedSnapshots = snapshots.filter(
     (snapshot) =>
       snapshot.download?.status !==
-        DistributionPlanTokenPoolDownloadStatus.COMPLETED
+      DistributionPlanTokenPoolDownloadStatus.COMPLETED
   );
 
   const failedSnapshots = unresolvedSnapshots.filter(
@@ -235,19 +241,21 @@ export default function CreateSnapshots() {
     <div>
       <StepHeader step={DistributionPlanToolStep.CREATE_SNAPSHOTS} />
       <p className="tw-mt-2 tw-block tw-text-sm tw-font-semibold tw-text-iron-100">
-        * Please note: During this stage, some processes may take a moment to
-        load.
+        {t(locale, "emma.plan.stageLoadNotice")}
       </p>
       {!!failedSnapshots.length && (
         <div className="tw-mt-4 tw-rounded-lg tw-bg-[#282026]/80 tw-p-4 tw-ring-1 tw-ring-[#632c28]">
           <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-error">
-            Snapshot attention required
+            {t(locale, "emma.snapshotAttentionRequiredStatus")}
           </p>
           <p className="tw-m-0 tw-mt-2 tw-text-sm tw-font-light tw-text-[#fcc5c1]">
-            {failedSnapshots.length} snapshot
-            {failedSnapshots.length > 1 ? "s are" : " is"} unresolved. Retry or
-            delete failed snapshots before moving on. EMMA will keep checking in
-            the background for late completions.
+            {t(
+              locale,
+              selectPluralCategory(locale, failedSnapshots.length) === "one"
+                ? "distributionPlanActions.unresolvedOne"
+                : "distributionPlanActions.unresolvedOther",
+              { count: formatInteger(locale, failedSnapshots.length) }
+            )}
           </p>
         </div>
       )}
@@ -262,8 +270,8 @@ export default function CreateSnapshots() {
             />
           ) : (
             <DistributionPlanEmptyTablePlaceholder
-              title="No Collection Snapshots Added"
-              description="To proceed, please add your snapshots. This space will showcase your collection once they're added."
+              title={t(locale, "emma.plan.noCollectionSnapshotsAddedTitle")}
+              description={t(locale, "emma.plan.addSnapshotsToProceedMessage")}
             />
           )}
         </div>

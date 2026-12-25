@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   DROPDOWN_CHECKMARK_CLASSES,
   getDropdownOptionStateClasses,
@@ -15,7 +16,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import FontAwesomeSvgIcon from "@/components/common/icons/FontAwesomeSvgIcon";
 import Link from "next/link";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useState } from "react";
 import { AuthContext } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { signOutAndRemoveLocalData } from "@/components/auth/signOutLocalData";
@@ -23,19 +24,19 @@ import { DisplayedProfileChangedError } from "@/services/auth/displayed-wallet-g
 import { useChainSwitcher } from "@/components/header/useChainSwitcher";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { getMessageLocale, t } from "@/i18n/messages";
+import "@/i18n/namespaces/access-actions";
 import DevicesIcon from "@/components/common/icons/DevicesIcon";
 import HeaderUserConnectedAccounts from "./connected/HeaderUserConnectedAccounts";
 import HeaderUserProxyDropdownItem from "./HeaderUserProxyDropdownItem";
 import HeaderBookmarksLink from "./HeaderBookmarksLink";
 import HeaderArtworkDocumentationLink from "./HeaderArtworkDocumentationLink";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
+import { hasOlderProxyAction } from "@/helpers/profile-proxy.helpers";
+import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 
 import DeviceSetupMenuAction from "@/components/device-signing/DeviceSetupMenuAction";
 import { isDeviceSecurityStatusEnabled } from "@/components/device-signing/DeviceSecurityStatus";
-
-const HEADER_USER_MENU_LOCALE = DEFAULT_LOCALE;
 
 export default function HeaderUserMenuDropdown({
   isOpen,
@@ -50,6 +51,7 @@ export default function HeaderUserMenuDropdown({
   readonly onClose: () => void;
   readonly onOpenConnect?: (() => void) | undefined;
 }) {
+  const locale = useBrowserLocale();
   const {
     address,
     isConnected,
@@ -73,8 +75,16 @@ export default function HeaderUserMenuDropdown({
     sessionUpgradeRequired,
     setToast,
   } = useContext(AuthContext);
-  const hasProxySection =
-    !!activeProfileProxy || receivedProfileProxies.length > 0;
+  const identityEditingPaused = useIdentityEditingPaused();
+  // From the identity freeze, proxy TDH replaces REP and NIC proxies: the
+  // menu lists a received proxy with another action, or the one in use.
+  const menuProfileProxies = identityEditingPaused
+    ? receivedProfileProxies.filter(
+        (proxy) =>
+          proxy.id === activeProfileProxy?.id || hasOlderProxyAction(proxy)
+      )
+    : receivedProfileProxies;
+  const hasProxySection = !!activeProfileProxy || menuProfileProxies.length > 0;
   const hasConnectDeviceAction = onOpenConnect !== undefined;
   const hasSessionUpgradeAction =
     sessionUpgradeRequired && requestSessionUpgrade !== undefined;
@@ -82,10 +92,14 @@ export default function HeaderUserMenuDropdown({
     hasConnectDeviceAction || hasSessionUpgradeAction;
   const { chains, currentChainName, nextChainName, switchToNextChain } =
     useChainSwitcher();
-  const upgradeAuthenticationLabel = t(
-    HEADER_USER_MENU_LOCALE,
-    "auth.sessionUpgrade.action"
+  const upgradeAuthenticationLabel = t(locale, "auth.sessionUpgrade.action");
+  const walletLabel = t(
+    locale,
+    isConnected ? "appSidebar.disconnectWallet" : "appSidebar.connectWallet"
   );
+  const switchChainLabel = t(locale, "appSidebar.switchChain", {
+    chain: nextChainName,
+  });
 
   const onActivateProfileProxy = async (
     profileProxy: ApiProfileProxy | null
@@ -108,7 +122,7 @@ export default function HeaderUserMenuDropdown({
       return profile.handle;
     }
     const wallet = profile?.wallets?.find(
-      (w) => w.wallet.toLowerCase() === address?.toLocaleLowerCase()
+      (w) => w.wallet.toLowerCase() === address?.toLowerCase()
     );
     if (wallet?.display) {
       return wallet.display;
@@ -116,10 +130,10 @@ export default function HeaderUserMenuDropdown({
     if (address) {
       return address.slice(0, 6);
     }
-    throw new Error("No label found");
+    return t(locale, "navigation.controls.primaryProfileLabel");
   };
 
-  const [label, setLabel] = useState(getLabel());
+  const label = getLabel();
   const profilePath = (() => {
     if (profile.handle) {
       return `/${profile.handle}`;
@@ -130,7 +144,6 @@ export default function HeaderUserMenuDropdown({
     return null;
   })();
   const [pendingAction, setPendingAction] = useState<string | null>(null);
-  useEffect(() => setLabel(getLabel()), [profile, address]);
 
   const runMenuAction = async ({
     action,
@@ -171,7 +184,7 @@ export default function HeaderUserMenuDropdown({
     void runMenuAction({
       action: () => seizeSwitchConnectedAccount(nextAddress),
       pendingKey: `switch-connected-account-${nextAddress.toLowerCase()}`,
-      errorMessage: "Failed to switch connected account. Please try again.",
+      errorMessage: t(locale, "appSidebar.accountSwitchFailed"),
     });
   };
 
@@ -185,7 +198,9 @@ export default function HeaderUserMenuDropdown({
     <div>
       {isOpen && (
         <div
-          className="tw-fixed tw-bottom-16 tw-z-[9999] tw-mb-2 tw-mt-1 tw-w-80 tw-max-w-[calc(100vw-2rem)] tw-rounded-lg tw-bg-iron-800 tw-shadow-xl tw-ring-1 tw-ring-black tw-ring-opacity-5 motion-safe:tw-animate-sidebar-account-menu-in motion-reduce:tw-animate-none"
+          id="user-menu"
+          lang={locale}
+          className="tw-fixed tw-bottom-16 tw-z-[9999] tw-mb-2 tw-mt-1 tw-w-80 tw-max-w-[calc(100vw-3rem)] tw-break-words tw-rounded-lg tw-bg-iron-800 tw-shadow-xl tw-ring-1 tw-ring-black tw-ring-opacity-5 motion-safe:tw-animate-sidebar-account-menu-in motion-reduce:tw-animate-none"
           style={{
             left: "calc(var(--layout-margin, 0px) + 1.5rem)",
           }}
@@ -209,8 +224,10 @@ export default function HeaderUserMenuDropdown({
                         void runMenuAction({
                           action: seizeAddConnectedAccount,
                           pendingKey: "add-account",
-                          errorMessage:
-                            "Failed to add connected account. Please try again.",
+                          errorMessage: t(
+                            locale,
+                            "accessActions.accountAddFailed"
+                          ),
                         });
                       }}
                       onSignOutAll={() => {
@@ -222,7 +239,7 @@ export default function HeaderUserMenuDropdown({
                             ),
                           pendingKey: "logout-all",
                           errorMessage: t(
-                            HEADER_USER_MENU_LOCALE,
+                            locale,
                             "auth.signOut.error.allProfilesRetry"
                           ),
                         });
@@ -233,15 +250,15 @@ export default function HeaderUserMenuDropdown({
                 )}
                 {hasProxySection && (
                   <li className="tw-mx-0 tw-flex tw-flex-col tw-gap-y-2 tw-px-2">
-                    <p className="tw-m-0 tw-px-3 tw-pt-2 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-500">
-                      Proxy Profile
+                    <p className="tw-m-0 tw-px-3 tw-pt-2 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400">
+                      {t(locale, "profileDisplay.proxyProfile")}
                     </p>
                     <div className="tw-h-full">
                       <button
                         type="button"
                         disabled={pendingAction !== null}
                         aria-pressed={!activeProfileProxy}
-                        className={`${getDropdownOptionStateClasses(!activeProfileProxy)} tw-group tw-relative tw-flex tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-px-3 tw-py-2.5 tw-text-left tw-text-white tw-transition tw-duration-300 tw-ease-out focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400 disabled:tw-cursor-wait disabled:tw-opacity-60`}
+                        className={`${getDropdownOptionStateClasses(!activeProfileProxy)} tw-group tw-relative tw-flex tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-px-3 tw-py-2.5 tw-text-left tw-text-white tw-transition tw-duration-300 tw-ease-out focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 disabled:tw-cursor-wait disabled:tw-opacity-60`}
                         onClick={() => onActivateProfileProxy(null)}
                       >
                         {profile.pfp ? (
@@ -249,8 +266,14 @@ export default function HeaderUserMenuDropdown({
                             className="tw-relative tw-h-6 tw-w-6 tw-flex-none tw-flex-shrink-0 tw-overflow-hidden tw-rounded-lg"
                             title={
                               activeProfileProxy
-                                ? "Use primary profile"
-                                : "Primary profile"
+                                ? t(
+                                    locale,
+                                    "navigation.controls.usePrimaryProfile"
+                                  )
+                                : t(
+                                    locale,
+                                    "navigation.controls.primaryProfileLabel"
+                                  )
                             }
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element -- profile pictures come from arbitrary remote hosts at a fixed 24px size; keep them unoptimized as before. */}
@@ -259,7 +282,8 @@ export default function HeaderUserMenuDropdown({
                                 profile.pfp,
                                 ImageScale.W_200_H_200
                               )}
-                              alt={`${label} avatar`}
+                              alt={t(locale, "common.avatar", { name: label })}
+                              lang={getMessageLocale(locale, "common.avatar")}
                               className="tw-absolute tw-inset-0 tw-block tw-h-full tw-w-full tw-rounded-lg tw-bg-iron-700 tw-object-cover tw-transition tw-duration-300 tw-ease-out"
                             />
                           </div>
@@ -272,13 +296,19 @@ export default function HeaderUserMenuDropdown({
                             } tw-h-6 tw-w-6 tw-flex-none tw-flex-shrink-0 tw-rounded-lg tw-transition tw-duration-300 tw-ease-out`}
                             title={
                               activeProfileProxy
-                                ? "Use primary profile"
-                                : "Primary profile"
+                                ? t(
+                                    locale,
+                                    "navigation.controls.usePrimaryProfile"
+                                  )
+                                : t(
+                                    locale,
+                                    "navigation.controls.primaryProfileLabel"
+                                  )
                             }
                           ></div>
                         )}
-                        <div className="tw-inline-flex tw-w-full tw-items-center tw-justify-between tw-truncate">
-                          <span className="tw-text-md tw-font-medium tw-text-white">
+                        <div className="tw-inline-flex tw-min-w-0 tw-flex-1 tw-items-center tw-justify-between">
+                          <span className="tw-min-w-0 tw-break-words tw-text-md tw-font-medium tw-text-white">
                             {label}
                           </span>
                           {!activeProfileProxy && (
@@ -301,7 +331,7 @@ export default function HeaderUserMenuDropdown({
                         </div>
                       </button>
                     </div>
-                    {receivedProfileProxies.map((profileProxy) => (
+                    {menuProfileProxies.map((profileProxy) => (
                       <HeaderUserProxyDropdownItem
                         key={profileProxy.id}
                         profileProxy={profileProxy}
@@ -319,21 +349,23 @@ export default function HeaderUserMenuDropdown({
                         void runMenuAction({
                           action: seizeDisconnect,
                           pendingKey: "disconnect",
-                          errorMessage:
-                            "Failed to disconnect wallet. Please try again.",
+                          errorMessage: t(
+                            locale,
+                            "accessActions.walletDisconnectFailed"
+                          ),
                         });
                       }}
                       disabled={pendingAction !== null}
                       type="button"
-                      aria-label="Disconnect"
-                      className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
+                      aria-label={walletLabel}
+                      className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
                     >
                       <FontAwesomeSvgIcon
                         icon={faPlugCircleMinus}
                         height={20}
                         width={20}
                       />
-                      <span>Disconnect Wallet</span>
+                      <span>{walletLabel}</span>
                     </button>
                   ) : (
                     <button
@@ -341,21 +373,23 @@ export default function HeaderUserMenuDropdown({
                         void runMenuAction({
                           action: seizeConnectFresh,
                           pendingKey: "connect",
-                          errorMessage:
-                            "Failed to open wallet connection. Please try again.",
+                          errorMessage: t(
+                            locale,
+                            "webSidebar.account.connectFailed"
+                          ),
                         });
                       }}
                       disabled={pendingAction !== null}
                       type="button"
-                      aria-label="Connect"
-                      className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
+                      aria-label={walletLabel}
+                      className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
                     >
                       <FontAwesomeSvgIcon
                         icon={faPlugCirclePlus}
                         height={20}
                         width={20}
                       />
-                      <span>Connect Wallet</span>
+                      <span>{walletLabel}</span>
                     </button>
                   )}
                   {hasConnectionActions && (
@@ -369,18 +403,12 @@ export default function HeaderUserMenuDropdown({
                         <button
                           onClick={onOpenConnect}
                           type="button"
-                          aria-label={t(
-                            HEADER_USER_MENU_LOCALE,
-                            "headerUserMenu.connectDevice"
-                          )}
-                          className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
+                          aria-label={t(locale, "headerUserMenu.connectDevice")}
+                          className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
                         >
                           <DevicesIcon className="tw-size-5 tw-flex-shrink-0" />
                           <span>
-                            {t(
-                              HEADER_USER_MENU_LOCALE,
-                              "headerUserMenu.connectDevice"
-                            )}
+                            {t(locale, "headerUserMenu.connectDevice")}
                           </span>
                         </button>
                       )}
@@ -392,14 +420,16 @@ export default function HeaderUserMenuDropdown({
                                 await requestSessionUpgrade();
                               },
                               pendingKey: "upgrade-auth",
-                              errorMessage:
-                                "Failed to start authentication upgrade. Please try again.",
+                              errorMessage: t(
+                                locale,
+                                "accessActions.authenticationUpgradeFailed"
+                              ),
                             });
                           }}
                           disabled={pendingAction !== null}
                           type="button"
                           aria-label={upgradeAuthenticationLabel}
-                          className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
+                          className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
                         >
                           <FontAwesomeSvgIcon
                             icon={faShieldHalved}
@@ -415,20 +445,22 @@ export default function HeaderUserMenuDropdown({
                 {isConnected && chains.length > 1 && (
                   <li className="tw-h-full tw-px-2 tw-pt-2">
                     <span className="tw-relative tw-flex tw-h-full tw-w-full tw-select-none tw-px-3 tw-pt-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out">
-                      Network: {currentChainName}
+                      {t(locale, "appSidebar.network", {
+                        chain: currentChainName,
+                      })}
                     </span>
                     <button
                       onClick={onSwitchChain}
                       type="button"
-                      aria-label="Switch Chain"
-                      className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
+                      aria-label={switchChainLabel}
+                      className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
                     >
                       <FontAwesomeSvgIcon
                         icon={faShuffle}
                         height={16}
                         width={16}
                       />
-                      <span>Switch to {nextChainName}</span>
+                      <span>{switchChainLabel}</span>
                     </button>
                   </li>
                 )}
@@ -438,30 +470,22 @@ export default function HeaderUserMenuDropdown({
                       <Link
                         href={profilePath}
                         onClick={onClose}
-                        aria-label={t(
-                          HEADER_USER_MENU_LOCALE,
-                          "headerUserMenu.profile"
-                        )}
-                        className="tw-relative tw-grid tw-h-11 tw-min-w-0 tw-flex-1 tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-iron-800 tw-px-3 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-no-underline tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-700 hover:tw-text-iron-50 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
+                        aria-label={t(locale, "headerUserMenu.profile")}
+                        className="tw-relative tw-grid tw-min-h-11 tw-min-w-0 tw-flex-1 tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-iron-800 tw-px-3 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-no-underline tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-700 hover:tw-text-iron-50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
                       >
                         <FontAwesomeSvgIcon
                           icon={faUser}
                           height={20}
                           width={20}
                         />
-                        <span>
-                          {t(HEADER_USER_MENU_LOCALE, "headerUserMenu.profile")}
-                        </span>
+                        <span>{t(locale, "headerUserMenu.profile")}</span>
                       </Link>
                     )}
                     <Link
                       href="/preferences"
                       onClick={onClose}
-                      aria-label={t(
-                        HEADER_USER_MENU_LOCALE,
-                        "profilePreferences.button"
-                      )}
-                      className="tw-relative tw-flex tw-size-11 tw-flex-shrink-0 tw-cursor-pointer tw-select-none tw-items-center tw-justify-center tw-rounded-lg tw-border-none tw-bg-iron-800 tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-700 hover:tw-text-iron-50 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
+                      aria-label={t(locale, "profilePreferences.button")}
+                      className="tw-relative tw-flex tw-size-11 tw-flex-shrink-0 tw-cursor-pointer tw-select-none tw-items-center tw-justify-center tw-rounded-lg tw-border-none tw-bg-iron-800 tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-700 hover:tw-text-iron-50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
                     >
                       <FontAwesomeSvgIcon
                         icon={faSliders}
@@ -487,28 +511,20 @@ export default function HeaderUserMenuDropdown({
                             seizeDisconnectAndLogout
                           ),
                         pendingKey: "logout",
-                        errorMessage: t(
-                          HEADER_USER_MENU_LOCALE,
-                          "auth.signOut.error.retry"
-                        ),
+                        errorMessage: t(locale, "auth.signOut.error.retry"),
                       });
                     }}
                     disabled={pendingAction !== null}
                     type="button"
-                    aria-label={t(
-                      HEADER_USER_MENU_LOCALE,
-                      "headerUserMenu.logout"
-                    )}
-                    className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
+                    aria-label={t(locale, "headerUserMenu.logout")}
+                    className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
                   >
                     <FontAwesomeSvgIcon
                       icon={faRightFromBracket}
                       height={20}
                       width={20}
                     />
-                    <span>
-                      {t(HEADER_USER_MENU_LOCALE, "headerUserMenu.logout")}
-                    </span>
+                    <span>{t(locale, "headerUserMenu.logout")}</span>
                   </button>
                 </li>
               </ul>

@@ -1,5 +1,9 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-results-panel";
 import Button from "@/components/utils/button/Button";
 import type { CommonSelectItem } from "@/components/utils/select/CommonSelect";
 import type { WaveDropsLeaderboardSort } from "@/hooks/useWaveDropsLeaderboard";
@@ -243,14 +247,17 @@ const DropModeGlyphIcon: React.FC<{
   </svg>
 );
 
-const getViewModeLabel = (mode: LeaderboardViewMode): string => {
+const getViewModeLabel = (
+  mode: LeaderboardViewMode,
+  locale: MessageLocale
+): string => {
   if (mode === "list") {
-    return "List view";
+    return t(locale, "waves.resultsPanel.leaderboard.listView");
   }
   if (mode === "grid") {
-    return "Grid view";
+    return t(locale, "waves.resultsPanel.leaderboard.gridView");
   }
-  return "Content only";
+  return t(locale, "waves.resultsPanel.leaderboard.contentOnly");
 };
 
 const getViewModeTabClass = (
@@ -291,59 +298,62 @@ export const HeaderViewModeTabs: React.FC<HeaderViewModeTabsProps> = ({
   viewMode,
   waveId,
   onViewModeChange,
-}) => (
-  <div
-    ref={refObject}
-    role="tablist"
-    aria-label="Leaderboard view modes"
-    className={`tw-box-border tw-flex ${isMainStage ? "tw-h-[38px]" : "tw-h-9 md:tw-h-[38px]"} tw-flex-shrink-0 tw-items-center tw-whitespace-nowrap ${CONNECTED_TAB_LIST_CLASSES} ${isMainStage ? "" : "tw-backdrop-blur"}`}
-  >
-    {viewModes.map((mode) => {
-      const label = getViewModeLabel(mode);
-      return (
-        <React.Fragment key={mode}>
-          <button
-            type="button"
-            role="tab"
-            aria-label={label}
-            aria-selected={viewMode === mode}
-            tabIndex={viewMode === mode ? 0 : -1}
-            className={getViewModeTabClass(mode, viewMode, isMainStage)}
-            onClick={() => onViewModeChange(mode)}
-            data-tooltip-id={`leaderboard-view-mode-${mode}-${waveId}`}
-          >
-            {getViewModeIcon(mode)}
-            <span className="tw-sr-only">{label}</span>
-          </button>
-          {typeof document !== "undefined" &&
-            createPortal(
-              <Tooltip
-                id={`leaderboard-view-mode-${mode}-${waveId}`}
-                place="top"
-                offset={8}
-                opacity={1}
-                positionStrategy="fixed"
-                style={{
-                  padding: "4px 8px",
-                  background: "#37373E",
-                  color: "white",
-                  fontSize: "13px",
-                  fontWeight: 500,
-                  borderRadius: "6px",
-                  boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
-                  zIndex: 99999,
-                  pointerEvents: "none",
-                }}
-              >
-                {label}
-              </Tooltip>,
-              document.body
-            )}
-        </React.Fragment>
-      );
-    })}
-  </div>
-);
+}) => {
+  const locale = useBrowserLocale();
+  return (
+    <div
+      ref={refObject}
+      role="tablist"
+      aria-label={t(locale, "waves.resultsPanel.leaderboard.viewModes")}
+      className={`tw-box-border tw-flex ${isMainStage ? "tw-h-[38px]" : "tw-h-9 md:tw-h-[38px]"} tw-flex-shrink-0 tw-items-center tw-whitespace-nowrap ${CONNECTED_TAB_LIST_CLASSES} ${isMainStage ? "" : "tw-backdrop-blur"}`}
+    >
+      {viewModes.map((mode) => {
+        const label = getViewModeLabel(mode, locale);
+        return (
+          <React.Fragment key={mode}>
+            <button
+              type="button"
+              role="tab"
+              aria-label={label}
+              aria-selected={viewMode === mode}
+              tabIndex={viewMode === mode ? 0 : -1}
+              className={getViewModeTabClass(mode, viewMode, isMainStage)}
+              onClick={() => onViewModeChange(mode)}
+              data-tooltip-id={`leaderboard-view-mode-${mode}-${waveId}`}
+            >
+              {getViewModeIcon(mode)}
+              <span className="tw-sr-only">{label}</span>
+            </button>
+            {typeof document !== "undefined" &&
+              createPortal(
+                <Tooltip
+                  id={`leaderboard-view-mode-${mode}-${waveId}`}
+                  place="top"
+                  offset={8}
+                  opacity={1}
+                  positionStrategy="fixed"
+                  style={{
+                    padding: "4px 8px",
+                    background: "#37373E",
+                    color: "white",
+                    fontSize: "13px",
+                    fontWeight: 500,
+                    borderRadius: "6px",
+                    boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+                    zIndex: 99999,
+                    pointerEvents: "none",
+                  }}
+                >
+                  {label}
+                </Tooltip>,
+                document.body
+              )}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+};
 
 interface PriceFilterToggleProps {
   readonly isCompactActions: boolean;
@@ -363,32 +373,37 @@ export const PriceFilterToggle: React.FC<PriceFilterToggleProps> = ({
   onTogglePriceFilters,
   className,
   testId = "leaderboard-price-toggle",
-}) => (
-  <button
-    type="button"
-    data-testid={testId}
-    aria-label="Toggle filters"
-    aria-expanded={isPriceFiltersOpen}
-    aria-controls={`leaderboard-price-panel-${waveId}`}
-    onClick={onTogglePriceFilters}
-    className={`tw-inline-flex tw-h-9 tw-items-center tw-rounded-lg tw-border tw-border-solid tw-text-meta tw-font-medium tw-transition ${
-      isCompactActions
-        ? "tw-w-9 tw-justify-center tw-px-0"
-        : "tw-gap-2 tw-px-3.5"
-    } ${
-      isPriceFiltersOpen || hasActivePriceFilters
-        ? "tw-border-white/15 tw-bg-white/10 tw-text-iron-100"
-        : "tw-border-white/10 tw-bg-iron-950 tw-text-iron-200 desktop-hover:hover:tw-border-white/15 desktop-hover:hover:tw-bg-white/5"
-    } ${className ?? ""}`}
-  >
-    <AdjustmentsHorizontalIcon className="tw-size-4 tw-flex-shrink-0" />
-    {isCompactActions ? (
-      <span className="tw-sr-only">Filters</span>
-    ) : (
-      <span>Filters</span>
-    )}
-  </button>
-);
+}) => {
+  const locale = useBrowserLocale();
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      aria-label={t(locale, "waves.resultsPanel.leaderboard.toggleFilters")}
+      aria-expanded={isPriceFiltersOpen}
+      aria-controls={`leaderboard-price-panel-${waveId}`}
+      onClick={onTogglePriceFilters}
+      className={`tw-inline-flex tw-h-9 tw-items-center tw-rounded-lg tw-border tw-border-solid tw-text-meta tw-font-medium tw-transition ${
+        isCompactActions
+          ? "tw-w-9 tw-justify-center tw-px-0"
+          : "tw-gap-2 tw-px-3.5"
+      } ${
+        isPriceFiltersOpen || hasActivePriceFilters
+          ? "tw-border-white/15 tw-bg-white/10 tw-text-iron-100"
+          : "tw-border-white/10 tw-bg-iron-950 tw-text-iron-200 desktop-hover:hover:tw-border-white/15 desktop-hover:hover:tw-bg-white/5"
+      } ${className ?? ""}`}
+    >
+      <AdjustmentsHorizontalIcon className="tw-size-4 tw-flex-shrink-0" />
+      {isCompactActions ? (
+        <span className="tw-sr-only">
+          {t(locale, "waves.resultsPanel.leaderboard.filters")}
+        </span>
+      ) : (
+        <span>{t(locale, "waves.resultsPanel.leaderboard.filters")}</span>
+      )}
+    </button>
+  );
+};
 
 interface PriceActionsProps extends PriceFilterToggleProps {
   readonly createLabel: string;
@@ -451,64 +466,67 @@ export const MeasurementProbes: React.FC<MeasurementProbesProps> = ({
   sortDropdownProbeRef,
   actionsFullProbeRef,
   actionsIconProbeRef,
-}) => (
-  <div
-    aria-hidden="true"
-    className="tw-pointer-events-none tw-absolute tw-left-0 tw-top-0 tw-h-0 tw-overflow-hidden tw-whitespace-nowrap tw-opacity-0"
-  >
+}) => {
+  const locale = useBrowserLocale();
+  return (
     <div
-      ref={sortTabsProbeRef}
-      className="tw-inline-flex tw-items-center tw-gap-x-1 tw-rounded-lg tw-bg-iron-950 tw-p-1 tw-ring-1 tw-ring-inset tw-ring-iron-700"
+      aria-hidden="true"
+      className="tw-pointer-events-none tw-absolute tw-left-0 tw-top-0 tw-h-0 tw-overflow-hidden tw-whitespace-nowrap tw-opacity-0"
     >
-      {sortItems.map((item) => (
-        <div
-          key={item.key}
-          className="tw-flex tw-items-center tw-justify-center tw-whitespace-nowrap tw-rounded-lg tw-border-0 tw-px-3 tw-py-2.5 tw-text-meta tw-font-medium"
-        >
-          {item.label}
-        </div>
-      ))}
-    </div>
-
-    <div
-      ref={sortDropdownProbeRef}
-      className="tailwind-scope tw-inline-flex tw-whitespace-nowrap tw-rounded-lg tw-py-2.5 tw-pl-2 tw-pr-6 tw-text-meta tw-font-medium tw-ring-1 tw-ring-inset tw-ring-iron-700"
-    >
-      {activeSortLabel}
-    </div>
-
-    {showPriceActions && (
-      <>
-        <div
-          ref={actionsFullProbeRef}
-          className="tw-inline-flex tw-items-center tw-gap-2"
-        >
-          <div className="tw-inline-flex tw-h-9 tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-px-3.5 tw-text-meta tw-font-medium tw-text-iron-200">
-            <AdjustmentsHorizontalIcon className="tw-size-4 tw-flex-shrink-0" />
-            <span>Filters</span>
+      <div
+        ref={sortTabsProbeRef}
+        className="tw-inline-flex tw-items-center tw-gap-x-1 tw-rounded-lg tw-bg-iron-950 tw-p-1 tw-ring-1 tw-ring-inset tw-ring-iron-700"
+      >
+        {sortItems.map((item) => (
+          <div
+            key={item.key}
+            className="tw-flex tw-items-center tw-justify-center tw-whitespace-nowrap tw-rounded-lg tw-border-0 tw-px-3 tw-py-2.5 tw-text-meta tw-font-medium"
+          >
+            {item.label}
           </div>
-          {showCreateAction && (
-            <div className="tw-inline-flex tw-items-center tw-justify-center tw-gap-x-1.5 tw-whitespace-nowrap tw-rounded-lg tw-border-0 tw-bg-iron-200 tw-px-3.5 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-950 tw-ring-1 tw-ring-inset tw-ring-white">
-              <PlusIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />
-              <span>{createLabel}</span>
-            </div>
-          )}
-        </div>
+        ))}
+      </div>
 
-        <div
-          ref={actionsIconProbeRef}
-          className="tw-inline-flex tw-items-center tw-gap-2"
-        >
-          <div className="tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-text-xs tw-font-semibold tw-text-iron-200">
-            <AdjustmentsHorizontalIcon className="tw-size-4 tw-flex-shrink-0" />
-          </div>
-          {showCreateAction && (
-            <div className="tw-inline-flex tw-items-center tw-justify-center tw-gap-x-1.5 tw-whitespace-nowrap tw-rounded-lg tw-border-0 tw-bg-iron-200 tw-px-2.5 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-950 tw-ring-1 tw-ring-inset tw-ring-white">
-              <DropModeGlyphIcon />
+      <div
+        ref={sortDropdownProbeRef}
+        className="tailwind-scope tw-inline-flex tw-whitespace-nowrap tw-rounded-lg tw-py-2.5 tw-pl-2 tw-pr-6 tw-text-meta tw-font-medium tw-ring-1 tw-ring-inset tw-ring-iron-700"
+      >
+        {activeSortLabel}
+      </div>
+
+      {showPriceActions && (
+        <>
+          <div
+            ref={actionsFullProbeRef}
+            className="tw-inline-flex tw-items-center tw-gap-2"
+          >
+            <div className="tw-inline-flex tw-h-9 tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-px-3.5 tw-text-meta tw-font-medium tw-text-iron-200">
+              <AdjustmentsHorizontalIcon className="tw-size-4 tw-flex-shrink-0" />
+              <span>{t(locale, "waves.resultsPanel.leaderboard.filters")}</span>
             </div>
-          )}
-        </div>
-      </>
-    )}
-  </div>
-);
+            {showCreateAction && (
+              <div className="tw-inline-flex tw-items-center tw-justify-center tw-gap-x-1.5 tw-whitespace-nowrap tw-rounded-lg tw-border-0 tw-bg-iron-200 tw-px-3.5 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-950 tw-ring-1 tw-ring-inset tw-ring-white">
+                <PlusIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />
+                <span>{createLabel}</span>
+              </div>
+            )}
+          </div>
+
+          <div
+            ref={actionsIconProbeRef}
+            className="tw-inline-flex tw-items-center tw-gap-2"
+          >
+            <div className="tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-text-xs tw-font-semibold tw-text-iron-200">
+              <AdjustmentsHorizontalIcon className="tw-size-4 tw-flex-shrink-0" />
+            </div>
+            {showCreateAction && (
+              <div className="tw-inline-flex tw-items-center tw-justify-center tw-gap-x-1.5 tw-whitespace-nowrap tw-rounded-lg tw-border-0 tw-bg-iron-200 tw-px-2.5 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-950 tw-ring-1 tw-ring-inset tw-ring-white">
+                <DropModeGlyphIcon />
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};

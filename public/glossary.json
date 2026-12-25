@@ -4,7 +4,7 @@
   "base_url": "https://6529.io",
   "description": "Glossary of 6529 terms projected from the site's curated help corpus. Each term links back to its help-index.json record via id.",
   "source": "/help-index.json",
-  "term_count": 28,
+  "term_count": 29,
   "terms": [
     {
       "id": "about.license",
@@ -21,6 +21,7 @@
       ],
       "facts": [
         "The License page lives at /about/license.",
+        "The license page opens in English. Choose Read translation for a reference copy when available. Choose View English original to switch back.",
         "The Memes and Meme Lab NFTs are released by the artists under a Creative Commons 0 public-domain license to the maximum extent allowed by law.",
         "The page says people can use The Memes and Meme Lab art for commercial or non-commercial purposes without seeking permission from the artists, subject to rights the artists do not control.",
         "Gradient NFTs are treated differently: they have not been released under CC0, and the page warns against uses that could confuse people into thinking a product or service is offered by 6529."
@@ -108,10 +109,11 @@
         "Opening /emma while signed in goes directly to /emma/plans, including with a restored session and no live wallet connection. A connected wallet alone is not a signed-in session.",
         "Signed-out users at /emma see wallet guidance and a Connect wallet or Sign in action. Opening a plan while signed out preserves that plan destination through sign-in.",
         "About EMMA, the question-mark link beside the title on the entry and plans pages, opens /emma/help. This public help page contains the full introduction, Janus link, TDH policy, and Back to EMMA link.",
+        "Tab to an EMMA plan name and press Enter to open it. In Create Custom Snapshot, select Download example CSV file to save a sample. In Build Phases, tab to a group option and press Enter or Space to select it. Use the arrow keys to change the weight for random holders. In the Snapshot list, move with the arrow keys and press Enter to select.",
         "The distribution plan tool helps build mint plans with airdrops, allowlists, and public minting in one or more phases.",
         "An EMMA plan step is encoded in the URL, for example ?step=review. Refreshing or reopening the link restores the requested step if the saved plan is ready for it. Otherwise EMMA opens the first step that needs attention.",
         "In EMMA Review, distribution administrators confirm the token ID and choose Prepare manually or Process and Finalize. This browser remembers the confirmed token for the signed-in profile and plan. Use Change Token ID to update it. The first saved manual action or creation of a background job sets the mode. Reset Subscriptions clears subscriber work and restores both choices while keeping artist and team uploads.",
-        "In EMMA Review, the Artist Airdrops and Team Airdrops rows have View, Upload, and Download CSV icons. Choose a CSV file to fill CSV rows, or paste wallet-and-count data rows directly. Edit the rows before uploading. Files can include the downloaded address,count header. Open CSV format for an example.",
+        "In EMMA Review, the Artist Airdrops and Team Airdrops rows have View, Upload, and Download CSV icons. In the phone apps the download icon reads Save or share; Android app versions that can save to the phone keep Download CSV, which saves to Downloads, and add Share. Choose a CSV file to fill CSV rows, or paste wallet-and-count data rows directly. Edit the rows before uploading. Files can include the downloaded address,count header. Open CSV format for an example.",
         "Process and Finalize recognizes one phase each for 0, 1, and 2. For example, Phase 1, Phase1, P 1, P1, and 1 are equivalent regardless of case. Missing or duplicate phases block processing. Empty phases are accepted and Public is generated automatically.",
         "EMMA Review shows the current step while processing. The blue Download lists icon appears in each phase and Public row after processing completes with matching phase inputs. The preparation row shows Completed with Lists ready to download as secondary text. In manual mode, a red × or green check beside Finalize Distribution shows whether finalization is complete.",
         "If EMMA couldn’t load processing status, use Retry status check. Manual finalization and finalized counts for subscription airdrops and allowlists are in Prepare distribution. Below it, the Distribution Photos row shows an Upload icon when empty and a View (eye) icon when photos exist. In the gallery, add photos, replace all, or use the stacked icons on a thumbnail to replace or remove that photo. To delete every photo, choose Clear all, then Save changes. New and replacement photos are marked New until saved. On narrow screens, baseline JSON, CSV and Manifold downloads are available under Exports.",
@@ -321,8 +323,9 @@
       ],
       "facts": [
         "Network Levels are an integrated signal based on TDH and REP.",
-        "The levels page presents its explanation above a full-width table of all Level 0 through 100 thresholds.",
-        "When a signed-in active profile is available, the levels page shows its current Level, combined TDH and REP, next Level, and additional amount needed; an active proxy profile takes precedence.",
+        "The levels page presents its explanation above a full-width table of Level 0 through 200 thresholds.",
+        "There is no top level. Levels 0 to 100 use set thresholds. Above Level 100, each level needs 4% more TDH + REP than the one before, rounded down: Level 101 needs 26,000,000 and Level 150 needs 177,667,015.",
+        "When a signed-in active profile is available, the levels page shows its current Level, combined TDH and REP, next Level, and additional amount needed. The remaining amount rounds up to a whole point. An active proxy profile takes precedence.",
         "Signed-out users and users whose profile data is unavailable see the general reference page without a personalized empty state or calculator.",
         "Levels are shown across profile and Network surfaces where relevant."
       ],
@@ -434,6 +437,7 @@
         "On desktop, Grant Rep, Rate NIC and REP contributor lists retain their top alignment about 14% down the viewport. NIC lists start about 10% down, are at most 560px wide and 80% of the viewport height, and scroll inside while the owner footer stays visible. Mobile keeps the draggable bottom sheets and safe-area padding.",
         "The REP categories summary says You assigned: with the same grouped integer format as Total REP, without a plus sign and with a minus sign only for negative values. The summary stays to the left of Grant Rep at every screen size. On mobile and medium screens the pair sits at the right of the category heading; when space is tight, the whole pair wraps below with the same order and an 8px gap. The You assigned summary is plain information with no chevron, click action or hover state. Grant Rep is the only header entry point to the modal, which lists your assigned categories and amounts.",
         "The exact MemesNominee category is marked as counting toward the 50,000 REP submission requirement and is surfaced first when the typed value differs only by capitalization, spacing, punctuation, or Unicode width. Category names use the same light text; only the Counts for submissions badge is green. Active suggestions use a soft grey fill, with a blue outline only when the suggestion itself has keyboard focus. Phones dim the matching typed portion of each suggestion. Guidance appears once directly below the field. Typing a look-alike immediately shows an amber note explaining that it remains a separate category and only exact MemesNominee counts. Exact MemesNominee confirms the requirement in green.",
+        "If Grant Rep asks you to connect your wallet, connect a wallet on your signed-in profile. Scanning the Connect Device QR code alone does not provide a signer for REP on the 6529 Network. Your draft stays in the dialog. You can keep the same category. For a permission error, check which profile you are using. For too many requests, wait. If the save is unconfirmed, check your rating before trying again.",
         "In the Grant Rep and Rate NIC dialogs, type the desired total, including any existing contribution. REP and NIC amount inputs show locale-aware digit grouping while unfocused and plain digits while editing, without changing the saved value. The plus/minus symbols are informational, not buttons. Use Grant Rep or Save to save, or Cancel to leave without saving.",
         "REP category tags open a contributor list inline on desktop or in a draggable bottom sheet on mobile and the native app. The labeled Open category ↗ action opens the global category view; it stays on the left of the Received footer during editing, on desktop and mobile. Eligible members viewing another profile see their pinned You row first in every category they may rate, with their avatar and an amount input. Existing positive or negative amounts prefill; a first contribution starts empty with placeholder 0. On desktop its amount is focused on opening without selecting the digits; mobile keeps the sheet title focused without opening the keyboard. Your two-row block stays above the scrolling raters with a thin divider. Its fixed second row shows Available REP on the left and reserves the right side for the action. Changing an existing amount shows a muted old value and arrow, a new value in emerald when positive, rose when negative or neutral iron at zero, and a compact Save button below the input; a first contribution shows only Grant Rep. The action is about 30px tall, with 12px semibold text and 8px corners. Exceeding your allowance turns Available REP red and disables saving. Typing does not save; Enter saves, Escape restores the old amount, and ✓ Saved replaces the action for about 1.5 seconds. Available REP, the tag amount and header totals refresh. Own Received, signed-out and unauthorized views are read-only. In your own Given category outside proxy mode, edit receiver amounts together as the main way to adjust REP, using the same allowance and save rules as the full receiver list. Typed negative totals are supported; zero removes a rating. Changed Given values retain the footer's Cancel and Save. Enter saves; Escape cancels a draft, then closes the list. Saving refreshes totals, counts and activity. After the full save succeeds, the mobile and native category sheet closes after the brief confirmation in Received, dismisses the keyboard and returns focus to the category tag; the desktop expandable stays open. While REP saves, the header and drag handle stay in place, with Back, Close, Escape and dragging temporarily disabled to avoid a layout jump. A failed or partially saved batch keeps the sheet open with remaining edits available to retry. Category tags keep their order while a panel or sheet is open, so the editor does not jump when totals change. Closing it restores the current ranking by total. Failed edits stay for retry while successful writes are kept.",
         "On desktop, Received and Given REP categories use the same compact tags, arranged side by side and wrapping as needed. The open tag keeps its size and position; an 8px filled bridge joins it to the full-width contributor panel below its row. Tags and panels have subtle fills. Tags have a faint border that strengthens slightly on hover, while the joined panel has no outline. The contributor count appears only in the tag. The Given panel footer shows the current total, an arrow and the proposed total without crossing either amount out. Received keeps Open category in the footer and its editable contribution comparison in the pinned second row. Only one category is open at a time; mobile and native use the existing bottom sheet.",
@@ -468,19 +472,20 @@
         "proxy credits",
         "allocate rep proxy",
         "allocate nic proxy",
-        "acting as proxy"
+        "acting as proxy",
+        "older proxies"
       ],
       "facts": [
-        "The Profile Proxy tab exposes profile proxy relationships and actions.",
+        "The Proxy tab at /{user}/proxy shows proxy TDH first. On your own identity, Older proxies follows it: the proxies made on 6529.io before proxy TDH. From the identity freeze, proxy TDH replaces their REP and NIC actions. That list then shows only the other actions, and a proxy left with none drops out. With no older proxies left, the section hides where proxy TDH shows above it. Otherwise it says No proxies. The account menu drops received proxies with only REP and NIC actions, unless it's the one in use. /{user}/proxy-tdh redirects to /{user}/proxy.",
         "When proxy action creation is available, choose an action type in Assign Proxy to configure credit or an end time. The configuration is inline on desktop and opens as a bottom sheet below 1024px. Cancel, swipe down, or tap outside the sheet to return to the action choices. The sheet stays open while saving.",
         "On a phone or tablet, the end-time unit opens Time Mode inside the same Assign Proxy sheet. Selecting a unit updates Expires At and returns to the form. The back arrow keeps the current unit, and swiping down closes the sheet.",
-        "Received proxies are profiles that let you act for them. Granted proxies are profiles you let act for you. Each relationship links the grantor and receiver above its action blocks. Action statuses read grantor to receiver with an arrow.",
+        "Received proxies are profiles that let you act for them. Granted proxies are profiles you let act for you. Each pair shares a card with links to both profiles above the action rows. Action statuses read grantor to receiver with an arrow.",
         "Within each proxy relationship, pending actions appear first, accepted actions next, and rejected or revoked actions last. Actions keep their original order within each group. Rejected and revoked actions have muted titles.",
-        "Each proxy action shows its name and available filled buttons above its statuses, Credit, Spent, Start and End details. Granted and Accepted are emerald, Pending is amber, and Rejected and Revoked are red. Accept is solid emerald and appears rightmost. Reject and Revoke have borderless tinted rose fills and labels that stay rose on hover and focus. Restore uses a neutral secondary button. Credit and end-time editors open inside the action's block on desktop and in a bottom sheet below 1024px on mobile web and in the app. The sheet title is the action name. On phones, Cancel and Update share one row. Cancel returns to the action details without saving. Choosing an end-time unit uses the same sheet and keeps the draft.",
+        "Each proxy action has a row with its name, statuses, Credit, Spent, Start and End details. Buttons appear on the right or below the details on a narrow card. Granted and Accepted are emerald, Pending is amber, and Rejected and Revoked are red. Accept is solid emerald and appears rightmost. Reject and Revoke have borderless tinted rose fills and labels that stay rose on hover and focus. Restore uses a neutral secondary button. Credit and end-time editors open in the action row on desktop and in a bottom sheet below 1024px on mobile web and in the app. The sheet title is the action name. On phones, Cancel and Update share one row. Cancel returns to the action details without saving. Choosing an end-time unit uses the same sheet and keeps the draft.",
         "All, Received, and Granted filters remain visible as tabs on phone, tablet, and desktop. Arrow keys switch tabs; Home and End select the first and last tab.",
         "Proxy features help a profile allow another account to perform supported actions without handing over the primary wallet.",
         "To act as a received proxy, open your account menu and select the profile under Proxy Profile. If the wallet is disconnected, reconnect the wallet belonging to your signed-in profile; the selected proxy resumes and asks for a sign-in signature. On an unsupported network, switch to a supported network and select the profile again. Your current session and selection stay in place until sign-in succeeds. Canceling or a failed sign-in shows an error. Select your own profile under Proxy Profile to return to the primary profile, which also requires signing in.",
-        "Current proxy action creation supports Allocate Rep and Allocate NIC actions with a granted Credit amount and read-only Spent total.",
+        "Proxy action creation offered only Allocate Rep and Allocate NIC, with a granted Credit amount and read-only Spent total. Since identity editing paused for the move to the 6529 Network, Assign Proxy and Add A Proxy don't show.",
         "Proxy action availability and profile rating behavior depend on whether the active proxy has the relevant Allocate Rep or Allocate NIC permission.",
         "Proxy and delegation are related concepts but live in separate product areas."
       ],
@@ -522,6 +527,38 @@
         "profiles",
         "waves",
         "mentions",
+        "glossary"
+      ]
+    },
+    {
+      "id": "network.proxy-tdh",
+      "term": "Proxy TDH",
+      "aliases": [
+        "proxy tdh",
+        "what is proxy tdh",
+        "proxy tdh votes",
+        "someone votes for me",
+        "vote for someone else",
+        "give my tdh to someone",
+        "grant proxy tdh to someone"
+      ],
+      "facts": [
+        "Proxy TDH lets other identities use your TDH for you. It lasts until its end date, and either side can end it sooner.",
+        "/network/proxy-tdh explains proxy TDH. It opens with one picture: you grant another identity proxy TDH, an amount of your TDH until an end date, that it votes with for you.",
+        "You choose who holds proxy TDH, how much, what it covers and until when. The TDH stays yours. The identity that holds it can use it only for what you chose, until that date.",
+        "A proxy can cover votes in wave decisions, REP, NIC and wave REP, or any mix of them. It can cover every wave decision, or only some waves or decisions.",
+        "A proxy that covers votes starts after the next daily TDH update. A proxy for ratings only starts at once.",
+        "For a new proxy, choose a UTC end date 3 to 366 TDH days ahead. This leaves time for the TDH day to change while you sign. Either side can end the proxy sooner. If the proxy ends before it takes effect for votes, you get your voting power back at once. For an active voting proxy, you get it back after the next daily TDH update.",
+        "Proxy TDH lives on the 6529 Network. Each identity page shows its proxy TDH first in its Proxy tab at /{user}/proxy.",
+        "The Proxy tab shows proxy TDH only where the build has a chain gateway. /network/proxy-tdh shows either way."
+      ],
+      "canonical_path": "/network/proxy-tdh",
+      "related_paths": [
+        "/{user}/proxy"
+      ],
+      "tags": [
+        "network",
+        "proxy-tdh",
         "glossary"
       ]
     },
@@ -600,12 +637,16 @@
       ],
       "facts": [
         "Safe Collecting at /safe-collecting (formerly the Delegation Center) explains and sets up 6529's safe collecting system: keep NFTs in a vault that never connects to anything, and use 6529 from a hot wallet, while TDH, delegations, airdrops and subscriptions keep working as if every wallet were one.",
+        "Since the switch-on on 30 November 2026, never add a wallet whose key may be compromised to an identity: it could sign for the identity, and the identity's other wallets can't remove it yet. An old wallet whose address only became public can join if its key is safe. 6529 can't tell whether a wallet's key is compromised; that is the collector's call.",
+        "Since the switch-on on 30 November 2026, the recommended setup is: create your identity from your social wallet, then add your transaction wallet and vault at /network/identity, where each new wallet signs once to join. A SAFE can't sign on the 6529 Network yet, so a new SAFE vault can't join an identity for now; use a hardware-wallet vault. Then set minting and airdrop delegations for the whole identity in the Delegations on the 6529 Network panel on /safe-collecting, which covers the vault without it signing. NextGen mints still read NFTDelegation delegations.",
+        "Since the switch-on on 30 November 2026, the NFTDelegation contract tools on Safe Collecting (register forms, Delegation Manager, guided consolidation builder, primary address, locks, revokes and the Wallet Checker) carry a label saying they no longer count for 6529. NextGen mints still read NFTDelegation delegations, and anyone can keep using the contract.",
+        "Since the switch-on on 30 November 2026, consolidations are the wallets of one identity on the 6529 Network. Add wallets at /network/identity; a connected wallet there can remove only itself, not another wallet. Delegations that count for 6529 are set in the Delegations on the 6529 Network panel at the top of /safe-collecting. The other consolidation, delegation and Delegation Manager steps, including the guided setup and use case 999 registration, describe how it worked before the freeze: they register on the NFTDelegation contract, and registrations made there since the freeze don't count for 6529 (NextGen mints still read NFTDelegation delegations). A notice at the top of the page says so.",
         "The former /delegation URLs permanently redirect to the equivalent /safe-collecting pages, preserving query parameters and section anchors. Wallet Architecture is now /safe-collecting/tap-guide, and the FAQ and its articles are under /safe-collecting/faq.",
-        "It follows the Three Address Protocol (TAP): a vault (ideally a SAFE with hardware-wallet signers, or a hardware wallet) that holds NFTs and never connects; a transaction wallet on a hardware wallet that buys, sells and trades and acts as the vault's Delegation Manager; a hot social wallet that signs in to 6529, votes, posts, mints and pays for subscriptions and holds no NFTs; and optionally an old, burned or exposed address kept combined for its TDH.",
-        "The recommended setup for new collectors: the vault signs once to set its ENS name and appoint the transaction wallet as Delegation Manager (use case 998) on Any Collection; the guided setup combines the wallets with the manager signing for the vault; optionally the manager delegates minting to the social wallet; airdrops without a delegation go to the wallet with the most TDH, usually the vault.",
+        "Before the freeze on 29 November 2026: It follows the Three Address Protocol (TAP): a vault (ideally a SAFE with hardware-wallet signers, or a hardware wallet) that holds NFTs and never connects; a transaction wallet on a hardware wallet that buys, sells and trades and acts as the vault's Delegation Manager; a hot social wallet that signs in to 6529, votes, posts, mints and pays for subscriptions and holds no NFTs; and optionally an old, burned or exposed address kept combined for its TDH.",
+        "Before the freeze on 29 November 2026: The recommended setup for new collectors: the vault signs once to set its ENS name and appoint the transaction wallet as Delegation Manager (use case 998) on Any Collection; the guided setup combines the wallets with the manager signing for the vault; optionally the manager delegates minting to the social wallet; airdrops without a delegation go to the wallet with the most TDH, usually the vault.",
         "When a wallet is connected, the Your setup section lists the profile's wallets with TDH, primary and connected badges, which wallet manages which, minting and airdrop delegations, and a checklist with links to fix missing steps.",
         "The page links to every tool: guided consolidation, appointing a manager, minting and airdrop delegations, primary address, locks, revoking, and the Wallet Checker. The original delegation, consolidation and Delegation Manager forms and Manage by Collection are under All tools.",
-        "A Delegation Manager cannot move NFTs but can register anything in the vault's name, including consolidations and more managers; an expiry date does not limit it, only revoking does, and revoking it does not undo what it registered."
+        "Before the freeze on 29 November 2026: A Delegation Manager cannot move NFTs but can register anything in the vault's name, including consolidations and more managers; an expiry date does not limit it, only revoking does, and revoking it does not undo what it registered."
       ],
       "canonical_path": "/safe-collecting",
       "related_paths": [
@@ -904,7 +945,7 @@
     },
     {
       "id": "network.xtdh",
-      "term": "xTDH Overview",
+      "term": "xTDH",
       "aliases": [
         "xtdh",
         "x tdh",
@@ -918,30 +959,12 @@
         "xTDH grants"
       ],
       "facts": [
-        "xTDH is an extension of TDH that lets TDH-like network participation flow beyond core 6529 holders to other NFT holders and communities.",
-        "xTDH can be earned by holding eligible cards outside The Memes ecosystem.",
-        "The frontend /network/xtdh page is labeled xTDH Overview and describes xTDH as an extension of TDH that helps include other NFT holders in the 6529 ecosystem and offer them the benefits of TDH.",
-        "xTDH tracks how much xTDH your Memes produce, how much xTDH you receive from grants on tokens you own, and how much xTDH you have granted away.",
-        "Produced xTDH comes from TDH production: produced_xTDH_today = TDH gained today * xTDH_coefficient.",
-        "The current backend coefficient is 0.1.",
-        "Daily xTDH rate is xtdh_rate = produced_today - granted_out_today + received_today.",
-        "Total xTDH accumulates as xtdh_total = xtdh_total_previous + xtdh_rate.",
-        "The key idea is grants: a profile that produces xTDH can grant future xTDH flow to all tokens in an external ERC-721 collection or to a selected subset of tokens.",
-        "To select a collection in Create New Grant, paste its Ethereum contract address (0x followed by 40 hexadecimal characters), select the ERC-721 result, then choose all tokens, individual IDs, or ranges. Collection-name search, ENS names, and marketplace URLs are not supported for this lookup.",
-        "If collection metadata fails to load, use Try again. A missing or non-ERC-721 result cannot be selected. Contract metadata lookup is not a spam or authenticity check.",
-        "If you own a token with an active grant, you receive your share of that grant while you own the token.",
-        "Per-token grant flow is grant_amount_per_token = rate / denominator, where the denominator is either the collection total supply for full-collection grants or the number of selected tokens for partial grants.",
-        "Transfers inside the same consolidation group do not reset the ownership window; sales or transfers across groups do reset it.",
-        "The first grant increment requires the grant and token ownership to have matured past the required midnight or 24-hour windows.",
-        "xTDH is not simply TDH for external NFTs; it is a grant and allocation layer where TDH producers create xTDH, can grant future production outward, external token owners can receive it, and ungranted or ineligible flow remains with the grantor.",
-        "No produced xTDH is intended to disappear; it is allocated to someone.",
-        "For live network-wide xTDH allocation data, use the xTDH Allocations Dashboard at /xtdh.",
-        "Profile xTDH information is available under /{user}/xtdh when visible."
+        "xTDH was an extension of TDH that let TDH-like network participation flow beyond core 6529 holders to other NFT holders and communities.",
+        "The xTDH Overview page at /network/xtdh, which explained the xTDH formulas, was removed. Old /network/xtdh links redirect permanently to /network/tdh.",
+        "No page on the site shows live network-wide xTDH allocations, and no page creates, stops or revokes xTDH grants. The identity page has no xTDH tab."
       ],
-      "canonical_path": "/network/xtdh",
+      "canonical_path": "/network/tdh",
       "related_paths": [
-        "/xtdh",
-        "/{user}/xtdh",
         "/network"
       ],
       "tags": [

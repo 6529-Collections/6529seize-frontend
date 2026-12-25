@@ -1,5 +1,6 @@
 "use client";
 
+import { BLOCK, LABEL } from "@/components/user/proxy/proxyStyles";
 import { useContext, useState } from "react";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 import type { ApiProfileProxyAction } from "@/generated/models/ApiProfileProxyAction";
@@ -17,6 +18,7 @@ import type { ApiUpdateProxyActionRequest } from "@/generated/models/ApiUpdatePr
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/profile-proxy";
+import { useTimeSelection } from "@/components/utils/time/useTimeSelection";
 import { TimeMode } from "@/components/utils/time/common-time-select.helpers";
 import ProxyTimeModeSheet, {
   useProxyTimeModeSheet,
@@ -42,19 +44,15 @@ export default function ProfileProxyEndTimeEdit({
   const locale = useBrowserLocale();
   const { onProfileProxyModify } = useContext(ReactQueryWrapperContext);
   const [isEndTimeDisabled, setIsEndTimeDisabled] = useState<boolean>(
-    !profileProxyAction.end_time
+    profileProxyAction.end_time === null
   );
-  const [endTime, setEndTime] = useState<number | null>(
-    profileProxyAction.end_time
-  );
-
-  const isChangedAndValid =
-    profileProxyAction.end_time !== (isEndTimeDisabled ? null : endTime) &&
-    (isEndTimeDisabled ||
-      (endTime !== null && endTime >= Time.currentMillis()));
+  const { input, reset } = useTimeSelection(profileProxyAction.end_time);
+  const endTime = isEndTimeDisabled ? null : input.expiryMillis;
+  const canUpdate = () =>
+    profileProxyAction.end_time !== endTime &&
+    (endTime === null || endTime > Time.currentMillis());
 
   const [submitting, setSubmitting] = useState(false);
-  const [timeMode, setTimeMode] = useState(TimeMode.HOURS);
   const sheetView = useProxyTimeModeSheet(sheet?.isOpen === true);
   const profileProxyActionCreditMutation = useMutation({
     mutationFn: async (body: ApiUpdateProxyActionRequest) => {
@@ -71,7 +69,7 @@ export default function ProfileProxyEndTimeEdit({
         profileProxyId: profileProxy.id,
       });
       setToast({
-        message: "Action end time updated.",
+        message: t(locale, "profileProxy.endTimeUpdated"),
         type: "success",
       });
       setViewMode();
@@ -79,23 +77,23 @@ export default function ProfileProxyEndTimeEdit({
     onError: (error) => {
       setToast({
         type: "error",
-        title: "Couldn't update the action end time.",
-        description: "Please try again.",
+        title: t(locale, "profileProxy.updateEndTimeFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     },
   });
 
   const onSubmit = async () => {
-    if (!endTime && !isEndTimeDisabled) {
+    if (!canUpdate()) {
       return;
     }
     setSubmitting(true);
     try {
       const { success } = await requestAuth();
-      if (!success) return;
+      if (!success || !canUpdate()) return;
       await profileProxyActionCreditMutation.mutateAsync({
-        end_time: isEndTimeDisabled ? null : endTime,
+        end_time: endTime,
       });
     } finally {
       setSubmitting(false);
@@ -111,19 +109,18 @@ export default function ProfileProxyEndTimeEdit({
       isActive={isEndTimeDisabled}
       setIsActive={(disabled) => {
         setIsEndTimeDisabled(disabled);
-        if (disabled) setTimeMode(TimeMode.HOURS);
+        if (disabled) input.onTimeModeChange(TimeMode.HOURS);
+        else reset(profileProxyAction.end_time);
       }}
     />
   );
   const timeSelect = (
     <CommonTimeSelect
-      currentTime={profileProxyAction.end_time}
-      onMillis={setEndTime}
+      {...input}
       disabled={isEndTimeDisabled}
       inline={true}
       size="sm"
       layout={sheet ? "row" : undefined}
-      timeMode={sheet ? timeMode : undefined}
       onTimeModeClick={sheet ? sheetView.openTimeMode : undefined}
     />
   );
@@ -151,7 +148,7 @@ export default function ProfileProxyEndTimeEdit({
         variant="primary"
         size={sheet ? "md" : "sm"}
         onClick={onSubmit}
-        disabled={!isChangedAndValid || submitting}
+        disabled={!canUpdate() || submitting}
         loading={submitting}
         className={buttonClassName}
       >
@@ -168,8 +165,8 @@ export default function ProfileProxyEndTimeEdit({
         onClose={setViewMode}
         onAfterLeave={sheet.onAfterLeave}
         busy={submitting}
-        timeMode={timeMode}
-        onTimeModeChange={setTimeMode}
+        timeMode={input.timeMode}
+        onTimeModeChange={input.onTimeModeChange}
         view={sheetView}
       >
         <div className="tw-px-4 supports-[-webkit-touch-callout:none]:[[data-mobile-dialog-keyboard-visible=true]_&]:tw-pb-14">
@@ -194,10 +191,8 @@ export default function ProfileProxyEndTimeEdit({
   }
 
   return (
-    <div className="tw-mx-4 tw-my-3 tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-ring-1 tw-ring-inset tw-ring-white/[0.08] md:tw-mx-5 md:tw-px-4 md:tw-py-3.5">
-      <p className="tw-m-0 tw-mb-3 tw-text-[15px] tw-font-medium tw-leading-[22px] tw-text-iron-50">
-        {actionName}
-      </p>
+    <div className={`${BLOCK} tw-mb-5`}>
+      <p className={`${LABEL} tw-mt-0`}>{actionName}</p>
       <div className="tw-px-0">
         <div className="tw-flex tw-w-full tw-flex-col tw-gap-x-3 sm:tw-gap-y-4 xl:tw-flex-row xl:tw-items-center xl:tw-justify-between">
           <div className="tw-flex tw-h-full tw-w-full tw-flex-col tw-items-center tw-gap-x-4 tw-gap-y-3 xl:tw-flex-row">

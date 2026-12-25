@@ -127,6 +127,7 @@ function buildBaseNft(): BaseNFT {
 function buildProfile(classification: ApiProfileClassification): ApiIdentity {
   return {
     id: "identity-id",
+    chain_id: null,
     handle: "6529er",
     normalised_handle: "6529er",
     pfp: "/pfp.png",

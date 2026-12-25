@@ -12,6 +12,7 @@ import {
 } from "@/components/drops/view/item/content/media/DropImagePreview";
 import { LocalImagePreviewContext } from "@/components/drops/view/item/content/media/LocalImagePreviewContext";
 import { ImageScale } from "@/helpers/image.helpers";
+import { usePrefersReducedMotion } from "@/components/drops/view/item/content/media/SeizeVideoPlayer.config";
 
 type MockImageProps = ComponentProps<"img"> & {
   readonly fill?: boolean;
@@ -36,6 +37,30 @@ jest.mock("@/components/ipfs/IPFSContext", () => ({
   resolveIpfsUrlSync: (src: string) =>
     src.replace("ipfs://", "https://gateway.example/"),
 }));
+
+jest.mock(
+  "@/components/drops/view/item/content/media/SeizeVideoPlayer.config",
+  () => ({
+    usePrefersReducedMotion: jest.fn(),
+  })
+);
+
+let reducedMotion = false;
+let onMotionChange: ((matches: boolean) => void) | undefined;
+
+beforeEach(() => {
+  reducedMotion = false;
+  onMotionChange = undefined;
+  jest.mocked(usePrefersReducedMotion).mockImplementation((onChange) => {
+    onMotionChange = onChange;
+    return reducedMotion;
+  });
+});
+
+function setReducedMotion(matches: boolean) {
+  reducedMotion = matches;
+  onMotionChange?.(matches);
+}
 
 const original = "https://d3lqz0a4bldqgf.cloudfront.net/drops/author/file.jpg";
 const preview = (size: string) =>
@@ -245,6 +270,104 @@ it("tries both animated sizes and the original upload before showing a still", (
     "src",
     gif.replace("artwork.gif", "AUTOx1080/artwork.gif")
   );
+});
+
+it.each([true, false])(
+  "reports the first visible GIF rendition once even when animation success is %s",
+  (animationAvailable) => {
+    const onLoad = jest.fn();
+    const onError = jest.fn();
+    const onAnimatedPreviewUnavailable = jest.fn();
+    render(
+      <DropImagePreview
+        originalSrc={original.replace("file.jpg", "artwork.gif")}
+        imageScale={ImageScale.AUTOx600}
+        alt="Artwork"
+        fill
+        preferGifPoster
+        onLoad={onLoad}
+        onError={onError}
+        onAnimatedPreviewUnavailable={onAnimatedPreviewUnavailable}
+      />
+    );
+
+    const poster = screen.getByAltText("Artwork");
+    fireEvent.load(poster);
+    expect(onAnimatedPreviewUnavailable).not.toHaveBeenCalled();
+    const animation = screen.getByAltText("");
+    if (animationAvailable) {
+      fireEvent.load(animation);
+      expect(screen.getByAltText("Artwork")).toBe(animation);
+      expect(onAnimatedPreviewUnavailable).not.toHaveBeenCalled();
+    } else {
+      fireEvent.error(animation);
+      fireEvent.error(animation);
+      expect(screen.getByAltText("Artwork")).toBe(poster);
+      expect(onAnimatedPreviewUnavailable).toHaveBeenCalledTimes(1);
+    }
+    expect(onLoad).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+  }
+);
+
+it("keeps the poster visible when a restarted animation is pending or fails", () => {
+  const props = {
+    originalSrc: original.replace("file.jpg", "artwork.gif"),
+    imageScale: ImageScale.AUTOx600,
+    alt: "Artwork",
+    preferGifPoster: true,
+  };
+  const { rerender } = render(<DropImagePreview {...props} />);
+  const poster = screen.getByAltText("Artwork");
+  fireEvent.load(poster);
+  const firstAnimation = screen.getByAltText("");
+  fireEvent.load(firstAnimation);
+  expect(screen.getByAltText("Artwork")).toBe(firstAnimation);
+
+  setReducedMotion(true);
+  rerender(<DropImagePreview {...props} />);
+  expect(screen.getByAltText("Artwork")).toBe(poster);
+  expect(firstAnimation).not.toBeInTheDocument();
+
+  setReducedMotion(false);
+  rerender(<DropImagePreview {...props} />);
+  const restartedAnimation = screen.getByAltText("");
+  expect(restartedAnimation).not.toBe(firstAnimation);
+  expect(screen.getByAltText("Artwork")).toBe(poster);
+  fireEvent.error(restartedAnimation);
+  fireEvent.error(restartedAnimation);
+  expect(screen.getByAltText("Artwork")).toBe(poster);
+});
+
+it("reports an unavailable preview when reduced motion removes its only rendition", () => {
+  const onError = jest.fn();
+  const onLoad = jest.fn();
+  const props = {
+    originalSrc: original.replace("file.jpg", "artwork.gif"),
+    imageScale: ImageScale.AUTOx600,
+    alt: "Artwork",
+    preferGifPoster: true,
+    onError,
+    onLoad,
+  };
+  const { rerender } = render(<DropImagePreview {...props} />);
+  const poster = screen.getByAltText("Artwork");
+  fireEvent.error(poster);
+  fireEvent.error(poster);
+  fireEvent.load(screen.getByAltText(""));
+  expect(screen.getByAltText("Artwork")).toBeVisible();
+  expect(onLoad).toHaveBeenCalledTimes(1);
+
+  setReducedMotion(true);
+  rerender(<DropImagePreview {...props} />);
+  expect(screen.queryByAltText("Artwork")).not.toBeInTheDocument();
+  expect(onError).toHaveBeenCalledTimes(1);
+
+  setReducedMotion(false);
+  rerender(<DropImagePreview {...props} />);
+  fireEvent.load(screen.getByAltText(""));
+  expect(screen.getByAltText("Artwork")).toBeVisible();
+  expect(onLoad).toHaveBeenCalledTimes(2);
 });
 
 it("keeps non-upload GIFs on bounded preview URLs", () => {

@@ -33,7 +33,6 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useCountdown } from "@/hooks/useCountdown";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { t } from "@/i18n/messages";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 import HeaderSearchButton from "./header-search/HeaderSearchButton";
 import { getBoostedDropsDisplayPreferenceMenuItems } from "@/components/waves/boosted-drops/BoostedDropsDisplayPreference";
 import { useBoostedDropsDisplayPreference } from "@/hooks/useBoostedDropsDisplayPreference";
@@ -48,6 +47,7 @@ function CompactHeaderSubmitButton({
 }: {
   readonly action: HeaderWaveDropAction;
 }) {
+  const locale = useBrowserLocale();
   const deadlineDescriptionId = useId();
   const endTime = action.submissionEndTime ?? null;
   useCountdown(endTime);
@@ -55,7 +55,7 @@ function CompactHeaderSubmitButton({
   const urgency = getMemesSubmissionUrgency(endTime);
   const deadlineMessage =
     urgency && endTime !== null
-      ? getMemesSubmissionDeadlineMessage(urgency, endTime, zone)
+      ? getMemesSubmissionDeadlineMessage(urgency, endTime, zone, locale)
       : undefined;
   return (
     <Button
@@ -177,6 +177,7 @@ export default function PhoneWaveHeaderActions({
     useBoostedDropsDisplayPreference();
   const boostedItems = showBoostedDropsOptions
     ? getBoostedDropsDisplayPreferenceMenuItems({
+        locale,
         preference: boostedPreference,
         setPreference: setBoostedPreference,
       })
@@ -188,7 +189,7 @@ export default function PhoneWaveHeaderActions({
   });
   const waveDetails: CompactMenuItem = {
     id: "wave-details",
-    label: waveRightPanelText("waves.sidebar.rightPanel.controls.openDetails"),
+    label: t(locale, "waves.sidebar.rightPanel.controls.openDetails"),
     icon: <InformationCircleIcon className="tw-size-4" aria-hidden="true" />,
     onSelect: () => information?.open(wave.id),
     deferUntilClosed: true,

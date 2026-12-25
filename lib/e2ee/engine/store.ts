@@ -17,6 +17,7 @@ import type {
 } from "../types";
 import type { DeviceDirectory } from "./directory";
 import { displayText, fromImportedPayload } from "./imported";
+import { inboxTime } from "./inbox-activity";
 
 /** In-memory engine state plus immutable snapshots for the UI. */
 
@@ -76,6 +77,18 @@ const toAttachment = (att: PayloadAttachment): E2eeAttachment => {
   return out;
 };
 
+/** A string field of a saved notice device; "" when missing or malformed. */
+function noticeDeviceField(
+  device: unknown,
+  field: "label" | "platform"
+): string {
+  if (typeof device !== "object" || device === null) {
+    return "";
+  }
+  const value = (device as Record<string, unknown>)[field];
+  return typeof value === "string" ? value : "";
+}
+
 export function toE2eeMessage(stored: StoredMessage): E2eeMessage {
   const message: E2eeMessage = {
     id: stored.id,
@@ -117,6 +130,15 @@ export function toE2eeMessage(stored: StoredMessage): E2eeMessage {
         ? {}
         : { detail: stored.notice.detail }),
       ...(stored.notice.unverified === true ? { unverified: true } : {}),
+      // Restored backups carry notices as saved; keep only string fields.
+      ...(Array.isArray(stored.notice.devices)
+        ? {
+            devices: (stored.notice.devices as unknown[]).map((device) => ({
+              label: noticeDeviceField(device, "label"),
+              platform: noticeDeviceField(device, "platform"),
+            })),
+          }
+        : {}),
     };
   }
   return message;
@@ -300,7 +322,10 @@ export class EngineStore {
           list.push(conversation);
         }
       }
-      list.sort((a, b) => b.updatedAt - a.updatedAt);
+      list.sort(
+        (a, b) =>
+          b.updatedAt - a.updatedAt || (a.g < b.g ? -1 : Number(a.g > b.g))
+      );
       this.conversationsCache = list;
     }
     return this.conversationsCache;
@@ -494,7 +519,7 @@ export class EngineStore {
       unread,
       mentions,
       historyError: runtime.historyError === true,
-      updatedAt: Math.max(record.updatedAt, last?.serverTs ?? 0, last?.ts ?? 0),
+      updatedAt: inboxTime(record, last),
     };
   }
 }

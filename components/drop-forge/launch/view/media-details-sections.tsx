@@ -1,3 +1,7 @@
+import "@/i18n/namespaces/drop-forge";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatDate, formatInteger } from "@/i18n/format";
 import CircleLoader, {
   CircleLoaderSize,
 } from "@/components/distribution-plan-tool/common/CircleLoader";
@@ -19,10 +23,7 @@ import {
   DropForgeArweaveLinkValue,
   DropForgeExternalUrlFieldValue,
 } from "@/components/drop-forge/launch/view/common";
-import {
-  formatLocalDateTime,
-  formatScheduledLabel,
-} from "@/components/drop-forge/launch/drop-forge-launch-claim-page-client.helpers";
+import { formatLocalDateTime } from "@/components/drop-forge/launch/drop-forge-launch-claim-page-client.helpers";
 import MediaDisplay from "@/components/drops/view/item/content/media/MediaDisplay";
 import { capitalizeEveryWord } from "@/helpers/Helpers";
 import { formatWeiToEth } from "@/helpers/manifold-display-helpers";
@@ -45,7 +46,9 @@ export function DropForgeLaunchClaimArweaveSection({
 }: Readonly<{
   claim: MintingClaim;
 }>) {
-  const arweaveStatus = getClaimArweaveSectionStatus(claim);
+  const uiLocale = useBrowserLocale();
+
+  const arweaveStatus = getClaimArweaveSectionStatus(claim, uiLocale);
   const hasArweaveLinks = Boolean(
     claim.image_location || claim.animation_location || claim.metadata_location
   );
@@ -71,21 +74,21 @@ export function DropForgeLaunchClaimArweaveSection({
       {hasArweaveLinks ? (
         <div className={ARWEAVE_LINK_GRID_CLASS}>
           <DropForgeArweaveLinkCard
-            label="Image"
+            label={t(uiLocale, "dropForge.imageMediaTypeLabel")}
             value={claim.image_location}
           />
           <DropForgeArweaveLinkCard
-            label="Animation"
+            label={t(uiLocale, "dropForge.animationMediaTypeLabel")}
             value={claim.animation_location}
           />
           <DropForgeArweaveLinkCard
-            label="Metadata"
+            label={t(uiLocale, "dropForge.metadataLabel")}
             value={claim.metadata_location}
           />
         </div>
       ) : (
         <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
-          No published links yet.
+          {t(uiLocale, "dropForge.noPublishedLinksMessage")}
         </p>
       )}
     </DropForgeAccordionSection>
@@ -99,6 +102,7 @@ export function DropForgeLaunchClaimTimelineRow({
   mintTimeline: LaunchClaimMintTimeline | null;
   headerStatus: LaunchClaimPrimaryStatus;
 }>) {
+  const locale = useBrowserLocale();
   if (!mintTimeline) {
     return null;
   }
@@ -106,7 +110,11 @@ export function DropForgeLaunchClaimTimelineRow({
   return (
     <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
       <p className="tw-mb-0 tw-text-lg tw-font-semibold tw-leading-tight tw-text-iron-100 sm:tw-text-xl">
-        Scheduled for {formatScheduledLabel(mintTimeline.instantUtc)}
+        {t(locale, "dropForge.feedback.scheduled", {
+          date: formatDate(locale, mintTimeline.instantUtc, {
+            dateStyle: "full",
+          }),
+        })}
       </p>
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
         {headerStatus && (
@@ -139,6 +147,8 @@ function DropForgeLaunchClaimMediaDisplayContent({
   hasAnimation: boolean;
   animationMimeType: string | null;
 }>) {
+  const uiLocale2 = useBrowserLocale();
+
   if (activeMediaTab === "animation" && hasAnimation && animationMimeType) {
     return (
       <MediaDisplay
@@ -164,11 +174,11 @@ function DropForgeLaunchClaimMediaDisplayContent({
 
   return activeMediaTab === "image" ? (
     <div className="tw-flex tw-h-full tw-items-center tw-justify-center tw-text-sm tw-text-iron-400">
-      Image missing
+      {t(uiLocale2, "dropForge.imageMissingMessage")}
     </div>
   ) : (
     <div className="tw-flex tw-h-full tw-items-center tw-justify-center tw-text-sm tw-text-iron-400">
-      Animation missing
+      {t(uiLocale2, "dropForge.animationMissingMessage")}
     </div>
   );
 }
@@ -190,13 +200,15 @@ export function DropForgeLaunchClaimMediaSection({
   animationMimeType: string | null;
   activeMediaTypeLabel: string;
 }>) {
+  const uiLocale3 = useBrowserLocale();
+
   if (!hasImage && !hasAnimation) {
     return null;
   }
 
   return (
     <DropForgeAccordionSection
-      title="Media Preview"
+      title={t(uiLocale3, "dropForge.mediaPreviewLabel")}
       subtitle=""
       tone="neutral"
       defaultOpen={false}
@@ -210,14 +222,14 @@ export function DropForgeLaunchClaimMediaSection({
               onClick={() => setActiveMediaTab("image")}
               className={`tw-rounded-md tw-border-0 tw-px-3 tw-py-1.5 tw-text-sm ${CONNECTED_TAB_INTERACTION_CLASSES} ${getConnectedTabStateClasses({ isActive: activeMediaTab === "image" })}`}
             >
-              Image
+              {t(uiLocale3, "dropForge.imageMediaTypeLabel")}
             </button>
             <button
               type="button"
               onClick={() => setActiveMediaTab("animation")}
               className={`tw-rounded-md tw-border-0 tw-px-3 tw-py-1.5 tw-text-sm ${CONNECTED_TAB_INTERACTION_CLASSES} ${getConnectedTabStateClasses({ isActive: activeMediaTab === "animation" })}`}
             >
-              Animation
+              {t(uiLocale3, "dropForge.animationMediaTypeLabel")}
             </button>
           </div>
         ) : null
@@ -245,34 +257,49 @@ export function DropForgeLaunchClaimDetailsSection({
   claim,
   safeClaimExternalUrl,
 }: Readonly<{ claim: MintingClaim; safeClaimExternalUrl: string | null }>) {
+  const locale = useBrowserLocale();
   return (
     <DropForgeAccordionSection
-      title="Details"
+      title={t(locale, "dropForge.craft.detailsTitle")}
       subtitle=""
       tone="neutral"
       defaultOpen={false}
       headerRight={
         <div className="tw-inline-flex tw-flex-wrap tw-items-center tw-gap-2">
           <span className="tw-inline-flex tw-items-center tw-rounded-full tw-bg-iron-700/30 tw-px-3 tw-py-1 tw-text-xs tw-font-medium tw-text-iron-300 tw-ring-1 tw-ring-inset tw-ring-iron-500/40 sm:tw-text-sm">
-            SZN {getClaimSeason(claim) || "—"}
+            {t(locale, "memeCalendar.grid.zoom.szn", {
+              value: getClaimSeason(claim) || "—",
+            })}
           </span>
           <span className="tw-inline-flex tw-items-center tw-rounded-full tw-bg-iron-700/30 tw-px-3 tw-py-1 tw-text-xs tw-font-medium tw-text-iron-300 tw-ring-1 tw-ring-inset tw-ring-iron-500/40 sm:tw-text-sm">
-            Edition Size {claim.edition_size ?? "—"}
+            {t(locale, "dropForge.feedback.editionSize")}{" "}
+            {typeof claim.edition_size === "number"
+              ? formatInteger(locale, claim.edition_size)
+              : "—"}
           </span>
         </div>
       }
       childrenClassName="tw-space-y-5"
     >
       <div className="tw-grid tw-grid-cols-1 tw-gap-x-4 tw-gap-y-6 sm:tw-grid-cols-2">
-        <DropForgeFieldBox label="Artwork Title" className="sm:tw-col-span-2">
+        <DropForgeFieldBox
+          label={t(locale, "dropForge.craft.artworkTitleLabel")}
+          className="sm:tw-col-span-2"
+        >
           <span className="tw-break-words">{claim.name || "—"}</span>
         </DropForgeFieldBox>
-        <DropForgeFieldBox label="Description" className="sm:tw-col-span-2">
+        <DropForgeFieldBox
+          label={t(locale, "common.description")}
+          className="sm:tw-col-span-2"
+        >
           <span className="tw-whitespace-pre-wrap tw-break-words">
             {claim.description || "—"}
           </span>
         </DropForgeFieldBox>
-        <DropForgeFieldBox label="External URL" className="sm:tw-col-span-2">
+        <DropForgeFieldBox
+          label={t(locale, "dropForge.craft.externalUrlLabel")}
+          className="sm:tw-col-span-2"
+        >
           <DropForgeExternalUrlFieldValue
             externalUrl={claim.external_url}
             safeExternalUrl={safeClaimExternalUrl}
@@ -286,9 +313,11 @@ export function DropForgeLaunchClaimDetailsSection({
 export function DropForgeLaunchClaimTraitsSection({
   claim,
 }: Readonly<{ claim: MintingClaim }>) {
+  const uiLocale4 = useBrowserLocale();
+
   return (
     <DropForgeAccordionSection
-      title="Traits"
+      title={t(uiLocale4, "dropForge.traitsLabel")}
       subtitle=""
       tone="neutral"
       defaultOpen={false}
@@ -303,7 +332,9 @@ export function DropForgeLaunchClaimTraitsSection({
             return (
               <DropForgeFieldBox
                 key={`${attribute.trait_type ?? "trait"}-${index}`}
-                label={attribute.trait_type || "Trait"}
+                label={
+                  attribute.trait_type || t(uiLocale4, "dropForge.traitLabel")
+                }
               >
                 {attributeValue || "—"}
               </DropForgeFieldBox>
@@ -311,7 +342,9 @@ export function DropForgeLaunchClaimTraitsSection({
           })}
         </div>
       ) : (
-        <p className="tw-mb-0 tw-text-sm tw-text-iron-400">No traits found.</p>
+        <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
+          {t(uiLocale4, "dropForge.noTraitsFoundMessage")}
+        </p>
       )}
     </DropForgeAccordionSection>
   );
@@ -326,10 +359,13 @@ export function DropForgeOnChainClaimSection({
   onChainClaimSpinnerVisible: boolean;
   manifoldClaim: ManifoldClaim | null;
 }>) {
+  const locale = useBrowserLocale();
   return (
     <DropForgeAccordionSection
       title={
-        isInitialized ? "On-Chain Claim" : "On-Chain Claim - Not Initialized"
+        isInitialized
+          ? t(locale, "dropForge.craft.onChainClaim")
+          : t(locale, "dropForge.craft.uninitializedClaim")
       }
       subtitle=""
       tone={isInitialized ? "neutral" : "warning"}
@@ -337,7 +373,7 @@ export function DropForgeOnChainClaimSection({
       disabled={!isInitialized}
       headerRight={
         onChainClaimSpinnerVisible ? (
-          <span aria-label="Refreshing on-chain claim">
+          <span aria-label={t(locale, "dropForge.craft.refreshingClaim")}>
             <CircleLoader size={CircleLoaderSize.MEDIUM} />
           </span>
         ) : null
@@ -346,47 +382,53 @@ export function DropForgeOnChainClaimSection({
     >
       {manifoldClaim ? (
         <div className="tw-grid tw-grid-cols-1 tw-gap-x-4 tw-gap-y-6 sm:tw-grid-cols-2">
-          <DropForgeFieldBox label="Instance ID">
-            {manifoldClaim.instanceId.toLocaleString()}
+          <DropForgeFieldBox
+            label={t(locale, "dropForge.craft.instanceIdLabel")}
+          >
+            {formatInteger(locale, manifoldClaim.instanceId)}
           </DropForgeFieldBox>
-          <DropForgeFieldBox label="Cost (ETH)">
-            {formatWeiToEth(manifoldClaim.costWei ?? 0n)}
+          <DropForgeFieldBox label={t(locale, "dropForge.craft.claimCost")}>
+            {formatWeiToEth(manifoldClaim.costWei ?? 0n, 5, locale)}
           </DropForgeFieldBox>
-          <DropForgeFieldBox label="Claim Phase">
+          <DropForgeFieldBox label={t(locale, "dropForge.craft.claimPhase")}>
             {manifoldClaim.memePhase?.name ?? "—"}
           </DropForgeFieldBox>
-          <DropForgeFieldBox label="Status">
+          <DropForgeFieldBox label={t(locale, "dropForge.craft.statusLabel")}>
             {capitalizeEveryWord(manifoldClaim.status)}
           </DropForgeFieldBox>
-          <DropForgeFieldBox label="Total Minted">
-            {manifoldClaim.total.toLocaleString()}
+          <DropForgeFieldBox label={t(locale, "dropForge.craft.totalMinted")}>
+            {formatInteger(locale, manifoldClaim.total)}
           </DropForgeFieldBox>
-          <DropForgeFieldBox label="Total Max">
-            {manifoldClaim.totalMax.toLocaleString()}
-          </DropForgeFieldBox>
-          <DropForgeFieldBox label="Remaining Editions">
-            {manifoldClaim.remaining.toLocaleString()}
+          <DropForgeFieldBox label={t(locale, "dropForge.craft.totalMaxLabel")}>
+            {formatInteger(locale, manifoldClaim.totalMax)}
           </DropForgeFieldBox>
           <DropForgeFieldBox
-            label="Metadata Location"
+            label={t(locale, "dropForge.craft.remainingEditionsLabel")}
+          >
+            {formatInteger(locale, manifoldClaim.remaining)}
+          </DropForgeFieldBox>
+          <DropForgeFieldBox
+            label={t(locale, "dropForge.craft.metadataLocationLabel")}
             contentClassName="tw-text-sm"
           >
             <span className="tw-break-all">
               <DropForgeArweaveLinkValue value={manifoldClaim.location} />
             </span>
           </DropForgeFieldBox>
-          <DropForgeFieldBox label="Start Date">
+          <DropForgeFieldBox
+            label={t(locale, "dropForge.craft.startDateLabel")}
+          >
             {formatLocalDateTime(
               Time.seconds(manifoldClaim.startDate).toDate()
             )}
           </DropForgeFieldBox>
-          <DropForgeFieldBox label="End Date">
+          <DropForgeFieldBox label={t(locale, "dropForge.craft.endDateLabel")}>
             {formatLocalDateTime(Time.seconds(manifoldClaim.endDate).toDate())}
           </DropForgeFieldBox>
         </div>
       ) : (
         <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
-          On-chain claim data is not available.
+          {t(locale, "dropForge.craft.unavailableClaim")}
         </p>
       )}
     </DropForgeAccordionSection>

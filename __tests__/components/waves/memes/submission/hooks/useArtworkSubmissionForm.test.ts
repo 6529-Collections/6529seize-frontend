@@ -191,9 +191,71 @@ describe("useArtworkSubmissionForm", () => {
     }
   );
 
+  it("opens an edit on the artwork with the terms accepted when submitting", () => {
+    const initialDraft = createDraftWithExistingMedia({
+      url: "https://example.com/art.png",
+      mimeType: "image/png",
+    });
+    const { result } = renderHook(
+      () =>
+        useArtworkSubmissionForm(AGREEMENT, initialDraft, undefined, {
+          ...AGREEMENT,
+        }),
+      { wrapper: createQueryWrapper() }
+    );
+    expect(result.current.currentStep).toBe("artwork");
+    expect(result.current.agreements).toBe(true);
+    expect(result.current.agreedWhenSubmitted).toBe(true);
+    expect(result.current.agreementReviewRequired).toBe(false);
+    expect(result.current.getSubmissionData().acceptedAgreement).toEqual(
+      AGREEMENT
+    );
+    // Profile defaults stay out of an edit, as before.
+    expect(result.current.traits.artist).toBe("draft-artist");
+    expect(result.current.operationalData.payment_info.payment_address).toBe(
+      "0xdraft"
+    );
+    expect(commonApiFetch).not.toHaveBeenCalled();
+  });
+
+  it("sends an edit to the new terms when they change, and keeps its changes", () => {
+    const initialDraft = createDraftWithExistingMedia({
+      url: "https://example.com/art.png",
+      mimeType: "image/png",
+    });
+    const updatedAgreement = { ...AGREEMENT, terms: "Updated terms" };
+    const { result, rerender } = renderHook(
+      ({ agreement }) =>
+        useArtworkSubmissionForm(agreement, initialDraft, undefined, agreement),
+      {
+        initialProps: { agreement: AGREEMENT },
+        wrapper: createQueryWrapper(),
+      }
+    );
+    act(() => result.current.setTraits({ title: "Edited title" }));
+
+    rerender({ agreement: updatedAgreement });
+    expect(result.current.currentStep).toBe("agreement");
+    expect(result.current.agreements).toBe(false);
+    expect(result.current.agreementReviewRequired).toBe(true);
+    expect(result.current.agreedWhenSubmitted).toBe(false);
+    expect(result.current.getSubmissionData().acceptedAgreement).toBeNull();
+
+    act(() => result.current.setAgreements(true));
+    act(() => result.current.handleContinueFromTerms());
+    expect(result.current.currentStep).toBe("artwork");
+    expect(result.current.traits.title).toBe("Edited title");
+    expect(result.current.getSubmissionData().acceptedAgreement).toEqual(
+      updatedAgreement
+    );
+    // Accepted in this form, not when submitting.
+    expect(result.current.agreedWhenSubmitted).toBe(false);
+  });
+
   it("initializes traits from profile and updates fields", () => {
     const { result } = renderArtworkSubmissionForm();
     expect(result.current.currentStep).toBe("agreement");
+    expect(result.current.agreedWhenSubmitted).toBe(false);
     expect(result.current.traits.artist).toBe("alice");
     expect(result.current.traits.seizeArtistProfile).toBe("alice");
     expect(result.current.isAdditionalActionPromised).toBe(false);

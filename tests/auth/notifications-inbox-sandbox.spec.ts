@@ -51,6 +51,33 @@ async function expectPreferencesGearTarget(gear: Locator) {
   return bounds;
 }
 
+function preferenceControl(
+  page: Page,
+  role: "radio" | "checkbox",
+  query: { readonly name: string; readonly exact?: boolean }
+) {
+  const trackSelector =
+    role === "radio"
+      ? ':scope > span > span[aria-hidden="true"]'
+      : ':scope > span[aria-hidden="true"]';
+  return {
+    input: page.getByRole(role, query),
+    track: page.getByRole(role, query).locator("..").locator(trackSelector),
+    mark: page
+      .getByRole(role, query)
+      .locator("..")
+      .locator(`${trackSelector} > span`),
+  };
+}
+
+async function expectVisibleMark(track: Locator, mark: Locator) {
+  await expect(mark).toBeVisible();
+  const background = await track.evaluate(
+    (element) => getComputedStyle(element).backgroundColor
+  );
+  await expect(mark).not.toHaveCSS("background-color", background);
+}
+
 async function expectNotificationsPreferences(page: Page) {
   await expect(page).toHaveURL(/\/preferences$/, {
     timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
@@ -1048,6 +1075,7 @@ test.describe("Notifications inbox sandbox @auth @local-only", () => {
             related_identity: {
               handle,
               id: handle,
+              chain_id: null,
               pfp: "/favicon.png",
               level: 82,
               classification: ApiProfileClassification.Pseudonym,
@@ -1165,6 +1193,64 @@ test.describe("Notifications inbox sandbox @auth @local-only", () => {
     ).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await captureSafeScreenshot(page, testInfo, "encrypted-notifications-page");
+    await expectNoUnsafeSandboxMutations(baseURL);
+  });
+
+  test("forced colors keep keyboard focus and preference states distinguishable", async ({
+    page,
+    baseURL,
+  }) => {
+    await hideNextDevOverlay(page.context());
+    await page.emulateMedia({
+      forcedColors: "active",
+      reducedMotion: "reduce",
+    });
+    await page.goto("/preferences", { waitUntil: "domcontentloaded" });
+    await expectNotificationsPreferences(page);
+    const all = page.getByRole("radio", { name: "All", exact: true });
+    const essentialQuery = { name: "Essential", exact: true };
+    const essential = preferenceControl(page, "radio", essentialQuery);
+    await all.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(essential.input).toBeChecked();
+    await expect(essential.input).toBeFocused();
+    const row = page
+      .getByRole("radio", essentialQuery)
+      .locator("..")
+      .locator(":scope > span");
+    await expect(row).toHaveCSS("outline-style", "solid");
+    await expect(row).toHaveCSS("outline-width", "2px");
+    await expectVisibleMark(essential.track, essential.mark);
+
+    await page.keyboard.press("ArrowUp");
+    await expect(all).toBeChecked();
+    await expect(essential.mark).toBeHidden();
+    const {
+      input: checkbox,
+      track,
+      mark: thumb,
+    } = preferenceControl(page, "checkbox", {
+      name: "Direct messages and wave activity",
+    });
+    await expect(checkbox).toBeChecked();
+    await page.keyboard.press("Tab");
+    await expect(checkbox).toBeFocused();
+    await expect(track).toHaveCSS("outline-style", "solid");
+    await expect(track).toHaveCSS("outline-width", "2px");
+    await expectVisibleMark(track, thumb);
+    const on = await thumb.evaluate(
+      (element) => element.getBoundingClientRect().x
+    );
+    await page.keyboard.press("Space");
+    await expect(checkbox).not.toBeChecked();
+    await expectVisibleMark(track, thumb);
+    await expect
+      .poll(() =>
+        thumb.evaluate((element) => element.getBoundingClientRect().x)
+      )
+      .toBeLessThan(on);
+    await page.keyboard.press("Space");
+    await expect(checkbox).toBeChecked();
     await expectNoUnsafeSandboxMutations(baseURL);
   });
 

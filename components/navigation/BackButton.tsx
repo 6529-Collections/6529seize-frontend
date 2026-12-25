@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useTransition } from "react";
@@ -33,6 +35,7 @@ export default function BackButton({
   readonly returnTo?: string | null | undefined;
   readonly className?: string | undefined;
 }) {
+  const locale = useBrowserLocale();
   const router = useRouter();
   const currentPathname = usePathname();
   const currentSearchParams = useSearchParams();
@@ -159,7 +162,7 @@ export default function BackButton({
   return (
     <button
       type="button"
-      aria-label="Back"
+      aria-label={t(locale, "common.back")}
       aria-busy={loading}
       disabled={loading}
       onClick={handleClick}

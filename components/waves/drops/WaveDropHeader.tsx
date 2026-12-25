@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import ProfileNameWithAiMarker from "@/components/common/profile/ProfileNameWithAiMarker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -54,6 +57,7 @@ const WaveDropHeader: React.FC<WaveDropHeaderProps> = ({
   onOpenActions,
   timestampLayout = "inline",
 }) => {
+  const locale = useBrowserLocale();
   const router = useRouter();
   const compact = useCompactMode();
   const identityRowHeightClass = compact ? "tw-min-h-8" : "tw-min-h-10";
@@ -98,6 +102,7 @@ const WaveDropHeader: React.FC<WaveDropHeaderProps> = ({
                 ) : (
                   <UserProfileTooltipWrapper user={authorIdentity}>
                     <Link
+                      data-wave-author-link
                       onClick={(e) => handleNavigation(e, `/${authorIdentity}`)}
                       href={`/${authorIdentity}`}
                       className="tw-rounded-sm tw-text-iron-200 tw-no-underline tw-transition tw-duration-300 tw-ease-out focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-text-opacity-80 desktop-hover:hover:tw-underline"
@@ -145,7 +150,10 @@ const WaveDropHeader: React.FC<WaveDropHeaderProps> = ({
             <button
               type="button"
               data-curation-card-actions
-              aria-label="Open drop actions"
+              aria-label={t(
+                locale,
+                "waves.dropControls.dropActions.openDropActionsLabel"
+              )}
               onClick={onOpenActions}
               className={`${
                 showActionsButtonOnMobile ? "tw-flex" : "tw-hidden md:tw-flex"
@@ -192,7 +200,7 @@ const WaveDropHeader: React.FC<WaveDropHeaderProps> = ({
                   )
                 }
                 href={waveHref}
-                className="tw-block tw-rounded-sm tw-text-xs tw-leading-4 tw-text-iron-400 tw-no-underline tw-transition tw-duration-300 tw-ease-out [overflow-wrap:anywhere] hover:tw-text-iron-300 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-950"
+                className="tw-block tw-min-h-6 tw-rounded-sm tw-text-xs tw-leading-6 tw-text-iron-400 tw-no-underline tw-transition tw-duration-300 tw-ease-out [overflow-wrap:anywhere] hover:tw-text-iron-300 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-950"
               >
                 {drop.wave.name}
               </Link>

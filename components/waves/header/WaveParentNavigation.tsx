@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import { getParentWaveName } from "@/helpers/waves/waves.helpers";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
 interface WaveParentNavigationProps {
@@ -17,6 +17,7 @@ export default function WaveParentNavigation({
   parentWave,
   variant = "detail",
 }: WaveParentNavigationProps) {
+  const locale = useBrowserLocale();
   const parentWaveName = getParentWaveName(parentWave);
 
   if (!parentWave || !parentWaveName) {
@@ -26,18 +27,13 @@ export default function WaveParentNavigation({
   const isCompactHeader = variant === "compact-header";
   const isHeader = variant === "header" || isCompactHeader;
   const headerAlignment = isCompactHeader ? "tw-items-end" : "md:tw-items-end";
-  const linkTitle = t(
-    DEFAULT_LOCALE,
-    "waves.header.parentNavigation.linkTitle",
-    { parentWaveName }
-  );
+  const linkTitle = t(locale, "waves.header.parentNavigation.linkTitle", {
+    parentWaveName,
+  });
 
   return (
     <nav
-      aria-label={t(
-        DEFAULT_LOCALE,
-        "waves.header.parentNavigation.regionLabel"
-      )}
+      aria-label={t(locale, "waves.header.parentNavigation.regionLabel")}
       className={`tw-flex tw-min-w-0 tw-max-w-full tw-items-center tw-gap-x-1.5 tw-text-xs tw-leading-4 ${
         variant === "header" ? "tw-mb-0.5 md:tw-mb-0" : ""
       }`}
@@ -49,13 +45,13 @@ export default function WaveParentNavigation({
             : "tw-shrink-0 tw-font-medium tw-text-iron-400"
         }
       >
-        {t(DEFAULT_LOCALE, "waves.header.parentNavigation.relationshipLabel")}
+        {t(locale, "waves.header.parentNavigation.relationshipLabel")}
       </span>
       <Link
         href={getWavePathRoute(parentWave.id)}
         aria-label={
           isHeader
-            ? t(DEFAULT_LOCALE, "waves.header.parentNavigation.linkAriaLabel", {
+            ? t(locale, "waves.header.parentNavigation.linkAriaLabel", {
                 parentWaveName,
               })
             : linkTitle

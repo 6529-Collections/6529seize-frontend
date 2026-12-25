@@ -1,5 +1,9 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-creation-settings";
 import type { ChangeEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { parsePositiveWholeNumberInput } from "../utils/positiveWholeNumberInput";
@@ -9,14 +13,6 @@ import VotingSettingBox, {
 import CreateWaveDropdown from "../utils/CreateWaveDropdown";
 
 type ThresholdTimeUnit = "minutes" | "hours";
-
-const THRESHOLD_TIME_UNIT_OPTIONS = [
-  { value: "minutes", label: "Minutes" },
-  { value: "hours", label: "Hours" },
-] as const satisfies ReadonlyArray<{
-  readonly value: ThresholdTimeUnit;
-  readonly label: string;
-}>;
 
 const MINUTE_IN_MS = 60 * 1000;
 const HOUR_IN_MS = 60 * MINUTE_IN_MS;
@@ -68,6 +64,7 @@ export default function CreateWaveVotingThresholdTime({
   readonly usesTimeWeightedScore?: boolean | undefined;
   readonly setThresholdTimeMs: (thresholdTimeMs: number | null) => void;
 }) {
+  const locale = useBrowserLocale();
   const [unit, setUnit] = useState<ThresholdTimeUnit>(() =>
     getPreferredUnit(thresholdTimeMs)
   );
@@ -140,15 +137,18 @@ export default function CreateWaveVotingThresholdTime({
       helpId={helpId}
       helpText={
         <>
-          Optional. Leave blank to approve as soon as the threshold is reached.
-          Set a time to require the score to stay at or above the threshold.
-          {usesTimeWeightedScore
-            ? " This hold checks the time-weighted score."
-            : null}
+          {t(locale, "waveStreamControls.actions.optionalThreshold")}{" "}
+          {t(locale, "waveStreamControls.actions.holdThreshold")}
+          {usesTimeWeightedScore ? (
+            <> {t(locale, "waveStreamControls.actions.weightedThreshold")}</>
+          ) : null}
         </>
       }
       inputId={inputId}
-      label="Minimum time above threshold"
+      label={t(
+        locale,
+        "waves.creationSettings.vote.minimumTimeAboveThresholdLabel"
+      )}
       surface="nested"
     >
       <div className="tw-grid tw-gap-3 sm:tw-grid-cols-[minmax(0,1fr)_9rem]">
@@ -169,9 +169,23 @@ export default function CreateWaveVotingThresholdTime({
         />
         <CreateWaveDropdown
           value={unit}
-          options={THRESHOLD_TIME_UNIT_OPTIONS}
+          options={
+            [
+              {
+                value: "minutes",
+                label: t(locale, "waves.create.voting.timeUnit.minutes"),
+              },
+              {
+                value: "hours",
+                label: t(locale, "waves.create.voting.timeUnit.hours"),
+              },
+            ] as const
+          }
           onChange={onUnitChange}
-          ariaLabel="Minimum time above threshold unit"
+          ariaLabel={t(
+            locale,
+            "waves.creationSettings.vote.minimumTimeAboveThresholdUnitLabel"
+          )}
           ariaDescribedBy={hasError ? `${errorId} ${helpId}` : helpId}
           ariaInvalid={hasError}
           hasError={hasError}

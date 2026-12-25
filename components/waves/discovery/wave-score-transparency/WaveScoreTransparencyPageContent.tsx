@@ -1,10 +1,11 @@
 "use client";
 
+import "@/i18n/namespaces/wave-discovery-score";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useRef, useState, type FormEvent } from "react";
 
 import { useSetTitle } from "@/contexts/TitleContext";
 import type { ApiWave } from "@/generated/models/ApiWave";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { fetchWaveById, searchWavesByName } from "@/services/api/waves-v2-api";
 import type { SidebarWave } from "@/types/waves.types";
@@ -20,7 +21,9 @@ import { WaveScoreResult } from "./WaveScoreResult";
 import {
   DEFAULT_BACK_HREF,
   getBackLinkLabel,
-  getErrorMessage,
+  formatScore,
+  getCalculatorError,
+  type CalculatorError,
   hasFormulaMetadata,
   parseWaveIdFromInput,
   sanitizeReturnTo,
@@ -33,11 +36,14 @@ export function WaveScoreTransparencyPage({
 }: {
   readonly initialReturnTo?: string | null | undefined;
 }) {
-  useSetTitle("Wave Score | Network");
+  const locale = useBrowserLocale();
+  useSetTitle(t(locale, "waveDiscoveryScore.labels.pageTitle"));
 
   const [input, setInput] = useState("");
   const [status, setStatus] = useState<CalculatorStatus>("idle");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<CalculatorError | null>(null);
+  const errorMessage =
+    error && ("key" in error ? t(locale, error.key) : error.message);
   const [wave, setWave] = useState<ApiWave | null>(null);
   const [matches, setMatches] = useState<SidebarWave[]>([]);
   const returnTo = sanitizeReturnTo(initialReturnTo) ?? DEFAULT_BACK_HREF;
@@ -46,7 +52,7 @@ export function WaveScoreTransparencyPage({
   const currentScore = wave?.wave_score ?? null;
   const apiHasFormulaMetadata =
     currentScore !== null && hasFormulaMetadata(currentScore);
-  const backLinkLabel = getBackLinkLabel(returnTo);
+  const backLinkLabel = getBackLinkLabel(returnTo, locale);
 
   const loadWave = async (waveId: string) => {
     setStatus("loading");
@@ -67,7 +73,7 @@ export function WaveScoreTransparencyPage({
       }
     } catch (loadError) {
       setStatus("error");
-      setError(getErrorMessage(loadError));
+      setError(getCalculatorError(loadError));
     }
   };
 
@@ -77,7 +83,7 @@ export function WaveScoreTransparencyPage({
     setWave(null);
     if (trimmedInput.length < 2) {
       setStatus("error");
-      setError("Enter a wave name, wave id, or wave URL.");
+      setError({ key: "waves.discoveryScore.calculator.enterReference" });
       return;
     }
 
@@ -98,7 +104,7 @@ export function WaveScoreTransparencyPage({
       });
       if (searchMatches.length === 0) {
         setStatus("error");
-        setError("No matching waves found.");
+        setError({ key: "waves.discoveryScore.calculator.noMatches" });
         return;
       }
 
@@ -113,7 +119,7 @@ export function WaveScoreTransparencyPage({
       }
     } catch (searchError) {
       setStatus("error");
-      setError(getErrorMessage(searchError));
+      setError(getCalculatorError(searchError));
     }
   };
 
@@ -130,20 +136,20 @@ export function WaveScoreTransparencyPage({
               {backLinkLabel}
             </Link>
             <p className="tw-mt-5 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-500">
-              {t(DEFAULT_LOCALE, "waveScore.navigation.breadcrumb")}
+              {t(locale, "waveScore.navigation.breadcrumb")}
             </p>
             <h1 className="tw-mt-5 tw-text-3xl tw-font-semibold tw-leading-tight tw-text-white md:tw-text-4xl">
-              Wave score transparency
+              {t(locale, "waves.discoveryScore.transparency.heading")}
             </h1>
             <p className="tw-mt-4 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-300">
-              {t(DEFAULT_LOCALE, "waveScore.navigation.description")}
+              {t(locale, "waveScore.navigation.description")}
             </p>
           </div>
 
           <CalculatorPanel
             input={input}
             status={status}
-            error={error}
+            error={errorMessage}
             matches={matches}
             onInputChange={setInput}
             onSubmit={handleSubmit}
@@ -152,6 +158,20 @@ export function WaveScoreTransparencyPage({
             }}
           />
         </section>
+
+        <p role="status" aria-atomic="true" className="tw-sr-only">
+          {wave &&
+            currentScore &&
+            t(locale, "waveDiscoveryScore.labels.resultLoaded", {
+              waveName: wave.name,
+              score: formatScore(currentScore.visibility_score, locale),
+            })}
+          {wave &&
+            !currentScore &&
+            t(locale, "waveDiscoveryScore.labels.noScoreLoaded", {
+              waveName: wave.name,
+            })}
+        </p>
 
         {wave && (
           <div
@@ -167,8 +187,14 @@ export function WaveScoreTransparencyPage({
                 }`}
               >
                 {apiHasFormulaMetadata
-                  ? "This result is using formula constants returned by the API."
-                  : "This result is using the v1 fallback constants because the API response did not include formula metadata yet."}
+                  ? t(
+                      locale,
+                      "waves.discoveryScore.transparency.apiConstantsNotice"
+                    )
+                  : t(
+                      locale,
+                      "waves.discoveryScore.transparency.fallbackConstantsNotice"
+                    )}
               </div>
             )}
             <WaveScoreResult wave={wave} />

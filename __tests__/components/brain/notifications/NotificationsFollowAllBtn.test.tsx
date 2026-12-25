@@ -1,4 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { getMessageLocale, loadLocaleMessages, t } from "@/i18n/messages";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AuthContext } from "@/components/auth/Auth";
 import NotificationsFollowAllBtn from "@/components/brain/notifications/NotificationsFollowAllBtn";
@@ -85,6 +87,30 @@ describe("NotificationsFollowAllBtn", () => {
     expect(requestAuth).toHaveBeenCalledTimes(1);
     expect(onIdentityFollowChange).toHaveBeenCalledTimes(1);
   });
+
+  it.each([true, false])(
+    "matches the translated visible and accessible labels when following all is %s",
+    async (subscribed) => {
+      await loadLocaleMessages("es-ES");
+      try {
+        act(() => setLanguagePreference("es-ES"));
+        const { requestAuth } = renderButton([
+          createProfile({ handle: "ana", subscribed }),
+        ]);
+        const key = subscribed
+          ? "notifications.followingAll"
+          : "notifications.followAll";
+        const label = t("es-ES", key);
+        const button = screen.getByRole("button", { name: label });
+        expect(button).toHaveTextContent(label);
+        expect(button).toHaveAttribute("lang", getMessageLocale("es-ES", key));
+        expect(requestAuth).not.toHaveBeenCalled();
+        expect(commonApiPost).not.toHaveBeenCalled();
+      } finally {
+        act(() => setLanguagePreference(null));
+      }
+    }
+  );
 
   it("is disabled when every reactor with a handle is already followed", () => {
     const { requestAuth } = renderButton([

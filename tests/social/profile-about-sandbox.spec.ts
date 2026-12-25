@@ -226,7 +226,7 @@ async function openOwnProfile(page: Page, expectOwnerAction = true) {
     timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
   });
   await expect(
-    page.getByRole("navigation", { name: "Profile sections" })
+    page.getByRole("navigation", { name: "Identity sections" })
   ).toBeVisible();
   if (expectOwnerAction) {
     await expect(
@@ -273,12 +273,20 @@ async function installStatements(page: Page, api: string) {
   );
 }
 
+async function aboutMenuButton(page: Page) {
+  // The desktop editor loads on demand. Wait for the dialog before testing
+  // for the narrow menu so we cannot activate the underlying About tab.
+  const modal = page.getByRole("dialog", { name: "Edit profile", exact: true });
+  // The portal wrapper has no box. The fixed panel contains the title.
+  await expect(
+    modal.getByRole("heading", { name: "Edit profile", exact: true })
+  ).toBeVisible();
+  return modal.getByRole("button", { name: "About", exact: true });
+}
+
 async function openAboutEditor(page: Page) {
   await page.getByRole("button", { name: "Edit profile", exact: true }).click();
-  const aboutMenuItem = page.getByRole("button", {
-    name: "About",
-    exact: true,
-  });
+  const aboutMenuItem = await aboutMenuButton(page);
   if (await aboutMenuItem.isVisible()) {
     await aboutMenuItem.click();
     // Wait for the sheet's scheduled heading focus before editing.
@@ -292,6 +300,10 @@ async function openAboutEditor(page: Page) {
 }
 
 test.describe("Profile editing @auth @medium @local-only", () => {
+  // The first test opens a profile's Curations on a fresh dev server; compile
+  // that route and the profile before it starts.
+  test.use({ devRoutes: ["/playwright/curations", "/playwright"] });
+
   useLocalSandboxMutationGuard(
     test,
     "PLAYWRIGHT_AUTH_SANDBOX",
@@ -481,11 +493,26 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         name: "Post actions",
         exact: true,
       });
-      await activate(trigger);
       const actions = page.getByRole(mobile ? "dialog" : "menu", {
         name: "Post actions",
         exact: true,
       });
+      const openOriginal = actions.getByRole(mobile ? "button" : "menuitem", {
+        name: "Open original Wave",
+        exact: true,
+      });
+      // masonic sets pointer-events: none on the grid just after each scroll,
+      // so a tap right after scrolling a card into view can miss. Retry it.
+      await expect(async () => {
+        // A desktop click toggles the menu, so only click when it is closed.
+        const open = mobile
+          ? await openOriginal.isVisible()
+          : (await trigger.getAttribute("aria-expanded")) === "true";
+        if (!open) await activate(trigger);
+        await expect(openOriginal).toBeVisible({
+          timeout: mobile ? 1_000 : 3_000,
+        });
+      }).toPass({ timeout: 10_000 });
       const expected = [
         "Open original Wave",
         ...(author ? ["Edit post"] : []),
@@ -673,6 +700,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
 
   test("profile More sits after Follow with standard app navigation", async ({
     page,
+    isMobile,
   }, testInfo) => {
     await hideNextDevOverlay(page.context());
     await seedSession(page);
@@ -682,7 +710,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     );
     const header = page
       .getByRole("main")
-      .last()
+      .locator("[data-profile-shell]")
       .locator('section[aria-labelledby="profile-heading"]');
     const follow = header.getByRole("button", {
       name: /^Follow(?: back|ing)?$/,
@@ -702,6 +730,20 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     expect(dmBox!.x + dmBox!.width).toBeLessThanOrEqual(followBox!.x);
     expect(moreBox!.x).toBeGreaterThanOrEqual(followBox!.x + followBox!.width);
     expect(Math.abs(moreBox!.y - followBox!.y)).toBeLessThanOrEqual(1);
+    if (!isMobile) {
+      const [avatar, name, level] = await Promise.all([
+        page.getByRole("main").locator("[data-profile-avatar]").boundingBox(),
+        header.getByRole("heading", { level: 1 }).boundingBox(),
+        page.getByRole("main").locator("[data-profile-level]").boundingBox(),
+      ]);
+      expect(moreBox!.x + moreBox!.width).toBeCloseTo(
+        level!.x + level!.width,
+        0
+      );
+      expect(name!.x).toBeCloseTo(avatar!.x, 0);
+      expect(name!.y).toBeGreaterThanOrEqual(avatar!.y + avatar!.height);
+      expect(followBox!.y + followBox!.height).toBeLessThanOrEqual(name!.y);
+    }
     expect(
       await page.evaluate(
         () => document.querySelectorAll("[data-profile-top-bar]").length
@@ -928,8 +970,8 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         await page.setViewportSize({ width, height: 1000 });
         const shell = await page
           .getByRole("main")
+          .locator("[data-profile-shell]")
           .filter({ has: mobileStrip })
-          .last()
           .boundingBox();
         const createdBox = await created.boundingBox();
         const recentBox = await recent.boundingBox();
@@ -1074,7 +1116,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
           .getByRole("heading", { name: title, exact: true })
           .locator("span");
         const sections = page.getByRole("navigation", {
-          name: "Profile sections",
+          name: "Identity sections",
         });
         const ownerControls = owner ? [manage, add, stats] : [];
         for (const width of widths) {
@@ -1577,7 +1619,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     await expect(guidance).toHaveCount(0);
     await page.reload();
     await expect(
-      page.getByRole("navigation", { name: "Profile sections" })
+      page.getByRole("navigation", { name: "Identity sections" })
     ).toBeVisible();
     await expect(guidance).toHaveCount(0);
   });
@@ -1743,7 +1785,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
       name: "Edit profile",
       exact: true,
     });
-    const tabs = page.getByRole("navigation", { name: "Profile sections" });
+    const tabs = page.getByRole("navigation", { name: "Identity sections" });
     for (const load of ["direct", "reload"]) {
       if (load === "reload") {
         await finishHostedWalletInitialization(page, () => page.reload());
@@ -1773,8 +1815,16 @@ test.describe("Profile editing @auth @medium @local-only", () => {
           throw new Error("Owner header controls must have visible bounds");
         }
         expect(editBox.y + editBox.height).toBeLessThan(headingBox.y);
-        expect(Math.abs(editBox.y - preferencesBox.y)).toBeLessThanOrEqual(4);
-        expect(preferencesBox.x).toBeGreaterThan(editBox.x);
+        if ((page.viewportSize()?.width ?? 0) < 640) {
+          expect(Math.abs(editBox.y - preferencesBox.y)).toBeLessThanOrEqual(4);
+          expect(preferencesBox.x).toBeGreaterThan(editBox.x);
+        } else {
+          await expect(preferences).toHaveText("Preferences");
+          expect(preferencesBox.y).toBeGreaterThan(editBox.y + editBox.height);
+          expect(preferencesBox.y + preferencesBox.height).toBeLessThan(
+            headingBox.y
+          );
+        }
         expect(preferencesBox.x + preferencesBox.width).toBeGreaterThan(
           (page.viewportSize()?.width ?? 0) - 64
         );
@@ -1806,7 +1856,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     });
     if (isMobile) await edit.click();
     else await edit.press("Enter");
-    const about = page.getByRole("button", { name: "About", exact: true });
+    const about = await aboutMenuButton(page);
     if (await about.isVisible()) await about.click();
     await expect(
       page.getByRole("textbox", { name: "About statement", exact: true })
@@ -1859,12 +1909,38 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     await expect(input).toHaveCount(0);
     await expect(page.getByText(LONG_ABOUT, { exact: true })).toBeVisible();
     if (isMobile) {
+      const [bio, links, level] = await Promise.all([
+        page.getByRole("main").locator("#profile-about").boundingBox(),
+        page.getByRole("main").locator("[data-header-details]").boundingBox(),
+        page.getByRole("main").locator("[data-profile-level]").boundingBox(),
+      ]);
+      expect(links!.y).toBeGreaterThanOrEqual(bio!.y + bio!.height);
+      expect(level!.y).toBeGreaterThanOrEqual(links!.y + links!.height);
       await page.getByRole("button", { name: "See more", exact: true }).click();
       await expect(
         page.getByRole("button", { name: "See less", exact: true })
       ).toBeVisible();
       await page.getByRole("button", { name: "See less", exact: true }).click();
       await expect(input).toHaveCount(0);
+    } else {
+      const level = page.getByRole("main").locator("[data-profile-level]");
+      const [name, bio, links, stats, heading, chart] = await Promise.all([
+        page.getByRole("main").locator("#profile-heading").boundingBox(),
+        page.getByRole("main").locator("#profile-about").boundingBox(),
+        page.getByRole("main").locator("[data-network-links]").boundingBox(),
+        page.getByRole("main").locator("[data-profile-stats]").boundingBox(),
+        level.getByText(/^Level \d+$/).boundingBox(),
+        level.boundingBox(),
+      ]);
+      expect(name!.y).toBeCloseTo(heading!.y, 0);
+      expect(bio!.x).toBeCloseTo(name!.x, 0);
+      expect(bio!.y).toBeGreaterThanOrEqual(name!.y + name!.height);
+      expect(links!.y).toBeGreaterThanOrEqual(bio!.y + bio!.height);
+      expect(chart!.x).toBeGreaterThanOrEqual(bio!.x + bio!.width);
+      expect(stats!.x).toBeCloseTo(bio!.x, 0);
+      expect(stats!.y).toBeGreaterThanOrEqual(links!.y + links!.height);
+      expect(stats!.y).toBeGreaterThanOrEqual(chart!.y + chart!.height);
+      expect(stats!.x + stats!.width).toBeCloseTo(chart!.x + chart!.width, 0);
     }
     await openAboutEditor(page);
     await expect(input).toHaveValue(LONG_ABOUT);
@@ -2089,9 +2165,28 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     await expect(
       page.getByRole("heading", { name: "Edit profile", exact: true })
     ).toBeVisible();
-    await expect(
-      page.getByRole("textbox", { name: "Profile name", exact: true })
-    ).toBeVisible();
+    const profileName = page.getByRole("textbox", {
+      name: "Profile name",
+      exact: true,
+    });
+    await expect(profileName).toBeVisible();
+    // A sticky action bar used to cover the focused field on short screens.
+    await page.setViewportSize({ width: 1024, height: 640 });
+    await page.getByLabel("Upload image", { exact: true }).focus();
+    await page.keyboard.press("Tab");
+    await expect(profileName).toBeFocused();
+    await expect(profileName).toBeInViewport({ ratio: 1 });
+    await expect
+      .poll(() =>
+        profileName.evaluate((field) => {
+          const { left, width, bottom } = field.getBoundingClientRect();
+          return (
+            document.elementFromPoint(left + width / 2, bottom - 1) === field
+          );
+        })
+      )
+      .toBe(true);
+    await page.setViewportSize({ width: 1024, height: 900 });
     await expect(
       page.getByRole("textbox", { name: "About statement", exact: true })
     ).toBeVisible();
@@ -2232,6 +2327,19 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     ).toHaveCount(0);
     await expectAxeClean(page, { include: ['[role="dialog"]'] });
     await page.screenshot({ path: testInfo.outputPath("profile-editor.png") });
+    await classification.focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(
+      page
+        .getByRole("dialog", { name: "Edit profile", exact: true })
+        .getByRole("list")
+        .getByRole("button")
+        .first()
+    ).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(classification).toBeFocused();
+    await expect(classification).toHaveAttribute("aria-expanded", "false");
     await page
       .getByRole("textbox", { name: "About statement", exact: true })
       .fill("Unsaved touch QA draft");
@@ -2638,7 +2746,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         );
       }
       await expect(
-        page.getByRole("navigation", { name: "Profile sections" })
+        page.getByRole("navigation", { name: "Identity sections" })
       ).toBeVisible();
       if (viewer === "visitor") {
         await expect(
@@ -2891,7 +2999,7 @@ async function installCollectedTransferWallet(page: Page) {
 async function openOwnCollected(page: Page) {
   await openOwnProfile(page);
   await page
-    .getByRole("navigation", { name: "Profile sections" })
+    .getByRole("navigation", { name: "Identity sections" })
     .getByRole("link", { name: "Collected", exact: true })
     .click();
   await expect(
@@ -2964,11 +3072,11 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
     if (!mobile) await installCollectedTransferWallet(page);
     const summary = page
       .getByRole("main")
-      .last()
+      .locator("[data-profile-shell]")
       .locator('[data-profile-section="Collection summary"]');
     const filters = page
       .getByRole("main")
-      .last()
+      .locator("[data-profile-shell]")
       .locator('[data-profile-section="Filters"]');
     try {
       await finishHostedWalletInitialization(page, () =>
@@ -2976,14 +3084,14 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
       );
       const metricRow = page
         .getByRole("main")
-        .last()
+        .locator("[data-profile-shell]")
         .locator('[data-profile-section="Collection summary"]')
         .locator('[data-profile-section-anchor="Collection summary"]')
         .locator(":scope > div");
       await expect(
         page
           .getByRole("main")
-          .last()
+          .locator("[data-profile-shell]")
           .locator('[data-profile-section="Collection summary"]')
           .locator('[data-profile-section-anchor="Collection summary"]')
           .locator(":scope > div > *")
@@ -3038,7 +3146,7 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
       await expect(
         page
           .getByRole("main")
-          .last()
+          .locator("[data-profile-shell]")
           .locator(`[id="${await hide.getAttribute("aria-controls")}"]`)
       ).toBeVisible();
       await activate(hide);
@@ -3087,11 +3195,14 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
       if (mobile) {
         const scrollRow = page
           .getByRole("main")
-          .last()
+          .locator("[data-profile-shell]")
           .locator('[data-profile-section="Filters"]')
           .locator('[class*="tw-overflow-x-auto"]');
         const bounds = await scrollRow.boundingBox();
-        const shell = await page.getByRole("main").last().boundingBox();
+        const shell = await page
+          .getByRole("main")
+          .locator("[data-profile-shell]")
+          .boundingBox();
         expect(Math.abs(bounds!.x - shell!.x)).toBeLessThanOrEqual(1);
         expect(
           Math.abs(bounds!.x + bounds!.width - shell!.x - shell!.width)
@@ -3202,9 +3313,18 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
       await chooseFilter("View", "Network");
       await expectUrlState(
         page,
-        (url) => url.searchParams.get("collection") === "network"
+        (url) =>
+          url.searchParams.get("collection") === "network" &&
+          !url.searchParams.has("sort-by")
       );
       await expect(summary.getByText("Memes", { exact: true })).toBeVisible();
+      // Network view offers no sort: xTDH sorting was removed.
+      await expect(
+        filters.getByRole("tablist", { name: "Sort By", exact: true })
+      ).toHaveCount(0);
+      await expect(
+        filters.getByRole("button", { name: /^Sort By:/ })
+      ).toHaveCount(0);
       await expect(
         filters.getByRole("button", { name: /^Address:/ })
       ).toHaveCount(0);

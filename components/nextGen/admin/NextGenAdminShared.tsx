@@ -1,3 +1,7 @@
+import { formatInteger } from "@/i18n/format";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { getDropdownTriggerClasses } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { faTimesCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -293,11 +297,12 @@ export const Form = Object.assign(FormRoot, {
 export function NextGenAdminHeadingRow(
   props: Readonly<{ title: string; close: () => void }>
 ) {
+  const locale = useBrowserLocale();
   return (
     <Row className="tw-pt-4">
       <Col className="tw-flex tw-items-center tw-justify-between">
         <h3 className="tw-text-base tw-font-bold tw-text-white md:tw-text-lg">
-          <b>{props.title.toUpperCase()}</b>
+          <b>{props.title.toLocaleUpperCase(locale)}</b>
         </h3>
         <FontAwesomeIcon
           className="tw-h-[30px] tw-cursor-pointer tw-text-white hover:tw-text-iron-200"
@@ -318,17 +323,20 @@ export function NextGenCollectionIdFormGroup(
     onChange: (id: string) => void;
   }>
 ) {
+  const locale = useBrowserLocale();
+  const label = t(locale, "nextgenActions.admin.collectionId");
   return (
     <Form.Group className="tw-mb-4">
-      <Form.Label>Collection ID</Form.Label>
+      <Form.Label>{label}</Form.Label>
       <Form.Select
+        aria-label={label}
         value={props.collection_id}
         onChange={(e) => {
           props.onChange(e.target.value);
         }}
       >
         <option value="" disabled>
-          Select Collection
+          {t(locale, "nextgenActions.admin.selectCollection")}
         </option>
         {props.collection_ids?.map((id) => (
           <option key={`collection-id-${id}`} value={id}>
@@ -346,15 +354,19 @@ export function NextGenAdminScriptsFormGroup(
     setScripts: (scripts: string[]) => void;
   }>
 ) {
+  const locale = useBrowserLocale();
   return (
     <Form.Group className="tw-mb-4">
       <Form.Label>
-        Scripts {props.scripts.length > 0 && `x${props.scripts.length}`}
+        {t(locale, "nextgenActions.admin.form.scripts")}{" "}
+        {props.scripts.length > 0 &&
+          `x${formatInteger(locale, props.scripts.length)}`}
       </Form.Label>
       <Form.Control
         as="textarea"
+        aria-label={t(locale, "nextgenActions.admin.form.scripts")}
         rows={3}
-        placeholder="...script - one line per entry"
+        placeholder={t(locale, "nextgenActions.admin.form.scriptHint")}
         value={props.scripts.join("\n")}
         onChange={(e) => {
           if (e.target.value) {
@@ -380,6 +392,7 @@ export function NextGenAdminTextFormGroup(
       <Form.Label>{props.title}</Form.Label>
       <Form.Control
         type="text"
+        aria-label={props.title}
         placeholder={`...${props.title}`}
         value={props.value}
         onChange={(e) => props.setValue(e.target.value)}
@@ -395,6 +408,7 @@ export function NextGenAdminStatusFormGroup(
     setStatus: (status: boolean) => void;
   }>
 ) {
+  const locale = useBrowserLocale();
   return (
     <Form.Group className="tw-mb-4">
       <Form.Label>{props.title}</Form.Label>
@@ -402,7 +416,7 @@ export function NextGenAdminStatusFormGroup(
         <Form.Check
           checked={props.status}
           type="radio"
-          label="Active"
+          label={t(locale, "nextgenActions.admin.active")}
           name="statusRadio"
           onChange={() => {
             props.setStatus(true);
@@ -411,7 +425,7 @@ export function NextGenAdminStatusFormGroup(
         <Form.Check
           checked={props.status === false}
           type="radio"
-          label="Inactive"
+          label={t(locale, "nextgenActions.admin.inactive")}
           name="statusRadio"
           onChange={() => {
             props.setStatus(false);

@@ -1,0 +1,85 @@
+# Own install root for the API docs site. It cannot share the app's
+# dependency tree because Fumadocs UI needs Tailwind CSS 4 and the app uses
+# Tailwind CSS 3. Install it with `6529 run api-docs:install`, which runs the
+# same Socket Firewall and public-package policy as `6529 ci`.
+# The policy requires the app's exact allowBuilds list and reviewed overrides.
+# Set zero explicitly so pnpm does not delay newly published fixes.
+minimumReleaseAge: 0
+saveExact: true
+blockExoticSubdeps: true
+# Only the Socket Firewall wrapper may install packages.
+verifyDepsBeforeRun: false
+pmOnFail: error
+# Keep pnpm warnings out of JSON from Playwright and other tools.
+useStderr: true
+allowBuilds:
+  "@parcel/watcher": true
+  "@reown/appkit": true
+  "@sentry/cli": true
+  bufferutil: true
+  esbuild: true
+  keccak: true
+  sharp: true
+  unrs-resolver: true
+  utf-8-validate: true
+overrides:
+  "@babel/generator@>=7.0.0 <7.29.15": 7.29.15
+  "@emoji-mart/react>react": $react
+  "@emoji-mart/react>react-dom": $react-dom
+  "@isaacs/nonrecursive-glob-match@>=1.0.0 <1.1.9": 1.1.9
+  "@opentelemetry/core@<2.8.0": 2.8.0
+  "@opentelemetry/instrumentation-knex@<0.65.0": 0.65.0
+  "@opentelemetry/instrumentation-mongoose@<0.67.0": 0.67.0
+  "@opentelemetry/instrumentation-mysql@<0.67.0": 0.67.0
+  "@opentelemetry/instrumentation-mysql2@<0.67.0": 0.67.0
+  "@opentelemetry/instrumentation-pg@<0.73.0": 0.73.0
+  "@opentelemetry/instrumentation-tedious@<0.40.0": 0.40.0
+  axios: 1.22.0
+  # test-exclude 8 uses the current glob API and still supports the Istanbul CommonJS loader.
+  "babel-plugin-istanbul>test-exclude": 8.0.0
+  baseline-browser-mapping@<2.11.0: 2.11.5
+  brace-expansion@>=5.0.0 <5.0.12: 5.0.12
+  cross-spawn@>=7.0.0 <7.1.2: 7.1.2
+  css-what@>=6.0.0 <8.1.0: 8.1.0
+  "eslint-plugin-react-compiler>@babel/core": 7.29.7
+  eslint-plugin-sonarjs>minimatch: 11.0.18
+  fast-copy@>=4.0.0 <4.1.0: 4.1.0
+  fast-uri@>=3.0.0 <3.1.9: 3.1.9
+  follow-redirects@>=1.16.0 <1.16.2: 1.16.2
+  form-data@>=4.0.0 <4.0.7: 4.0.7
+  glob@>=10.0.0 <14.0.9: 14.0.9
+  handlebars@<4.7.10: 4.7.10
+  hono@<4.13.27: 4.13.27
+  js-cookie: 3.0.7
+  js-yaml@>=3.0.0 <3.15.3: 3.15.3
+  js-yaml@>=4.0.0 <4.3.3: 4.3.3
+  minimatch@>=7.0.0 <11.0.18: 11.0.18
+  minimatch@3.1.5>brace-expansion: 1.1.21
+  nanoid@>=3.0.0 <3.3.18: 3.3.18
+  "next>sharp": 0.35.6
+  parse5@>=7.0.0 <8.1.1: 8.1.1
+  postcss: 8.5.23
+  postcss-selector-parser@<7.2.1: 7.2.1
+  react-toggle>react: $react
+  react-toggle>react-dom: $react-dom
+  semver@>=6.0.0 <6.3.2: 6.3.2
+  semver@>=7.0.0 <7.8.6: 7.8.6
+  shell-quote@>=1.1.0 <1.11.0: 1.11.0
+  smol-toml@<1.9.0: 1.9.0
+  "socks>ip-address": 10.7.7
+  socket.io-parser@>=4.0.0 <4.2.7: 4.2.7
+  source-map-js@>=1.0.0 <1.2.2: 1.2.2
+  terser@>=5.0.0 <5.51.4: 5.51.4
+  # Use the same AppKit as our wagmi adapter and retire the legacy query-string chain.
+  "@walletconnect/ethereum-provider@2.21.1": 2.23.10
+  # AppKit 1.8.19 pins the affected relay client. WalletConnect 2.23.9 serializes reconnects and closes leaked sockets.
+  "@walletconnect/universal-provider@2.23.7": 2.23.9
+  undici@>=8.0.0 <8.14.1: 8.14.1
+  # uuid <11.1.1 has active advisories; 11.x keeps patched CJS-compatible APIs for wallet transitive deps.
+  uuid@<11.1.1: 11.1.1
+  "@walletconnect/jsonrpc-ws-connection@1.0.16>ws": 7.5.16
+  ws@>=8.0.0 <8.23.4: 8.23.4
+  # porto accepts zod ^4.1.5; 4.6.6+ caps validation issues on oversized arrays.
+  # zod 3.x has no patched release, so the 3.x copies stay as they are.
+  porto>zod: 4.6.7
+  knip>zod: 4.6.7

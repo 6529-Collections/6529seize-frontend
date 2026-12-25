@@ -1,11 +1,9 @@
 "use client";
 
-import {
-  useEffect,
-  useState,
-  type CSSProperties,
-  type FormEvent,
-} from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { getAddress, isAddress } from "viem";
 import {
   AUTH_STORAGE_KEYS,
@@ -19,7 +17,9 @@ const STORAGE_KEYS = AUTH_STORAGE_KEYS;
 
 type Status = {
   readonly kind: "idle" | "success" | "error";
-  readonly message: string;
+  readonly message:
+    | string
+    | { readonly key: MessageKey; readonly address?: string };
 };
 
 type AgentLoginPayload = {
@@ -305,7 +305,7 @@ function getCurrentAuthStatus(): Status {
     ) {
       return {
         kind: "idle",
-        message: "No active agent auth.",
+        message: { key: "networkBrowse.tools.noActiveLogin" },
       };
     }
 
@@ -313,7 +313,7 @@ function getCurrentAuthStatus(): Status {
     if (!Array.isArray(parsedAccounts)) {
       return {
         kind: "error",
-        message: "Stored agent auth is unreadable.",
+        message: { key: "networkBrowse.tools.unreadableLogin" },
       };
     }
 
@@ -330,14 +330,17 @@ function getCurrentAuthStatus(): Status {
 
     return {
       kind: hasToken ? "success" : "error",
-      message: hasToken
-        ? `Current account: ${shortAddress(activeAddress)}.`
-        : `Current account: ${shortAddress(activeAddress)} is missing a token.`,
+      message: {
+        key: hasToken
+          ? "networkBrowse.tools.currentAccount"
+          : "networkBrowse.tools.missingToken",
+        address: shortAddress(activeAddress),
+      },
     };
   } catch {
     return {
       kind: "error",
-      message: "Stored agent auth is unreadable.",
+      message: { key: "networkBrowse.tools.unreadableLogin" },
     };
   }
 }
@@ -349,6 +352,7 @@ function redirectHomeSoon(): void {
 }
 
 export default function AgentLoginClient() {
+  const locale = useBrowserLocale();
   const [rawPayload, setRawPayload] = useState("");
   const [status, setStatus] = useState<Status>({
     kind: "idle",
@@ -369,14 +373,19 @@ export default function AgentLoginClient() {
       setRawPayload("");
       setStatus({
         kind: "success",
-        message: `Logged in as ${shortAddress(payload.session.address)}. Redirecting...`,
+        message: {
+          key: "networkBrowse.tools.loginSuccess",
+          address: shortAddress(payload.session.address),
+        },
       });
       redirectHomeSoon();
     } catch (error) {
       setStatus({
         kind: "error",
         message:
-          error instanceof Error ? error.message : "Could not apply login.",
+          error instanceof Error
+            ? error.message
+            : { key: "networkBrowse.tools.loginFailed" },
       });
     }
   };
@@ -386,24 +395,31 @@ export default function AgentLoginClient() {
     setRawPayload("");
     setStatus({
       kind: "success",
-      message: "Logged out. Redirecting...",
+      message: { key: "networkBrowse.tools.logoutSuccess" },
     });
     redirectHomeSoon();
   };
 
+  let statusText: string;
+  if (typeof status.message === "string") {
+    statusText = status.message;
+  } else {
+    const { key, address } = status.message;
+    statusText = t(locale, key, address ? { address } : {});
+  }
+
   return (
-    <main style={styles.main}>
+    <div style={styles.main}>
       <section aria-labelledby="agent-login-title" style={styles.panel}>
         <h1 id="agent-login-title" style={styles.title}>
-          Agent Login
+          {t(locale, "networkBrowse.tools.agentLogin")}
         </h1>
         <p style={styles.copy}>
-          Paste a local agent login JSON payload. Tokens stay in this browser
-          origin and are not sent to another route.
+          {t(locale, "networkBrowse.tools.agentExplanation")}
         </p>
         <form onSubmit={onSubmit}>
           <label htmlFor="agent-login-payload" style={styles.label}>
-            Login payload
+            {t(locale, "networkBrowse.tools.loginPayload")}
           </label>
           {/* Test harnesses and browser extensions can add attributes (for
               example an inline caret-color) to this server-rendered textarea
@@ -428,14 +444,16 @@ export default function AgentLoginClient() {
               style={{
                 ...styles.button,
                 ...(isApplyDisabled ? styles.disabledButton : undefined),
-              }}>
-              Apply
+              }}
+            >
+              {t(locale, "common.apply")}
             </button>
             <button
               type="button"
               onClick={onLogout}
-              style={styles.secondaryButton}>
-              Logout
+              style={styles.secondaryButton}
+            >
+              {t(locale, "headerUserMenu.logout")}
             </button>
           </div>
         </form>
@@ -446,10 +464,11 @@ export default function AgentLoginClient() {
             ...styles.status,
             ...(status.kind === "success" ? styles.success : undefined),
             ...(status.kind === "error" ? styles.error : undefined),
-          }}>
-          {status.message}
+          }}
+        >
+          {statusText}
         </div>
       </section>
-    </main>
+    </div>
   );
 }

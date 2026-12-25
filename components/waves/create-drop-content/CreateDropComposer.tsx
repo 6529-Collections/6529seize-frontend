@@ -1,5 +1,7 @@
+import "@/i18n/namespaces/wave-composition";
 import { COMPOSER_ROW_GAP_CLASS_NAME } from "../composerPresentation";
-import { CHAT_LINK_RESTRICTION_MESSAGE } from "@/helpers/waves/chat-link-restriction.helpers";
+import { getChatLinkRestrictionMessage } from "@/helpers/waves/chat-link-restriction.helpers";
+import "@/i18n/namespaces/wave-stream-controls";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import { AnimatePresence, LazyMotion, domAnimation } from "framer-motion";
@@ -149,7 +151,7 @@ export default function CreateDropComposer({
               className="tw-mb-2 tw-mt-0 tw-text-[11px] tw-font-medium tw-leading-4 tw-text-iron-400"
               aria-live="polite"
             >
-              {CHAT_LINK_RESTRICTION_MESSAGE}
+              {getChatLinkRestrictionMessage(locale)}
             </p>
           )}
         </div>
@@ -215,7 +217,9 @@ export default function CreateDropComposer({
             isDropMode={isDropMode}
             label={submitLabel}
             disabledTooltip={
-              isLinksSubmitBlocked ? CHAT_LINK_RESTRICTION_MESSAGE : null
+              isLinksSubmitBlocked
+                ? getChatLinkRestrictionMessage(locale)
+                : null
             }
           />
         </div>
@@ -226,14 +230,14 @@ export default function CreateDropComposer({
             }`}
           >
             <div className="tw-mt-2 tw-text-[11px] tw-leading-4 tw-text-amber-200/90">
-              This looks like a curation URL.{" "}
+              {t(locale, "waveStreamControls.actions.curationUrl")}{" "}
               {canSubmitCurationUrl ? (
                 <button
                   type="button"
                   className="tw-border-0 tw-bg-transparent tw-p-0 tw-text-[11px] tw-font-medium tw-text-amber-300 tw-underline tw-transition desktop-hover:hover:tw-text-amber-100"
                   onClick={onSwitchToDropMode}
                 >
-                  Submit it as a drop
+                  {t(locale, "waves.composition.dropComposer.submitAsDrop")}
                 </button>
               ) : (
                 <span>{curationUrlSubmitRestrictionMessage}</span>

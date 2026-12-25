@@ -4,6 +4,7 @@
 // Component a Server Component renders becomes its own client reference in the
 // RSC payload, and each reference repeats the root layout's full chunk list in
 // the inline flight data of every HTML page.
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 
 import { WaveInformationProvider } from "@/contexts/WaveInformationContext";
@@ -24,7 +25,6 @@ import QuickDirectMessagesGate from "@/components/messages/quick-dms/QuickDirect
 import { NotificationsProvider } from "@/components/notifications/NotificationsContext";
 import ReactQueryWrapper from "@/components/react-query-wrapper/ReactQueryWrapper";
 import NewVersionToast from "@/components/utils/NewVersionToast";
-import DesktopUpdateNotice from "@/components/desktop/DesktopUpdateNotice";
 import { ActiveGroupProvider } from "@/contexts/ActiveGroupContext";
 import { EditingDropProvider } from "@/contexts/EditingDropContext";
 import { EmojiProvider } from "@/contexts/EmojiContext";
@@ -56,10 +56,25 @@ import AndroidBackNavigation from "@/components/navigation/AndroidBackNavigation
 import DesktopNavigationBridge from "@/components/desktop/DesktopNavigationBridge";
 import DesktopNotificationsBridge from "@/components/desktop/DesktopNotificationsBridge";
 import DesktopBrowserConnectorBridge from "@/components/desktop/DesktopBrowserConnectorBridge";
-import DesktopConnectDialog from "@/components/desktop/DesktopConnectDialog";
+import DesktopConnectDialogGate from "@/components/desktop/DesktopConnectDialogGate";
 import DesktopBrowserWalletBridge from "@/components/desktop/DesktopBrowserWalletBridge";
 import DesktopWalletRequestDialog from "@/components/desktop/DesktopWalletRequestDialog";
 import DesktopTitleStrip from "@/components/header/titlebar/DesktopTitleStrip";
+
+// Waves writes in a block, until final: loaded after the page, so the first
+// load carries only this loader. It renders nothing.
+const ChainInBlockNotices = dynamic(
+  () => import("@/components/chain-waves/ChainInBlockNotices"),
+  { ssr: false }
+);
+
+// The 6529 Desktop update notice renders nothing on the web or before an
+// update. It asks for a check when it mounts and reads the stored state, so
+// loading it after the page misses nothing and keeps it out of every page.
+const DesktopUpdateNotice = dynamic(
+  () => import("@/components/desktop/DesktopUpdateNotice"),
+  { ssr: false }
+);
 
 export default function Providers({
   children,
@@ -96,7 +111,7 @@ export default function Providers({
                 <DesktopNavigationBridge />
                 <DesktopNotificationsBridge />
                 <DesktopBrowserConnectorBridge />
-                <DesktopConnectDialog />
+                <DesktopConnectDialogGate />
                 <DesktopBrowserWalletBridge />
                 <DesktopWalletRequestDialog />
                 <DesktopTitleStrip />
@@ -139,6 +154,8 @@ export default function Providers({
                         {enableWalletAuthentication && (
                           <ChainProfileDocWriterHost />
                         )}
+                        {/* Waves writes in a block, until final: inert until waves move. */}
+                        {enableWalletAuthentication && <ChainInBlockNotices />}
                         <WaveEligibilityProvider>
                           <NotificationsProvider>
                             <CookieConsentProvider

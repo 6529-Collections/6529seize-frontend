@@ -65,6 +65,7 @@ jest.mock("jwt-decode", () => ({
 
 jest.mock("@/services/api/drop-api", () => ({
   fetchDropByIdBatched: jest.fn(),
+  isDropFromCurrentBlockVersion: jest.fn(() => true),
 }));
 
 jest.mock("@/utils/monitoring/dropReactionMonitoring", () => ({

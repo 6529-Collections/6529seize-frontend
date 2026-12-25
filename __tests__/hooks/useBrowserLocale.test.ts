@@ -51,6 +51,115 @@ describe("useBrowserLocale", () => {
     });
   });
 
+  it.each([
+    { languages: ["ja-JP", "de-DE"], expected: "ja-JP" },
+    { languages: ["es-MX", "de-DE"], expected: "es-ES" },
+    { languages: ["fr", "en-GB"], expected: "fr-FR" },
+    { languages: ["bad_tag", "fr-Cyrl", "de-AT"], expected: "de-DE" },
+    { languages: ["en-GB-u-nu-latn"], expected: "en-GB" },
+    { languages: ["en-AU", "de-DE"], expected: "en-US" },
+    { languages: ["sr-RS", "fr-FR"], expected: "sr-Cyrl-RS" },
+    { languages: ["sr-Latn-RS", "nl-BE"], expected: "nl-NL" },
+    { languages: ["sw-TZ", "de-DE"], expected: "sw-KE" },
+    { languages: ["hy", "de-DE"], expected: "hy-AM" },
+    { languages: ["cy", "de-DE"], expected: "cy-GB" },
+    { languages: ["mn", "de-DE"], expected: "mn-Cyrl-MN" },
+    { languages: ["mn-Mong-CN", "et"], expected: "et-EE" },
+    { languages: ["ta-LK", "de-DE"], expected: "ta-IN" },
+    { languages: ["tl-PH", "de-DE"], expected: "fil-PH" },
+    { languages: ["nb", "de-DE"], expected: "nb-NO" },
+    { languages: ["no", "de-DE"], expected: "nb-NO" },
+    { languages: ["no-NO", "de-DE"], expected: "nb-NO" },
+    { languages: ["nn-NO", "de-DE"], expected: "de-DE" },
+  ])(
+    "matches browser preference order in $languages",
+    ({ languages, expected }) => {
+      setNavigatorValue("languages", languages);
+      setNavigatorValue("language", "fr-FR");
+
+      const { result } = renderHook(() => useBrowserLocale());
+
+      expect(result.current).toBe(expected);
+    }
+  );
+
+  it("selects the same browser and search language in production builds", () => {
+    setNavigatorValue("languages", ["pt-BR", "fr-FR"]);
+    const env = jest.replaceProperty(process, "env", {
+      ...process.env,
+      NODE_ENV: "production",
+    });
+    try {
+      jest.isolateModules(() => {
+        const { getBrowserLocale } =
+          jest.requireActual<typeof import("@/i18n/locales")>("@/i18n/locales");
+        expect(getBrowserLocale("headerSearch")).toBe("pt-BR");
+        expect(getBrowserLocale()).toBe("pt-BR");
+      });
+    } finally {
+      env.restore();
+    }
+  });
+
+  it.each([
+    ["zh-TW", "zh-Hant"],
+    ["zh-HK", "zh-Hant"],
+    ["zh-CN", "zh-Hans"],
+    ["zh-SG", "zh-Hans"],
+    ["zh-Hant-CN", "zh-Hant"],
+    ["zh", "zh-Hans"],
+    ["ja", "ja-JP"],
+    ["pt-PT", "pt-BR"],
+    ["zh-Hans-TW", "zh-Hans"],
+    ["ja-Latn", "fr-FR"],
+    ["ko", "ko-KR"],
+    ["tr", "tr-TR"],
+    ["ru", "ru-RU"],
+    ["ru-Latn", "fr-FR"],
+    ["zh-Latn", "fr-FR"],
+  ])(
+    "matches %s across the page, search and artwork sharing",
+    (language, expected) => {
+      setNavigatorValue("languages", [language, "fr-FR"]);
+      const { result } = renderHook(() => ({
+        page: useBrowserLocale(),
+        search: useBrowserLocale("headerSearch"),
+        artwork: useBrowserLocale("artworkShare"),
+      }));
+      expect(result.current).toEqual({
+        page: expected,
+        search: expected,
+        artwork: expected,
+      });
+    }
+  );
+
+  it("uses Brazilian Portuguese for both scoped surfaces and updates on language change", () => {
+    setNavigatorValue("languages", ["pt-BR", "es-MX"]);
+    setNavigatorValue("language", "pt-BR");
+    const { result } = renderHook(() => ({
+      page: useBrowserLocale(),
+      search: useBrowserLocale("headerSearch"),
+      artwork: useBrowserLocale("artworkShare"),
+    }));
+    expect(result.current).toEqual({
+      page: "pt-BR",
+      search: "pt-BR",
+      artwork: "pt-BR",
+    });
+
+    setNavigatorValue("languages", ["en-GB", "pt-BR"]);
+    act(() => {
+      globalThis.dispatchEvent(new Event("languagechange"));
+    });
+
+    expect(result.current).toEqual({
+      page: "en-GB",
+      search: "en-GB",
+      artwork: "en-GB",
+    });
+  });
+
   it("falls back to navigator.language when languages is unavailable", async () => {
     setNavigatorValue("languages", undefined);
     setNavigatorValue("language", "de-DE");

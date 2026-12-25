@@ -1,8 +1,14 @@
+import feedbackMessages from "@/i18n/messages/dropForgeFeedback.en-US.json";
+import featureLabels from "@/i18n/messages/dropForgeLabels.en-US.json";
+import dropForgeCraftMessages from "@/i18n/messages/dropForgeCraft.en-US.json";
 import { registerSourceMessages } from "@/i18n/messageRegistry";
 import dropForgeLaunchMessages from "@/i18n/messages/drop-forge-launch.en-US.json";
 import dropForgeSettingsMessages from "@/i18n/messages/drop-forge-settings.en-US.json";
 
 export const DROP_FORGE_MESSAGES = registerSourceMessages({
+  ...featureLabels,
+  ...feedbackMessages,
+  ...dropForgeCraftMessages,
   ...dropForgeSettingsMessages,
   ...dropForgeLaunchMessages,
   "dropForge.actionDone": "Completed",
@@ -16,20 +22,13 @@ export const DROP_FORGE_MESSAGES = registerSourceMessages({
   "dropForge.actionReadinessFailed": "Readiness check failed",
   "dropForge.actionRetryWindow":
     "Retries automatically while its execution window remains open. Later groups check their own readiness.",
-  "dropForge.openingGroup": "Opening: initialization and Phase 0 airdrops",
   "dropForge.researchGroup": "Post-mint Research airdrop",
   "dropForge.metadataGroup": "Published metadata updates",
   "dropForge.phaseGroup": "Mint phase",
   "dropForge.actionPending": "Pending",
   "dropForge.manualHash": "Manual transaction hash",
   "dropForge.recordTransaction": "Record transaction",
-  "dropForge.cancelManual": "Cancel unsubmitted manual operation",
-  "dropForge.resume": "Resume automatic execution",
-  "dropForge.pause": "Pause automatic execution",
-  "dropForge.resumeExplanation":
-    "Resume eligible automatic actions for this claim.",
-  "dropForge.pauseExplanation":
-    "Pause new automatic actions for this claim. Manual controls stay available.",
+  "dropForge.cancelManual": "Clear wallet hold",
   "dropForge.supply.verified": "RPC and database mint counts agree",
   "dropForge.supply.waiting": "Waiting for verified mint accounting",
   "dropForge.supply.unknown": "Unavailable",
@@ -106,5 +105,5 @@ export const DROP_FORGE_MESSAGES = registerSourceMessages({
     "Increase transaction fees while preserving the original nonce, recipients and quantities. The backend enforces the execution window and gas budget.",
   "dropForge.retryOutstandingExplanation":
     "Request delivery of outstanding work only after the backend verifies finalized cancellation or revert evidence. Previously delivered allocations are not replayed.",
-  "dropForge.transaction": "View transaction",
+  "dropForge.transaction": "View Tx",
 });

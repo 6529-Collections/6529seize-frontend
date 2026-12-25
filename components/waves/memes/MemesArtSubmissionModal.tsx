@@ -1,11 +1,11 @@
 "use client";
 
+import "@/i18n/namespaces/entry-edit";
 import { useCompetitionSubmissionWave } from "@/hooks/competitions/useCompetitionSubmissionWave";
 import {
   Dialog,
   DialogBackdrop,
   DialogPanel,
-  DialogTitle,
   Transition,
   TransitionChild,
 } from "@headlessui/react";
@@ -36,6 +36,8 @@ interface MemesArtSubmissionModalProps {
   readonly onClose: () => void;
   readonly sourceDrop?: ExtendedDrop | undefined;
   readonly onSourceDropDeleted?: (() => void) | undefined;
+  /** Edit the entry of `sourceDrop` in place (its first 15 minutes). */
+  readonly editing?: boolean | undefined;
 }
 
 /** Wait for complete saved metadata before initializing a resubmission, with retry and close available. */
@@ -45,6 +47,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
   onClose,
   sourceDrop,
   onSourceDropDeleted,
+  editing = false,
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
   const keyboardViewportRef = useDialogKeyboard(isOpen);
@@ -76,12 +79,14 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
     [sourceDrop, metadata]
   );
   const target = useCompetitionSubmissionWave(wave, isOpen);
-  const dialogTitle = t(
+  let dialogTitle = t(
     locale,
     sourceDrop
       ? "memes.submission.shell.resubmitTitle"
       : "memes.submission.shell.submitTitle"
   );
+  if (sourceDrop && editing)
+    dialogTitle = t(locale, "memes.entryEdit.dialogTitle");
   const opacityTransition = sourceDrop
     ? {
         enter:
@@ -113,6 +118,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
       wave={target.wave}
       sourceDrop={hydratedSourceDrop}
       onSourceDropDeleted={onSourceDropDeleted}
+      editing={editing}
     />
   ) : (
     <MemesArtSubmissionLoading
@@ -125,6 +131,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
   if (sourceDrop && metadataState.status !== "ready") {
     submissionContent = (
       <div className="tw-space-y-4 tw-rounded-xl tw-bg-iron-950 tw-p-6 tw-text-iron-100">
+        <h2 className="tw-sr-only">{dialogTitle}</h2>
         <p className="tw-m-0">{t(locale, metadataMessageKey)}</p>
         {metadataState.status === "error" && (
           <button
@@ -150,6 +157,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
     <Transition appear show={isOpen} as={Fragment}>
       <Dialog
         ref={dialogRef}
+        aria-label={dialogTitle}
         className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1020] tw-overflow-hidden"
         onClose={requestClose}
         onKeyDown={preventDeleteNavigation}
@@ -176,7 +184,6 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
                   "var(--native-keyboard-layout-transition-easing, ease-out)",
               }}
             >
-              <DialogTitle className="tw-sr-only">{dialogTitle}</DialogTitle>
               <div className="tw-flex tw-h-full tw-flex-col tw-overflow-hidden">
                 {sourceDrop && (
                   <span

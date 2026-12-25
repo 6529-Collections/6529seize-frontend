@@ -9,7 +9,11 @@ import { ChainOperationError } from "@/lib/chain-identity/operation";
  * Rule version 7's operations this site writes, as `/v1/draft` requests with
  * the EIP-712 primary type each draft must carry. Field names follow the
  * chain's schema registry (chain-tx `schema.rs`; P40 8.6, P61 1.16 4.8 and
- * 4.12, and RATING_SET's wave target, 1.15 3.10).
+ * 4.12, and RATING_SET's wave target, 1.15 3.10). Entries are in
+ * entryOps.ts: SUBMISSION_CREATE and SUBMISSION_WITHDRAW, and from rule
+ * version 17 SUBMISSION_EDIT (0x060C, opVersion 1, primary type
+ * SubmissionEdit), whose typed body is pinned with the others
+ * (`typedDataTypes.ts`).
  */
 
 export interface ChainOperationRequest {

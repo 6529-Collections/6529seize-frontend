@@ -28,6 +28,8 @@ import { WsMessageType } from "@/helpers/Types";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { isWaveDirectMessage } from "@/helpers/waves/wave.helpers";
+import { LegacyDmComposerGate } from "@/components/e2ee/legacy/LegacyDmBanner";
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import { useWebSocketMessage } from "@/services/websocket/useWebSocketMessage";
 import { useDmUnreadConversation } from "@/services/dm-unread/DmUnreadStateProvider";
 import { REPLY_TARGET_UNAVAILABLE_TOAST_ID } from "../create-drop-content/reply-target-unavailable";
@@ -52,6 +54,8 @@ export const SingleWaveDropChat: React.FC<SingleWaveDropChatProps> = ({
 }) => {
   const { isApp } = useDeviceInfo();
   const dmUnreadConversation = useDmUnreadConversation(wave.id);
+  // A closed unencrypted DM is deleted: show only its closed notice.
+  const legacyDmClosed = useLegacyDmClosed(isWaveDirectMessage(wave.id, wave));
   const nativeKeyboard = useNativeKeyboard();
   const { updateEligibility } = useWaveEligibility();
   const isKeyboardOccupyingViewport =
@@ -185,38 +189,40 @@ export const SingleWaveDropChat: React.FC<SingleWaveDropChatProps> = ({
             <div className="tw-flex tw-min-h-0 tw-w-full tw-flex-1 tw-flex-col">
               <div className="tw-flex tw-min-h-0 tw-w-full tw-flex-1 tw-flex-col">
                 <div className="tw-min-h-0 tw-flex-1">
-                  <WaveDropsAll
-                    waveId={wave.id}
-                    wave={wave}
-                    onReply={({
-                      drop: repliedDrop,
-                      partId,
-                    }: {
-                      drop: ApiDrop;
-                      partId: number;
-                    }) =>
-                      handleDropAction({
-                        targetDrop: repliedDrop,
+                  {legacyDmClosed ? null : (
+                    <WaveDropsAll
+                      waveId={wave.id}
+                      wave={wave}
+                      onReply={({
+                        drop: repliedDrop,
                         partId,
-                        action: ActiveDropAction.REPLY,
-                      })
-                    }
-                    activeDrop={activeDrop}
-                    initialDrop={null}
-                    unreadCount={
-                      isWaveDirectMessage(wave.id, wave)
-                        ? (dmUnreadConversation?.unread_count ?? 0)
-                        : wave.metrics.your_unread_drops_count
-                    }
-                    dropId={drop.id}
-                    isMuted={wave.metrics.muted}
-                    winningThreshold={winningThreshold}
-                    winningThresholdMinDurationMs={
-                      winningThresholdMinDurationMs
-                    }
-                    isVotingClosed={isVotingClosed}
-                    isVotingControlsLocked={isVotingControlsLocked}
-                  />
+                      }: {
+                        drop: ApiDrop;
+                        partId: number;
+                      }) =>
+                        handleDropAction({
+                          targetDrop: repliedDrop,
+                          partId,
+                          action: ActiveDropAction.REPLY,
+                        })
+                      }
+                      activeDrop={activeDrop}
+                      initialDrop={null}
+                      unreadCount={
+                        isWaveDirectMessage(wave.id, wave)
+                          ? (dmUnreadConversation?.unread_count ?? 0)
+                          : wave.metrics.your_unread_drops_count
+                      }
+                      dropId={drop.id}
+                      isMuted={wave.metrics.muted}
+                      winningThreshold={winningThreshold}
+                      winningThresholdMinDurationMs={
+                        winningThresholdMinDurationMs
+                      }
+                      isVotingClosed={isVotingClosed}
+                      isVotingControlsLocked={isVotingControlsLocked}
+                    />
+                  )}
                 </div>
                 <div
                   style={
@@ -228,19 +234,25 @@ export const SingleWaveDropChat: React.FC<SingleWaveDropChatProps> = ({
                   }
                   className="tw-mt-auto"
                 >
-                  <CreateDropWaveWrapper
-                    context={CreateDropWaveWrapperContext.SINGLE_DROP}
-                  >
-                    <PrivilegedDropCreator
-                      activeDrop={activeDrop}
-                      onCancelReplyQuote={resetActiveDrop}
-                      onReplyTargetUnavailable={clearUnavailableReplyTarget}
-                      onDropAddedToQueue={resetActiveDrop}
-                      wave={wave}
-                      dropId={drop.id}
-                      fixedDropMode={DropMode.CHAT}
-                    />
-                  </CreateDropWaveWrapper>
+                  {legacyDmClosed ? (
+                    <LegacyDmComposerGate wave={wave} enabled>
+                      {null}
+                    </LegacyDmComposerGate>
+                  ) : (
+                    <CreateDropWaveWrapper
+                      context={CreateDropWaveWrapperContext.SINGLE_DROP}
+                    >
+                      <PrivilegedDropCreator
+                        activeDrop={activeDrop}
+                        onCancelReplyQuote={resetActiveDrop}
+                        onReplyTargetUnavailable={clearUnavailableReplyTarget}
+                        onDropAddedToQueue={resetActiveDrop}
+                        wave={wave}
+                        dropId={drop.id}
+                        fixedDropMode={DropMode.CHAT}
+                      />
+                    </CreateDropWaveWrapper>
+                  )}
                 </div>
               </div>
             </div>

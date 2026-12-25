@@ -1,7 +1,72 @@
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { useSidebarSections } from "@/hooks/useSidebarSections";
 
+let mockIsCapacitor = false;
+
+jest.mock("@/hooks/useCapacitor", () => ({
+  __esModule: true,
+  default: () => ({ isCapacitor: mockIsCapacitor }),
+}));
+
 describe("useSidebarSections", () => {
+  beforeEach(() => {
+    mockIsCapacitor = false;
+  });
+
+  it("relabels an open menu without changing navigation or restricted routes", async () => {
+    await loadLocaleMessages("fr-FR");
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["en-US"]);
+    try {
+      const { result } = renderHook(() => useSidebarSections(false, true));
+      const routes = () =>
+        result.current.map(({ key, items, subsections }) => ({
+          key,
+          links: [
+            ...items,
+            ...(subsections ?? []).flatMap((sub) => sub.items),
+          ].map(({ href, activePathPrefixes }) => ({
+            href,
+            activePathPrefixes,
+          })),
+          groups: subsections?.map((sub) => sub.key),
+        }));
+      const initial = routes();
+      languages.mockReturnValue(["fr-FR"]);
+      act(() => {
+        globalThis.dispatchEvent(new Event("languagechange"));
+      });
+      expect(routes()).toEqual(initial);
+      const sections = new Map(
+        result.current.map((section) => [section.key, section])
+      );
+      expect(sections.get("museum")?.name).toBe("Musée");
+      expect(sections.get("waves")?.items[1]?.name).toBe("Découvrir les Waves");
+      expect(sections.get("nfts")?.items).toContainEqual({
+        name: "Activité NFT",
+        href: "/nft-activity",
+      });
+      expect(
+        sections.get("nfts")?.items.some((item) => item.href === "/collect")
+      ).toBe(false);
+      const about = sections.get("about");
+      expect(about?.name).toBe("À propos");
+      expect(about?.items[0]?.name).toBe("Vue d’ensemble");
+      const network = about?.subsections?.find(
+        (sub) => sub.key === "networkReputation"
+      );
+      expect(network?.name).toBe("Network et réputation");
+      expect(network?.items).toContainEqual({
+        name: "Santé du Network",
+        href: "/network/health",
+      });
+    } finally {
+      languages.mockRestore();
+    }
+  });
+
   it("returns the menu IA groups with the Museum reading room link", () => {
     const { result } = renderHook(() => useSidebarSections(false, false));
 
@@ -113,8 +178,7 @@ describe("useSidebarSections", () => {
       { name: "Identities", href: "/network" },
       { name: "Activity", href: "/network/activity" },
       { name: "TDH", href: "/network/tdh" },
-      { name: "xTDH Overview", href: "/network/xtdh" },
-      { name: "xTDH Allocations Dashboard", href: "/xtdh" },
+      { name: "Proxy TDH", href: "/network/proxy-tdh" },
       { name: "Wave Score", href: "/network/wave-score" },
       {
         name: "REP Categories",
@@ -138,6 +202,7 @@ describe("useSidebarSections", () => {
         name: "Wallet Consolidation",
         href: "/network/tdh/consolidation",
       },
+      { name: "6529 Approvals", href: "/network/approvals" },
     ]);
     expect(aboutSection?.subsections[3]?.items).toEqual([
       { name: "Safe Collecting", href: "/safe-collecting" },
@@ -163,6 +228,11 @@ describe("useSidebarSections", () => {
       { name: "Memes Accounting", href: "/meme-accounting" },
       { name: "Memes Gas", href: "/meme-gas" },
       { name: "API", href: "/tools/api" },
+      {
+        name: "6529 Provenance",
+        href: "/provenance",
+        activePathPrefixes: ["/provenance/"],
+      },
       { name: "EMMA", href: "/emma" },
       { name: "Block Finder", href: "/tools/block-finder" },
       { name: "World Time Zones", href: "/tools/time-zones" },
@@ -207,6 +277,23 @@ describe("useSidebarSections", () => {
         }),
       ])
     );
+  });
+
+  it("lists the API docs in a browser and leaves them out in the 6529 Mobile app", () => {
+    const apiDocsHrefs = () =>
+      renderHook(() => useSidebarSections(false, false))
+        .result.current.flatMap((section) => [
+          ...section.items,
+          ...(section.subsections ?? []).flatMap(
+            (subsection) => subsection.items
+          ),
+        ])
+        .filter((item) => item.href === "/tools/api");
+
+    expect(apiDocsHrefs()).toHaveLength(1);
+
+    mockIsCapacitor = true;
+    expect(apiDocsHrefs()).toHaveLength(0);
   });
 
   it("hides Collect and subscription-gated links for restricted iOS users", () => {

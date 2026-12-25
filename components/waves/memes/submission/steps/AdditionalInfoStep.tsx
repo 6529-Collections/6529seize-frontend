@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/artwork-feedback";
 
 import Button from "@/components/utils/button/Button";
 import SecondaryButton from "@/components/utils/button/SecondaryButton";
@@ -26,7 +27,10 @@ import {
 } from "../utils/submissionMetadata";
 import { validateTokenIdFormat } from "../utils/tokenParsing";
 import type { MemesSubmissionIdentity } from "../hooks/useMemesSubmissionIdentity";
-import { SubmissionActionButton } from "../ui/SubmissionActionButton";
+import {
+  SubmissionActionButton,
+  type SubmissionEditCopy,
+} from "../ui/SubmissionActionButton";
 import { SubmissionIdentityPanel } from "../ui/SubmissionIdentityPanel";
 import { SubmissionSigningNote } from "../ui/SubmissionSigningNote";
 import { SubmissionSigningOutcome } from "../ui/SubmissionSigningOutcome";
@@ -66,6 +70,8 @@ interface AdditionalInfoStepProps {
   readonly signingOutcome?: SigningOutcome | undefined;
   readonly uploadProgress: number;
   readonly submitLabel?: string | undefined;
+  /** An edit's labels and signing guidance. */
+  readonly editCopy?: SubmissionEditCopy | undefined;
 }
 
 /** Validate operational fields and review the public plan before preview or submission. */
@@ -102,6 +108,7 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
   signingOutcome = null,
   uploadProgress,
   submitLabel,
+  editCopy,
 }) => {
   const locale = useBrowserLocale();
   // Supporting, preview and promo media upload one file at a time. The
@@ -166,12 +173,13 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
     // Only show error if user has typed something invalid
     // Empty fields are handled by submit button being disabled
     if (!address) return undefined;
-    if (!validateStrictAddress(address)) return "Invalid contract address";
+    if (!validateStrictAddress(address))
+      return t(locale, "artworkFeedback.contract");
     return undefined;
   };
 
   const getTokenIdsError = (tokenIds: string) => {
-    return validateTokenIdFormat(tokenIds) ?? undefined;
+    return validateTokenIdFormat(tokenIds, locale) ?? undefined;
   };
 
   const isFormValid = () => {
@@ -324,7 +332,7 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
       <div className="tw-mt-auto tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-py-3">
         {identity.canSubmit && submissionPhase !== "success" && (
           <div className="tw-mx-auto tw-mb-2 tw-w-full tw-max-w-4xl tw-px-4 md:tw-px-8">
-            <SubmissionSigningNote />
+            <SubmissionSigningNote copy={editCopy?.signingNote} />
           </div>
         )}
         <output
@@ -333,7 +341,8 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
         >
           {mediaUploadsInProgress && identity.status === "eligible" && (
             <span className="tw-mb-2 tw-block tw-text-sm tw-text-iron-300">
-              {t(locale, "memes.submission.additionalInfo.uploadsInProgress")}
+              {editCopy?.uploadsInProgress ??
+                t(locale, "memes.submission.additionalInfo.uploadsInProgress")}
             </span>
           )}
         </output>
@@ -366,6 +375,7 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
               uploadProgress={uploadProgress}
               submitLabel={resolvedSubmitLabel}
               onSubmit={onSubmit}
+              labels={editCopy?.actionLabels}
               className="tw-flex-1 md:tw-flex-none"
             />
           </div>

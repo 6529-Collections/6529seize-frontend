@@ -1,7 +1,9 @@
 import OpenMobilePage from "@/app/open-mobile/page";
 import { MOBILE_APP_ANDROID, MOBILE_APP_IOS } from "@/constants/constants";
 import { Capacitor } from "@capacitor/core";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 
 let searchParams: URLSearchParams;
 const replace = jest.fn();
@@ -79,6 +81,39 @@ test.each([
     "testmobile6529://navigate/",
     "_self"
   );
+});
+
+test("updates the app landing and retry without reopening the destination", async () => {
+  await loadLocaleMessages("es-ES");
+  const { rerender } = render(<OpenMobilePage />);
+  fireEvent.click(screen.getByRole("button", { name: "Open app" }));
+  try {
+    act(() => setLanguagePreference("es-ES"));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Abrir en 6529 Mobile" })
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Abrir app" })).toBeEnabled();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "¿La app no se abrió?"
+    );
+    expect(screen.getByRole("region", { name: "Descargar" })).toBeVisible();
+    expect(screen.getByText(/^Abre esta página en 6529 Mobile/)).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Continuar en el navegador" })
+    ).toHaveAttribute("href", "/waves/123?drop=456#part-2");
+
+    searchParams = new URLSearchParams();
+    rerender(<OpenMobilePage />);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByText(/^No se proporcionó un destino/)).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Continuar en el navegador" })
+    ).toHaveAttribute("href", "/");
+    expect(window.open).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
+  } finally {
+    act(() => setLanguagePreference(null));
+  }
 });
 
 test("clears a previous destination and recovery status on query change", () => {

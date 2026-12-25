@@ -61,5 +61,37 @@ test.describe("World Time Zones tool @surface @medium @large @readonly", () => {
 
     await expectNoHorizontalOverflow(page);
     await expectAxeClean(page);
+
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.evaluate(async () => {
+      document.documentElement.style.setProperty(
+        "font-size",
+        "200%",
+        "important"
+      );
+      await document.fonts.ready;
+    });
+    await expectNoHorizontalOverflow(page);
+    const scroller = page.getByRole("group", {
+      name: "All time zones",
+      exact: true,
+    });
+    await scroller.focus();
+    await expect(scroller).toBeFocused();
+    await expect
+      .poll(() => scroller.evaluate((el) => el.scrollWidth > el.clientWidth))
+      .toBe(true);
+    await page.keyboard.press("ArrowRight");
+    await expect
+      .poll(() => scroller.evaluate((el) => el.scrollLeft))
+      .toBeGreaterThan(0);
+    await expect
+      .poll(() =>
+        page
+          .getByRole("main")
+          .first()
+          .evaluate((el) => el.scrollWidth - el.clientWidth)
+      )
+      .toBeLessThanOrEqual(2);
   });
 });

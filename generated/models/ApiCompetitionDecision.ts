@@ -18,7 +18,13 @@ import { HttpFile } from '../http/http';
 export class ApiCompetitionDecision {
     'id': string;
     'competition_id': string;
+    /**
+    * When the decision was due, in milliseconds since 1970.
+    */
     'scheduled_at': number;
+    /**
+    * When the decision ran, or null before it does.
+    */
     'decided_at': number | null;
     'status': ApiCompetitionDecisionStatus;
     'winners': Array<ApiCompetitionDecisionWinner>;

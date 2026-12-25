@@ -4,10 +4,27 @@ import type { ApiRepOverview } from "@/generated/models/ApiRepOverview";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { RateMatter } from "@/types/enums";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
+import { createLazyComponentLoader } from "@/components/utils/lazy-load/createLazyComponentLoader";
+import LazyBodyLoading from "@/components/utils/lazy-load/LazyBodyLoading";
+import type { ComponentProps } from "react";
 import UserPageRateWrapper from "../../utils/rate/UserPageRateWrapper";
-import UserPageRepNewRep from "./UserPageRepNewRep";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import type UserPageRepNewRepComponent from "./UserPageRepNewRep";
+
+// The grant form is in its own chunk: it brings the chain rating writer,
+// which a page that only shows an identity doesn't need.
+const grantFormLoader = createLazyComponentLoader<
+  ComponentProps<typeof UserPageRepNewRepComponent>
+>(() => import("./UserPageRepNewRep"));
+const UserPageRepNewRep = grantFormLoader.Loaded;
+
+/**
+ * Fetches the grant form ahead of the dialog's first open: on the visitor's
+ * first interaction with the page, or once the browser is idle. Opening
+ * never depends on it: the form loads on demand too.
+ */
+export const useGrantFormEarlyPreload = grantFormLoader.usePreloadEarly;
 
 export default function GrantRepDialog({
   profile,
@@ -21,6 +38,9 @@ export default function GrantRepDialog({
   readonly onClose: () => void;
 }) {
   const locale = useBrowserLocale();
+  // Fetches on the first open if no preload has; once cached, the form
+  // renders in the same commit as the open.
+  const isReady = grantFormLoader.useIsReady({ enabled: isOpen });
   return (
     <MobileWrapperDialog
       title={t(locale, "rep.categories.grant.actions.grant")}
@@ -35,12 +55,16 @@ export default function GrantRepDialog({
       surfaceClassName="tw-bg-iron-950 md:[--mobile-wrapper-dialog-resting-height:80dvh]"
     >
       <UserPageRateWrapper profile={profile} type={RateMatter.REP}>
-        <UserPageRepNewRep
-          profile={profile}
-          overview={overview}
-          onSuccess={onClose}
-          onCancel={onClose}
-        />
+        {isReady ? (
+          <UserPageRepNewRep
+            profile={profile}
+            overview={overview}
+            onSuccess={onClose}
+            onCancel={onClose}
+          />
+        ) : (
+          <LazyBodyLoading />
+        )}
       </UserPageRateWrapper>
     </MobileWrapperDialog>
   );

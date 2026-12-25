@@ -1,5 +1,7 @@
 import WaveDropReactions from "@/components/waves/drops/WaveDropReactions";
 import { useAuth } from "@/components/auth/Auth";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { t } from "@/i18n/messages";
 import { QueryKey as AppQueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { useEmoji } from "@/contexts/EmojiContext";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -259,6 +261,7 @@ describe("WaveDropReactions", () => {
     }) as unknown as ApiDrop;
     const { rerender } = render(<WaveDropReactions drop={drop} />);
     const originalButton = screen.getAllByRole("button")[0]!;
+    expect(originalButton).toHaveAttribute("aria-pressed", "false");
     const updatedReaction = { ...drop.reactions[0]!, count: 3 };
     rerender(
       <WaveDropReactions
@@ -274,10 +277,14 @@ describe("WaveDropReactions", () => {
     );
     await waitFor(() => expect(originalButton).toHaveTextContent("3"));
     expect(originalButton).toHaveClass("tw-border-primary-500");
+    expect(originalButton).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("3")).toHaveClass("tw-underline");
     expect(screen.getAllByRole("button")[0]).toBe(originalButton);
     rerender(<WaveDropReactions drop={drop} />);
     await waitFor(() => expect(originalButton).toHaveTextContent("1"));
     expect(originalButton).not.toHaveClass("tw-border-primary-500");
+    expect(originalButton).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("1")).not.toHaveClass("tw-underline");
   });
   describe.each([
     ["timeout", () => new DropReactionRequestTimeoutError()],
@@ -1481,7 +1488,31 @@ describe("WaveDropReactions", () => {
     expect(commonApi.commonApiDelete).not.toHaveBeenCalled();
   });
 
-  it("shows 'and X more' in tooltip when more than 3 profiles", async () => {
+  it("opens reaction details from the keyboard without changing the selection", async () => {
+    mockUseEmoji.mockReturnValue(
+      createEmojiContextValue([], () => ({ skins: [{ native: "👍" }] }))
+    );
+    const drop = createMockDrop({
+      reactions: [
+        {
+          reaction: ":+1:",
+          profiles: [{ id: "1", handle: "alice" }],
+        },
+      ],
+    }) as unknown as ApiDrop;
+    render(<WaveDropReactions drop={drop} />);
+    const chip = screen.getByRole("button", { name: "👍 1" });
+    expect(chip).toHaveAttribute("aria-keyshortcuts", "ArrowDown");
+    fireEvent.keyDown(chip, { key: "ArrowDown", altKey: true });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.keyDown(chip, { key: "ArrowDown" });
+    expect(await screen.findByText("Reactions")).toBeInTheDocument();
+    expect(chip).toHaveAttribute("aria-pressed", "false");
+    expect(commonApi.commonApiPost).not.toHaveBeenCalled();
+    expect(commonApi.commonApiDelete).not.toHaveBeenCalled();
+  });
+
+  it("shows the number of additional reactors in the tooltip", async () => {
     mockUseEmoji.mockReturnValue(
       createEmojiContextValue(
         [
@@ -1494,7 +1525,7 @@ describe("WaveDropReactions", () => {
       )
     );
 
-    const { container } = render(
+    const { container, unmount } = render(
       <WaveDropReactions
         drop={
           createMockDrop({
@@ -1519,14 +1550,30 @@ describe("WaveDropReactions", () => {
     fireEvent.mouseEnter(reactionButton);
 
     await waitFor(() => {
-      const moreButton = screen.getByText(/and 2 others/);
+      const moreButton = screen.getByRole("button", { name: "+2 more" });
       expect(moreButton).toBeInTheDocument();
       expect(moreButton.closest("body")).toBe(document.body);
       expect(container.contains(moreButton)).toBe(false);
     });
+    try {
+      act(() => saveLanguagePreference("ru-RU"));
+      const translated = t("ru-RU", "waveDropControls.reactions.more.few", {
+        count: "2",
+      });
+      expect(
+        await screen.findByRole("button", { name: translated })
+      ).toHaveAttribute("aria-haspopup", "dialog");
+      expect(screen.getByRole("link", { name: "user2" })).toHaveAttribute(
+        "href",
+        "/user2"
+      );
+    } finally {
+      unmount();
+      saveLanguagePreference(null);
+    }
   });
 
-  it("opens detail dialog when 'and X more' is clicked", async () => {
+  it("opens the details dialog from the additional reactor count", async () => {
     mockUseEmoji.mockReturnValue(
       createEmojiContextValue(
         [
@@ -1563,13 +1610,13 @@ describe("WaveDropReactions", () => {
     fireEvent.mouseEnter(reactionButton);
 
     await waitFor(() => {
-      const moreButton = screen.getByText(/and 1 other/);
+      const moreButton = screen.getByRole("button", { name: "+1 more" });
       fireEvent.click(moreButton);
     });
 
-    await waitFor(() => {
-      expect(screen.getByText("Reactions")).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByRole("dialog", { name: "Reactions" })
+    ).toBeVisible();
   });
 
   it("adds touch handlers for long press on touch devices", () => {

@@ -1,4 +1,7 @@
+import { decisionTitle } from "@/components/museum/catalogue/decisionName";
+import { museumDecision } from "@/components/museum/catalogue/museumText";
 import type { Catalogue } from "@/lib/museum/catalogue/types";
+import type { ReactNode } from "react";
 
 /** The kinds search looks through, in the order the page lists them. */
 export const SEARCH_KINDS = [
@@ -17,7 +20,7 @@ export type SearchKind = (typeof SEARCH_KINDS)[number];
 
 export interface SearchHit {
   readonly href: string;
-  readonly title: string;
+  readonly title: ReactNode;
   /** Artists and date for a work; dates for an artist; otherwise null. */
   readonly detail: string | null;
 }
@@ -175,8 +178,16 @@ export function searchCatalogue(
       also: series.artists.map((artist) => artist.label),
     })),
     decisions: catalogue.decisions.map((decision) => ({
-      hit: { href: decision.href, title: decision.title, detail: null },
-      title: decision.title,
+      hit: {
+        href: decision.href,
+        title:
+          decision.titled === false
+            ? museumDecision(decision, true)
+            : decision.title,
+        detail: null,
+      },
+      // Keep matching the source index even when the displayed date changes.
+      title: decisionTitle(decision),
       also: [],
     })),
     policies: catalogue.policies.map((policy) => ({

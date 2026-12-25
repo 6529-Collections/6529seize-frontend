@@ -1,10 +1,12 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   ChevronDownIcon,
   ComputerDesktopIcon,
   CpuChipIcon,
   DevicePhoneMobileIcon,
+  DocumentCheckIcon,
   ServerStackIcon,
 } from "@heroicons/react/24/outline";
 import Link from "next/link";
@@ -20,12 +22,9 @@ import {
 } from "@/components/about/AboutLayout";
 import { useSetTitle } from "@/contexts/TitleContext";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { DesktopAppDownloads } from "./DesktopAppDownloads";
 import { MobileAppDownloads } from "./MobileAppDownloads";
-
-const APPS_LOCALE = DEFAULT_LOCALE;
 
 // Matches the "Newest" label on the 6529 Desktop release history.
 const APP_STATUS_LABEL_CLASS_NAME =
@@ -41,10 +40,11 @@ const KNOWN_ISSUES_LINK_CLASS_NAME =
   "tw-inline-flex tw-min-h-8 tw-items-center tw-rounded-sm tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 hover:tw-text-primary-400 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 touch-only:tw-min-h-11";
 
 export default function AppsPage() {
-  useSetTitle(t(APPS_LOCALE, "apps.metadata.title"));
+  const locale = useBrowserLocale();
+  useSetTitle(t(locale, "apps.metadata.title"));
 
   return (
-    <main
+    <div
       className={`tailwind-scope ${ABOUT_PAGE_BOUNDARY_CLASS_NAME} tw-bg-black tw-text-iron-50`}
     >
       <AboutContentsDropdown
@@ -57,10 +57,10 @@ export default function AppsPage() {
       <div className="tw-mx-auto tw-w-full tw-max-w-6xl tw-px-4 tw-pb-16 tw-pt-8 sm:tw-px-6 sm:tw-pt-12 lg:tw-px-8">
         <header className="tw-mb-8 tw-max-w-3xl">
           <p className="tw-mb-2 tw-text-xs tw-font-semibold tw-uppercase tw-leading-4 tw-tracking-wide tw-text-primary-300">
-            {t(APPS_LOCALE, "apps.eyebrow")}
+            {t(locale, "apps.eyebrow")}
           </p>
           <h1 className={ABOUT_PAGE_TITLE_CLASS_NAME}>
-            {t(APPS_LOCALE, "apps.title")}
+            {t(locale, "apps.title")}
           </h1>
         </header>
 
@@ -68,8 +68,8 @@ export default function AppsPage() {
           <AppPanel
             id="6529-mobile"
             icon={DevicePhoneMobileIcon}
-            title={t(APPS_LOCALE, "apps.mobile.title")}
-            description={t(APPS_LOCALE, "apps.mobile.description")}
+            title={t(locale, "apps.mobile.title")}
+            description={t(locale, "apps.mobile.description")}
             mobile
           >
             <MobileAppDownloads />
@@ -85,10 +85,10 @@ export default function AppsPage() {
               <AppPanel
                 id="6529-desktop-test"
                 icon={ComputerDesktopIcon}
-                title={t(APPS_LOCALE, "apps.newDesktop.title")}
-                description={t(APPS_LOCALE, "apps.newDesktop.description")}
+                title={t(locale, "apps.newDesktop.title")}
+                description={t(locale, "apps.newDesktop.description")}
                 status={{
-                  label: t(APPS_LOCALE, "apps.newDesktop.status"),
+                  label: t(locale, "apps.newDesktop.status"),
                   tone: "recommended",
                 }}
                 linked
@@ -98,13 +98,10 @@ export default function AppsPage() {
             <p className="tw-m-0 tw-pl-20 tw-text-sm tw-leading-6 sm:tw-pl-[84px]">
               <Link
                 href="/desktop/known-issues"
-                aria-label={t(
-                  APPS_LOCALE,
-                  "apps.newDesktop.knownIssuesAriaLabel"
-                )}
+                aria-label={t(locale, "apps.newDesktop.knownIssuesAriaLabel")}
                 className={KNOWN_ISSUES_LINK_CLASS_NAME}
               >
-                {t(APPS_LOCALE, "apps.newDesktop.knownIssues")}
+                {t(locale, "apps.newDesktop.knownIssues")}
               </Link>
             </p>
           </div>
@@ -120,8 +117,8 @@ export default function AppsPage() {
             <AppPanel
               id="6529-validator"
               icon={ServerStackIcon}
-              title={t(APPS_LOCALE, "apps.validator.title")}
-              description={t(APPS_LOCALE, "apps.validator.description")}
+              title={t(locale, "apps.validator.title")}
+              description={t(locale, "apps.validator.description")}
               linked
             />
           </Link>
@@ -135,18 +132,34 @@ export default function AppsPage() {
             <AppPanel
               id="6529-ai"
               icon={CpuChipIcon}
-              title={t(APPS_LOCALE, "apps.ai.title")}
-              description={t(APPS_LOCALE, "apps.ai.description")}
+              title={t(locale, "apps.ai.title")}
+              description={t(locale, "apps.ai.description")}
+              linked
+            />
+          </Link>
+
+          <Link
+            href="/provenance"
+            aria-labelledby="6529-provenance-heading"
+            aria-describedby="6529-provenance-description"
+            className="tw-block tw-rounded-xl tw-no-underline tw-transition-colors hover:tw-bg-iron-900 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-4 focus-visible:tw-outline-primary-400"
+          >
+            <AppPanel
+              id="6529-provenance"
+              icon={DocumentCheckIcon}
+              title={t(locale, "apps.provenance.title")}
+              description={t(locale, "apps.provenance.description")}
               linked
             />
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 
 function DesktopClassicPanel() {
+  const locale = useBrowserLocale();
   const hasHydrated = useHasHydrated();
   const [{ expanded, platformResetKey }, setDisclosure] = useState({
     expanded: false,
@@ -177,7 +190,7 @@ function DesktopClassicPanel() {
           aria-describedby="6529-desktop-status 6529-desktop-description"
           disabled={!hasHydrated}
           onClick={toggle}
-          className="tw-flex tw-w-full tw-items-center tw-gap-3 tw-border-0 tw-bg-transparent tw-p-5 tw-text-left enabled:hover:tw-bg-iron-900/60 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-3px] focus-visible:tw-outline-primary-400 sm:tw-p-6"
+          className="tw-flex tw-w-full tw-items-center tw-gap-3 tw-border-0 tw-bg-transparent tw-p-5 tw-text-left focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-3px] focus-visible:tw-outline-primary-400 enabled:hover:tw-bg-iron-900/60 sm:tw-p-6"
         >
           <AppPanelIcon icon={ComputerDesktopIcon} />
           <span className="tw-grid tw-min-w-0 tw-flex-1">
@@ -186,17 +199,17 @@ function DesktopClassicPanel() {
                 id="6529-desktop-heading"
                 className={ABOUT_SECTION_HEADING_CLASS_NAME}
               >
-                {t(APPS_LOCALE, "apps.desktop.title")}
+                {t(locale, "apps.desktop.title")}
               </span>
               <AppStatusLabel id="6529-desktop-status" tone="retiring">
-                {t(APPS_LOCALE, "apps.desktop.status")}
+                {t(locale, "apps.desktop.status")}
               </AppStatusLabel>
             </span>
             <span
               id="6529-desktop-description"
               className={ABOUT_SUPPORTING_TEXT_CLASS_NAME}
             >
-              {t(APPS_LOCALE, "apps.desktop.description")}
+              {t(locale, "apps.desktop.description")}
             </span>
           </span>
           <ChevronDownIcon
@@ -214,7 +227,7 @@ function DesktopClassicPanel() {
           <p
             className={`tw-m-0 tw-px-5 tw-pb-4 sm:tw-px-6 ${ABOUT_SUPPORTING_TEXT_CLASS_NAME}`}
           >
-            {t(APPS_LOCALE, "apps.desktop.downloadsGuidance")}
+            {t(locale, "apps.desktop.downloadsGuidance")}
           </p>
           <DesktopAppDownloads platformResetKey={platformResetKey} />
         </div>

@@ -1,5 +1,10 @@
 "use client";
+import "@/i18n/namespaces/delegation-forms";
+import "@/i18n/namespaces/profile-display";
 
+import { delegationUseCaseLabel } from "./delegation-labels";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useState } from "react";
 import { useEnsName } from "wagmi";
 
@@ -39,11 +44,14 @@ interface Props {
 export default function RevokeDelegationWithSubComponent(
   props: Readonly<Props>
 ) {
+  const locale = useBrowserLocale();
+  const managerLabel = t(locale, "delegation.register.manager.label");
   const [newDelegationCollection, setNewDelegationCollection] =
     useState<string>("0");
   const [newDelegationUseCase, setNewDelegationUseCase] = useState<number>(0);
-  const [newDelegationUseCaseDisplay, setNewDelegationUseCaseDisplay] =
-    useState("");
+  const selectedUseCase = ALL_USE_CASES.find(
+    (item) => item.use_case === newDelegationUseCase
+  );
 
   const [newDelegationToAddress, setNewDelegationToAddress] = useState("");
 
@@ -80,16 +88,16 @@ export default function RevokeDelegationWithSubComponent(
   function validate() {
     const newErrors: string[] = [];
     if (!props.originalDelegator || props.originalDelegator === "") {
-      newErrors.push("Missing or invalid Original Delegator");
+      newErrors.push(t(locale, "delegationForms.error.delegator"));
     }
     if (!newDelegationCollection || newDelegationCollection === "0") {
-      newErrors.push("Missing or invalid Collection");
+      newErrors.push(t(locale, "delegation.register.error.collection"));
     }
     if (!newDelegationUseCase) {
-      newErrors.push("Missing or invalid Use Case");
+      newErrors.push(t(locale, "delegation.register.error.useCase"));
     }
     if (!newDelegationToAddress || !isValidEthAddress(newDelegationToAddress)) {
-      newErrors.push("Missing or invalid Address");
+      newErrors.push(t(locale, "delegation.register.error.address"));
     }
 
     return newErrors;
@@ -97,20 +105,20 @@ export default function RevokeDelegationWithSubComponent(
 
   return (
     <DelegationFormShell
-      title="Revoke as Delegation Manager"
-      description="Remove a delegation record on behalf of the selected managed wallet."
-      closeTitle="Revocation"
+      title={t(locale, "profileDisplay.actionRevokeAsDelegationManager")}
+      description={t(locale, "profileDisplay.actionRemoveDelegationRecord")}
+      closeTitle={t(locale, "profileDisplay.revocation")}
       onHide={props.onHide}
     >
       <form>
         <DelegationFormRow>
           <DelegationFormLabel
-            title="Original Delegator"
-            tooltip="Original Delegator of Sub Delegation - The address the delegation will be revoked for"
+            title={t(locale, "profileDisplay.labelOriginalDelegator")}
+            tooltip={t(locale, "delegationForms.revoke.delegator")}
           />
           <DelegationFormField>
             <DelegationFormInput
-              aria-label="Original Delegator"
+              aria-label={t(locale, "profileDisplay.labelOriginalDelegator")}
               type="text"
               value={
                 orignalDelegatorEnsResolution.data
@@ -123,14 +131,17 @@ export default function RevokeDelegationWithSubComponent(
         </DelegationFormRow>
         <DelegationFormRow>
           <DelegationFormLabel
-            title="Delegation Manager"
-            tooltip="Address executing the revocation"
+            title={managerLabel}
+            tooltip={t(
+              locale,
+              "profileDisplay.labelAddressExecutingRevocation"
+            )}
           />
           <DelegationFormField>
             <DelegationAddressDisabledInput
               address={props.address}
               ens={props.ens}
-              label="Delegation Manager"
+              label={managerLabel}
             />
           </DelegationFormField>
         </DelegationFormRow>
@@ -144,39 +155,48 @@ export default function RevokeDelegationWithSubComponent(
         />
         <DelegationFormDelegateAddressFormGroup
           setAddress={setNewDelegationToAddress}
-          title="Revoke Address"
-          tooltip="Revoke wallet Address"
+          title={t(locale, "profileDisplay.labelRevokeAddress")}
+          tooltip={t(locale, "profileDisplay.actionRevokeWalletAddress")}
         />
         <DelegationFormRow>
-          <DelegationFormLabel title="Use Case" tooltip="Delegation Use Case" />
+          <DelegationFormLabel
+            title={t(locale, "profileDisplay.labelUseCase")}
+            tooltip={t(locale, "profileDisplay.labelDelegationUseCase")}
+          />
           <DelegationFormField>
             <DelegationFormSelect
-              aria-label="Use Case"
+              aria-label={t(locale, "profileDisplay.labelUseCase")}
               value={newDelegationUseCase}
               onChange={(e) => {
                 const i = parseInt(e.target.value);
-                const display = ALL_USE_CASES.find((u) => u.use_case === i);
                 setNewDelegationUseCase(i);
-                setNewDelegationUseCaseDisplay(display ? display.display : "");
                 clearErrors();
               }}
             >
               <option value={0} disabled>
-                Select Use Case
+                {t(locale, "delegation.register.useCase.placeholder")}
               </option>
               {ALL_USE_CASES.map((uc) => (
                 <option
                   key={`revoke-delegation-select-use-case-${uc.use_case}`}
                   value={uc.use_case}
                 >
-                  #{uc.use_case} - {uc.display}
+                  {t(locale, "delegation.register.useCase.option", {
+                    number: uc.use_case,
+                    name: delegationUseCaseLabel(locale, uc),
+                  })}
                 </option>
               ))}
             </DelegationFormSelect>
           </DelegationFormField>
         </DelegationFormRow>
         <DelegationSubmitGroups
-          title={`Revoking #${newDelegationUseCase} - ${newDelegationUseCaseDisplay} as Delegation Manager`}
+          title={t(locale, "delegationForms.revoke.progress", {
+            number: newDelegationUseCase,
+            name: selectedUseCase
+              ? delegationUseCaseLabel(locale, selectedUseCase)
+              : "",
+          })}
           writeParams={contractWriteDelegationConfigParams}
           showCancel={true}
           gasError={gasError}
@@ -185,7 +205,7 @@ export default function RevokeDelegationWithSubComponent(
           validate={validate}
           onHide={props.onHide}
           onSetToast={props.onSetToast}
-          submitBtnLabel={"Revoke"}
+          submitBtnLabel={t(locale, "profileDisplay.actionRevoke")}
         />
       </form>
     </DelegationFormShell>

@@ -89,3 +89,19 @@ it("passes a refusal at submit straight through", async () => {
   });
   expect(gateway["getTx"]).not.toHaveBeenCalled();
 });
+
+it("waits the full time for a submit the gateway took, even with its body cut off", async () => {
+  const draft = ratingDraft();
+  // The gateway's submit is undefined when a 2xx body is cut off.
+  gateway["submit"]!.mockResolvedValue(undefined);
+  const getTx = gateway["getTx"]!;
+  // One look past the 10 an unanswered submit gets.
+  for (let look = 0; look < 11; look += 1) {
+    getTx.mockResolvedValueOnce(null);
+  }
+  getTx.mockResolvedValue({ status: "final", height: 12 });
+  await expect(settle(submitAndAwait(draft, [SIG]))).resolves.toMatchObject({
+    status: "final",
+  });
+  expect(getTx).toHaveBeenCalledTimes(12);
+});

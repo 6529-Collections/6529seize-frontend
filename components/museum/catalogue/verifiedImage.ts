@@ -13,6 +13,14 @@ import type { OnchainImageDerivative } from "@/lib/museum/onchain/media";
  */
 
 const FETCH_TIMEOUT_MS = 20_000;
+/**
+ * A larger file, such as an animation of several megabytes, gets one
+ * millisecond per hundred bytes: 45 seconds for 4.5 MB.
+ */
+const BYTES_PER_MS = 100;
+
+/** The type a still's bytes are served as, unless the caller names another. */
+const STILL_TYPE = "image/webp";
 
 /**
  * `unavailable`: no gateway returned the bytes. `mismatch`: bytes came back
@@ -54,8 +62,13 @@ function isTextResponse(response: Response): boolean {
   return /^(?:text\/|application\/json)/iu.test(type);
 }
 
+function fetchTimeout(byteSize: number): number {
+  return Math.max(FETCH_TIMEOUT_MS, Math.ceil(byteSize / BYTES_PER_MS));
+}
+
 async function fetchVerified(
-  derivative: OnchainImageDerivative
+  derivative: OnchainImageDerivative,
+  mediaType: string
 ): Promise<CheckResult> {
   const urls = getDecentralizedMediaFetchUrls(`ipfs://${derivative.cid}`, {
     resolverEndpoint: publicEnv.MEDIA_RESOLVER_ENDPOINT,
@@ -65,7 +78,7 @@ async function fetchVerified(
   for (const url of urls) {
     try {
       const response = await fetch(url, {
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        signal: AbortSignal.timeout(fetchTimeout(derivative.byteSize)),
         credentials: "omit",
         referrerPolicy: "no-referrer",
       });
@@ -78,7 +91,7 @@ async function fetchVerified(
       if (digest === derivative.sha256.replace(/^0x/u, "").toLowerCase()) {
         return {
           kind: "verified",
-          blob: new Blob([buffer], { type: "image/webp" }),
+          blob: new Blob([buffer], { type: mediaType }),
         };
       }
       mismatched = true;
@@ -99,7 +112,8 @@ const checks = new Map<string, Promise<CheckResult>>();
 const MAX_CHECKS = 64;
 
 function verifiedBlob(
-  derivative: OnchainImageDerivative
+  derivative: OnchainImageDerivative,
+  mediaType: string
 ): Promise<CheckResult> {
   const known = checks.get(derivative.cid);
   if (known !== undefined) return known;
@@ -107,7 +121,7 @@ function verifiedBlob(
     const oldest = checks.keys().next().value;
     if (oldest !== undefined) checks.delete(oldest);
   }
-  const check = fetchVerified(derivative).then((result) => {
+  const check = fetchVerified(derivative, mediaType).then((result) => {
     if (result.kind !== "verified") checks.delete(derivative.cid);
     return result;
   });
@@ -115,18 +129,37 @@ function verifiedBlob(
   return check;
 }
 
+/** Drops a settled check, so its bytes can be freed once no view shows them. */
+function releaseCheck(cid: string, check: Promise<CheckResult>): void {
+  if (checks.get(cid) === check) checks.delete(cid);
+}
+
 /**
  * The verified image for a frame: waits until the frame is near the
  * viewport (unless `eager`), picks the smallest derivative that covers its
  * rendered width (or `minWidth`, when larger), and returns an object URL
  * only after the bytes pass the check. `retry` asks the gateways again.
+ * With `release`, the check is dropped when the frame goes, for a view
+ * that passes through many images (the home page's slideshow); a later
+ * view of the same image asks the gateways again. `mediaType` is the type
+ * the verified bytes are served as (a still is WebP).
  */
 export function useVerifiedImage(
   derivatives: readonly OnchainImageDerivative[],
   frame: RefObject<HTMLElement | null>,
-  options: { readonly eager?: boolean; readonly minWidth?: number } = {}
+  options: {
+    readonly eager?: boolean;
+    readonly minWidth?: number;
+    readonly release?: boolean;
+    readonly mediaType?: string;
+  } = {}
 ): { readonly state: VerifiedImageState; readonly retry: () => void } {
-  const { eager = false, minWidth = 0 } = options;
+  const {
+    eager = false,
+    minWidth = 0,
+    release = false,
+    mediaType = STILL_TYPE,
+  } = options;
   const [state, setState] = useState<VerifiedImageState>({ kind: "pending" });
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => {
@@ -139,6 +172,7 @@ export function useVerifiedImage(
     if (element === null) return undefined;
     let cancelled = false;
     let objectUrl: string | null = null;
+    let started: { cid: string; check: Promise<CheckResult> } | null = null;
     const start = () => {
       const width = Math.max(element.clientWidth || 640, minWidth);
       const derivative = pickDerivative(
@@ -150,7 +184,9 @@ export function useVerifiedImage(
         setState({ kind: "unavailable" });
         return;
       }
-      verifiedBlob(derivative)
+      const check = verifiedBlob(derivative, mediaType);
+      started = { cid: derivative.cid, check };
+      check
         .then((result) => {
           if (cancelled) return;
           if (result.kind !== "verified") {
@@ -187,8 +223,11 @@ export function useVerifiedImage(
       cancelled = true;
       observer?.disconnect();
       if (objectUrl !== null) URL.revokeObjectURL(objectUrl);
+      if (release && started !== null) {
+        releaseCheck(started.cid, started.check);
+      }
     };
-  }, [derivatives, eager, frame, minWidth, attempt]);
+  }, [derivatives, eager, frame, minWidth, release, mediaType, attempt]);
 
   return { state, retry };
 }

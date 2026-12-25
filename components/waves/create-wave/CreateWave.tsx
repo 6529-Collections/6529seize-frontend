@@ -1,6 +1,7 @@
 "use client";
 
 /* istanbul ignore file */
+import "@/i18n/namespaces/wave-stream-controls";
 import {
   useCallback,
   useEffect,
@@ -8,12 +9,18 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
   type Ref,
 } from "react";
+import WaveReceipt from "./WaveReceipt";
 import isEqual from "lodash/isEqual";
 import { usePathname } from "next/navigation";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { useWaveCreationPaused } from "@/hooks/useWavesMovePhase";
+import {
+  useWaveCreationOnChain,
+  useWaveCreationPaused,
+} from "@/hooks/useWavesMovePhase";
+import "@/i18n/namespaces/chain-identity";
 import WavesMoveNotice from "@/components/waves-move/WavesMoveNotice";
 import { t } from "@/i18n/messages";
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
@@ -31,11 +38,13 @@ import type {
 } from "@/types/waves.types";
 import CreateWaveFlow from "./CreateWaveFlow";
 import CreateWaveLayout from "./CreateWaveLayout";
+import NetworkWaveAccess from "./groups/NetworkWaveAccess";
 import CreateWaveStepContent from "./CreateWaveStepContent";
 import type { CreateWaveDescriptionHandles } from "./description/CreateWaveDescription";
 import type { CreateWaveDraft } from "@/helpers/waves/create-wave-draft.helpers";
 import { isCreateWavePathname } from "@/helpers/waves/create-wave-route.helpers";
 import { useCreateWaveDrafts } from "./hooks/useCreateWaveDrafts";
+import { chainWaveCreateStageWords } from "./hooks/useChainWaveCreate";
 import { useCreateWaveSubmission } from "./hooks/useCreateWaveSubmission";
 import useKeyboardFocusScroll from "./hooks/useKeyboardFocusScroll";
 import { useSubwaveWaveConfig } from "./hooks/useSubwaveWaveConfig";
@@ -77,8 +86,10 @@ export default function CreateWave({
 }) {
   const locale = useBrowserLocale();
   // New waves move to the 6529 Network; while paused the form does not go
-  // past its first step.
-  const wavesWritesPaused = useWaveCreationPaused();
+  // past its first step. From the switch-on, in builds with the chain flows
+  // on, they are made there.
+  const creationOnChain = useWaveCreationOnChain();
+  const wavesWritesPaused = useWaveCreationPaused() && !creationOnChain;
   const isSubwave = !!parentWaveId;
   const waveConfig = useSubwaveWaveConfig({
     parentAdminGroupId,
@@ -98,9 +109,11 @@ export default function CreateWave({
   // subwave settings, and compare only when the user asks to leave.
   const initialForm = useRef({ config, endDateConfig });
   const [showDiscardConfirmation, setShowDiscardConfirmation] = useState(false);
-  const waveNameSuffix = config.overview.name
-    ? ` "${config.overview.name}"`
-    : "";
+  const waveTitle = config.overview.name
+    ? t(locale, "waveStreamControls.remaining.createNamed", {
+        name: config.overview.name,
+      })
+    : t(locale, "waves.create.dialog.waveTitle");
   const imageUrl = useObjectUrl(config.overview.image);
   const [descriptionVisited, setDescriptionVisited] = useState(false);
   const [descriptionSnapshot, setDescriptionSnapshot] =
@@ -223,6 +236,9 @@ export default function CreateWave({
 
   const {
     submitting,
+    chainStage,
+    waveReceipt,
+    desktopUnsupported,
     showDropError,
     onHaveDropToSubmitChange,
     onInlineGroupCreate,
@@ -240,6 +256,8 @@ export default function CreateWave({
     },
     parentWaveId,
     parentAdminGroupId,
+    // On its own page nothing else closes the form once a wave is made.
+    onLeave: onSuccess === undefined ? onBack : undefined,
   });
 
   const requestClose = () => {
@@ -355,7 +373,37 @@ export default function CreateWave({
     onCriteriaReplacementChange,
     onGroupResolutionChange,
     onInlineGroupCreate,
+    inlineGroupCreateOff: creationOnChain
+      ? t(locale, "chainIdentity.waves.create.groupCreateOff")
+      : null,
   };
+
+  let footerNote: ReactNode = null;
+  if (desktopUnsupported) {
+    // From the first step, so nothing is filled in for nothing.
+    footerNote = (
+      <p className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-400">
+        {t(locale, "chainIdentity.waves.create.inDesktop")}
+      </p>
+    );
+  } else if (
+    creationOnChain &&
+    (step === CreateWaveStep.REVIEW || isQuickChatOverview)
+  ) {
+    const message =
+      chainStage === null
+        ? t(locale, "chainIdentity.waves.create.onChainNote")
+        : chainWaveCreateStageWords(locale, chainStage);
+    footerNote = (
+      <div className="tw-mb-3 tw-text-sm tw-text-iron-400">
+        {waveReceipt ? (
+          <WaveReceipt waveId={waveReceipt} />
+        ) : (
+          <output>{message}</output>
+        )}
+      </div>
+    );
+  }
 
   return (
     // The bottom safe-area region is inside the viewport (viewport-fit=cover)
@@ -370,9 +418,7 @@ export default function CreateWave({
     >
       <CreateWaveFlow
         title={
-          isSubwave
-            ? getCreateSubwaveTitle(locale, parentWaveName)
-            : `Create Wave${waveNameSuffix}`
+          isSubwave ? getCreateSubwaveTitle(locale, parentWaveName) : waveTitle
         }
         onBack={requestClose}
         nativeBoundedStyle={nativeBoundedStyle}
@@ -384,6 +430,17 @@ export default function CreateWave({
             {t(locale, "wavesMove.newWavesClosed")}
           </p>
         )}
+        {creationOnChain &&
+          (step === CreateWaveStep.GROUPS ||
+            step === CreateWaveStep.REVIEW ||
+            step === CreateWaveStep.DESCRIPTION ||
+            isQuickChatOverview) && (
+            <NetworkWaveAccess
+              config={config}
+              subwave={isSubwave}
+              selecting={step === CreateWaveStep.GROUPS || isQuickChatOverview}
+            />
+          )}
         <CreateWaveLayout
           quickChat={quickChat}
           config={config}
@@ -397,6 +454,7 @@ export default function CreateWave({
           }
           setStep={setStep}
           onComplete={onComplete}
+          footerNote={footerNote}
         >
           {isQuickChatOverview ? (
             <CreateWaveQuickChatHeader {...contentProps} />

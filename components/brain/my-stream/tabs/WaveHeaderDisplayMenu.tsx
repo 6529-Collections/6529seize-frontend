@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
@@ -15,13 +18,17 @@ export default function WaveHeaderDisplayMenu({
   readonly items: readonly CompactMenuItem[];
   readonly tooltipId: string;
 }) {
+  const locale = useBrowserLocale();
   return (
     <Popover className="tw-relative tw-flex tw-shrink-0">
       <PopoverButton
-        aria-label="More wave actions"
+        aria-label={t(locale, "waves.streamControls.waveActions.moreLabel")}
         aria-haspopup="dialog"
         data-tooltip-id={tooltipId}
-        data-tooltip-content="More wave actions"
+        data-tooltip-content={t(
+          locale,
+          "waves.streamControls.waveActions.moreLabel"
+        )}
         layout="toolbar"
         as={IconButton}
       >
@@ -30,7 +37,7 @@ export default function WaveHeaderDisplayMenu({
       <PopoverPanel
         anchor={{ to: "bottom end", gap: 8, padding: 16 }}
         role="dialog"
-        aria-label="More wave actions"
+        aria-label={t(locale, "waves.streamControls.waveActions.moreLabel")}
         className="tailwind-scope tw-z-[1030] tw-w-80 tw-max-w-[calc(100vw-2rem)] tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-p-3 tw-shadow-xl tw-shadow-black/60"
       >
         {({ close }) => (

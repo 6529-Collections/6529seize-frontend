@@ -38,7 +38,7 @@ describe("getTheMemesInitialData", () => {
     });
     expect(mockAnonymousSsrFetch).toHaveBeenCalledWith(
       expect.stringContaining(
-        "/api/memes_extended_data?page_size=48&sort=mint_date&sort_direction=ASC"
+        "/api/memes_extended_data?page_size=48&sort=age&sort_direction=ASC"
       ),
       { cache: "no-store" }
     );

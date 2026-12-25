@@ -1,0 +1,345 @@
+{
+  "rubric_version": "fe-polish-judge/2.0",
+  "candidate": "c267978009a09b7a97e9e83578f20275743e7c07",
+  "coverage": [
+    {
+      "route": "/museum/network/decisions/1336667",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-1336667-default-1440x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/1336667",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-1336667-default-820x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/1336667",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-1336667-default-390x844-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/943899",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-943899-default-1440x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/943899",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-943899-default-820x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/943899",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-943899-default-390x844-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/1052714",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-1052714-default-1440x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/1052714",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-1052714-default-820x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/1052714",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-1052714-default-390x844-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-6529nm-ap-01-out-008-default-1440x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-6529nm-ap-01-out-008-default-820x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-6529nm-ap-01-out-008-default-390x844-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/1052437",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-1052437-default-1440x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/1052437",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-1052437-default-820x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/1052437",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-1052437-default-390x844-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/943899",
+      "state": "expanded",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-943899-expanded-1440x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/943899",
+      "state": "expanded",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-943899-expanded-390x844-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+      "state": "expanded",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+      "state": "expanded",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png"
+    }
+  ],
+  "dimensions": {
+    "J02": {
+      "score": 8.5,
+      "evidence": [
+        "evidence/decisions-1336667-default-1440x1000-en-US.png"
+      ],
+      "findings": [],
+      "note": "Section sits right after Voting, in the order summary, caveats, table, name provenance; the primary task path (close date, totals, voter row) is in sequence."
+    },
+    "J03": {
+      "score": 8.0,
+      "evidence": [
+        "evidence/decisions-1052714-default-1440x1000-en-US.png",
+        "evidence/decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png"
+      ],
+      "findings": [
+        "V-004"
+      ],
+      "note": "For/Against totals carry the same weight as Proposed and Voters, and on mobile the summary stacks into a long column before the table."
+    },
+    "J04": {
+      "score": 8.5,
+      "evidence": [
+        "evidence/decisions-1336667-default-1440x1000-en-US.png"
+      ],
+      "findings": [],
+      "note": "Restrained, text and table only, tabular numerals, exact TDH with units and UTC times; no decoration or KPI cards."
+    },
+    "J05": {
+      "score": 8.0,
+      "evidence": [
+        "evidence/decisions-1052437-default-820x1000-en-US.png"
+      ],
+      "findings": [
+        "V-004"
+      ],
+      "note": "Table rows are compact and scan well; the summary list and the empty cast column spend space on desktop."
+    },
+    "J06": {
+      "score": 7.5,
+      "evidence": [
+        "evidence/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png",
+        "evidence/decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png"
+      ],
+      "findings": [
+        "V-001",
+        "V-003"
+      ],
+      "note": "Right-aligned numerals are good; the two tables in the expanded state do not share column widths, and mobile headers are clipped mid-word."
+    },
+    "J08": {
+      "score": 7.0,
+      "evidence": [
+        "evidence/states-and-interactions.json",
+        "evidence/decisions-943899-expanded-1440x1000-en-US.png"
+      ],
+      "findings": [
+        "V-002"
+      ],
+      "note": "Disclosure opens by keyboard with visible focus, but its label stays 'Show N more votes' when open and it reads as a bare outlined strip."
+    },
+    "J09": {
+      "score": 8.0,
+      "evidence": [
+        "evidence/decisions-1052714-default-1440x1000-en-US.png",
+        "evidence/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png"
+      ],
+      "findings": [],
+      "note": "Undecided, time-lock, 0 TDH, withdrawn and stored-total-gap cases each carry a plain explanatory line above the table."
+    },
+    "J10": {
+      "score": 6.5,
+      "evidence": [
+        "evidence/decisions-6529nm-ap-01-out-008-default-390x844-en-US.png",
+        "evidence/decisions-1052714-default-390x844-en-US.png"
+      ],
+      "findings": [
+        "V-001"
+      ],
+      "note": "At 390 px the table is wider than its column and scrolls sideways with no cue: Last vote (UTC) and TDH cast are off-screen and headers are cut, so the closing-time part of the task is not reachable by sight."
+    },
+    "J11": {
+      "score": 8.5,
+      "evidence": [
+        "evidence/automated-checks.json"
+      ],
+      "findings": [],
+      "note": "No page-level overflow, no console errors; the disclosure opens without a layout jump above it."
+    }
+  },
+  "checks": {},
+  "findings": [
+    {
+      "id": "V-001",
+      "targets": [
+        "J10",
+        "J06",
+        "J03"
+      ],
+      "severity": "P1",
+      "status": "open",
+      "where": "all five decisions with a tally, default and expanded, 390x844 (worst on 6529nm-ap-01-out-008 and 943899)",
+      "evidence": "evidence/decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png",
+      "observation": "The votes table is wider than the 390 px column and scrolls inside its own box. Only Voter, Vote and part of TDH counted show; the 'TDH cast, if different' header is cut mid-word and 'Last vote (UTC)' is out of sight. Nothing signals that the table scrolls. On 1052714 the Last vote column is missing entirely from view.",
+      "consequence": "A phone reader cannot see when anyone voted or what a voter cast, and has no cue that more columns exist; the section's second job (read each voter's date and cast weight) fails on mobile.",
+      "change": "At 390 px keep every column reachable without a hidden scroll: either stack each row into a two-line entry (voter and vote on line one, counted TDH right-aligned; 'Last vote' and 'cast' as small secondary text on line two), or keep the table scrollable with a pinned Voter column, an edge fade or shadow cue, and unclipped headers. Show cast only on rows where it differs.",
+      "acceptance_check": "At 390x844 on 6529nm-ap-01-out-008 and 1052714 every voter's counted TDH, direction and last-vote date can be read without guessing at hidden content; no header is cut mid-word; any horizontal scroll has a visible cue.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-002",
+      "targets": [
+        "J08",
+        "J02"
+      ],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network/decisions/943899 and 6529nm-ap-01-out-008, expanded, 1440x1000 and 390x844",
+      "evidence": "evidence/decisions-943899-expanded-1440x1000-en-US.png",
+      "observation": "The disclosure is a full-width outlined strip with blue text and a tiny triangle at the right. After opening, it still reads 'Show 44 more votes'. The neighboring 'Show' control in 'In museum standards' is a bordered button with a chevron, so the two disclosures look unrelated.",
+      "consequence": "The label contradicts the state, and the control looks like an alert strip rather than the page's usual button, so readers may not know they can close it or find it again.",
+      "change": "Switch the label to 'Hide 44 votes' (or 'Show fewer votes') when open, and style the summary like the existing Show button with the same chevron that rotates.",
+      "acceptance_check": "Open state changes the label; the control matches the Show button's border, radius and chevron; focus ring remains visible at both widths.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-003",
+      "targets": [
+        "J06",
+        "J05"
+      ],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network/decisions/943899 and 6529nm-ap-01-out-008, expanded, 1440x1000",
+      "evidence": "evidence/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png",
+      "observation": "The revealed votes render as a second table with its own header row. Its columns do not line up with the first: Vote starts about 18 px further right and the TDH counted figures end about 45 px further right than in the rows above.",
+      "consequence": "The list looks like two different tables, the repeated header interrupts the ranking, and a voter's weight cannot be compared down the column across the break.",
+      "change": "Render one table whose later rows sit in a second tbody revealed by the disclosure, or give both tables the same fixed column widths (table-layout fixed with a shared colgroup), and drop the repeated header.",
+      "acceptance_check": "In the expanded state the column edges of rows 25 and 26 coincide at 1440 px and there is one header row.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-004",
+      "targets": [
+        "J03",
+        "J05"
+      ],
+      "severity": "P2",
+      "status": "open",
+      "where": "all five decisions, default, 1440x1000 and 390x844",
+      "evidence": "evidence/decisions-1052714-default-1440x1000-en-US.png",
+      "observation": "Proposed, Decided, Voters, For and Against are one list of small identical rows with grey labels and values about 2 px off the label baseline. For and Against, the outcome, look like Proposed. At 390 px the pairs stack, taking about 300 px before any table, and the close date is not set apart.",
+      "consequence": "The two facts the primary task asks for, when the vote closed and the totals, are not what the eye lands on first, and phones scroll through filler.",
+      "change": "Give the totals a stronger line (For and Against values at the body's primary weight and size, side by side), keep dates as secondary text, align label and value baselines, and on mobile use a two-column grid so the block is about half as tall.",
+      "acceptance_check": "Close date and both totals are the most prominent items in the block at both widths; the block is under 200 px tall at 390 px; labels and values share a baseline.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-005",
+      "targets": [
+        "J05"
+      ],
+      "severity": "P3",
+      "status": "open",
+      "where": "/museum/network/decisions/1052437, default, 820x1000",
+      "evidence": "evidence/decisions-1052437-default-820x1000-en-US.png",
+      "observation": "The 'TDH cast, if different' column is blank for most rows and takes about a fifth of the table width.",
+      "consequence": "Wide gap between the weight and the date; minor.",
+      "change": "Narrow the column or fold the cast figure under the counted figure on the rows where it applies.",
+      "acceptance_check": "Blank cells no longer open a large gap on desktop.",
+      "admission": "baseline",
+      "reopen_reason": null
+    }
+  ],
+  "preserve": [
+    "Plain, ordered text and table with no cards, charts or decoration, native to the neighboring Voting section",
+    "Right-aligned tabular numerals with TDH units and UTC timestamps",
+    "Voter names as links in the existing link color, hairline row rules only",
+    "Explanatory lines above the table for time lock, undecided, 0 TDH and stored-total gaps",
+    "The provenance note under the table",
+    "Keyboard-operable disclosure with visible focus ring",
+    "No page-level horizontal overflow at 1440, 820 or 390"
+  ]
+}

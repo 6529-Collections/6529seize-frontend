@@ -506,6 +506,15 @@ describe("scheduleGoogleAnalytics", () => {
     expect(JSON.stringify(queuedCommands())).not.toMatch(/0x[cd]{8}|alice/u);
   });
 
+  it("omits inbox wake markers and new message recipients", () => {
+    expect(normalizeAnalyticsUrl("https://6529.io/messages?wake=1")).toBe(
+      "https://6529.io/messages"
+    );
+    expect(normalizeAnalyticsUrl("https://6529.io/messages/new?to=alice")).toBe(
+      "https://6529.io/messages/new"
+    );
+  });
+
   it("normalizes only encrypted chat paths", () => {
     expect(
       normalizeAnalyticsUrl(

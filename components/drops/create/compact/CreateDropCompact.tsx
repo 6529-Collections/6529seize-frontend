@@ -1,5 +1,8 @@
 "use client";
+import "@/i18n/namespaces/wave-composition";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import PrimaryButton from "@/components/utils/button/PrimaryButton";
 import type {
   CreateDropConfig,
@@ -39,6 +42,9 @@ interface CreateDropCompactProps {
   readonly onViewChange: (newV: CreateDropViewType) => void;
   readonly onEditorState: (editorState: EditorState | null) => void;
   readonly onUploadEditorStateChange: (editorState: EditorState) => void;
+  readonly onInitialEditorState?:
+    | ((editorState: EditorState) => void)
+    | undefined;
   readonly onMentionedUser: (
     newUser: Omit<MentionedUser, "current_handle">
   ) => void;
@@ -73,6 +79,7 @@ const CreateDropCompact = forwardRef<
       onViewChange,
       onEditorState,
       onUploadEditorStateChange,
+      onInitialEditorState,
       onMentionedUser,
       onMentionedWave,
       onReferencedNft,
@@ -83,6 +90,7 @@ const CreateDropCompact = forwardRef<
     },
     ref
   ) => {
+    const locale = useBrowserLocale();
     const getWrapperClasses = () => {
       switch (type) {
         case CreateDropType.DROP:
@@ -100,9 +108,9 @@ const CreateDropCompact = forwardRef<
     const getSubmitText = () => {
       switch (type) {
         case CreateDropType.DROP:
-          return "Drop";
+          return t(locale, "waves.submissionButtonLabel.defaultDrop");
         case CreateDropType.QUOTE:
-          return "Quote";
+          return t(locale, "waves.composition.quoteAction");
         default:
           assertUnreachable(type);
           return "";
@@ -138,6 +146,7 @@ const CreateDropCompact = forwardRef<
                 missingMetadata={missingMetadata}
                 onEditorState={onEditorState}
                 onUploadEditorStateChange={onUploadEditorStateChange}
+                onInitialEditorState={onInitialEditorState}
                 onMentionedUser={onMentionedUser}
                 onMentionedWave={onMentionedWave}
                 onReferencedNft={onReferencedNft}
@@ -185,7 +194,7 @@ const CreateDropCompact = forwardRef<
                     }
                   }}
                   type="button"
-                  aria-label="Remove file"
+                  aria-label={t(locale, "drop.upload.removeFile")}
                   disabled={loading}
                   className="tw-flex tw-size-8 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-transparent hover:tw-bg-iron-800"
                 >

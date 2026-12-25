@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { LegacyDmComposerGate } from "@/components/e2ee/legacy/LegacyDmBanner";
 import { findEncryptedEquivalent } from "@/components/e2ee/legacy/encryptedEquivalent";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
@@ -18,9 +19,6 @@ const mockStart = jest.fn();
 
 jest.mock("@/config/e2eeEnv", () => ({ isE2eeEnabled: jest.fn() }));
 jest.mock("@/components/auth/Auth", () => ({ useAuth: () => mockAuth }));
-jest.mock("@/components/e2ee/useE2eeNow", () => ({
-  useE2eeNow: () => mockNow,
-}));
 jest.mock("@/hooks/e2ee/useE2ee", () => ({ useE2ee: () => mockE2ee }));
 jest.mock("@/components/e2ee/legacy/useEncryptedEquivalent", () => ({
   useEncryptedEquivalent: () => mockEquivalent,
@@ -54,10 +52,15 @@ describe("LegacyDmComposerGate", () => {
   beforeEach(() => {
     (isE2eeEnabled as jest.Mock).mockReturnValue(true);
     mockNow = Date.parse("2026-11-02T10:00:00Z");
+    jest.spyOn(Date, "now").mockImplementation(() => mockNow);
     mockEquivalent = null;
     mockE2ee = { engine: null, status: "idle" };
     mockAuth = { activeProfileProxy: null };
     mockStart.mockClear();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it("leaves non-DM waves and builds without encrypted messages alone", () => {
@@ -138,6 +141,24 @@ describe("LegacyDmComposerGate", () => {
       )
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Export history" })).toBeNull();
+  });
+
+  it("shows the closed notice without a composer before the device clock is read", () => {
+    const html = renderToString(
+      <LegacyDmComposerGate wave={wave} enabled>
+        {composer}
+      </LegacyDmComposerGate>
+    );
+    expect(html).toContain("This unencrypted chat is closed.");
+    expect(html).not.toContain("composer");
+  });
+
+  it("labels the closed notice as the unencrypted chat notice", () => {
+    mockNow = Date.parse("2026-12-01T00:00:00Z");
+    renderGate();
+    expect(
+      screen.getByRole("region", { name: "Unencrypted chat notice" })
+    ).toHaveTextContent("This unencrypted chat is closed.");
   });
 
   it("offers no actions to a proxy", () => {

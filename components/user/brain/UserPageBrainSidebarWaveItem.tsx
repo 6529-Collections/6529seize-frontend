@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { LockClosedIcon, ChevronRightIcon } from "@heroicons/react/24/solid";
 import { ImageScale } from "@/helpers/image.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -30,9 +31,10 @@ export default function UserPageBrainSidebarWaveItem({
     wave.latestPostTimestamp !== null && wave.latestPostTimestamp > 0;
   const totalPostsLabel = getUserPageBrainSidebarMessage(
     locale,
-    wave.totalDropsCount === 1
-      ? "user.brain.sidebar.totalWavePosts.one"
-      : "user.brain.sidebar.totalWavePosts.other",
+    selectCountKey(locale, wave.totalDropsCount, {
+      one: "user.brain.sidebar.totalWavePosts.one",
+      other: "user.brain.sidebar.totalWavePosts.other",
+    }),
     { count: formattedPostCount }
   );
   const lastPostLabel = hasLatestPost

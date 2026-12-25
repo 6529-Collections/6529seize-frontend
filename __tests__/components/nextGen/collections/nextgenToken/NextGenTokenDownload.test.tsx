@@ -1,3 +1,5 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { t } from "@/i18n/messages";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import NextGenTokenDownload, {
@@ -29,6 +31,16 @@ jest.mock("@/hooks/useCapacitor", () => ({
   default: () => ({ isCapacitor: mockIsCapacitor }),
 }));
 
+// Android app versions with the MediaSave plugin save to the phone.
+let mockCanSaveToDevice = false;
+jest.mock("@/hooks/useNativeSaveToDevice", () => ({
+  __esModule: true,
+  default: () => ({
+    canSaveToDevice: mockCanSaveToDevice,
+    saveWithFeedback: jest.fn(),
+  }),
+}));
+
 const token = {
   id: 7,
   image_url: "https://img.com/png/file.png",
@@ -38,6 +50,7 @@ const token = {
 beforeEach(() => {
   jest.clearAllMocks();
   mockIsCapacitor = false;
+  mockCanSaveToDevice = false;
 });
 
 it("downloads image when dropdown item clicked and image exists", async () => {
@@ -60,6 +73,28 @@ it("downloads image when dropdown item clicked and image exists", async () => {
   expect(mockDownload).toHaveBeenCalledWith(
     "https://img.com/png1k/file.png",
     "7_1K.png"
+  );
+});
+
+it("formats image sizes and names the thumbnail without translating the file path", async () => {
+  globalThis.fetch = jest.fn().mockResolvedValue({
+    ok: true,
+    headers: { get: () => "1500000" },
+  });
+  render(
+    <RouteLanguageContext.Provider value="fr-FR">
+      <NextGenTokenDownload token={token} resolution={Resolution.Thumbnail} />
+    </RouteLanguageContext.Provider>
+  );
+  const label = t("fr-FR", "nextgenGallery.displayOptions.thumbnail");
+  const download = await screen.findByRole("button", {
+    name: t("fr-FR", "nextgen.token.downloadResolution", { resolution: label }),
+  });
+  expect(screen.getByText(/1,5\s*Mo/)).toHaveTextContent(label);
+  await userEvent.click(download);
+  expect(mockDownload).toHaveBeenCalledWith(
+    "https://img.com/thumbnail/file.png",
+    "7_THUMBNAIL.png"
   );
 });
 
@@ -140,3 +175,23 @@ it.each([
     expect(await screen.findByRole("button", { name })).toBeInTheDocument();
   }
 );
+
+it("offers Download and Share for a resolution in apps that save to the phone", async () => {
+  mockIsCapacitor = true;
+  mockCanSaveToDevice = true;
+  global.fetch = jest
+    .fn()
+    .mockResolvedValue({ ok: true, headers: { get: () => "2000000" } });
+
+  render(<NextGenTokenDownload token={token} resolution={Resolution["4K"]} />);
+
+  expect(
+    await screen.findByRole("button", { name: "Download 4K image" })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Share 4K image" })
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Save or share 4K image" })
+  ).not.toBeInTheDocument();
+});

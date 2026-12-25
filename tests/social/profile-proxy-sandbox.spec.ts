@@ -43,6 +43,10 @@ function action(
   };
 }
 
+// The sandbox build sets no identity freeze, so REP and NIC rows and their
+// credit editors still show here, as they do before the freeze. The list
+// from the freeze, which drops them, is covered by UserPageProxy.test.tsx
+// and by proxy-tdh-sandbox.spec.ts, whose pack builds past the freeze.
 const PROXIES = [
   {
     id: "received",
@@ -106,8 +110,7 @@ async function installAssignProxyFixtures(
     })
   );
   await page.route(
-    (url) =>
-      url.origin === api && /^\/api\/community-members\/?$/.test(url.pathname),
+    (url) => url.origin === api && /^\/api\/identities\/?$/.test(url.pathname),
     (route) => route.fulfill({ json: [ASSIGN_TARGET] })
   );
 }
@@ -119,7 +122,7 @@ async function searchAssignTarget(page: Page) {
     exact: true,
   });
   await expect(title).toBeVisible();
-  await expect(title).toHaveCSS("font-size", "20px");
+  await expect(title).toHaveCSS("font-size", "18px");
   const search = page.getByRole("combobox", { name: "Assigned to" });
   await search.fill("collector");
   return page.getByRole("option", { name: ASSIGN_TARGET.handle, exact: true });
@@ -394,7 +397,7 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
         await expect(search).toHaveCSS("height", "44px");
         await expect(search).toHaveCSS(
           "font-size",
-          width === 1440 ? "15px" : "16px"
+          width >= 640 ? "14px" : "16px"
         );
         if (width === 1440) await expect(search).toHaveCSS("width", "320px");
         await expect(page.getByRole("listbox")).toHaveCSS(
@@ -689,9 +692,10 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
       await expect(tabs).toHaveCSS("height", `${height}px`);
       await expect(assign).toHaveCSS("height", `${height}px`);
       const { topDifference, gap, right } = await assign.evaluate((button) => {
-        const tabList = button.parentElement!.parentElement!.querySelector(
-          '[role="tablist"]'
-        )!;
+        const tabList =
+          button.parentElement!.parentElement!.querySelector(
+            '[role="tablist"]'
+          )!;
         const tabsBox = tabList.getBoundingClientRect();
         const assignBox = button.getBoundingClientRect();
         return {
@@ -745,17 +749,19 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
       await expect(
         main.getByText("Profiles you let act for you", { exact: true })
       ).toHaveCount(0);
-      for (const [title, margin] of [
-        ["Received proxies", "32px"],
-        ["Granted proxies", "48px"],
-      ] as const) {
+      for (const title of ["Received proxies", "Granted proxies"]) {
         const sectionTitle = main.getByText(title, { exact: true });
-        await expect(sectionTitle).toHaveCSS("font-size", "20px");
-        await expect(sectionTitle).toHaveCSS("font-weight", "600");
-        await expect(sectionTitle).toHaveCSS("line-height", "28px");
-        await expect(sectionTitle).toHaveCSS("color", "rgb(239, 239, 241)");
-        await expect(sectionTitle).toHaveCSS("margin-top", margin);
-        await expect(sectionTitle).toHaveCSS("margin-bottom", "20px");
+        await expect(sectionTitle).toHaveCSS("font-size", "14px");
+        await expect(sectionTitle).toHaveCSS("font-weight", "500");
+        await expect(sectionTitle).toHaveCSS("line-height", "20px");
+        await expect(sectionTitle).toHaveCSS("color", "rgb(206, 207, 212)");
+        await expect(sectionTitle).toHaveCSS("margin", "0px");
+        expect(
+          await sectionTitle.evaluate((el) => [
+            getComputedStyle(el.parentElement!).marginTop,
+            getComputedStyle(el.nextElementSibling!).marginTop,
+          ])
+        ).toEqual(["24px", "12px"]);
       }
       const pending = rows.filter({
         has: page.getByText("Pending", { exact: true }),
@@ -778,7 +784,8 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
         await expect(button).toHaveCSS("font-size", "12px");
         await expect(button).toHaveCSS("padding-inline-start", "12px");
       }
-      await expect(accept).toHaveCSS("background-color", "rgb(5, 150, 105)");
+      await expect(accept).toHaveCSS("color", "rgb(255, 255, 255)");
+      await expect(accept).toHaveCSS("background-color", "rgb(4, 120, 87)");
       await expect(reject).toHaveCSS("color", "rgb(249, 112, 102)");
       await expect(reject).toHaveCSS(
         "background-color",
@@ -794,7 +801,7 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
       );
       for (const label of ["Granted", "Accepted"]) {
         const status = rows.getByText(label, { exact: true }).first();
-        await expect(status).toHaveCSS("color", "rgb(60, 203, 127)");
+        await expect(status).toHaveCSS("color", "rgb(52, 211, 153)");
         await expect(status).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       }
       for (const row of await rows.all()) {
@@ -837,7 +844,7 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
     await expect(noCredit.getByText("Not set", { exact: true })).toBeVisible();
   });
 
-  test("fits two long profile names and Add A Proxy above separate action blocks", async ({
+  test("fits two long profile names and Add A Proxy above action rows in one card", async ({
     page,
     baseURL,
   }, testInfo) => {
@@ -866,35 +873,38 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
     const rows = page.getByRole("main").locator("[data-proxy-action-row]");
     await expect(rows).toHaveCount(2);
 
-    for (const width of [1440, 541, 390, 360]) {
+    for (const width of [1440, 541, 390, 360, 320]) {
       await page.setViewportSize({ width, height: 1000 });
       await expect(add).toHaveCSS("height", width < 768 ? "32px" : "40px");
-      const { headingRight, gapBelowHeading } = await from.evaluate((link) => {
-        const heading = link.parentElement!;
-        const headingBox = heading.getBoundingClientRect();
-        const firstBlock = heading.nextElementSibling!.firstElementChild!;
-        return {
-          headingRight: headingBox.right,
-          gapBelowHeading:
-            firstBlock.getBoundingClientRect().top - headingBox.bottom,
-        };
-      });
+      const { headingRight, gapBelowHeading, cardWidth } = await from.evaluate(
+        (link) => {
+          const heading = link.parentElement!;
+          const headingBox = heading.getBoundingClientRect();
+          const firstBlock = heading.nextElementSibling!.firstElementChild!;
+          return {
+            headingRight: headingBox.right,
+            cardWidth: heading.closest(".tw-rounded-xl")!.clientWidth,
+            gapBelowHeading:
+              firstBlock.getBoundingClientRect().top - headingBox.bottom,
+          };
+        }
+      );
       const [fromBox, toBox, addBox] = await Promise.all([
         from.boundingBox(),
         to.boundingBox(),
         add.boundingBox(),
       ]);
       expect(fromBox!.x + fromBox!.width).toBeLessThan(toBox!.x);
-      expect(toBox!.x + toBox!.width).toBeLessThan(addBox!.x);
       expect(addBox!.x + addBox!.width).toBeCloseTo(headingRight, 0);
-      expect(fromBox!.y + fromBox!.height / 2).toBeCloseTo(
-        addBox!.y + addBox!.height / 2,
-        0
-      );
-      expect(toBox!.y + toBox!.height / 2).toBeCloseTo(
-        addBox!.y + addBox!.height / 2,
-        0
-      );
+      const center = (box: { y: number; height: number }) =>
+        box.y + box.height / 2;
+      expect(center(fromBox!)).toBeCloseTo(center(toBox!), 0);
+      if (cardWidth < 336) {
+        expect(addBox!.y).toBeGreaterThan(toBox!.y + toBox!.height);
+      } else {
+        expect(toBox!.x + toBox!.width).toBeLessThan(addBox!.x);
+        expect(center(toBox!)).toBeCloseTo(center(addBox!), 0);
+      }
       for (const handle of [grantor.handle, receiver.handle]) {
         const name = main.getByText(handle, { exact: true });
         await expect(name).toHaveCSS("text-overflow", "ellipsis");
@@ -902,23 +912,24 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
           await name.evaluate((element) => element.clientWidth)
         ).toBeGreaterThan(0);
       }
-      const blocks = await rows.evaluateAll((elements) =>
-        elements.map((row) => {
-          const block = row.closest(".tw-rounded-xl")!;
-          const { top, bottom } = block.getBoundingClientRect();
-          return {
-            top,
-            bottom,
-            background: getComputedStyle(block).backgroundColor,
-          };
-        })
-      );
+      const card = await rows.evaluateAll(([first, second]) => {
+        const pair = first!.closest(".tw-rounded-xl")!;
+        return {
+          shared: pair === second!.closest(".tw-rounded-xl"),
+          gap:
+            second!.getBoundingClientRect().top -
+            first!.getBoundingClientRect().bottom,
+          background: getComputedStyle(pair).backgroundColor,
+          dividers: [first!, second!].map(
+            (row) => getComputedStyle(row).borderTopWidth
+          ),
+        };
+      });
       expect(gapBelowHeading).toBeCloseTo(0, 0);
-      expect(blocks[1]!.top - blocks[0]!.bottom).toBeCloseTo(8, 0);
-      expect(blocks.map((block) => block.background)).toEqual([
-        "rgb(19, 19, 22)",
-        "rgb(19, 19, 22)",
-      ]);
+      expect(card.shared).toBe(true);
+      expect(card.gap).toBeCloseTo(0, 0);
+      expect(card.background).toBe("rgb(19, 19, 22)");
+      expect(card.dividers).toEqual(["1px", "1px"]);
       await expectNoHorizontalOverflow(page);
       await page.screenshot({
         path: testInfo.outputPath(`proxy-long-handles-${width}.png`),
@@ -982,7 +993,7 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
         ...(isGranted ? ["Create Drop To Wave"] : []),
         "Read Wave",
       ]);
-      await expect(titles.first()).toHaveCSS("color", "rgb(245, 245, 245)");
+      await expect(titles.first()).toHaveCSS("color", "rgb(239, 239, 241)");
       const rejected = rows.filter({ hasText: "Read Wave" });
       await expect(rejected.getByText("Read Wave", { exact: true })).toHaveCSS(
         "color",
@@ -1009,7 +1020,7 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
           .evaluate(
             (element) => element.parentElement!.getBoundingClientRect().height
           );
-        expect(lineHeight).toBe(18);
+        expect(lineHeight).toBe(20);
       }
       if (isGranted) {
         for (const name of ["Edit credit", "Edit end time"]) {
@@ -1105,21 +1116,33 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
           url.origin === api && url.pathname.replace(/\/$/, "") === endpoint
         );
       });
-      await rows
+      const trigger = rows
         .getByRole("button", { name: button, exact: true })
-        .first()
-        .click();
+        .first();
+      await trigger.click();
       const update = await request;
       expect(update.method()).toBe("POST");
       expect(update.postDataJSON()).toEqual({ action: button.toUpperCase() });
       if (button === "Accept") {
         const dialog = page.getByRole("dialog").filter({
-          hasText: "Congratulations!",
+          has: page.getByText("Congratulations", { exact: true }),
         });
-        await dialog
-          .getByRole("button", { name: "Close", exact: true })
-          .click();
+        await expect(dialog).toBeVisible();
+        await expect
+          .poll(() => dialog.boundingBox())
+          .toEqual({ x: 0, y: 0, ...page.viewportSize() });
+        const close = dialog.getByRole("button", {
+          name: "Close",
+          exact: true,
+        });
+        await expect(close).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
+        await expect(dialog.getByRole("checkbox")).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(close).toBeFocused();
+        await close.click();
         await expect(dialog).toHaveCount(0);
+        await expect(trigger).toBeFocused();
       }
     }
   });

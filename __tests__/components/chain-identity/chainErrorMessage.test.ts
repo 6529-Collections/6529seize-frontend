@@ -83,6 +83,32 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
   });
 
+  it("words the identity control rule's refusals without its codes", () => {
+    const notSenior = new ChainOperationError(
+      "failed",
+      "refused",
+      "NOT_SENIOR"
+    );
+    expect(chainRefusalName(notSenior)).toBe("NOT_SENIOR");
+    expect(chainFailureText(L, notSenior)).toBe(
+      "The change didn't go through, and its fee was still charged. The wallet that signed is too new to start or cancel a change. Use one of the identity's long-standing wallets."
+    );
+    const limit = new ChainGatewayError(
+      422,
+      "inadmissible",
+      "0x2117 CHANGE_LIMIT, detail 2"
+    );
+    expect(chainRefusalName(limit)).toBe("CHANGE_LIMIT");
+    expect(chainErrorMessage(L, limit)).toBe(
+      "The wallet that signed already has 2 changes waiting, or its identity has 32. Try again once one of them has ended."
+    );
+    for (const error of [notSenior, limit]) {
+      expect(chainFailureText(L, error)).not.toMatch(
+        /NOT_SENIOR|CHANGE_LIMIT|senior/
+      );
+    }
+  });
+
   it("says what went wrong with the gateway itself", () => {
     expect(
       chainErrorMessage(L, new ChainGatewayError(0, "network", "no answer"))
@@ -98,6 +124,27 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
   });
 
+  it("distinguishes a Ledger address mismatch from a declined request", () => {
+    const mismatch = "Ledger: The signature doesnt match the right address";
+    const reason =
+      "The Ledger signature didn't match the requested address. Stop and check that your wallet app and Ledger show the same address.";
+    for (const error of [
+      new Error(mismatch),
+      { code: 4001, cause: { message: mismatch } },
+      { details: mismatch },
+      new Error("Request failed.\nDetails: " + mismatch + "\nVersion: test"),
+    ]) {
+      expect(chainErrorMessage(L, error)).toBe(reason);
+      expect(chainFailureText(L, error)).toBe("Nothing changed. " + reason);
+    }
+    expect(chainErrorMessage(L, new Error("Ledger disconnected"))).toBe(
+      "Something went wrong. Try again."
+    );
+    expect(
+      chainErrorMessage(L, new ChainGatewayError(503, "unavailable", mismatch))
+    ).not.toBe(reason);
+  });
+
   it("treats a declined wallet prompt as no change", () => {
     const declined = Object.assign(new Error("User rejected the request."), {
       code: 4001,
@@ -105,6 +152,19 @@ describe("the 6529 Network's refusals in plain words", () => {
     expect(chainErrorMessage(L, declined)).toBeNull();
     expect(chainFailureText(L, declined)).toBe(
       "You declined in your wallet. Nothing changed."
+    );
+  });
+
+  it("keeps the fee notice without calling a refused identity transfer a rating", () => {
+    const transfer = new ChainOperationError(
+      "failed",
+      "refused",
+      "TARGET_INACTIVE",
+      {},
+      { status: { status: "failed", final: true, height: 3 } }
+    );
+    expect(chainFailureText(L, transfer)).toBe(
+      "The change didn't go through, and its fee was still charged. The 6529 Network can't apply this change to that identity."
     );
   });
 
@@ -120,6 +180,92 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
     expect(chainFailureText(L, refused)).toBe(
       "Nothing changed. That handle is taken."
+    );
+  });
+
+  it("says a write held while the 6529 Network connection catches up signed nothing", () => {
+    const held = new ChainOperationError("not_ready", "held");
+    const words =
+      "The 6529 Network connection is catching up, so nothing was signed. Try again once it has caught up.";
+    expect(chainErrorMessage(L, held)).toBe(words);
+    expect(chainFailureText(L, held)).toBe(words);
+  });
+
+  it("says a write held just before it was sent sent nothing: a consent may be signed", () => {
+    const held = new ChainOperationError("not_ready", "held", null, {
+      held: "before_send",
+    });
+    expect(chainErrorMessage(L, held)).toBe(
+      "The 6529 Network connection is catching up, so nothing was sent. Try again once it has caught up."
+    );
+  });
+
+  it.each([
+    [
+      "before anything was signed",
+      {},
+      "The 6529 Network can't be reached right now, so nothing was signed. Try again in a minute.",
+    ],
+    [
+      "just before it was sent",
+      { held: "before_send" },
+      "The 6529 Network can't be reached right now, so nothing was sent. Try again in a minute.",
+    ],
+  ])(
+    "says a write held %s because the gateway can't be reached",
+    (_case, values, words) => {
+      const held = new ChainOperationError("not_ready", "held", null, {
+        ...values,
+        cause: "unreachable",
+      });
+      expect(chainErrorMessage(L, held)).toBe(words);
+      expect(chainFailureText(L, held)).toBe(words);
+    }
+  );
+
+  it.each([
+    [
+      "before anything was signed",
+      {},
+      "The 6529 Network is busy right now, so nothing was signed. Try again in a minute.",
+    ],
+    [
+      "just before it was sent",
+      { held: "before_send" },
+      "The 6529 Network is busy right now, so nothing was sent. Try again in a minute.",
+    ],
+  ])(
+    "says a write held %s because the gateway is busy",
+    (_case, values, words) => {
+      const held = new ChainOperationError("not_ready", "held", null, {
+        ...values,
+        cause: "busy",
+      });
+      expect(chainErrorMessage(L, held)).toBe(words);
+      expect(chainFailureText(L, held)).toBe(words);
+    }
+  );
+
+  it("gives a refusal in a block not final yet its reason alone: its fee isn't certain", () => {
+    const notFinal = new ChainOperationError(
+      "failed",
+      "refused",
+      "STALE_VERSION",
+      {},
+      { status: { status: "failed", final: false, height: 3 } }
+    );
+    expect(chainFailureText(L, notFinal)).toBe(
+      "This changed since the page loaded. Reload and try again."
+    );
+    const final = new ChainOperationError(
+      "failed",
+      "refused",
+      "STALE_VERSION",
+      {},
+      { status: { status: "failed", final: true, height: 3 } }
+    );
+    expect(chainFailureText(L, final)).toBe(
+      "The change didn't go through, and its fee was still charged. This changed since the page loaded. Reload and try again."
     );
   });
 
@@ -164,7 +310,7 @@ describe("the 6529 Network's refusals in plain words", () => {
       "0x0305 FEE_UNCOVERED, detail 0"
     );
     expect(chainRatingFailureText(L, short)).toBe(
-      "Nothing changed. Not enough $fake6529 to pay the fee. Get $fake6529 for fees on your identity page."
+      "Nothing changed. Not enough $fake6529 to pay the fee. Open Wallets on your identity page and choose Get $fake6529."
     );
   });
 });
@@ -231,6 +377,11 @@ describe("errors that aren't the 6529 Network's", () => {
     expect(chainErrorMessage(L, new ChainOperationError("timeout", "x"))).toBe(
       "The change was sent but isn't final yet. Check again in a few minutes."
     );
+    // A write that waits only for a block says so, not "final".
+    const notInBlock = new ChainOperationError("timeout", "x", "NOT_IN_BLOCK");
+    expect(chainFailureText(L, notInBlock)).toBe(
+      "The change was sent but isn't in a block yet. Check again in a few minutes."
+    );
   });
 
   it("says the fee when it is above what this browser's key signs on its own", () => {
@@ -239,6 +390,18 @@ describe("errors that aren't the 6529 Network's", () => {
     });
     expect(chainFailureText(L, aboveCap)).toBe(
       "Nothing changed. The fee, at most 0.412501 $fake6529, is more than this browser's key signs on its own. Sign this change with your wallet."
+    );
+  });
+
+  it("asks for a reload when part of the page's code didn't load", () => {
+    const notLoaded = Object.assign(new Error("Loading chunk 812 failed."), {
+      name: "ChunkLoadError",
+    });
+    expect(chainErrorMessage(L, notLoaded)).toBe(
+      "Part of this page didn't load. Reload the page and try again."
+    );
+    expect(chainRatingFailureText(L, notLoaded)).toBe(
+      "Nothing changed. Part of this page didn't load. Reload the page and try again."
     );
   });
 });
@@ -250,6 +413,6 @@ it("tells a profile page's rater, before any prompt, that the identity can't pay
       new ChainOperationError("rejected", "x", "IDENTITY_FEE_SHORT")
     )
   ).toBe(
-    "Nothing changed. Your identity doesn't have enough $fake6529 for this rating's fee. Get $fake6529 for fees on your identity page."
+    "Nothing changed. Your identity doesn't have enough $fake6529 for this rating's fee. Open Wallets on your identity page and choose Get $fake6529."
   );
 });

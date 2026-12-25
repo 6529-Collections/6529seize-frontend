@@ -1,13 +1,16 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import {
   getDropdownTriggerClasses,
   DROPDOWN_CHEVRON_CLASSES,
 } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 
 import { AnimatePresence, LazyMotion, domAnimation, m } from "framer-motion";
-import { useId, useRef, useState } from "react";
-import { useClickAway, useKeyPressEvent } from "react-use";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { useClickAway } from "react-use";
 import UserSettingsClassificationItem from "./UserSettingsClassificationItem";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import { CLASSIFICATIONS } from "@/entities/IProfile";
@@ -24,17 +27,20 @@ export default function UserSettingsClassification({
   readonly onSelect: (selected: ApiProfileClassification) => void;
   readonly inlineOptions?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   const [isOpen, setIsOpen] = useState(false);
   const toggleOpen = () => setIsOpen((open) => !open);
   const listRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   useClickAway(listRef, () => setIsOpen(false));
-  useKeyPressEvent("Escape", () => {
-    if (isOpen) {
-      setIsOpen(false);
-      triggerRef.current?.focus();
-    }
-  });
+  const dismissOptions = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (!isOpen || event.key !== "Escape" || event.nativeEvent.isComposing)
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    triggerRef.current?.focus();
+    setIsOpen(false);
+  };
 
   const onClassification = (value: ApiProfileClassification) => {
     onSelect(value);
@@ -50,17 +56,28 @@ export default function UserSettingsClassification({
   const optionsId = `${id}-options`;
 
   return (
-    <div className="tw-relative tw-max-w-full" ref={listRef}>
+    <div
+      className="tw-relative tw-max-w-full"
+      ref={listRef}
+      onBlur={(event) => {
+        if (
+          event.relatedTarget &&
+          !event.currentTarget.contains(event.relatedTarget)
+        )
+          setIsOpen(false);
+      }}
+    >
       <div
         id={labelId}
         className={`tw-block tw-text-sm tw-font-medium tw-leading-5 ${compact ? "tw-text-iron-100" : "tw-text-iron-200"}`}
       >
-        Profile classification
+        {t(locale, "profileDisplay.category.classification")}
       </div>
       <button
         ref={triggerRef}
         type="button"
         onClick={toggleOpen}
+        onKeyDown={dismissOptions}
         aria-labelledby={`${labelId} ${valueId}`}
         aria-expanded={isOpen}
         aria-controls={isOpen ? optionsId : undefined}
@@ -111,6 +128,7 @@ export default function UserSettingsClassification({
                       classification={classification}
                       selected={selected}
                       onClassification={onClassification}
+                      onKeyDown={dismissOptions}
                     />
                   ))}
                 </ul>

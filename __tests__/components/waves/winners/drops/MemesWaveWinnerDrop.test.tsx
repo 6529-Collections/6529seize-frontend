@@ -1,5 +1,6 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { getMintTimelineDetails } from "@/components/meme-calendar/meme-calendar.helpers";
 import { MemesWaveWinnersDrop } from "@/components/waves/winners/drops/MemesWaveWinnerDrop";
@@ -54,8 +55,21 @@ jest.mock("@fortawesome/react-fontawesome", () => ({
 }));
 jest.mock("next/link", () => ({
   __esModule: true,
-  default: ({ href, children, onClick, className }: any) => (
-    <a href={href} onClick={onClick} className={className}>
+  default: ({
+    href,
+    children,
+    onClick,
+    className,
+    lang,
+    "aria-label": label,
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
+    <a
+      href={href}
+      onClick={onClick}
+      className={className}
+      lang={lang}
+      aria-label={label}
+    >
       {children}
     </a>
   ),
@@ -205,6 +219,32 @@ describe("MemesWaveWinnersDrop", () => {
     });
   });
 
+  it("keeps the winner’s metadata title and localizes only a missing description", () => {
+    render(
+      <RouteLanguageContext.Provider value="fr-FR">
+        <MemesWaveWinnersDrop
+          winner={{
+            ...winner,
+            drop: {
+              ...winner.drop,
+              metadata: winner.drop.metadata.filter(
+                (entry) => entry.data_key === "title"
+              ),
+            },
+          }}
+          wave={wave}
+          onDropClick={jest.fn()}
+        />
+      </RouteLanguageContext.Provider>
+    );
+    expect(screen.getByRole("heading", { name: "T" })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Cette œuvre a été soumise pour la collection The Memes."
+      )
+    ).toBeVisible();
+  });
+
   it("calls convert helper and onDropClick", async () => {
     const user = userEvent.setup();
     const onClick = jest.fn();
@@ -225,8 +265,79 @@ describe("MemesWaveWinnersDrop", () => {
     expect(screen.getByTestId("identity")).toBeInTheDocument();
     expect(screen.getByTestId("desktop-open-action")).toBeInTheDocument();
     expect(screen.queryByTestId("more-actions")).not.toBeInTheDocument();
-    expect(screen.getByAltText("alice's profile picture")).toBeInTheDocument();
+    const voterLink = screen.getByRole("link", {
+      name: "View alice's profile",
+    });
+    expect(voterLink).toHaveAttribute("href", "/alice");
+    expect(within(voterLink).getByAltText("")).toBeInTheDocument();
   });
+
+  it("opens the artwork by its visible metadata title while keeping unpictured voter links independent", async () => {
+    const user = userEvent.setup();
+    const onDropClick = jest.fn();
+    useDeviceInfo.mockReturnValue({ hasTouchScreen: true });
+    const voter = winner.drop.top_raters[0]!;
+    render(
+      <MemesWaveWinnersDrop
+        winner={{
+          ...winner,
+          drop: {
+            ...winner.drop,
+            top_raters: [
+              { ...voter, profile: { ...voter.profile, pfp: null } },
+            ],
+          },
+        }}
+        wave={wave}
+        onDropClick={onDropClick}
+      />
+    );
+
+    const open = screen.getByRole("button", { name: "Open T" });
+    const link = screen.getByRole("link", { name: "View alice's profile" });
+    expect(link).toHaveAttribute("href", "/alice");
+    expect(open).not.toContainElement(link);
+    await user.tab();
+    expect(open).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(onDropClick).toHaveBeenCalledTimes(1);
+    expect(onDropClick).toHaveBeenCalledWith({ id: "ext" });
+    await user.keyboard(" ");
+    expect(onDropClick).toHaveBeenCalledTimes(2);
+    link.focus();
+    await user.keyboard("{Enter}");
+    expect(onDropClick).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["pt-BR", "pt-BR", "Abrir T", "Ver perfil de alice"],
+    ["zh-TW", "zh-Hant", "開啟 T", "查看 alice 的個人檔案"],
+  ])(
+    "names the card and voter in %s",
+    async (language, lang, open, profile) => {
+      const languages = jest
+        .spyOn(globalThis.navigator, "languages", "get")
+        .mockReturnValue([language]);
+      try {
+        render(
+          <MemesWaveWinnersDrop
+            winner={winner}
+            wave={wave}
+            onDropClick={jest.fn()}
+          />
+        );
+        expect(
+          await screen.findByRole("button", { name: open })
+        ).toHaveAttribute("lang", lang);
+        expect(screen.getByRole("link", { name: profile })).toHaveAttribute(
+          "lang",
+          lang
+        );
+      } finally {
+        languages.mockRestore();
+      }
+    }
+  );
 
   it("opens from the direct action without triggering the winner card", async () => {
     const user = userEvent.setup();
@@ -437,7 +548,15 @@ describe("MemesWaveWinnersDrop", () => {
             drop: {
               ...winner.drop,
               title: "Part title",
-              parts: [{ part_id: 1, content: "Part description", media: [] }],
+              parts: [
+                {
+                  part_id: 1,
+                  content: "Part description",
+                  media: [],
+                  attachments: [],
+                  quoted_drop: null,
+                },
+              ],
             },
           } as ApiWaveDecisionWinner
         }

@@ -9,6 +9,7 @@ import {
   CreateDropViewType,
 } from "@/components/drops/create/types";
 import type { CreateDropConfig } from "@/entities/IDrop";
+import { CreateDropDraftContext } from "@/components/drops/create/CreateDropDraftContext";
 import { getWaveQueryKey } from "@/services/api/wave-query";
 import { getStructuredApiErrorStatus } from "@/services/api/common-api";
 
@@ -75,6 +76,7 @@ jest.mock("@/components/drops/create/compact/CreateDropCompact", () => {
         data-can-add-part={props.canAddPart}
         data-can-submit={props.canSubmit}
         data-submit-on-enter={props.submitOnEnter}
+        data-reports-start={props.onInitialEditorState ? "yes" : "no"}
         data-testid="create-drop-compact"
       >
         Compact View
@@ -115,6 +117,7 @@ jest.mock("@/components/drops/create/full/CreateDropFull", () => {
         data-can-add-part={props.canAddPart}
         data-can-submit={props.canSubmit}
         data-submit-on-enter={props.submitOnEnter}
+        data-reports-start={props.onInitialEditorState ? "yes" : "no"}
         data-testid="create-drop-full"
       >
         Full View
@@ -124,6 +127,13 @@ jest.mock("@/components/drops/create/full/CreateDropFull", () => {
           type="button"
         >
           Set editor
+        </button>
+        <button
+          data-testid="report-full-start"
+          onClick={() => props.onInitialEditorState?.({})}
+          type="button"
+        >
+          Report start
         </button>
         <button
           data-testid="sync-full-upload-editor-state"
@@ -594,6 +604,92 @@ describe("CreateDropWrapper Authentication Validation", () => {
         "first part",
         "second part",
       ]);
+    });
+
+    const draftContext = {
+      initialDrop: null,
+      onChange: jest.fn(),
+      label: "Words",
+      errorId: "words-error",
+      invalid: false,
+      autoFocus: false,
+    };
+
+    it("reports an edit's start with every part, from the state the editor reports", () => {
+      mockMarkdown = "second part";
+      mockUseSeizeConnectContext.mockReturnValue({
+        isAuthenticated: true,
+        address: "0x1234567890123456789012345678901234567890",
+        isSafeWallet: false,
+      });
+      const drop: CreateDropConfig = {
+        title: null,
+        parts: [
+          {
+            clientId: "existing-part",
+            content: "first part",
+            quoted_drop: null,
+            media: [],
+          },
+        ],
+        mentioned_users: [],
+        mentioned_waves: [],
+        referenced_nfts: [],
+        metadata: [],
+        signature: null,
+      };
+      const onReady = jest.fn();
+      const { getByTestId } = render(
+        <QueryClientProvider client={queryClient}>
+          <CreateDropDraftContext.Provider value={{ ...draftContext, onReady }}>
+            <CreateDropWrapper
+              {...defaultProps}
+              drop={drop}
+              viewType={CreateDropViewType.FULL}
+            />
+          </CreateDropDraftContext.Provider>
+        </QueryClientProvider>
+      );
+
+      // The wrapper holds no editor state of its own yet: the last part's
+      // words come from the state the editor reports.
+      fireEvent.click(getByTestId("report-full-start"));
+
+      expect(onReady).toHaveBeenCalledTimes(1);
+      const shown: CreateDropConfig = onReady.mock.calls[0][0];
+      expect(shown.parts.map((part) => part.content)).toEqual([
+        "first part",
+        "second part",
+      ]);
+    });
+
+    it("asks the editor for no start report when no embedder takes one", () => {
+      mockUseSeizeConnectContext.mockReturnValue({
+        isAuthenticated: true,
+        address: "0x1234567890123456789012345678901234567890",
+        isSafeWallet: false,
+      });
+      // No draft context at all, as in a wave's own composer.
+      const { getByTestId, rerender } = renderComponent();
+      expect(getByTestId("create-drop-compact")).toHaveAttribute(
+        "data-reports-start",
+        "no"
+      );
+      // A draft context without onReady, as in a new wave's description.
+      rerender(
+        <QueryClientProvider client={queryClient}>
+          <CreateDropDraftContext.Provider value={draftContext}>
+            <CreateDropWrapper
+              {...defaultProps}
+              viewType={CreateDropViewType.FULL}
+            />
+          </CreateDropDraftContext.Provider>
+        </QueryClientProvider>
+      );
+      expect(getByTestId("create-drop-full")).toHaveAttribute(
+        "data-reports-start",
+        "no"
+      );
     });
 
     it("requestDrop still calls setDrop", () => {

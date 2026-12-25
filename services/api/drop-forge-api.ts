@@ -115,7 +115,7 @@ export function beginForgeManual(
   claim: number,
   label?: string
 ): Promise<ApiDropForgeManualResponse> {
-  const action = manualHint(label);
+  const action = getDropForgeManualAction(label);
   return commonApiPost<ApiDropForgeManualRequest, ApiDropForgeManualResponse>({
     endpoint: `${claimPath(contract, claim)}/manual`,
     body: {
@@ -131,7 +131,7 @@ export function finishForgeManual(
   hash?: string,
   label?: string
 ): Promise<ApiDropForgeManualResponse> {
-  const action = manualHint(label);
+  const action = getDropForgeManualAction(label);
   return commonApiPost<ApiDropForgeManualRequest, ApiDropForgeManualResponse>({
     endpoint: `${claimPath(contract, claim)}/manual`,
     body: {
@@ -145,7 +145,9 @@ export function finishForgeManual(
   });
 }
 
-function manualHint(label: string | undefined): ManualAction | undefined {
+export function getDropForgeManualAction(
+  label: string | undefined
+): ManualAction | undefined {
   const text = label?.toLowerCase() ?? "";
   if (text === "pay_artist" || text === "pay artist")
     return ManualAction.PayArtist;

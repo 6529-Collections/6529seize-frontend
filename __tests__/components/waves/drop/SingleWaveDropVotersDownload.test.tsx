@@ -7,6 +7,16 @@ jest.mock("@/hooks/useCapacitor", () => ({
   default: () => ({ isCapacitor: mockIsCapacitor }),
 }));
 
+// Android app versions with the MediaSave plugin save to the phone.
+let mockCanSaveToDevice = false;
+jest.mock("@/hooks/useNativeSaveToDevice", () => ({
+  __esModule: true,
+  default: () => ({
+    canSaveToDevice: mockCanSaveToDevice,
+    saveWithFeedback: jest.fn(),
+  }),
+}));
+
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: () => ({ setToast: jest.fn() }),
 }));
@@ -28,6 +38,7 @@ jest.mock("react-use-downloader", () => ({
 describe("SingleWaveDropVotersDownload", () => {
   beforeEach(() => {
     mockIsCapacitor = false;
+    mockCanSaveToDevice = false;
   });
 
   it("keeps the download labels on the web", () => {
@@ -45,5 +56,20 @@ describe("SingleWaveDropVotersDownload", () => {
     expect(
       screen.getByRole("button", { name: "Save or share all voters as CSV" })
     ).toHaveTextContent("Save or share");
+  });
+
+  it("offers Download All and Share in apps that save to the phone", () => {
+    mockIsCapacitor = true;
+    mockCanSaveToDevice = true;
+    render(<SingleWaveDropVotersDownload dropId="drop-1" />);
+
+    expect(
+      screen.getByRole("button", { name: "Download all voters as CSV" })
+    ).toHaveTextContent("Download All");
+    // The name starts with the visible word.
+    expect(
+      screen.getByRole("button", { name: "Share all voters as CSV" })
+    ).toHaveTextContent("Share");
+    expect(screen.queryByText("Save or share")).not.toBeInTheDocument();
   });
 });

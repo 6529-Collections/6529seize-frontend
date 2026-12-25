@@ -3,8 +3,8 @@
 import {
   createElement,
   useEffect,
-  useReducer,
   useRef,
+  useSyncExternalStore,
   type Attributes,
   type ComponentType,
   type ReactElement,
@@ -37,6 +37,8 @@ interface LazyComponentLoader<P extends object> {
   readonly Loaded: (props: P) => ReactElement | null;
 }
 
+const subscribeToNothing = (): (() => void) => () => undefined;
+
 // A small state-based alternative to next/dynamic for surfaces that open on
 // user intent. next/dynamic suspends on the first render even when the module
 // is already loaded, and React then throttles the reveal (about 300 ms). Here
@@ -48,10 +50,22 @@ export function createLazyComponentLoader<P extends object>(
   let loaded: ComponentType<P> | undefined;
   let pending: Promise<ComponentType<P>> | undefined;
   let earlyScheduled = false;
+  const loadListeners = new Set<() => void>();
+
+  const subscribeToLoad = (onLoad: () => void): (() => void) => {
+    loadListeners.add(onLoad);
+    return () => {
+      loadListeners.delete(onLoad);
+    };
+  };
+
+  const isLoaded = (): boolean => loaded !== undefined;
 
   const fetchComponent = async (): Promise<ComponentType<P>> => {
     const loadedModule = await importComponent();
     loaded = loadedModule.default;
+    // A Set's iterator skips a listener that is removed during the loop.
+    for (const onLoad of loadListeners) onLoad();
     return loadedModule.default;
   };
 
@@ -91,7 +105,6 @@ export function createLazyComponentLoader<P extends object>(
     enabled = true,
     onError,
   }: UseLazyReadyOptions = {}): boolean => {
-    const [, rerender] = useReducer((count: number) => count + 1, 0);
     const onErrorRef = useRef(onError);
 
     useEffect(() => {
@@ -104,7 +117,6 @@ export function createLazyComponentLoader<P extends object>(
       const waitForModule = async () => {
         try {
           await load();
-          if (!cancelled) rerender();
         } catch (error) {
           if (cancelled) return;
           console.error("Failed to load a lazy component", error);
@@ -119,8 +131,19 @@ export function createLazyComponentLoader<P extends object>(
 
     // The module-level cache is read on every render, so an instance that
     // mounted before the chunk arrived (for example through an early preload)
-    // still renders it synchronously the moment it is needed.
-    return loaded !== undefined;
+    // still renders it synchronously the moment it is needed. React reads the
+    // cache again after the commit that mounts an instance or changes
+    // `enabled`, so a module that arrives between that render and its effects
+    // is rendered too. Nothing else would show it under a parent that
+    // memoizes the instance. A module that arrives later renders the enabled
+    // instances only.
+    return useSyncExternalStore(
+      enabled ? subscribeToLoad : subscribeToNothing,
+      isLoaded,
+      // Server rendering and hydration read the cache of their own process,
+      // as every other render does.
+      isLoaded
+    );
   };
 
   // createElement rather than JSX on purpose. The React Compiler inlines a

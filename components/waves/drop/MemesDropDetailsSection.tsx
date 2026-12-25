@@ -1,6 +1,12 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
+import { ChainEntryEditSlot } from "@/components/chain-waves/ChainEntryEditSlot";
 import Download from "@/components/download/Download";
 import WaveDropDeleteButton from "@/components/utils/button/WaveDropDeleteButton";
 import { MemesArtResubmitAction } from "@/components/waves/memes/submission/MemesArtResubmitAction";
+import { MemesArtEditActionSlot } from "@/components/waves/memes/submission/edit/MemesArtEditActionSlot";
+import { useEntryEditWindowState } from "@/components/waves/memes/submission/edit/useEntryEditWindow";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -44,6 +50,9 @@ export function MemesDropDetailsSection({
   canDelete,
   onClose,
 }: MemesDropDetailsSectionProps) {
+  const locale = useBrowserLocale();
+  // While Edit is offered it is the main action; Resubmit steps back.
+  const editOpen = useEntryEditWindowState(drop).minutesLeft > 0;
   const hasArtworkDownload = artworkMedia !== null && fileInfo !== null;
   const hasDownloads =
     hasArtworkDownload || previewImageData !== null || promoVideoData !== null;
@@ -67,7 +76,10 @@ export function MemesDropDetailsSection({
                 <>
                   <span className="tw-inline-flex tw-items-baseline tw-gap-x-1.5">
                     <span className="tw-text-xs tw-font-normal tw-text-iron-500">
-                      Media Type:
+                      {t(
+                        locale,
+                        "waves.dropControls.mediaSummary.mediaTypeLabel"
+                      )}
                     </span>
                     <span className="tw-text-xs tw-font-medium tw-text-iron-400">
                       {fileInfo.extension.toUpperCase()}
@@ -85,8 +97,11 @@ export function MemesDropDetailsSection({
               {previewImageData && (
                 <>
                   <span className="tw-inline-flex tw-items-baseline tw-gap-x-1.5">
-                    <span className="tw-text-xs tw-font-medium tw-text-iron-600">
-                      Preview:
+                    <span className="tw-text-xs tw-font-medium tw-text-iron-400">
+                      {t(
+                        locale,
+                        "waves.dropControls.mediaSummary.previewLabel"
+                      )}
                     </span>
                     <span className="tw-text-xs tw-font-medium tw-text-iron-400">
                       {previewImageData.fileInfo.extension.toUpperCase()}
@@ -104,8 +119,11 @@ export function MemesDropDetailsSection({
               {promoVideoData && (
                 <>
                   <span className="tw-inline-flex tw-items-baseline tw-gap-x-1.5">
-                    <span className="tw-text-xs tw-font-medium tw-text-iron-600">
-                      Promo Video:
+                    <span className="tw-text-xs tw-font-medium tw-text-iron-400">
+                      {t(
+                        locale,
+                        "waves.dropControls.mediaSummary.promoVideoLabel"
+                      )}
                     </span>
                     <span className="tw-text-xs tw-font-medium tw-text-iron-400">
                       {promoVideoData.fileInfo.extension.toUpperCase()}
@@ -124,13 +142,19 @@ export function MemesDropDetailsSection({
           </div>
         ) : null}
 
+        <ChainEntryEditSlot drop={drop} />
+
         <div className="tw-flex tw-flex-col tw-gap-3 sm:tw-flex-row">
+          {wave && (
+            <MemesArtEditActionSlot drop={drop} wave={wave} variant="button" />
+          )}
           {wave && (
             <MemesArtResubmitAction
               drop={drop}
               wave={wave}
               variant="button"
               onSourceDropDeleted={onClose}
+              emphasis={editOpen ? "secondary" : "primary"}
             />
           )}
           {canDelete && drop.drop_type !== ApiDropType.Winner && (

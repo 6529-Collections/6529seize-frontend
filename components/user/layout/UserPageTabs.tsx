@@ -208,6 +208,23 @@ export default function UserPageTabs({
     setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 1);
   }, []);
 
+  // Once the row has its final tabs, the active one is on screen: a page
+  // opened on a tab far along the row doesn't leave it scrolled off.
+  const showActiveTab = useCallback(() => {
+    const container = scrollContainerRef.current;
+    const active = container?.querySelector<HTMLElement>(
+      '[aria-current="page"]'
+    );
+    if (!container || !active) return;
+    const row = container.getBoundingClientRect();
+    const tab = active.getBoundingClientRect();
+    if (tab.left >= row.left && tab.right <= row.right) return;
+    container.scrollBy({
+      left: tab.left - row.left - (row.width - tab.width) / 2,
+      behavior: "instant",
+    });
+  }, []);
+
   useEffect(() => {
     const container = scrollContainerRef.current;
     const contentContainer = contentContainerRef.current;
@@ -253,11 +270,18 @@ export default function UserPageTabs({
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
+        showActiveTab();
         checkScroll();
         updateActiveIndicator();
       });
     });
-  }, [activeTab, checkScroll, updateActiveIndicator, visibleTabs]);
+  }, [
+    activeTab,
+    checkScroll,
+    showActiveTab,
+    updateActiveIndicator,
+    visibleTabs,
+  ]);
 
   const scrollLeft = () => {
     const container = scrollContainerRef.current;
@@ -288,7 +312,7 @@ export default function UserPageTabs({
       aria-label={getUserProfileTabsMessage(
         "user.profile.tabs.navigationLabel"
       )}
-      className={`tw-sticky tw-z-40 tw-overflow-hidden tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/10 tw-bg-black ${isApp ? "tw-top-[env(safe-area-inset-top,0px)]" : "tw-top-0 lg:tw-relative lg:tw-z-auto"}`}
+      className={`tw-sticky tw-z-40 tw-mt-4 tw-overflow-hidden tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/10 tw-bg-black ${isApp ? "tw-top-[env(safe-area-inset-top,0px)]" : "tw-top-0 lg:tw-relative lg:tw-z-auto lg:tw-mb-10"}`}
     >
       <div
         ref={scrollContainerRef}

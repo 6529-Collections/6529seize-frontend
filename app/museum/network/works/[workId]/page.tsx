@@ -1,11 +1,20 @@
+import { MuseumLabel } from "@/components/museum/catalogue/MuseumLanguage";
+import {
+  museumText,
+  museumDecision,
+} from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Fragment, type ReactNode } from "react";
+import { AnimatedArtwork } from "@/components/museum/catalogue/AnimatedArtwork";
 import { ArtworkViewer } from "@/components/museum/catalogue/ArtworkViewer";
-import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
-import { decisionLinkName } from "@/components/museum/catalogue/decisionName";
+import {
+  Breadcrumbs,
+  type Breadcrumb,
+} from "@/components/museum/catalogue/Breadcrumbs";
+import { Edition, Rights, Token } from "../_components/WorkDetailText";
 import { JsonLd } from "@/components/museum/catalogue/JsonLd";
 import {
   isGeneratorPage,
@@ -18,20 +27,29 @@ import { PlayableVideo } from "@/components/museum/catalogue/PlayableVideo";
 import { RetainedHtmlWork } from "@/components/museum/catalogue/RetainedHtmlWork";
 import { StandardsSection } from "@/components/museum/catalogue/standards/StandardsSection";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
-import { LIST_LINK, TEXT_LINK } from "@/components/museum/catalogue/styles";
+import {
+  FOCUS_RING,
+  LIST_LINK,
+  TEXT_LINK,
+} from "@/components/museum/catalogue/styles";
 import {
   TextContents,
   textHeadings,
 } from "@/components/museum/catalogue/TextContents";
-import { workCaptionText } from "@/components/museum/catalogue/WorkCard";
+import { captionDate } from "@/components/museum/catalogue/captionDate";
+import {
+  NoImage,
+  workCaptionText,
+} from "@/components/museum/catalogue/WorkCard";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t, tRich } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 import { pinataIpfsTarget } from "@/lib/museum/catalogue/retainedHtml";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import { textLinkResolver } from "../../_reading/textLinks";
 import type {
   Catalogue,
+  CatalogueEvidenceNote,
   CatalogueLink,
   CatalogueWork,
 } from "@/lib/museum/catalogue/types";
@@ -41,16 +59,21 @@ import {
 } from "../_components/CatalogueTextBody";
 import {
   CatalogueUnavailable,
+  projectFacts,
   RecordBlock,
   Section,
   type Fact,
 } from "../_components/WorkParts";
 import {
+  acquisitionStoryLink,
   artistRecordFor,
   editionText,
   largestImageUrl,
+  uncheckedMediaOf,
+  rightsHolderUnnamed,
   rightsText,
   safeHttpsUrl,
+  tokenText,
   workDescription,
   workJsonLd,
   workMetaTitle,
@@ -108,10 +131,13 @@ export async function generateMetadata({
   });
 }
 
-function PageLink({ link }: Readonly<{ link: CatalogueLink }>) {
+function PageLink({
+  link,
+  children,
+}: Readonly<{ link: CatalogueLink; children?: React.ReactNode }>) {
   return (
     <Link href={link.href} prefetch={false} className={LIST_LINK}>
-      {link.label}
+      {children ?? link.label}
     </Link>
   );
 }
@@ -130,36 +156,81 @@ function ArtistLine({
   if (dates === null) return name;
   return (
     <>
-      {tRich<ReactNode>(locale, "museum.catalogue.work.artistWithDates", {
+      {museumText("museum.catalogue.work.artistWithDates", {
         artist: name,
-        dates,
-      }).map((part, index) => (
-        // The parts are a fixed template's pieces, in order.
-        <Fragment key={index}>{part}</Fragment>
-      ))}
+        dates: <span lang="en-US">{dates}</span>,
+      })}
     </>
   );
 }
 
-/** *Title*, date: the title is the page's heading. */
+/** *Title*, date: the title is the page's heading; a title ending in its year keeps it once. */
 function TitleLine({ work }: Readonly<{ work: CatalogueWork }>) {
   const heading = (
     <h1 className="tw-m-0 tw-inline tw-break-words tw-text-[length:inherit] tw-font-semibold tw-italic tw-leading-[inherit] tw-text-iron-50">
       {work.title}
     </h1>
   );
+  const date = captionDate(work);
   return (
     <div className="tw-m-0 tw-mt-1 tw-text-3xl tw-leading-tight tw-tracking-tight tw-text-iron-200 sm:tw-text-4xl">
-      {work.date === null
+      {date === null
         ? heading
-        : tRich<ReactNode>(locale, "museum.catalogue.work.titleDate", {
+        : museumText("museum.catalogue.work.titleDate", {
             title: heading,
-            date: work.date,
-          }).map((part, index) => (
-            // The parts are a fixed template's pieces, in order.
-            <Fragment key={index}>{part}</Fragment>
-          ))}
+            date,
+          })}
     </div>
+  );
+}
+
+/** A quiet link to a source a record cites. */
+const SOURCE_LINK = `tw-text-iron-300 tw-underline tw-decoration-iron-600 tw-underline-offset-4 hover:tw-text-iron-100 ${FOCUS_RING}`;
+
+/** A message whose placeholders hold elements, in the message's own word order. */
+function richParts(
+  key: MessageKey,
+  params: Readonly<Record<string, ReactNode>>
+): ReactNode {
+  return museumText(key, params);
+}
+
+/**
+ * The record's own account of where its date or title comes from, then the
+ * sources it cites, each linked when it has an https address. Small and
+ * quiet, under the object data.
+ */
+function EvidenceNote({
+  messageKey,
+  note,
+}: Readonly<{ messageKey: MessageKey; note: CatalogueEvidenceNote }>) {
+  const sources = note.sources.map((source, index) => (
+    <Fragment key={`${source.label}-${index}`}>
+      {index === 0 ? null : "; "}
+      {source.href === null ? (
+        source.label
+      ) : (
+        <a href={source.href} rel="noreferrer" className={SOURCE_LINK}>
+          {source.label}
+        </a>
+      )}
+    </Fragment>
+  ));
+  return (
+    <p className="tw-m-0 tw-mt-3 tw-max-w-3xl tw-break-words tw-text-sm tw-leading-6 tw-text-iron-400">
+      {museumText(messageKey, { basis: <span lang="en-US">{note.text}</span> })}
+      {note.sources.length === 0 ? null : (
+        <>
+          {" "}
+          {richParts(
+            note.sources.length === 1
+              ? "museum.catalogue.work.note.source"
+              : "museum.catalogue.work.note.sources",
+            { sources }
+          )}
+        </>
+      )}
+    </p>
   );
 }
 
@@ -184,10 +255,14 @@ function Tombstone({
       <TitleLine work={work} />
       <div className="tw-mt-5 tw-space-y-1 tw-text-base tw-leading-7 tw-text-iron-300">
         {work.medium === null ? null : <p className={line}>{work.medium}</p>}
-        {edition === null ? null : <p className={line}>{edition}</p>}
+        {edition === null ? null : (
+          <p className={line}>
+            <Edition edition={work.edition} />
+          </p>
+        )}
         {work.objectNumber === null ? null : (
           <p className={line}>
-            {t(locale, "museum.catalogue.work.objectNumber", {
+            {museumText("museum.catalogue.work.objectNumber", {
               objectNumber: work.objectNumber,
             })}
           </p>
@@ -200,6 +275,18 @@ function Tombstone({
         <p className="tw-m-0 tw-mt-2 tw-break-words tw-text-sm tw-leading-6 tw-text-iron-400">
           {work.copyright}
         </p>
+      )}
+      {work.titleNote === null ? null : (
+        <EvidenceNote
+          messageKey="museum.catalogue.work.note.title"
+          note={work.titleNote}
+        />
+      )}
+      {work.dateNote === null ? null : (
+        <EvidenceNote
+          messageKey="museum.catalogue.work.note.date"
+          note={work.dateNote}
+        />
       )}
       {work.status === null ? null : (
         <div className="tw-mt-4">
@@ -221,7 +308,7 @@ function Tombstone({
           </span>
           {work.selectedUnminted ? (
             <span className="tw-text-sm tw-leading-6 tw-text-iron-300">
-              {t(locale, "museum.catalogue.shell.status.selectedNote")}
+              {museumText("museum.catalogue.shell.status.selectedNote")}
             </span>
           ) : null}
         </p>
@@ -230,19 +317,31 @@ function Tombstone({
   );
 }
 
-function linkFacts(work: CatalogueWork): Fact[] {
+/**
+ * The pages the work links: its artists, series, acquisition and decision.
+ * The acquisition comes with the link to its story (`story`) when its page
+ * tells how the works came.
+ */
+function linkFacts(
+  work: CatalogueWork,
+  story: CatalogueLink | null,
+  catalogue: Catalogue
+): Fact[] {
   const links = (items: readonly CatalogueLink[]) => (
     <span className="tw-flex tw-flex-col tw-gap-1">
       {items.map((item) => (
-        <PageLink key={item.href} link={item} />
+        <PageLink key={item.href} link={item}>
+          {item === story
+            ? museumText("museum.catalogue.acquisitions.story")
+            : null}
+        </PageLink>
       ))}
     </span>
   );
   const facts: Fact[] = [];
   if (work.artists.length > 0) {
     facts.push({
-      label: t(
-        locale,
+      label: museumText(
         work.artists.length === 1
           ? "museum.catalogue.work.links.artist"
           : "museum.catalogue.work.links.artists"
@@ -252,38 +351,110 @@ function linkFacts(work: CatalogueWork): Fact[] {
   }
   if (work.series.length > 0) {
     facts.push({
-      label: t(locale, "museum.catalogue.work.links.series"),
+      label: museumText("museum.catalogue.work.links.series"),
       value: links(work.series),
     });
   }
   if (work.acquisition !== null) {
     facts.push({
-      label: t(locale, "museum.catalogue.work.links.acquisition"),
-      value: <PageLink link={work.acquisition} />,
+      label: museumText("museum.catalogue.work.links.acquisition"),
+      value:
+        story === null ? (
+          <PageLink link={work.acquisition} />
+        ) : (
+          links([work.acquisition, story])
+        ),
     });
   }
   if (work.decision !== null) {
+    const decision = catalogue.decisions.find(
+      (item) => item.href === work.decision?.href
+    );
     facts.push({
-      label: t(locale, "museum.catalogue.work.links.decision"),
-      value: <PageLink link={work.decision} />,
+      label: museumText("museum.catalogue.work.links.decision"),
+      value: (
+        <PageLink link={work.decision}>
+          {decision ? museumDecision(decision) : null}
+        </PageLink>
+      ),
     });
   }
   return facts;
 }
 
-/** The rights in words, then the copyright line, each on its own line. */
+/**
+ * The rights in words, then the copyright line, then the rights record's own
+ * terms (who holds the copyright, what the Museum may do). An In Copyright
+ * work whose record names no holder says so.
+ */
 function rightsFact(work: CatalogueWork): Fact | null {
-  const lines = [rightsText(work.rights), work.copyright].filter(
-    (line): line is string => line !== null && line.trim() !== ""
-  );
-  if (lines.length === 0) return null;
+  const rights = work.rights;
+  const hasText = rightsText(rights) !== null;
+  const hasCopyright = Boolean(work.copyright?.trim());
+  const terms = work.rights?.terms?.trim() ?? "";
+  const unnamed = rightsHolderUnnamed(work);
+  if (!hasText && !hasCopyright && terms === "" && !unnamed) return null;
   return {
-    label: t(locale, "museum.catalogue.work.record.rights"),
+    label: museumText("museum.catalogue.work.record.rights"),
     value: (
       <span className="tw-flex tw-flex-col tw-gap-1">
-        {lines.map((line) => (
-          <span key={line}>{line}</span>
-        ))}
+        {hasText && rights ? (
+          <span>
+            <Rights
+              rights={{ licence: rights.licence, status: rights.status }}
+            />
+          </span>
+        ) : null}
+        {hasCopyright ? <span>{work.copyright}</span> : null}
+        {terms === "" ? null : (
+          <span lang="en-US" className="tw-max-w-3xl tw-text-iron-300">
+            {terms}
+          </span>
+        )}
+        {unnamed ? (
+          <span className="tw-text-iron-300">
+            {museumText("museum.catalogue.work.rights.noHolder")}
+          </span>
+        ) : null}
+      </span>
+    ),
+  };
+}
+
+/**
+ * The token in words, linked to its explorer page, with its full CAIP-19 ID
+ * on request.
+ */
+function tokenFact(token: NonNullable<CatalogueWork["token"]>): Fact {
+  const href = safeHttpsUrl(token.href);
+  const words = tokenText(token.caip19);
+  const code = (
+    <code className="tw-break-all tw-font-mono tw-text-[0.8125rem]">
+      {token.caip19}
+    </code>
+  );
+  const name = words === null ? code : <Token caip19={token.caip19} />;
+  return {
+    label: museumText("museum.catalogue.work.record.token"),
+    value: (
+      <span className="tw-flex tw-flex-col tw-gap-1">
+        {href === null ? (
+          <span>{name}</span>
+        ) : (
+          <a href={href} rel="noreferrer" className={TEXT_LINK}>
+            {name}
+          </a>
+        )}
+        {words === null ? null : (
+          <details className="tw-text-iron-300">
+            <summary
+              className={`tw-w-fit tw-cursor-pointer tw-text-sm hover:tw-text-iron-100 ${FOCUS_RING}`}
+            >
+              {museumText("museum.catalogue.work.record.tokenId")}
+            </summary>
+            <span className="tw-mt-1 tw-block">{code}</span>
+          </details>
+        )}
       </span>
     ),
   };
@@ -293,23 +464,22 @@ function recordFacts(work: CatalogueWork): Fact[] {
   const facts: Fact[] = [];
   const rights = rightsFact(work);
   if (rights !== null) facts.push(rights);
-  if (work.token !== null) {
-    const href = safeHttpsUrl(work.token.href);
-    const value = (
-      <code className="tw-break-all tw-font-mono tw-text-[0.8125rem]">
-        {work.token.caip19}
-      </code>
-    );
+  if (work.token !== null) facts.push(tokenFact(work.token));
+  facts.push(...projectFacts(work.platformProject));
+  // A video or HTML work plays without the check a still image gets.
+  const media = uncheckedMediaOf(work);
+  if (media !== null) {
     facts.push({
-      label: t(locale, "museum.catalogue.work.record.token"),
-      value:
-        href === null ? (
-          value
-        ) : (
-          <a href={href} rel="noreferrer" className={TEXT_LINK}>
-            {value}
-          </a>
-        ),
+      label: museumText("museum.catalogue.work.record.media"),
+      value: (
+        <span className="tw-max-w-3xl tw-text-iron-300">
+          {museumText(
+            media === "video"
+              ? "museum.catalogue.work.record.mediaVideo"
+              : "museum.catalogue.work.record.mediaHtml"
+          )}
+        </span>
+      ),
     });
   }
   return facts;
@@ -319,11 +489,9 @@ function recordFacts(work: CatalogueWork): Fact[] {
  * Home › Collection › the work; a work that is not in the Collection or
  * coming to it (an open-call selection) sits under its acquisition instead.
  */
-function workBreadcrumbs(
-  work: CatalogueWork
-): { readonly label: string; readonly href: string }[] {
-  const home = {
-    label: t(locale, "museum.catalogue.shell.name"),
+function workBreadcrumbs(work: CatalogueWork): Breadcrumb[] {
+  const home: Breadcrumb = {
+    labelKey: "museum.catalogue.shell.name",
     href: museumRoutes.home,
   };
   const self = { label: work.title, href: museumRoutes.work(work.id) };
@@ -331,7 +499,7 @@ function workBreadcrumbs(
     return [
       home,
       {
-        label: t(locale, "museum.catalogue.collection.title"),
+        labelKey: "museum.catalogue.collection.title",
         href: museumRoutes.collection,
       },
       self,
@@ -340,7 +508,7 @@ function workBreadcrumbs(
   return [
     home,
     {
-      label: t(locale, "museum.catalogue.acquisitions.title"),
+      labelKey: "museum.catalogue.acquisitions.title",
       href: museumRoutes.acquisitions,
     },
     ...(work.acquisition === null ? [] : [work.acquisition]),
@@ -352,7 +520,10 @@ function workBreadcrumbs(
 function StillBelow({
   work,
   caption,
-}: Readonly<{ work: CatalogueWork; caption: string }>) {
+}: Readonly<{
+  work: CatalogueWork;
+  caption: ReturnType<typeof workCaptionText>;
+}>) {
   if (work.image === null) return null;
   return (
     <figure className="tw-m-0 tw-mx-auto tw-mt-10 tw-w-full tw-max-w-md">
@@ -363,7 +534,7 @@ function StillBelow({
         size="hero"
       />
       <figcaption className="tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-400">
-        {t(locale, "museum.catalogue.work.viewer.still")}
+        {museumText("museum.catalogue.work.viewer.still")}
       </figcaption>
     </figure>
   );
@@ -372,7 +543,9 @@ function StillBelow({
 /**
  * The work itself, first on its page: a video or HTML work played from its
  * source; a generative work running live, its still (when recorded) below it;
- * otherwise the verified still. Full screen sits under the left edge of each.
+ * the still of a flashing animation, which plays only on request under its
+ * record's rules; otherwise the verified still. Full screen sits under the
+ * left edge of each.
  */
 function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
   const caption = workCaptionText(work);
@@ -412,6 +585,7 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
           caption={caption}
           kind={generator ? "generator" : "html"}
           aspectRatio={work.image?.aspectRatio ?? null}
+          instructions={work.liveInstructions}
         />
         {generator ? <StillBelow work={work} caption={caption} /> : null}
       </>
@@ -419,14 +593,32 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
   }
   const liveView = safeHttpsUrl(work.liveView);
   const liveFrame = liveFrameUrl(liveView);
+  // A work that runs live keeps its live view first and its still below,
+  // as every live work does; the animated still is for works without one.
+  if (work.animation && work.image !== null && liveFrame === null) {
+    return (
+      <AnimatedArtwork
+        image={work.image}
+        caption={caption}
+        copyright={work.copyright}
+        animation={work.animation}
+      />
+    );
+  }
   if (liveFrame !== null) {
     return (
       <>
-        <LiveWork src={liveFrame} caption={caption} />
+        <LiveWork
+          src={liveFrame}
+          caption={caption}
+          instructions={work.liveInstructions}
+        />
         <StillBelow work={work} caption={caption} />
       </>
     );
   }
+  // No image and nothing running: the page says so in the image's place.
+  if (work.image === null && liveView === null) return <NoImage size="hero" />;
   return (
     <>
       {work.image === null ? null : (
@@ -441,7 +633,7 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
       {liveView === null ? null : (
         <p className="tw-m-0 tw-mt-3 tw-text-sm tw-leading-6">
           <a href={liveView} rel="noreferrer" className={TEXT_LINK}>
-            {t(locale, "museum.catalogue.shell.live.open")}
+            {museumText("museum.catalogue.shell.live.open")}
           </a>
         </p>
       )}
@@ -472,15 +664,9 @@ export default async function MuseumWorkPage({ params }: WorkRouteProps) {
       : [{ text, layout, noteId: `technical-${index}` }];
   });
   const links = linkFacts(
-    work.decision === null
-      ? work
-      : {
-          ...work,
-          decision: {
-            ...work.decision,
-            label: decisionLinkName(catalogue.decisions, work.decision),
-          },
-        }
+    work,
+    acquisitionStoryLink(catalogue.acquisitions, work),
+    catalogue
   );
 
   return (
@@ -491,7 +677,7 @@ export default async function MuseumWorkPage({ params }: WorkRouteProps) {
       <Tombstone catalogue={catalogue} work={work} />
 
       {label === null ? null : (
-        <Section id="label" title={t(locale, "museum.catalogue.work.label")}>
+        <Section id="label" title={museumText("museum.catalogue.work.label")}>
           <CatalogueTextBody
             layout={label}
             noteId="label"
@@ -501,7 +687,7 @@ export default async function MuseumWorkPage({ params }: WorkRouteProps) {
         </Section>
       )}
       {entry === null ? null : (
-        <Section id="about" title={t(locale, "museum.catalogue.work.about")}>
+        <Section id="about" title={museumText("museum.catalogue.work.about")}>
           <TextContents
             headings={textHeadings(`${entry.body}\n${entry.after}`, "entry-")}
           />
@@ -517,7 +703,7 @@ export default async function MuseumWorkPage({ params }: WorkRouteProps) {
       {technical.length === 0 ? null : (
         <Section
           id="technical-notes"
-          title={t(locale, "museum.catalogue.work.technicalNotes")}
+          title={museumText("museum.catalogue.work.technicalNotes")}
         >
           <div className="tw-space-y-10">
             {technical.map((item) => (
@@ -539,13 +725,14 @@ export default async function MuseumWorkPage({ params }: WorkRouteProps) {
         </Section>
       )}
       {links.length === 0 ? null : (
-        <nav
-          aria-label={t(locale, "museum.catalogue.work.links.label")}
+        <MuseumLabel
+          as="nav"
+          labelName="workLinks"
           className="tw-mb-14 tw-max-w-3xl"
         >
           <dl className="tw-m-0 tw-grid tw-gap-x-6 tw-gap-y-3 sm:tw-grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)]">
-            {links.map((fact) => (
-              <div key={fact.label} className="tw-contents">
+            {links.map((fact, index) => (
+              <div key={index} className="tw-contents">
                 <dt className="tw-text-sm tw-font-medium tw-text-iron-400">
                   {fact.label}
                 </dt>
@@ -555,7 +742,7 @@ export default async function MuseumWorkPage({ params }: WorkRouteProps) {
               </div>
             ))}
           </dl>
-        </nav>
+        </MuseumLabel>
       )}
 
       <StandardsSection

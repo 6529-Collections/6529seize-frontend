@@ -4,6 +4,7 @@ import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {
   wavesGateway,
   type ChainEntry,
+  type ChainGroup,
   type ChainPoll,
   type ChainWave,
 } from "./gateway";
@@ -94,6 +95,19 @@ export const resolveWave = (
     (id) => wavesGateway.getWave(id, signal),
     (wave) => wave.waveId,
     "This wave isn't on the 6529 Network."
+  );
+
+/** The group a 6529.io group is on the 6529 Network. */
+export const resolveGroup = (
+  groupId: string,
+  signal?: AbortSignal
+): Promise<ChainGroup> =>
+  lookUp(
+    groupId,
+    LegacyObjectKind.GROUP,
+    (id) => wavesGateway.getGroup(id, signal),
+    (group) => group.groupId,
+    "A group this decision uses isn't on the 6529 Network yet."
   );
 
 /** The poll a drop's poll is on the 6529 Network. */

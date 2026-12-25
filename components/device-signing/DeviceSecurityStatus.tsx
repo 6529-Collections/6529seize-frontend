@@ -4,7 +4,8 @@ import {
   ShieldCheckIcon,
   ShieldExclamationIcon,
 } from "@heroicons/react/24/solid";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import type { getConnectionProfileIndicator } from "@/components/auth/connection-state-indicator";
 import {
@@ -14,7 +15,9 @@ import {
 import { useLocalDeviceKeys } from "@/hooks/device-signing/useLocalDeviceKeys";
 import { useMinuteClock } from "@/hooks/device-signing/useMinuteClock";
 import { useSignedMessagesAccount } from "@/hooks/device-signing/useSignedMessagesAccount";
+import { useE2eeContext } from "@/components/e2ee/E2eeContext";
 import { useE2ee, type E2eeUiStatus } from "@/hooks/e2ee/useE2ee";
+import type { E2eeBackupSnapshot } from "@/lib/e2ee/backup";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useIsTouchDevice from "@/hooks/useIsTouchDevice";
 import { formatRelativeTime } from "@/i18n/format";
@@ -76,12 +79,119 @@ function getProofStatus(
   return status === "expired" ? "expired" : "on";
 }
 
+type BackupLineState = "on" | "off" | "elsewhere" | "checking" | "unknown";
+
+const noSubscription = () => () => undefined;
+
+/**
+ * A failed check invalidates the displayed status even if backup is still enabled.
+ *
+ * @api Exported for its table of focused tests.
+ */
+export function getBackupLineState(
+  encrypted: string,
+  snapshot: Pick<
+    E2eeBackupSnapshot,
+    "phase" | "uploading" | "backupCreatedAt" | "statusCheckedAt"
+  > | null
+): BackupLineState | null {
+  if (encrypted === "checking") return "checking";
+  if (encrypted !== "on") {
+    return null;
+  }
+  if (!snapshot || snapshot.phase === "loading") return "checking";
+  if (snapshot.statusCheckedAt === null) return "unknown";
+  switch (snapshot.phase) {
+    case "on":
+      return snapshot.uploading && snapshot.backupCreatedAt === null
+        ? "off"
+        : "on";
+    case "off":
+      return "off";
+    case "available":
+      return "elsewhere";
+    case "error":
+      return "unknown";
+  }
+}
+
+// Only the active account can check its backup. Keep just the display value
+// in memory for the switcher, scoped to this wallet, profile and DM device.
+function backupKey(
+  wallet: string | null,
+  profileId?: string | null,
+  deviceKey?: string | null
+) {
+  return ["device-backup-status", wallet, profileId, deviceKey] as const;
+}
+
+function useProfileBackup(
+  wallet: string | null,
+  profileId: string | null | undefined,
+  deviceKey: string | null | undefined,
+  now: number,
+  active?: {
+    readonly backup: BackupLineState | null;
+    readonly statusCheckedAt: number | null;
+  }
+) {
+  const activeBackup = active?.backup;
+  const checkedAt = active?.statusCheckedAt ?? 0;
+  const client = useQueryClient();
+  const cached = useQuery<BackupLineState>({
+    queryKey: backupKey(wallet, profileId, deviceKey),
+    queryFn: skipToken,
+    gcTime: DEVICE_GRANTS_REFRESH_MS,
+  });
+  useEffect(() => {
+    if (
+      !wallet ||
+      !profileId ||
+      !deviceKey ||
+      !activeBackup ||
+      activeBackup === "checking"
+    ) {
+      return;
+    }
+    // Remounts and grant refreshes must preserve the backup check time.
+    const queryKey = backupKey(wallet, profileId, deviceKey);
+    const previous = client.getQueryState(queryKey);
+    if (
+      previous?.data !== activeBackup ||
+      previous.dataUpdatedAt !== checkedAt
+    ) {
+      client.setQueryData(queryKey, activeBackup, { updatedAt: checkedAt });
+    }
+  }, [client, wallet, profileId, deviceKey, activeBackup, checkedAt]);
+  if (
+    !deviceKey ||
+    cached.dataUpdatedAt === 0 ||
+    now >= cached.dataUpdatedAt + DEVICE_GRANTS_REFRESH_MS
+  ) {
+    return "unknown";
+  }
+  return cached.data ?? "unknown";
+}
+
+function getEncryptionRenewal(
+  encrypted: EncryptionState,
+  expiry: number | null,
+  now: number
+) {
+  if (encrypted !== "on" || expiry === null || now <= 0) return null;
+  const remaining = expiry - now;
+  return remaining > 0 && remaining <= GRANT_RENEWAL_WINDOW_MS
+    ? remaining
+    : null;
+}
+
 export function useDeviceSecurityState() {
   const address = useSignedMessagesAccount();
   const local = useLocalDeviceKeys(address);
   const remote = useDeviceGrants(address);
   const now = useMinuteClock();
   const encryption = useE2ee();
+  const { backup: backupManager } = useE2eeContext();
   const grant =
     remote.data?.find((item) => item.id === local.grant?.id) ?? null;
   const matchesLocalKey =
@@ -107,20 +217,42 @@ export function useDeviceSecurityState() {
     proof === "on" && grantStatus === "renewal" && grant
       ? grant.expires_at - now
       : null;
-  const encryptionRemaining =
-    encryptionExpiry !== null ? encryptionExpiry - now : null;
-  const encryptionRenewal =
-    encrypted === "on" &&
-    now > 0 &&
-    encryptionRemaining !== null &&
-    encryptionRemaining <= GRANT_RENEWAL_WINDOW_MS
-      ? encryptionRemaining
-      : null;
+  const encryptionRenewal = getEncryptionRenewal(
+    encrypted,
+    encryptionExpiry,
+    now
+  );
   const canEnableEncryption =
     encryption.status === "idle" || encryption.status === "needs-enrollment";
+  // Re-renders when the line changes, not on every backup progress update.
+  const backup = useSyncExternalStore<BackupLineState | null>(
+    backupManager ? backupManager.subscribe : noSubscription,
+    () => {
+      if (encrypted === "on" && !backupManager) return "unknown";
+      return getBackupLineState(
+        encrypted,
+        backupManager?.getSnapshot() ?? null
+      );
+    },
+    () => getBackupLineState(encrypted, null)
+  );
+  // An unchanged result can still be a new check. Ignore upload progress.
+  const statusCheckedAt = useSyncExternalStore(
+    backupManager ? backupManager.subscribe : noSubscription,
+    () => backupManager?.getSnapshot().statusCheckedAt ?? null,
+    () => null
+  );
+  useProfileBackup(
+    address,
+    encryption.profileId,
+    encryptionDevice?.deviceKey ?? encryption.localDeviceKey,
+    now,
+    { backup, statusCheckedAt }
+  );
   return {
     proof,
     encrypted,
+    backup,
     canEnableEncryption,
     proofRenewal,
     encryptionRenewal,
@@ -131,6 +263,7 @@ export function useDeviceSecurityState() {
 export function DeviceSecurityDetails({
   proof,
   encrypted,
+  backup,
   proofRenewal,
   encryptionRenewal,
   inline = false,
@@ -150,6 +283,14 @@ export function DeviceSecurityDetails({
     ) : (
       label
     );
+  };
+  const backupStatus = () => {
+    if (backup === "elsewhere") return t(locale, "e2ee.backupLine.elsewhere");
+    if (backup !== null) return formatStatus(backup);
+    if (encrypted === "checking") return formatStatus("checking");
+    if (encrypted === "on" || encrypted === "unknown")
+      return formatStatus("unknown");
+    return t(locale, "e2ee.backupLine.notApplicable");
   };
   const formatExpiry = (remaining: number | null) =>
     remaining === null
@@ -181,6 +322,9 @@ export function DeviceSecurityDetails({
           status: formatStatus(encrypted),
         })}
         {formatExpiry(encryptionRenewal)}
+      </span>
+      <span className={inline ? "tw-basis-full" : undefined}>
+        {tRich(locale, "e2ee.backupLine.label", { status: backupStatus() })}
       </span>
     </span>
   );
@@ -245,6 +389,34 @@ function ConnectionStatusLine({
   );
 }
 
+/**
+ * The shield's tone: healthy (green), attention (amber) or neutral.
+ *
+ * @api Exported for its table of focused tests.
+ */
+export function getShieldTone(
+  details: SecurityDetails
+): "healthy" | "attention" | "neutral" {
+  const { proof, encrypted, backup, proofRenewal, encryptionRenewal } = details;
+  const complete = proof === "on" && encrypted === "on";
+  const partial = proof === "on" || encrypted === "on";
+  const renewalDue = proofRenewal !== null || encryptionRenewal !== null;
+  // Encrypted DMs without a backup are one browser wipe from being lost.
+  // Either way this browser's chats aren't backed up.
+  const backupOff = backup === "off" || backup === "elsewhere";
+  if (renewalDue || backupOff) return "attention";
+  if (
+    proof === "checking" ||
+    proof === "unknown" ||
+    encrypted === "checking" ||
+    encrypted === "unknown"
+  ) {
+    return "neutral";
+  }
+  if (partial && !complete) return "attention";
+  return complete && backup === "on" ? "healthy" : "neutral";
+}
+
 function ShieldIcon({
   details,
   size = "badge",
@@ -252,15 +424,11 @@ function ShieldIcon({
   readonly details: SecurityDetails;
   readonly size?: "inline" | "badge" | "compact";
 }) {
-  const { proof, encrypted, proofRenewal, encryptionRenewal } = details;
-  const complete = proof === "on" && encrypted === "on";
-  const partial = proof === "on" || encrypted === "on";
-  const renewalDue = proofRenewal !== null || encryptionRenewal !== null;
-  const healthy = complete && !renewalDue;
-  const attention = renewalDue || (partial && !complete);
+  const tone = getShieldTone(details);
+  const healthy = tone === "healthy";
   let statusColor = "tw-text-iron-400";
   if (healthy) statusColor = "tw-text-green";
-  if (attention) statusColor = "tw-text-amber-300";
+  if (tone === "attention") statusColor = "tw-text-amber-300";
   const Icon = healthy ? ShieldCheckIcon : ShieldExclamationIcon;
   const sizeClass = {
     inline: "tw-size-5",
@@ -381,6 +549,8 @@ function InactiveProfileBadge({
     },
     retry: false,
   });
+  const device = query.data?.encryption;
+  const backup = useProfileBackup(wallet, profileId, device?.deviceKey, now);
   const signing = query.data?.signing;
   const verifiedRecently =
     remote.isSuccess && now < remote.dataUpdatedAt + DEVICE_GRANTS_REFRESH_MS;
@@ -413,9 +583,14 @@ function InactiveProfileBadge({
       details={{
         proof,
         encrypted,
+        backup: encrypted === "on" ? backup : null,
         proofRenewal:
           grant && grantStatus === "renewal" ? grant.expires_at - now : null,
-        encryptionRenewal: null,
+        encryptionRenewal: getEncryptionRenewal(
+          encrypted,
+          device ? device.grant.expires_at * 1000 : null,
+          now
+        ),
       }}
     />
   );

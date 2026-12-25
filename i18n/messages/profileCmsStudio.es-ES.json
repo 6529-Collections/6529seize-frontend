@@ -164,7 +164,7 @@
   "profileCms.approved.contactSubject": "Asunto",
   "profileCms.approved.contactMessage": "Mensaje",
   "profileCms.approved.prepareEmail": "Preparar correo",
-  "profileCms.approved.emailReady": "Tu borrador está listo.",
+  "profileCms.approved.emailReady": "Tu borrador de correo está listo.",
   "profileCms.approved.openEmail": "Abrir aplicación de correo",
   "profileCms.approved.contactHint": "Se creará un borrador en tu aplicación de correo. Este sitio no envía mensajes.",
   "profileCms.approved.editSection": "Editar sección",

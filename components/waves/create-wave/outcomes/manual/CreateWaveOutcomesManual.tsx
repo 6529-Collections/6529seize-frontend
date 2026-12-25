@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-creation-settings";
 import { useEffect, useState } from "react";
 import type { CreateWaveOutcomeConfig } from "@/types/waves.types";
 import {
@@ -9,7 +10,7 @@ import {
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
 import {
   CREATE_WAVE_OUTCOME_FLOATING_LABEL_CLASSES,
   CREATE_WAVE_OUTCOME_LIGHT_INPUT_CLASSES,
@@ -29,7 +30,7 @@ export default function CreateWaveOutcomesManual({
   const locale = useBrowserLocale();
   const [value, setValue] = useState<string>("");
   const [positions, setPositions] = useState<string>("");
-  const [positionsError, setPositionsError] = useState<string>("");
+  const [positionsError, setPositionsError] = useState<MessageKey | null>(null);
 
   const onValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setValue(e.target.value);
@@ -39,7 +40,7 @@ export default function CreateWaveOutcomesManual({
     const value = e.target.value;
     if (/^[0-9,-]*$/.test(value)) {
       setPositions(value);
-      setPositionsError("");
+      setPositionsError(null);
     }
   };
 
@@ -95,13 +96,13 @@ export default function CreateWaveOutcomesManual({
 
     if (isRankWave) {
       if (!positions) {
-        setPositionsError("Please enter positions");
+        setPositionsError("waves.creationSettings.winners.positionsRequired");
         return;
       }
 
       const parsedPositions = parsePositions(positions);
       if (!parsedPositions) {
-        setPositionsError("Invalid position format");
+        setPositionsError("waves.creationSettings.winners.positionsInvalid");
         return;
       }
 
@@ -160,7 +161,7 @@ export default function CreateWaveOutcomesManual({
                   isInputEmptyError
                 )} ${CREATE_WAVE_OUTCOME_FLOATING_LABEL_CLASSES}`}
               >
-                Manual action
+                {t(locale, "waves.creationSettings.creation.manualAction")}
               </label>
             </div>
             {isInputEmptyError && (
@@ -185,7 +186,10 @@ export default function CreateWaveOutcomesManual({
                   />
                 </svg>
                 <div className="tw-text-xs tw-font-medium tw-text-error">
-                  Please enter your manual action
+                  {t(
+                    locale,
+                    "waves.creationSettings.creation.manualActionRequired"
+                  )}
                 </div>
               </div>
             )}
@@ -215,12 +219,16 @@ export default function CreateWaveOutcomesManual({
                     Boolean(positionsError)
                   )} ${CREATE_WAVE_OUTCOME_FLOATING_LABEL_CLASSES}`}
                 >
-                  Winning Positions (e.g. 1-3, 5, 7-9)
+                  {t(
+                    locale,
+                    "waves.creationSettings.winners.winningPositionsLabel"
+                  )}
                 </label>
               </div>
               {positionsError && (
                 <div
                   id={positionsErrorId}
+                  lang={getMessageLocale(locale, positionsError)}
                   role="alert"
                   className="tw-flex tw-items-center tw-gap-x-2 tw-pt-1.5"
                 >
@@ -240,7 +248,7 @@ export default function CreateWaveOutcomesManual({
                     />
                   </svg>
                   <div className="tw-text-xs tw-font-medium tw-text-error">
-                    {positionsError}
+                    {t(locale, positionsError)}
                   </div>
                 </div>
               )}

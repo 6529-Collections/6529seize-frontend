@@ -1,4 +1,10 @@
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
+import {
+  isSquiggleRoom,
+  SQUIGGLE_SERIES_SLUG,
+  squiggleRoutes,
+  tokenFromSegment,
+} from "@/lib/museum/squiggle/exhibition";
 import type { Catalogue } from "@/lib/museum/catalogue/types";
 
 /** Resolves a link target in a text to a Museum page, or null. */
@@ -60,6 +66,20 @@ function currentPage(catalogue: LinkCatalogue, path: string): string | null {
   return lookup !== undefined && lookup(segment) !== null ? path : null;
 }
 
+/**
+ * A room of the Chromie Squiggle exhibition, or one of its token pages,
+ * when the catalogue has the series: texts may link to them.
+ */
+function exhibitionPage(catalogue: LinkCatalogue, path: string): string | null {
+  const hub = squiggleRoutes.hub;
+  if (!path.startsWith(`${hub}/`)) return null;
+  if (catalogue.seriesBySlug(SQUIGGLE_SERIES_SLUG) === null) return null;
+  const [room = "", item, ...rest] = path.slice(hub.length + 1).split("/");
+  if (rest.length > 0 || !isSquiggleRoom(room)) return null;
+  if (item === undefined) return path;
+  return room === "squiggles" && tokenFromSegment(item) !== null ? path : null;
+}
+
 /** The page part of an address, without query, fragment or trailing slash. */
 function pagePath(href: string): string {
   return href.split(/[?#]/u)[0]?.replace(/\/+$/u, "") ?? "";
@@ -83,9 +103,17 @@ export function textLinkResolver(
   return (target: string) => {
     const path = pagePath(target);
     if (path === "") return null;
-    const page = catalogue.hrefForPath(path) ??
-      (path.startsWith("/") ? currentPage(catalogue, path) : null);
-    if (page !== null && pagePath(page) !== self) return page;
+    const page =
+      catalogue.hrefForPath(path) ??
+      (path.startsWith("/")
+        ? (currentPage(catalogue, path) ?? exhibitionPage(catalogue, path))
+        : null);
+    if (page !== null && pagePath(page) !== self) {
+      // A room keeps its fragment, so a text can link to one section.
+      return exhibitionPage(catalogue, path) === page
+        ? target.replace(/\?[^#]*/u, "")
+        : page;
+    }
     if (path.startsWith("/")) return null;
     return catalogue.hrefForSourceFile(target);
   };

@@ -229,6 +229,7 @@ export default function OfferPlanPricing({
           </label>
         )}
         <CollectOrderExpiryPicker
+          action="offer"
           value={value}
           disabled={disabled}
           label={t(locale, "collect.offerPlan.defaultExpiry")}

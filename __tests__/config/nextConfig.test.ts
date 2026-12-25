@@ -18,22 +18,27 @@ describe("shared Next config", () => {
     });
   });
 
-  it("permanently redirects the former encrypted devices page to Devices & security where encrypted messages exist", async () => {
-    const redirect = {
+  it.each([
+    { source: "/messages/encrypted", destination: "/messages" },
+    {
       source: "/messages/encrypted/devices",
       destination: "/preferences?tab=security",
-      permanent: true,
-    };
-    const enabled = { ...publicEnv, NEXT_PUBLIC_E2EE_DM_ENABLED: "true" };
-    expect(await sharedConfig(enabled, "").redirects?.()).toContainEqual(
-      redirect
-    );
-    // Off: the page answers 404 like every encrypted route.
-    const disabled = { ...publicEnv, NEXT_PUBLIC_E2EE_DM_ENABLED: "false" };
-    expect(await sharedConfig(disabled, "").redirects?.()).not.toContainEqual(
-      redirect
-    );
-  });
+    },
+  ])(
+    "redirects $source only where encrypted messages exist",
+    async ({ source, destination }) => {
+      const redirect = { source, destination, permanent: true };
+      const enabled = { ...publicEnv, NEXT_PUBLIC_E2EE_DM_ENABLED: "true" };
+      expect(await sharedConfig(enabled, "").redirects?.()).toContainEqual(
+        redirect
+      );
+      // Off: the page answers 404 like every encrypted route.
+      const disabled = { ...publicEnv, NEXT_PUBLIC_E2EE_DM_ENABLED: "false" };
+      expect(await sharedConfig(disabled, "").redirects?.()).not.toContainEqual(
+        redirect
+      );
+    }
+  );
 
   it("keeps React Strict Mode disabled by explicit migration policy", () => {
     expect(sharedConfig(publicEnv, "").reactStrictMode).toBe(false);
@@ -47,6 +52,12 @@ describe("shared Next config", () => {
 
   it("keeps next dev and next build free of upgrade reminders", () => {
     expect(sharedConfig(publicEnv, "").experimental?.agentUpgrade).toBe(false);
+  });
+
+  it("leaves out the client router filter, which only the Pages Router reads", () => {
+    expect(sharedConfig(publicEnv, "").experimental?.clientRouterFilter).toBe(
+      false
+    );
   });
 
   it("does not publish production browser source maps by default", () => {
@@ -67,6 +78,20 @@ describe("shared Next config", () => {
     expect(await sharedConfig(publicEnv, "").redirects?.()).toContainEqual({
       source: "/network/prenodes",
       destination: "/validator",
+      permanent: true,
+    });
+  });
+
+  it("sends the removed xTDH pages to the TDH page", async () => {
+    const redirects = await sharedConfig(publicEnv, "").redirects?.();
+    expect(redirects).toContainEqual({
+      source: "/xtdh",
+      destination: "/network/tdh",
+      permanent: true,
+    });
+    expect(redirects).toContainEqual({
+      source: "/network/xtdh",
+      destination: "/network/tdh",
       permanent: true,
     });
   });
@@ -178,6 +203,41 @@ describe("shared Next config", () => {
         });
         expect(local.site).not.toContain("report-uri");
       }
+    });
+
+    it("lets the page reach the configured chain gateway, plain http only under local tooling", async () => {
+      const connectSrc = async (env: PublicEnv): Promise<string[]> =>
+        (
+          (await getContentSecurityPolicies(env)).site
+            .split(";")
+            .map((directive) => directive.trim())
+            .find((directive) => directive.startsWith("connect-src ")) ?? ""
+        )
+          .split(/\s+/)
+          .slice(1);
+      const localGateway = "http:" + "//localhost:4398";
+
+      expect(
+        await connectSrc({
+          ...publicEnv,
+          NODE_ENV: "production",
+          NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.6529.io",
+        })
+      ).toContain("https://gateway.6529.io");
+      expect(
+        await connectSrc({
+          ...publicEnv,
+          NODE_ENV: "production",
+          NEXT_PUBLIC_CHAIN_GATEWAY_URL: localGateway,
+        })
+      ).not.toContain(localGateway);
+      expect(
+        await connectSrc({
+          ...publicEnv,
+          NODE_ENV: "development",
+          NEXT_PUBLIC_CHAIN_GATEWAY_URL: localGateway,
+        })
+      ).toContain(localGateway);
     });
 
     it("keeps the isolated artwork viewer on its own same-origin framing policy", async () => {

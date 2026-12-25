@@ -1,5 +1,7 @@
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { t } from "@/i18n/messages";
 import { useState } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CreateWaveVoting from "@/components/waves/create-wave/voting/CreateWaveVoting";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
@@ -293,9 +295,11 @@ describe("CreateWaveVoting", () => {
   it("renders compact voting option labels", () => {
     const { rerender } = render(<CreateWaveVoting {...baseProps} />);
 
+    // xTDH is retired: TDH + XTDH and XTDH are not offered.
     expect(
-      screen.getByTestId(`radio-${ApiWaveCreditType.TdhPlusXtdh}`)
-    ).toHaveTextContent("TDH + XTDH");
+      screen.queryByTestId(`radio-${ApiWaveCreditType.TdhPlusXtdh}`)
+    ).toBeNull();
+    expect(screen.queryByTestId(`radio-${ApiWaveCreditType.Xtdh}`)).toBeNull();
     expect(
       screen.getByTestId(`radio-${ApiWaveCreditType.Tdh}`)
     ).toHaveTextContent("TDH");
@@ -542,6 +546,36 @@ describe("CreateWaveVoting", () => {
     expect(onTimeWeightedChange).not.toHaveBeenCalled();
   });
 
+  it("updates the interval error in place without changing the averaging period", () => {
+    const onTimeWeightedChange = jest.fn();
+    const view = render(
+      <CreateWaveVoting
+        {...baseProps}
+        waveType={ApiWaveType.Approve}
+        onTimeWeightedChange={onTimeWeightedChange}
+        timeWeighted={{
+          enabled: true,
+          averagingInterval: 2,
+          averagingIntervalUnit: "hours",
+        }}
+        errors={[
+          CREATE_WAVE_VALIDATION_ERROR.TIME_WEIGHTED_VOTING_INTERVAL_EXCEEDS_WAVE_DURATION,
+        ]}
+      />
+    );
+    try {
+      openAdvancedSettings();
+      act(() => saveLanguagePreference("fr-FR"));
+      expect(screen.getByTestId("time-weighted")).toHaveTextContent(
+        t("fr-FR", "waveCreationSettings.voting.intervalDuration")
+      );
+      expect(onTimeWeightedChange).not.toHaveBeenCalled();
+    } finally {
+      view.unmount();
+      saveLanguagePreference(null);
+    }
+  });
+
   it("passes approve time lock duration errors to time weighted voting", () => {
     render(
       <CreateWaveVoting
@@ -720,5 +754,67 @@ describe("CreateWaveVoting", () => {
     expect(
       screen.getByText(/This hold checks the time-weighted score./)
     ).toBeInTheDocument();
+  });
+
+  describe("for a decision on the 6529 Network", () => {
+    const creditTypesOffered = () =>
+      screen
+        .getAllByTestId(/^radio-/)
+        .map((radio) => radio.getAttribute("data-testid"));
+
+    it("offers only TDH and Rep credits", () => {
+      const { rerender } = render(
+        <CreateWaveVoting {...baseProps} chainDecision />
+      );
+
+      expect(creditTypesOffered()).toEqual([
+        `radio-${ApiWaveCreditType.Tdh}`,
+        `radio-${ApiWaveCreditType.Rep}`,
+      ]);
+
+      rerender(
+        <CreateWaveVoting
+          {...baseProps}
+          chainDecision
+          waveType={ApiWaveType.Approve}
+        />
+      );
+
+      expect(creditTypesOffered()).toEqual([
+        `radio-${ApiWaveCreditType.Tdh}`,
+        `radio-${ApiWaveCreditType.Rep}`,
+      ]);
+    });
+
+    it("shows an approval no time weighting and no hold, even when the draft has both", () => {
+      render(
+        <CreateWaveVoting
+          {...baseProps}
+          chainDecision
+          waveType={ApiWaveType.Approve}
+          approvalThresholdTimeMs={60_000}
+          timeWeighted={{
+            enabled: true,
+            averagingInterval: 1,
+            averagingIntervalUnit: "hours",
+          }}
+        />
+      );
+
+      openAdvancedSettings();
+
+      expect(screen.getByLabelText("Vote cap per identity")).toBeVisible();
+      expect(screen.getByTestId("negative")).toBeVisible();
+      expect(screen.queryByTestId("time-weighted")).toBeNull();
+      expect(screen.queryByText("Approval hold")).toBeNull();
+      expect(screen.queryByRole("radio", { name: /^No hold/ })).toBeNull();
+      expect(
+        screen.queryByRole("radio", { name: /^Require hold time/ })
+      ).toBeNull();
+      expect(screen.queryByTestId("approval-hold-detail")).toBeNull();
+      expect(
+        screen.queryByLabelText("Minimum time above threshold")
+      ).toBeNull();
+    });
   });
 });

@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { formatOrdinal } from "@/helpers/format.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatRank } from "@/helpers/formatRank";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import {
   withDisplayTimeZone,
@@ -26,6 +27,7 @@ const WinnerDropBadge: React.FC<WinnerDropBadgeProps> = ({
   variant = "default",
   surface = "translucent",
 }) => {
+  const locale = useBrowserLocale();
   const zone = useDisplayTimeZone();
   const effectiveRank = rank ?? position;
   if (effectiveRank === 0 || Number.isNaN(effectiveRank)) return null;
@@ -39,7 +41,7 @@ const WinnerDropBadge: React.FC<WinnerDropBadgeProps> = ({
 
   const dateString = dateTime
     ? dateTime.toLocaleString(
-        undefined,
+        locale,
         withDisplayTimeZoneDate(zone, {
           month: "short",
           day: "numeric",
@@ -49,7 +51,7 @@ const WinnerDropBadge: React.FC<WinnerDropBadgeProps> = ({
 
   const timeString = dateTime
     ? dateTime.toLocaleString(
-        undefined,
+        locale,
         withDisplayTimeZone(zone, {
           hour: "2-digit",
           minute: "2-digit",
@@ -59,7 +61,7 @@ const WinnerDropBadge: React.FC<WinnerDropBadgeProps> = ({
 
   let colorClasses = "";
   let textColorClass = "";
-  const rankText = formatOrdinal(rankNumber);
+  const rankText = formatRank(locale, rankNumber);
   const useSolidSurface = surface === "solid";
 
   switch (rankNumber) {

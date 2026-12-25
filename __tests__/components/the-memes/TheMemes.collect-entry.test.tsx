@@ -143,7 +143,7 @@ it("does not reuse the default seed after sorting changes before filters load", 
     })
   );
   expect(fetchUrl).not.toHaveBeenCalledWith(
-    expect.stringContaining("sort=mint_date"),
+    expect.stringContaining("sort=age"),
     { signal: expect.any(AbortSignal) }
   );
 });

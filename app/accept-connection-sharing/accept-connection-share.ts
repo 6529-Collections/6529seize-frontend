@@ -1,6 +1,6 @@
 import type { useAuth } from "@/components/auth/Auth";
 import { areEqualAddresses } from "@/helpers/Helpers";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { canStoreAnotherWalletAccount } from "@/services/auth/auth.utils";
 import {
@@ -11,8 +11,6 @@ import {
   reportConnectionShareSetup,
   type ConnectionShareSetupStage,
 } from "@/utils/monitoring/connectionShareSetupMonitoring";
-
-const ACCEPT_CONNECTION_LOCALE = DEFAULT_LOCALE;
 
 type SetToast = ReturnType<typeof useAuth>["setToast"];
 
@@ -73,6 +71,7 @@ export async function acceptConnectionShare({
   setupSecret,
   includesDeviceSetup,
   target,
+  locale = DEFAULT_LOCALE,
   setToast,
   seizeAcceptConnection,
 }: {
@@ -81,6 +80,7 @@ export async function acceptConnectionShare({
   readonly setupSecret: SetupKeyRef;
   readonly includesDeviceSetup: boolean;
   readonly target: "native" | "desktop";
+  readonly locale?: SupportedLocale;
   readonly setToast: SetToast;
   readonly seizeAcceptConnection: (address: string) => void;
 }): Promise<ConnectionShareAcceptance> {
@@ -90,10 +90,7 @@ export async function acceptConnectionShare({
   }
   if (canStoreAnotherWalletAccount(address) === false) {
     setToast({
-      message: t(
-        ACCEPT_CONNECTION_LOCALE,
-        "acceptConnection.toast.maxProfiles"
-      ),
+      message: t(locale, "acceptConnection.toast.maxProfiles"),
       type: "error",
     });
     return "rejected";
@@ -120,10 +117,7 @@ export async function acceptConnectionShare({
   if (hasValidRedeemResponse === false) {
     reportFailure("invalid-response");
     setToast({
-      message: t(
-        ACCEPT_CONNECTION_LOCALE,
-        "acceptConnection.toast.invalidResponse"
-      ),
+      message: t(locale, "acceptConnection.toast.invalidResponse"),
       type: "error",
     });
     return "rejected";
@@ -132,10 +126,7 @@ export async function acceptConnectionShare({
   if (canStoreAnotherWalletAccount(redeemResponse.address) === false) {
     reportFailure("profile-limit");
     setToast({
-      message: t(
-        ACCEPT_CONNECTION_LOCALE,
-        "acceptConnection.toast.maxProfiles"
-      ),
+      message: t(locale, "acceptConnection.toast.maxProfiles"),
       type: "error",
     });
     return "rejected";
@@ -151,10 +142,7 @@ export async function acceptConnectionShare({
     if (hasDeviceSetup)
       reportConnectionShareSetup("failed", "persist-session", target);
     setToast({
-      message: t(
-        ACCEPT_CONNECTION_LOCALE,
-        "acceptConnection.toast.persistFailed"
-      ),
+      message: t(locale, "acceptConnection.toast.persistFailed"),
       type: "error",
     });
     return "rejected";

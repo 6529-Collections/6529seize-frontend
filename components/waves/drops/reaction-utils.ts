@@ -1,3 +1,4 @@
+import { selectCountKey } from "@/i18n/count-key";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
 import type { ApiDropReaction } from "@/generated/models/ApiDropReaction";
@@ -204,6 +205,7 @@ export const toProfileMin = (
 
   return {
     id: profile.id ?? profile.primary_wallet,
+    chain_id: profile.chain_id ?? null,
     handle: profile.handle ?? null,
     pfp: profile.pfp ?? null,
     banner1_color: getBannerColorValue(profile.banner1),
@@ -335,15 +337,17 @@ type RetryAfterDurationUnit = "seconds" | "minutes";
 const RETRY_AFTER_MESSAGE_KEYS = {
   seconds: {
     one: "drops.reactions.rateLimit.retryAfter.seconds.one",
+    few: "drops.reactions.rateLimit.retryAfter.seconds.few",
     other: "drops.reactions.rateLimit.retryAfter.seconds.other",
   },
   minutes: {
     one: "drops.reactions.rateLimit.retryAfter.minutes.one",
+    few: "drops.reactions.rateLimit.retryAfter.minutes.few",
     other: "drops.reactions.rateLimit.retryAfter.minutes.other",
   },
 } as const satisfies Record<
   RetryAfterDurationUnit,
-  Record<"one" | "other", MessageKey>
+  Record<"one" | "few" | "other", MessageKey>
 >;
 
 const getRetryAfterMessageKey = (
@@ -351,11 +355,7 @@ const getRetryAfterMessageKey = (
   unit: RetryAfterDurationUnit,
   count: number
 ): MessageKey => {
-  const pluralCategory = new Intl.PluralRules(locale).select(count);
-
-  return RETRY_AFTER_MESSAGE_KEYS[unit][
-    pluralCategory === "one" ? "one" : "other"
-  ];
+  return selectCountKey(locale, count, RETRY_AFTER_MESSAGE_KEYS[unit]);
 };
 
 const getRetryAfterDurationMessage = (

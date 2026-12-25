@@ -34,6 +34,7 @@ const {
   startWebSession,
   targetUrl,
 } = require("../lib/driver.cjs");
+const { deviceSuite } = require("../lib/device-suite.cjs");
 
 const PAGE_LOAD_TIMEOUT_MS = 90000;
 const HYDRATION_SETTLE_MS = 5000;
@@ -44,11 +45,11 @@ const PROBE_TIMEOUT_MS = 150000;
 // __tests__/lib/e2ee/wasm/probeManifest.test.ts fails when a module rebuild
 // leaves them behind. The env overrides point at another target's module.
 const MLS_WASM = {
-  path: process.env.E2EE_WASM_PATH || "/e2ee/mls-wasm-c9da1d45d847bdf8.wasm",
+  path: process.env.E2EE_WASM_PATH || "/e2ee/mls-wasm-21a02c75a237157b.wasm",
   sha256:
     process.env.E2EE_WASM_SHA256 ||
-    "c9da1d45d847bdf8c2093d1c59da5e2c315c1e6fc83503e15a0e89b135c79e2f",
-  bytes: Number(process.env.E2EE_WASM_BYTES || 1808575),
+    "21a02c75a237157b03b6751cb6e897e71df9a99987b96a6327db12995f88b69c",
+  bytes: Number(process.env.E2EE_WASM_BYTES || 1809425),
 };
 
 /**
@@ -598,22 +599,17 @@ function writeArtifact(result) {
   }
 }
 
-describe("E2EE capability probe (real device)", function () {
-  let driver;
-
-  before(async function () {
-    driver = await startWebSession({
+const suite = {
+  title: "E2EE capability probe (real device)",
+  start: () =>
+    startWebSession({
       extraCapabilities: isIos() ? { "appium:showSafariConsoleLog": true } : {},
-    });
-  });
+    }),
+  retry: false,
+};
 
-  after(async function () {
-    if (driver) {
-      await driver.deleteSession().catch(() => {});
-    }
-  });
-
-  it("records E2EE engine capabilities on the signed-out home page", async function () {
+module.exports = deviceSuite(module, suite, function (it) {
+  it("records E2EE engine capabilities on the signed-out home page", async function (driver) {
     const navigation = await openPageWithFallback(
       driver,
       new URL("/", targetUrl()).toString()

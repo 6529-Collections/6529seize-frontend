@@ -69,3 +69,24 @@ it("keeps a deleted submission title as text and links only to the surviving com
   ).not.toBeInTheDocument();
   expect(screen.getAllByRole("link")).toHaveLength(1);
 });
+
+it("says an author's edit reset the vote and links to the still-live entry", () => {
+  const { container } = render(
+    <NotificationVotingCreditsReturned
+      notification={{
+        ...notification,
+        additional_context: {
+          ...notification.additional_context,
+          reason: "AUTHOR_EDITED",
+          amount: 70,
+        },
+      }}
+    />
+  );
+  expect(container).toHaveTextContent(
+    "was edited by its author, so your vote was reset. 70 voting credits were returned to you."
+  );
+  expect(
+    screen.getByRole("link", { name: "Freedom To Transcend" })
+  ).toHaveAttribute("href", "/waves/wave/decisions/competition?entry=entry");
+});

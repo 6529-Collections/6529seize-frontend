@@ -20,7 +20,7 @@ import {
   deriveDomain,
   extractImageAlt,
   extractImageUrl,
-  FIRST_PARTY_OG_KIND_LABELS,
+  FIRST_PARTY_OG_KIND_KEYS,
   wrapLongUnbrokenSegments,
 } from "./core";
 import {
@@ -72,6 +72,7 @@ export function FirstPartyOpenGraphPreviewCard({
   domain,
   description,
   kind,
+  locale,
 }: {
   readonly effectiveHref: string;
   readonly linkTarget: "_blank" | undefined;
@@ -81,8 +82,9 @@ export function FirstPartyOpenGraphPreviewCard({
   readonly domain: string | undefined;
   readonly description: string | undefined;
   readonly kind: FirstPartyOpenGraphPreviewKind;
+  readonly locale: SupportedLocale;
 }) {
-  const kindLabel = FIRST_PARTY_OG_KIND_LABELS[kind];
+  const kindLabel = t(locale, FIRST_PARTY_OG_KIND_KEYS[kind]);
 
   return (
     <div

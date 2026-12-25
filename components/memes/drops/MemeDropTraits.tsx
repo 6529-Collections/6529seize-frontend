@@ -1,8 +1,11 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import React, { useState } from "react";
 
 import type { ApiDrop } from "@/generated/models/ApiDrop";
+import { PROPOSAL_FRAME_METADATA_KEY } from "@/lib/proposal-card/metadata";
 import MemeDropTrait from "./MemeDropTrait";
 import {
   FIELD_TO_LABEL_MAP,
@@ -20,10 +23,15 @@ interface MemeDropTrait {
 }
 
 const MemeDropTraits: React.FC<MemeDropTraitsProps> = ({ drop }) => {
+  const locale = useBrowserLocale();
   const [showAllTraits, setShowAllTraits] = useState(false);
 
   const traits = drop.metadata
-    .filter((i) => !MEMES_SUBMISSION_ADDITIONAL_INFO_KEYS.includes(i.data_key))
+    .filter(
+      (trait) =>
+        trait.data_key !== PROPOSAL_FRAME_METADATA_KEY &&
+        !MEMES_SUBMISSION_ADDITIONAL_INFO_KEYS.includes(trait.data_key)
+    )
     .sort((a, b) => {
       const aIndex = MEME_TRAITS_SORT_ORDER.indexOf(a.data_key);
       const bIndex = MEME_TRAITS_SORT_ORDER.indexOf(b.data_key);
@@ -52,7 +60,7 @@ const MemeDropTraits: React.FC<MemeDropTraitsProps> = ({ drop }) => {
           onClick={handleShowLess}
           className="tw-cursor-pointer tw-self-end tw-whitespace-nowrap tw-border-0 tw-bg-transparent tw-pb-1.5 tw-text-left tw-text-xs tw-font-medium tw-text-iron-400 tw-transition-colors desktop-hover:hover:tw-text-iron-300"
         >
-          Show less
+          {t(locale, "waves.metadata.showLess")}
         </button>
       );
     }
@@ -66,7 +74,7 @@ const MemeDropTraits: React.FC<MemeDropTraitsProps> = ({ drop }) => {
         onClick={handleShowAll}
         className="tw-cursor-pointer tw-self-end tw-whitespace-nowrap tw-border-0 tw-bg-transparent tw-pb-1.5 tw-text-left tw-text-xs tw-font-medium tw-text-iron-400 tw-transition-colors desktop-hover:hover:tw-text-iron-300"
       >
-        Show all
+        {t(locale, "waves.metadata.showAll")}
       </button>
     );
   })();

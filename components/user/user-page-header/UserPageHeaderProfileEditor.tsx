@@ -15,24 +15,28 @@ import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { commonApiFetch } from "@/services/api/common-api";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 import UserPageHeaderAboutEditError from "./about/UserPageHeaderAboutEditError";
 import { AboutEditError } from "./about/about-statement-errors";
 import UserPageHeaderAboutInput from "./about/UserPageHeaderAboutInput";
 import type { useProfileEditor } from "./useProfileEditor";
-import { getUserProfileHeaderMessage as message } from "./user-page-header.messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 export default function UserPageHeaderProfileEditor({
   editor,
-  onCancel,
+  formId,
+  setNameAvailable,
+  setCheckingName,
   onSaved,
 }: {
   readonly editor: ReturnType<typeof useProfileEditor>;
-  readonly onCancel: () => void;
+  readonly formId: string;
+  readonly setNameAvailable: (available: boolean) => void;
+  readonly setCheckingName: (checking: boolean) => void;
   readonly onSaved: () => void;
 }) {
-  const [nameAvailable, setNameAvailable] = useState(false);
-  const [checkingName, setCheckingName] = useState(false);
+  const locale = useBrowserLocale();
   const aboutInputId = useId();
   const errorRef = useRef<HTMLDivElement>(null);
   const coverObjectUrl = useObjectUrl(editor.coverFile);
@@ -50,8 +54,6 @@ export default function UserPageHeaderProfileEditor({
     (editor.savedCover
       ? getAnimatedImagePreviewUri(editor.savedCover, ImageScale.AUTOx800)
       : null);
-  const nameChanged =
-    editor.name.toLowerCase() !== editor.savedProfile.handle?.toLowerCase();
   const {
     data: memes,
     isPending: loadingMemes,
@@ -69,6 +71,7 @@ export default function UserPageHeaderProfileEditor({
 
   return (
     <form
+      id={formId}
       className="tw-flex tw-flex-col"
       onSubmit={async (event) => {
         event.preventDefault();
@@ -89,19 +92,19 @@ export default function UserPageHeaderProfileEditor({
               id="profile-editor-cover"
               className="tw-m-0 tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-100"
             >
-              {message("user.profileHeader.edit.banner")}
+              {t(locale, "user.profileHeader.edit.banner")}
             </h3>
             <div className="tw-w-fit tw-shrink-0">
               <CommonTabs<"gradient" | "image">
                 items={[
                   {
                     key: "gradient",
-                    label: message("user.profileHeader.edit.gradient"),
+                    label: t(locale, "user.profileHeader.edit.gradient"),
                     value: "gradient",
                   },
                   {
                     key: "image",
-                    label: message("user.profileHeader.edit.image"),
+                    label: t(locale, "user.profileHeader.edit.image"),
                     value: "image",
                   },
                 ]}
@@ -109,7 +112,7 @@ export default function UserPageHeaderProfileEditor({
                 setSelected={(value) =>
                   editor.updateDraft({ coverMode: value })
                 }
-                filterLabel={message("user.profileHeader.edit.banner")}
+                filterLabel={t(locale, "user.profileHeader.edit.banner")}
                 variant="sub-view"
                 fill={false}
               />
@@ -140,11 +143,11 @@ export default function UserPageHeaderProfileEditor({
               id="profile-editor-picture"
               className="tw-m-0 tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-100"
             >
-              {message("user.profileHeader.edit.pfp")}
+              {t(locale, "user.profileHeader.edit.pfp")}
             </h3>
             {loadingMemes && (
               <output className="tw-text-xs tw-text-iron-400">
-                {message("user.profileHeader.edit.loadingMemes")}
+                {t(locale, "user.profileHeader.edit.loadingMemes")}
               </output>
             )}
           </div>
@@ -156,13 +159,13 @@ export default function UserPageHeaderProfileEditor({
             />
             {memesError && (
               <p role="alert" className="tw-text-sm tw-text-error">
-                {message("user.profileHeader.edit.memesError")}{" "}
+                {t(locale, "user.profileHeader.edit.memesError")}{" "}
                 <Button
                   variant="ghost"
                   size="lg"
                   onClick={() => void retryMemes()}
                 >
-                  {message("user.profileHeader.edit.retry")}
+                  {t(locale, "user.profileHeader.edit.retry")}
                 </Button>
               </p>
             )}
@@ -173,7 +176,7 @@ export default function UserPageHeaderProfileEditor({
               className="tw-h-px tw-flex-1 tw-bg-white/5"
             />
             <span className="tw-text-xs tw-text-iron-400">
-              {message("user.profileHeader.edit.pictureSourceAlternative")}
+              {t(locale, "user.profileHeader.edit.pictureSourceAlternative")}
             </span>
             <span
               aria-hidden="true"
@@ -191,7 +194,7 @@ export default function UserPageHeaderProfileEditor({
         <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <UserSettingsUsername
             compact
-            label={message("user.profileHeader.edit.name")}
+            label={t(locale, "user.profileHeader.edit.name")}
             userName={editor.name}
             originalUsername={editor.savedProfile.handle ?? ""}
             setUserName={(value) => editor.updateDraft({ name: value })}
@@ -209,7 +212,7 @@ export default function UserPageHeaderProfileEditor({
             htmlFor={aboutInputId}
             className="tw-block tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-100"
           >
-            {message("user.profileHeader.aboutEdit.textareaLabel")}
+            {t(locale, "user.profileHeader.aboutEdit.textareaLabel")}
           </label>
           <UserPageHeaderAboutInput
             compact
@@ -245,31 +248,6 @@ export default function UserPageHeaderProfileEditor({
           )}
         </div>
       )}
-      <div className="tw-sticky tw-bottom-0 tw-z-10 tw-flex tw-justify-end tw-gap-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-bg-iron-950 tw-px-4 tw-py-3 sm:tw-px-6">
-        <Button
-          variant="ghost"
-          size="md"
-          disabled={editor.saving}
-          onClick={onCancel}
-        >
-          {message("user.profileHeader.aboutEdit.cancel")}
-        </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          size="md"
-          className="tw-min-w-20 !tw-border-0 !tw-shadow-none"
-          loading={editor.saving}
-          disabled={
-            !editor.dirty ||
-            !editor.name.trim() ||
-            checkingName ||
-            (nameChanged && !nameAvailable)
-          }
-        >
-          {message("user.profileHeader.aboutEdit.save")}
-        </Button>
-      </div>
     </form>
   );
 }

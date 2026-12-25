@@ -41,11 +41,49 @@ function cidFetchUrls(
   });
 }
 
+/** A content-length that is a whole number of bytes; null for any other value. */
+function declaredLength(response: Response): number | null {
+  const header = response.headers.get("content-length")?.trim();
+  return header !== undefined && /^\d+$/u.test(header) ? Number(header) : null;
+}
+
+/**
+ * The body, up to `ONCHAIN_MUSEUM_MAX_CONTENT_BYTES`; null when it is longer.
+ * A declared length over the cap is refused unread. Otherwise the body is
+ * read as a stream and counted, and the read stops at the first chunk that
+ * passes the cap, whatever the header said.
+ */
 async function readLimited(response: Response): Promise<Uint8Array | null> {
-  const declared = Number(response.headers.get("content-length") ?? "0");
-  if (declared > ONCHAIN_MUSEUM_MAX_CONTENT_BYTES) return null;
-  const buffer = new Uint8Array(await response.arrayBuffer());
-  return buffer.length > ONCHAIN_MUSEUM_MAX_CONTENT_BYTES ? null : buffer;
+  const declared = declaredLength(response);
+  if (declared !== null && declared > ONCHAIN_MUSEUM_MAX_CONTENT_BYTES) {
+    await response.body?.cancel().catch(() => undefined);
+    return null;
+  }
+  if (response.body === null) return new Uint8Array();
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > ONCHAIN_MUSEUM_MAX_CONTENT_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
 }
 
 export function createCidFetcher(
@@ -64,7 +102,11 @@ export function createCidFetcher(
             index === 0 ? RESOLVER_TIMEOUT_MS : FALLBACK_TIMEOUT_MS
           ),
         });
-        if (!response.ok) continue;
+        if (!response.ok) {
+          // The error page's body is not read; release it before the next gateway.
+          await response.body?.cancel().catch(() => undefined);
+          continue;
+        }
         const bytes = await readLimited(response);
         if (bytes === null) continue;
         const host = new URL(url).host;

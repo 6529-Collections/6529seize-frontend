@@ -54,6 +54,21 @@ state.
 - The earlier long-form article stays reachable at
   `/safe-collecting/faq/reference-overview-wallet-architecture`.
 
+On the 6529 Network (`useChainIdentityActive()`), the TAP guide shows:
+
+- vault lines: the vault signs once, to join your identity;
+- the transaction wallet as part of your identity;
+- platform cards for `Join your wallets into one identity` (to
+  `/network/identity`), minting with an identity delegation and choosing
+  where airdrops land (both to Delegations on the 6529 Network);
+- an old-wallet card: an old address joins your identity like any other
+  wallet, and only when you are sure no one else has its key;
+- `Worth knowing` items on SAFE vaults (signing on the 6529 Network comes
+  later), compromised keys, leaving an identity, identity delegations,
+  expiry and the NFTDelegation contract tools.
+
+The key advice is the collector's call; 6529 has no way to check a key.
+
 ## Section Menu Behavior
 
 - Desktop (`> 1000px`): left menu stays beside content.

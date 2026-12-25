@@ -208,8 +208,10 @@ const WavesMessagesWrapper: React.FC<WavesMessagesWrapperProps> = ({
     isCreateWavePathname(pathname) || isMessageComposePathname(pathname);
   // Encrypted chats (D109) have no wave id but are always the main content.
   const isEncryptedRoute = isEncryptedMessagesPathname(pathname);
+  // On narrow web screens the unified Messages list lives in the main pane.
   const canShowMainContent =
     !isMobile ||
+    (defaultPath === "/messages" && !showLeftSidebar) ||
     hasWave ||
     isCreateRoute ||
     isProfileFeedView ||
@@ -267,7 +269,10 @@ const WavesMessagesWrapper: React.FC<WavesMessagesWrapperProps> = ({
                   </m.div>
                 )}
                 {shouldShowDropOverlay && (
-                  <div className="tw-fixed tw-inset-y-0 tw-left-[var(--left-rail,0px)] tw-right-0 tw-z-[1010] lg:tw-absolute lg:tw-inset-0 lg:tw-z-[1010]">
+                  <div
+                    data-wave-drop-overlay=""
+                    className="tw-fixed tw-inset-y-0 tw-start-[var(--left-rail,0px)] tw-end-0 tw-z-[1010] lg:tw-absolute lg:tw-inset-0 lg:tw-z-[1010]"
+                  >
                     {isDropOpen && drop ? (
                       <BrainDesktopDrop
                         drop={{

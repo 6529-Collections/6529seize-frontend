@@ -53,6 +53,11 @@ push to open the matching app route.
     completed in-session or already handled by an in-flight attempt.
 - Settings modal:
   - On open, settings load for this device ID.
+  - When iOS notifications are off, the sheet offers `Open Notification Settings`
+    on supported builds and manual steps on older builds. The app checks permission
+    again on return and retries push registration if the user enabled notifications.
+  - On iOS at `staging.6529.io`, the sheet shows the App Store storefront country
+    code or reports that the storefront is unavailable.
   - `404` settings response defaults all toggles to enabled.
   - Toggles include follows, mentions, REP/NIC updates, quoted/replied drops,
     votes/reactions/boosts, wave invites, and subscription coverage.
@@ -123,7 +128,7 @@ to view** in production or **Open 6529 Staging to view** on staging. They disclo
 no sender, chat name or message text. Invitations say **You were added to an
 encrypted chat**. Push throttling is separate from in-app notification creation.
 
-An `e2ee` push opens `/messages/encrypted` for the target connected profile. The
+An `e2ee` push opens `/messages` for the target connected profile. The
 app refreshes the encrypted chat list, where the recipient can choose a chat.
 Without encryption setup the route offers setup. Enabling a new device does not transfer earlier
 history from another device. See [Encrypted messages](../encrypted-messages.md).

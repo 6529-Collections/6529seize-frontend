@@ -12,9 +12,12 @@ import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrappe
 import MobileNavigationView from "@/components/mobile-navigation/MobileNavigationView";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import WaveHeaderNameEditInput from "./WaveHeaderNameEditInput";
 import { MobilePageDraft } from "@/components/mobile-navigation/MobilePageContext";
 import Button from "@/components/utils/button/Button";
+import { saveWaveSettingsOnChain } from "@/components/waves/specs/saveWaveSettingsOnChain";
+import { useWaveChainSettings } from "@/components/waves/specs/useWaveChainSettings";
 
 export default function WaveHeaderNameEditModal({
   isOpen,
@@ -34,6 +37,7 @@ export default function WaveHeaderNameEditModal({
   const { onWaveCreated } = useContext(ReactQueryWrapperContext);
   const [mutating, setMutating] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const { onChain, save: saveOnChain } = useWaveChainSettings(wave);
 
   // The dialog stays mounted while closed, so the edit is held as a draft that
   // is null until the user types: the displayed name then derives from the wave
@@ -59,8 +63,8 @@ export default function WaveHeaderNameEditModal({
     onError: (error) => {
       setToast({
         type: "error",
-        title: "Couldn't rename this wave.",
-        description: "Please try again.",
+        title: t(locale, "waves.streamControls.waveHeader.renameFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     },
@@ -72,11 +76,24 @@ export default function WaveHeaderNameEditModal({
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setMutating(true);
+    if (onChain) {
+      // A moved wave's name is renamed on the 6529 Network, wallet-signed.
+      const saved = await saveWaveSettingsOnChain(
+        { name },
+        { save: saveOnChain, setToast, locale }
+      );
+      setMutating(false);
+      if (saved) {
+        onWaveCreated();
+        handleClose();
+      }
+      return;
+    }
     const { success } = await requestAuth();
     if (!success) {
       setToast({
         type: "error",
-        message: "Couldn't authenticate. Reconnect your wallet and try again.",
+        message: t(locale, "auth.signIn.reconnectWallet"),
       });
       setMutating(false);
       return;

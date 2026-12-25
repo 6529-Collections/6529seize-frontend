@@ -37,6 +37,7 @@ import { generateRecoveryCode, parseRecoveryCode } from "./recovery-code";
 import type { BackupLocalState } from "./state";
 import { backupPinIds, changedHistory, startNewChain } from "./local-chain";
 import type {
+  BackupCounts,
   BackupScheduler,
   E2eeBackupManagerDeps,
   E2eeBackupPhase,
@@ -81,6 +82,21 @@ export type {
 
 const DEFAULT_DEBOUNCE_MS = 30_000;
 const RETRY_MS = 5 * 60_000;
+
+/** Chats and messages in the prints this device uploaded (or restored). */
+const printCounts = (
+  local: Pick<BackupLocalState, "groupPrints" | "messagePrints">
+): BackupCounts => ({
+  chats: Object.keys(local.groupPrints).length,
+  messages: Object.keys(local.messagePrints).length,
+});
+
+/**
+ * What the backup holds: the counts saved by the last completed run, which
+ * survive a compaction's reset prints across a reload, else the prints.
+ */
+const countsOf = (local: BackupLocalState | null): BackupCounts | null =>
+  local ? (local.counts ?? printCounts(local)) : null;
 const DEFAULT_COMPACT_AT = 1000;
 /**
  * Read positions ride along with other changes; on their own they go up at
@@ -126,6 +142,7 @@ export class E2eeBackupManager {
   private readonly listeners = new Set<() => void>();
   private snapshot: E2eeBackupSnapshot = {
     phase: "loading",
+    statusCheckedAt: null,
     backupCreatedAt: null,
     backupUpdatedAt: null,
     usedBytes: 0,
@@ -239,10 +256,22 @@ export class E2eeBackupManager {
       } catch (error) {
         this.update({
           phase: "error",
+          statusCheckedAt: null,
           lastError: backupErrorCode(error),
         });
       }
     });
+  }
+
+  private async readStatus() {
+    try {
+      const status = await this.deps.api.getStatus();
+      return { status, statusCheckedAt: this.now() };
+    } catch (error) {
+      // Invalidate the shield without discarding completed uploads or changing retries.
+      this.update({ statusCheckedAt: null });
+      throw error;
+    }
   }
 
   private async loadState(): Promise<ApiE2eeBackup | null> {
@@ -258,7 +287,7 @@ export class E2eeBackupManager {
       await this.deps.state.delete(this.deps.profileId);
       local = null;
     }
-    const status = await this.deps.api.getStatus();
+    const { status, statusCheckedAt } = await this.readStatus();
     const active = status.backup;
     if (local && active?.backup_id !== local.backupId && local.activated) {
       // Replaced or turned off on another device.
@@ -269,12 +298,14 @@ export class E2eeBackupManager {
     this.local = local;
     this.update({
       phase: phaseOf(local !== null, active !== null),
+      statusCheckedAt,
       backupCreatedAt: active?.created_at ?? null,
       backupUpdatedAt: active?.updated_at ?? null,
       usedBytes: status.used_bytes,
       quotaBytes: status.quota_bytes,
       lastBackupAt: local?.lastBackupAt ?? null,
       uploading: local !== null && !local.activated,
+      counts: countsOf(local),
     });
     return active;
   }
@@ -446,7 +477,13 @@ export class E2eeBackupManager {
   /** How the run ended (see RunOutcome); null when it couldn't run. */
   private async runIncremental(): Promise<RunOutcome | null> {
     const local = this.local;
-    if (!local || this.deps.engine.getStatus() !== "ready") {
+    // The engine reports ready before GET /e2ee/me names this device. That
+    // isn't a failure: the engine's next change schedules another run.
+    if (
+      !local ||
+      this.deps.engine.getStatus() !== "ready" ||
+      this.deps.engine.getThisDevice() === null
+    ) {
       return null;
     }
     const deviceKey = this.deviceKey();
@@ -455,7 +492,8 @@ export class E2eeBackupManager {
     this.update({ busy: true });
     try {
       const segments = await this.pendingSegments(local);
-      for (const segment of segments) {
+      for (const [index, segment] of segments.entries()) {
+        this.update({ progress: { done: index, total: segments.length } });
         if (await appendSegment(this.chainIo, local, deviceKey, segment)) {
           // The chain forked (a server without the append precondition) or
           // other devices kept appending first: the next run starts a new
@@ -484,6 +522,8 @@ export class E2eeBackupManager {
         local.compactThroughSeq = null;
       }
       local.lastBackupAt = this.now();
+      // Saved with the state: a compaction below resets the prints.
+      local.counts = printCounts(local);
       await this.deps.state.put(local);
       // What this run uploaded (a compaction below starts new prints).
       const uploaded = {
@@ -505,7 +545,7 @@ export class E2eeBackupManager {
         await this.deps.state.put(local);
         this.schedule(0);
       }
-      const status = await this.deps.api.getStatus();
+      const { status, statusCheckedAt } = await this.readStatus();
       const active = status.backup;
       if (active?.backup_id !== local.backupId) {
         // Our generation is gone: turned off or replaced on another device.
@@ -519,6 +559,7 @@ export class E2eeBackupManager {
       const changed = await this.changedSince(seenChanges, local, uploaded);
       this.update({
         phase: "on",
+        statusCheckedAt,
         uploading: changed,
         lastBackupAt: local.lastBackupAt,
         lastError: null,
@@ -526,10 +567,11 @@ export class E2eeBackupManager {
         quotaBytes: status.quota_bytes,
         backupCreatedAt: active.created_at,
         backupUpdatedAt: active.updated_at,
+        counts: countsOf(local),
       });
       return changed ? "changed" : "complete";
     } finally {
-      this.update({ busy: false });
+      this.update({ busy: false, progress: null });
     }
   }
 
@@ -644,6 +686,7 @@ export class E2eeBackupManager {
           phase: "on",
           lastBackupAt: local.lastBackupAt,
           lastError: null,
+          counts: countsOf(local),
         });
         this.schedule(this.deps.debounceMs ?? DEFAULT_DEBOUNCE_MS);
         return result;

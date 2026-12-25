@@ -21,13 +21,8 @@ import useKeyboardFocusScroll from "@/components/waves/create-wave/hooks/useKeyb
 import { useCompetitionDraftSave } from "@/hooks/competitions/useCompetitionDraftSave";
 import { readCompetitionEditorDraft } from "@/helpers/competition-editor-draft.helpers";
 import CreateWaveStepContent from "@/components/waves/create-wave/CreateWaveStepContent";
-import CreateWaveGroup from "@/components/waves/create-wave/groups/CreateWaveGroup";
-import WaveAccessPreview from "@/components/waves/WaveAccessPreview";
-import CreateWaveDisplaySettings from "@/components/waves/create-wave/overview/CreateWaveDisplaySettings";
-import RankScheduleModeSelector from "@/components/waves/create-wave/overview/type/RankScheduleModeSelector";
 import CreateWaveToggle from "@/components/waves/create-wave/utils/CreateWaveToggle";
-import CreateWaveDropdown from "@/components/waves/create-wave/utils/CreateWaveDropdown";
-import { CreateWaveStep, CreateWaveGroupConfigType } from "@/types/waves.types";
+import { CreateWaveStep } from "@/types/waves.types";
 import { getCreateWaveValidationErrors } from "@/helpers/waves/create-wave.validation";
 import {
   competitionDraftToForm,
@@ -59,18 +54,23 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
 import CompetitionDraftEditorFooter from "./CompetitionDraftEditorFooter";
 import CompetitionDraftEditorLayout, {
-  DecisionNameField,
   getDecisionValidationFeedback,
   RulesLockedNote,
   rulesLockedNoteId,
   useDisplaySettingsDisclosure,
 } from "./CompetitionDraftEditorLayout";
 import { CompetitionState, COMPETITION_BUTTON } from "./CompetitionState";
+import { useChainDecisionPublisher } from "./ChainDecisionPublish";
+import { chainDecisionDraft, chainDecisionForm } from "./chainDecisionDraft";
+import {
+  ChainLeftOutNote,
+  DraftGroupsStep,
+  DraftOverviewStep,
+} from "./CompetitionDraftEditorSteps";
 
-const EDITOR_INPUT =
-  "tw-block tw-min-h-11 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-py-2.5 tw-text-base tw-text-iron-50 hover:tw-border-iron-600 focus:tw-border-primary-400 focus:tw-outline focus:tw-outline-2 focus:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 sm:tw-text-sm";
 const subscribeHydration = () => () => undefined;
 
 const STEPS = [
@@ -134,11 +134,21 @@ function DraftForm({
   const anonymityLocked =
     competition !== undefined &&
     competition.lifecycle !== ApiCompetitionLifecycle.Draft;
+  // In a wave that moved, a new decision is published on the 6529 Network.
+  // Once step 2 is final, this browser's copy of the draft goes; that is
+  // never during this render, so `persistence` below is set by then. Its
+  // step 1 is noted under the draft's key, so a page opened again offers
+  // step 2 on that decision, not the copy for a second step 1.
+  const chain = useChainDecisionPublisher(wave, {
+    whenFinal: () => persistence.clear(),
+    remember: storageKey,
+  });
+  const onChain = chain !== null;
   const controller = useWaveConfig({
     initialViewGroupId: wave.visibility.scope.group?.id ?? null,
     initialWaveType: ApiWaveType.Rank,
-    initialConfigTransform: (defaults) =>
-      seed
+    initialConfigTransform: (defaults) => {
+      const form = seed
         ? competitionDraftToForm(seed, defaults, wave)
         : {
             ...defaults,
@@ -146,7 +156,9 @@ function DraftForm({
               ...defaults.groups,
               admin: wave.wave.admin_group.group?.id ?? null,
             },
-          },
+          };
+      return onChain ? chainDecisionForm(form) : form;
+    },
   });
   const { config, step } = controller;
   const [description, setDescription] = useState(seed?.description ?? "");
@@ -198,6 +210,7 @@ function DraftForm({
         voting: { ...initial.voting, scope: draft.voting.scope },
       };
     const voting = { ...draft.voting, signature_required: voteSignature };
+    if (onChain) return chainDecisionDraft({ ...draft, voting });
     if (preservePublishedRules && initial)
       return {
         ...draft,
@@ -239,6 +252,7 @@ function DraftForm({
     lockVotingCredits,
     anonymousSubmissions,
     anonymityLocked,
+    onChain,
   ]);
   const fingerprint = JSON.stringify(input);
   const [initialFingerprint] = useState(initial ? fingerprint : "");
@@ -249,7 +263,10 @@ function DraftForm({
     competition,
     restored,
     initialFingerprint,
-    canSave: !votingInvalid && Boolean(input.title.trim()),
+    // 6529.io's API doesn't take decisions in a wave that moved: the draft
+    // stays in this browser until it's published on the 6529 Network.
+    canSave: !onChain && !votingInvalid && Boolean(input.title.trim()),
+    finished: chain?.done === true,
     requestAuth,
   });
   const busy = submitting;
@@ -293,6 +310,10 @@ function DraftForm({
 
   const close = async (requireSaved = false) => {
     if (inFlight.current) return;
+    if (chain?.done) {
+      onClose();
+      return;
+    }
     inFlight.current = true;
     setSubmitting(true);
     try {
@@ -318,6 +339,10 @@ function DraftForm({
     if (invalidStep !== undefined) {
       void controller.onStep({ step: invalidStep, direction: "backward" });
       setSaveErrorFocusRequest((value) => value + 1);
+      return;
+    }
+    if (chain) {
+      await publishOnChain(chain);
       return;
     }
     inFlight.current = true;
@@ -355,6 +380,20 @@ function DraftForm({
       setSubmitting(false);
     }
   };
+  const publishOnChain = async (
+    publisher: NonNullable<typeof chain>
+  ): Promise<void> => {
+    if (publisher.done || publisher.created) return;
+    inFlight.current = true;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await publisher.publish(input);
+    } finally {
+      inFlight.current = false;
+      setSubmitting(false);
+    }
+  };
   const saveConflictCopy = async () => {
     if (inFlight.current) return;
     if (!validateVotingForSave()) return;
@@ -386,6 +425,8 @@ function DraftForm({
   const onInlineGroupCreate = async (
     payload: Parameters<typeof submitGroup>[0]["payload"]
   ) => {
+    // Group writes on the 6529 Network aren't on this page yet.
+    if (onChain) return null;
     const result = await submitGroup({
       payload,
       currentHandle: connectedProfile?.handle ?? null,
@@ -397,136 +438,38 @@ function DraftForm({
   let content;
   if (step === CreateWaveStep.OVERVIEW)
     content = (
-      <div className="tw-space-y-6">
-        <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-[minmax(0,1fr)_190px]">
-          <DecisionNameField
-            locale={locale}
-            inputClassName={EDITOR_INPUT}
-            errors={visibleErrors}
-            currentErrors={currentStepErrors}
-            feedbackId={validationFeedbackId}
-            value={config.overview.name}
-            onChange={(event) =>
-              controller.setOverview({
-                ...config.overview,
-                name: event.target.value,
-              })
-            }
-          />
-          <div className="tw-min-w-0 tw-space-y-2 tw-text-sm tw-font-medium tw-text-iron-300">
-            <span>{t(locale, "competitions.type")}</span>
-            <CreateWaveDropdown
-              mobileSheet
-              ariaLabel={t(locale, "competitions.type")}
-              disabled={published || busy || displayedError === "conflict"}
-              value={config.overview.type}
-              options={[
-                {
-                  value: ApiWaveType.Rank,
-                  label: t(locale, "competitions.rank"),
-                },
-                {
-                  value: ApiWaveType.Approve,
-                  label: t(locale, "competitions.approve"),
-                },
-              ]}
-              onChange={(type) =>
-                controller.setOverview({
-                  ...config.overview,
-                  type,
-                })
+      <DraftOverviewStep
+        locale={locale}
+        controller={controller}
+        errors={visibleErrors}
+        currentErrors={currentStepErrors}
+        feedbackId={validationFeedbackId}
+        typeLocked={published || busy || displayedError === "conflict"}
+        description={description}
+        onDescriptionChange={setDescription}
+        anonymity={
+          onChain
+            ? null
+            : {
+                enabled: anonymousSubmissions,
+                locked: anonymityLocked,
+                onChange: setAnonymousSubmissions,
               }
-            />
-          </div>
-        </div>
-        <label className="tw-block tw-space-y-2 tw-text-sm tw-font-medium tw-text-iron-300">
-          <span>{t(locale, "competitions.description")}</span>
-          <textarea
-            rows={4}
-            className={`${EDITOR_INPUT} tw-resize-y`}
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-        </label>
-        <div className="tw-space-y-2">
-          <CreateWaveToggle
-            variant="decision"
-            displayLabel
-            label={t(locale, "competitions.anonymousSubmissions")}
-            enabled={anonymousSubmissions}
-            onChange={setAnonymousSubmissions}
-            disabled={anonymityLocked}
-            describedBy="competition-anonymity-description"
-          />
-          <p
-            id="competition-anonymity-description"
-            className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400 max-md:tw-mt-1"
-          >
-            {t(locale, "competitions.anonymityDescription")}
-          </p>
-        </div>
-        {!lockedRules && config.overview.type === ApiWaveType.Rank && (
-          <RankScheduleModeSelector
-            isCompetition
-            ongoingRanking={config.dates.ongoingRanking ?? false}
-            onChange={(ongoingRanking) =>
-              controller.setDates({ ...config.dates, ongoingRanking })
-            }
-          />
-        )}
-        <CreateWaveDisplaySettings
-          isCompetition
-          advancedOpen={displaySettingsOpen}
-          onAdvancedOpenChange={setDisplaySettingsOpen}
-          waveType={config.overview.type}
-          display={config.display}
-          errors={controller.errors}
-          onChange={controller.setDisplay}
-        />
-      </div>
+        }
+        lockedRules={lockedRules}
+        displaySettingsOpen={displaySettingsOpen}
+        onDisplaySettingsOpenChange={setDisplaySettingsOpen}
+      />
     );
   else if (step === CreateWaveStep.GROUPS)
     content = (
-      <div className="tw-space-y-6">
-        <p className="tw-text-sm tw-text-iron-400">
-          {t(locale, "competitions.configHint")}
-        </p>
-        {[
-          CreateWaveGroupConfigType.CAN_DROP,
-          CreateWaveGroupConfigType.CAN_VOTE,
-        ].map((groupType) => (
-          <CreateWaveGroup
-            key={groupType}
-            waveName={config.overview.name}
-            waveType={config.overview.type}
-            groupType={groupType}
-            groups={config.groups}
-            groupsCache={controller.groupsCache}
-            chatEnabled={true}
-            adminCanDeleteDrops={false}
-            setChatEnabled={() => undefined}
-            setDropsAdminCanDelete={() => undefined}
-            onGroupSelect={(group) =>
-              controller.onGroupSelect({ group, groupType })
-            }
-            onCriteriaReplacementChange={() => undefined}
-            onGroupResolutionChange={() => undefined}
-            onInlineGroupCreate={onInlineGroupCreate}
-            showMatchWaveAccess
-            onMatchWaveAccess={() => controller.onGroupMatchView(groupType)}
-            errorMessage={null}
-          />
-        ))}
-        <WaveAccessPreview
-          waveType={config.overview.type}
-          groups={{
-            canChat: wave.chat.scope.group?.id ?? null,
-            canDrop: config.groups.canDrop,
-          }}
-          chatEnabled={wave.chat.enabled}
-          chatRestricted={wave.chat.scope.group !== null}
-        />
-      </div>
+      <DraftGroupsStep
+        locale={locale}
+        wave={wave}
+        controller={controller}
+        onChain={onChain}
+        onInlineGroupCreate={onInlineGroupCreate}
+      />
     );
   else
     content = (
@@ -535,6 +478,7 @@ function DraftForm({
         lockSubmissionStrategy={preservePublishedRules}
         lockOutcomeDefinitions={preservePublishedRules}
         lockVotingCredits={lockVotingCredits}
+        chainDecision={onChain}
         chatRestricted={wave.chat.scope.group !== null}
         controller={{
           ...controller,
@@ -569,6 +513,7 @@ function DraftForm({
       index={index}
       stepCount={steps.length}
       published={published}
+      publishDone={chain !== null && (chain.done || chain.created)}
       busy={busy}
       conflict={displayedError === "conflict"}
       validationFeedback={validationFeedback.footer}
@@ -603,9 +548,16 @@ function DraftForm({
       <p className="tw-m-0 tw-text-sm tw-text-iron-400">
         {t(locale, "competitions.overlap")}
       </p>
+      {onChain && (
+        <p className="tw-m-0 tw-text-sm tw-text-iron-400">
+          {t(locale, "chainIdentity.waves.decision.notYet")}
+        </p>
+      )}
       <RulesLockedNote locale={locale} show={lockedRules} />
       <fieldset
-        disabled={busy || displayedError === "conflict"}
+        disabled={
+          busy || displayedError === "conflict" || chain?.done === true
+        }
         className="tw-min-w-0 tw-border-0 tw-p-0"
       >
         {content}
@@ -624,6 +576,16 @@ function DraftForm({
       <div className="tw-contents max-md:tw-hidden">
         {validationFeedback.body}
       </div>
+      {chain !== null && index === steps.length - 1 && (
+        <>
+          <ChainLeftOutNote
+            locale={locale}
+            draft={seed}
+            credit={config.voting.type}
+          />
+          {chain.status}
+        </>
+      )}
       {displayedError && (
         <p role="alert" className="tw-m-0 tw-text-red">
           {t(

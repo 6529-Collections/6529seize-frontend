@@ -26,14 +26,17 @@ export class ApiUpdateDropRequest {
     * Across all parts, runtime validation allows at most 50,000 JavaScript UTF-16 code units. Each part is also subject to the per-part UTF-16 and UTF-8 limits documented on ApiCreateDropPart. A drop may have at most 250 parts, and at most 100 media items and 100 attachments in total across all parts.
     */
     'parts': Array<ApiCreateDropPart>;
-    'referenced_nfts': Array<ApiDropReferencedNFT>;
+    /**
+    * Optional. Defaults to an empty list.
+    */
+    'referenced_nfts'?: Array<ApiDropReferencedNFT>;
     'mentioned_users': Array<ApiDropMentionedUser>;
     'mentioned_waves'?: Array<ApiCreateMentionedWave>;
     'metadata': Array<ApiDropMetadata>;
     /**
-    * Wallet signature, required when the wave requires signed drops. Use personal_sign for a version-2 structured text signature_message, or eth_signTypedData_v4 for the MemeCardSubmission EIP-712 envelope supported only when creating a participatory drop in the configured Main Stage wave through POST /drops. EOA and EIP-1271 contract-wallet verification are supported. When legacy signatures are enabled and signature_message is absent, personal-sign signatures of the canonical payload hash remain supported. The payload hash is SHA256 of single-line recursively key-sorted JSON of the original request, excluding signature and signature_message, with terms_of_service added from the wave\'s current participation terms when present.
+    * Wallet signature, required when the wave requires signed drops. Use personal_sign for a version-2 structured text signature_message, or eth_signTypedData_v4 for the MemeCardSubmission EIP-712 envelope supported only when creating a participatory drop in the configured Main Stage wave through POST /drops. EOA and EIP-1271 contract-wallet verification are supported. When legacy signatures are enabled and signature_message is absent, personal-sign signatures of the canonical payload hash remain supported. The payload hash is SHA256 of single-line recursively key-sorted JSON of the original request, excluding signature and signature_message, with terms_of_service added from the wave\'s current participation terms when present. Chain ids in the request are replaced with 6529.io ids before the signature is checked: sign the 6529.io ids.
     */
-    'signature': string | null;
+    'signature'?: string | null;
     /**
     * Optional request-only signed content, excluded from the payload hash and not persisted. Existing structured signatures use version-2 text. POST /drops also supports the JSON-serialized EIP-712 envelope {domain, types, primaryType, message} for MemeCardSubmission version 1 in the configured Main Stage wave. Its fixed schema binds the action, normalized artwork title, authoritative destination and current terms, complete payload hash, signing wallet, API audience, client origin, canonical timestamps and single-use UUID v4 nonce. Its lifetime must not exceed five minutes. This typed authorization creates a new submission; POST /drops/{drop_id} rejects it for updates. Other drop and wave-creation flows retain their existing signature formats.
     */

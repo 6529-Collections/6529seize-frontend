@@ -8,6 +8,7 @@ import {
   getDownloadFilenameFromUrl,
   triggerDirectDownload,
 } from "@/helpers/media-download.helpers";
+import { saveCachedFileToDevice } from "@/helpers/native-media-save.helpers";
 
 jest.mock("@capacitor/filesystem", () => ({
   Directory: { Cache: "CACHE" },
@@ -18,6 +19,9 @@ jest.mock("@capacitor/filesystem", () => ({
   },
 }));
 jest.mock("@capacitor/share", () => ({ Share: { share: jest.fn() } }));
+jest.mock("@/helpers/native-media-save.helpers", () => ({
+  saveCachedFileToDevice: jest.fn(),
+}));
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -64,6 +68,30 @@ it.each(["download", "share"])(
     if (step === "download") expect(Share.share).not.toHaveBeenCalled();
   }
 );
+
+it("saves native originals to the device from disk without the share panel", async () => {
+  const saved = {
+    uri: "content://media/external/images/media/9",
+    collection: "images",
+  } as const;
+  jest.mocked(saveCachedFileToDevice).mockResolvedValue(saved);
+
+  await expect(
+    downloadMediaUrl({ ...options, nativeAction: "save" })
+  ).resolves.toEqual(saved);
+
+  expect(Filesystem.downloadFile).toHaveBeenCalledWith(
+    expect.objectContaining({ url: options.url, directory: Directory.Cache })
+  );
+  // Without the bytes the name decides; the plugin reads its extension.
+  expect(saveCachedFileToDevice).toHaveBeenCalledWith({
+    uri: "file://native-file",
+    fileName: "huge.jpg",
+    mimeType: "application/octet-stream",
+  });
+  expect(Share.share).not.toHaveBeenCalled();
+  expect(Filesystem.deleteFile).toHaveBeenCalledTimes(1);
+});
 
 it("names native downloads from the served format, not the remote name", async () => {
   await downloadMediaUrl({

@@ -122,11 +122,10 @@ URLs, and contact details are not rewritten by mobile keyboards.
   profile addresses. A failed settings refresh retains the last loaded limits;
   without known limits, the heading and wallet rows remain visible without a
   bare or guessed count.
-- Wallet actions use compact buttons sized to their labels and wrap onto another
-  row when needed. `Wallet Checker` and `Safe Collecting` are grouped together
-  as secondary tools. The owner's `Add another wallet` button follows this group,
-  wrapping below it when needed, followed by the wallet helper sentence.
-- `Add another wallet` is shown with `Wallet Checker` only when the connected
+- On the Wallets tab, look beside the heading for `Safe Collecting` and
+  `Wallet Checker`. In the app, use `Back` in the header to return from
+  either page. The owner's `Add another wallet` button stays below the list.
+- `Add another wallet` appears only when the connected
   wallet belongs to the viewed profile, no proxy profile is active, a primary
   or consolidated wallet address is available, and the profile has fewer than
   4 wallets. It opens the guided `Build a Consolidation` setup at

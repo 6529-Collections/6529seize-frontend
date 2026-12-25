@@ -1,7 +1,10 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import type { ApiProfileRepRatesState } from "@/entities/IProfile";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatNumber } from "@/i18n/format";
 import { useMemo } from "react";
 import styles from "./UserProfileTooltip.module.css";
 
@@ -10,6 +13,7 @@ export default function UserProfileTooltipTopRep({
 }: {
   readonly repRates: ApiProfileRepRatesState | undefined;
 }) {
+  const locale = useBrowserLocale();
   const topRepCategories = useMemo(() => {
     const ratingStats = repRates?.rating_stats ?? [];
 
@@ -33,7 +37,9 @@ export default function UserProfileTooltipTopRep({
 
   return (
     <div className="tw-mt-3.5">
-      <div className={styles["repHeading"]}>Top Rep</div>
+      <div className={styles["repHeading"]}>
+        {t(locale, "profileDisplay.rep.top")}
+      </div>
       <div className="tw-flex tw-flex-wrap tw-gap-1.5">
         {topRepCategories.map((rep) => (
           <div key={rep.category} className={styles["repTag"]}>
@@ -43,7 +49,7 @@ export default function UserProfileTooltipTopRep({
                 rep.rating < 0 ? styles["negativeRep"] : styles["neutralRep"]
               }
             >
-              {formatNumberWithCommas(rep.rating)}
+              {formatNumber(locale, rep.rating, { maximumFractionDigits: 20 })}
             </span>
           </div>
         ))}

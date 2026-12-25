@@ -14,8 +14,17 @@
 import { HttpFile } from '../http/http';
 
 export class ApiCreateDropMedia {
+    /**
+    * The media_url of a completed upload.
+    */
     'url': string;
+    /**
+    * The mime_type the upload completion returned, or the uploaded content_type when it returned none.
+    */
     'mime_type': string;
+    /**
+    * The upload\'s media_upload_id, which images have. It links the drop to the upload\'s processing status.
+    */
     'media_upload_id'?: string | null;
 
     static readonly discriminator: string | undefined = undefined;

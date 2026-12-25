@@ -1,4 +1,9 @@
-import { useCallback, useEffect } from "react";
+import { getLaunchActionLabel } from "@/components/drop-forge/launch/launch-action-label";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
+import { formatInteger } from "@/i18n/format";
+import { useCallback, useEffect, useEffectEvent } from "react";
 import { getAddress, isAddress, parseEther } from "viem";
 import type {
   useSendTransaction,
@@ -36,8 +41,6 @@ type ClaimWriteResult = ReturnType<typeof useWriteContract>;
 type PayArtistWriteResult = ReturnType<typeof useSendTransaction>;
 type WaitReceiptResult = ReturnType<typeof useWaitForTransactionReceipt>;
 
-const FAILED_SUBMIT_TRANSACTION_MESSAGE = "Failed to submit transaction";
-
 interface UseLaunchClaimWritesParams {
   claimId: number;
   setToast: AuthContextValue["setToast"];
@@ -67,7 +70,11 @@ interface UseLaunchClaimWritesParams {
   payArtistAmountWei: bigint | null;
   payArtistResolvedAddressTrimmed: string;
   payArtistAddressValid: boolean;
-  executeManual: (write: () => void, label?: string) => Promise<void>;
+  executeManual: (
+    write: () => void,
+    label?: string,
+    configPhase?: string
+  ) => Promise<void>;
   executePayment: (write: () => void, label?: string) => Promise<void>;
   runConnectedAction: RunConnectedAction;
 }
@@ -119,25 +126,36 @@ export function useLaunchClaimWrites({
     pendingMintingClaimActionRef,
     pendingPayArtistMintingClaimActionRef,
   } = state;
+  const locale = useBrowserLocale();
   const runManual = useCallback(
     async (
       write: () => void,
       actionLabel: string,
-      category: string = actionLabel
+      category: string = actionLabel,
+      configPhase?: LaunchPhaseKey
     ) => {
       try {
-        await executeManual(write, category);
+        if (configPhase) await executeManual(write, category, configPhase);
+        else await executeManual(write, category);
       } catch (error) {
         pendingMintingClaimActionRef.current = null;
         setClaimTxModal((prev) => ({
           status: "error",
-          message: getErrorMessage(error, "Failed to submit transaction"),
+          message: getErrorMessage(
+            error,
+            t(locale, "dropForge.feedback.submissionFailed")
+          ),
           actionLabel,
           airdrop: prev?.airdrop,
         }));
       }
     },
-    [executeManual, pendingMintingClaimActionRef, setClaimTxModal]
+    [locale, executeManual, pendingMintingClaimActionRef, setClaimTxModal]
+  );
+
+  const showError = useCallback(
+    (message: string) => setToast({ message, type: "error" }),
+    [setToast]
   );
 
   const runClaimWriteForPhase = useCallback(
@@ -149,33 +167,21 @@ export function useLaunchClaimWrites({
       forceAction?: "initialize" | "update";
     }) => {
       if (!claim) {
-        setToast({
-          message: "Claim details are not loaded yet.",
-          type: "error",
-        });
+        showError(t(locale, "dropForge.feedback.notLoaded"));
         return;
       }
       if (claim.edition_size == null || claim.edition_size <= 0) {
-        setToast({
-          message: "Enter a valid edition size.",
-          type: "error",
-        });
+        showError(t(locale, "dropForge.feedback.missingEdition"));
         return;
       }
       if (!claim.metadata_location) {
-        setToast({
-          message: "Add a metadata location before continuing.",
-          type: "error",
-        });
+        showError(t(locale, "dropForge.feedback.missingMetadata"));
         return;
       }
 
       const phase = phaseData.find((item) => item.key === phaseKey);
       if (!phase) {
-        setToast({
-          message: "Phase configuration was not found.",
-          type: "error",
-        });
+        showError(t(locale, "dropForge.feedback.missingPhase"));
         return;
       }
 
@@ -184,17 +190,11 @@ export function useLaunchClaimWrites({
       const startDate = parseLocalDateTimeToUnixSeconds(startInput);
       const endDate = parseLocalDateTimeToUnixSeconds(endInput);
       if (startDate == null || endDate == null) {
-        setToast({
-          message: "Enter valid local start and end dates.",
-          type: "error",
-        });
+        showError(t(locale, "dropForge.feedback.invalidDates"));
         return;
       }
       if (endDate <= startDate) {
-        setToast({
-          message: "Set the phase end after the phase start.",
-          type: "error",
-        });
+        showError(t(locale, "dropForge.feedback.dateOrder"));
         return;
       }
 
@@ -203,10 +203,7 @@ export function useLaunchClaimWrites({
           ? NULL_MERKLE
           : (phase.root?.merkle_root ?? null);
       if (!merkleRoot) {
-        setToast({
-          message: "Add the Merkle root for this phase before continuing.",
-          type: "error",
-        });
+        showError(t(locale, "dropForge.feedback.missingRoot"));
         return;
       }
 
@@ -226,7 +223,7 @@ export function useLaunchClaimWrites({
         try {
           cost = parseEther(priceEth);
         } catch {
-          setToast({ message: "Enter a valid ETH cost.", type: "error" });
+          showError(t(locale, "dropForge.feedback.invalidCost"));
           return;
         }
 
@@ -258,11 +255,14 @@ export function useLaunchClaimWrites({
               functionName,
               args: [forgeMintingContract, BigInt(claimId), claimParameters],
             }),
-          actionLabel
+          actionLabel,
+          actionLabel,
+          phaseKey
         );
       });
     },
     [
+      locale,
       claim,
       phaseData,
       phaseAllowlistWindows,
@@ -273,7 +273,7 @@ export function useLaunchClaimWrites({
       forgeMintingChain.id,
       forgeMintingContract,
       claimId,
-      setToast,
+      showError,
       runConnectedAction,
     ]
   );
@@ -295,18 +295,16 @@ export function useLaunchClaimWrites({
       manualCategory?: string;
     }) => {
       if (!isInitialized) {
-        setToast({
-          message: "Initialize this claim before airdropping.",
-          type: "error",
-        });
+        showError(t(locale, "dropForge.feedback.initializeFirst"));
         return;
       }
 
       if (!entries || entries.length === 0) {
-        setToast({
-          message: `${actionLabel} has no recipients`,
-          type: "error",
-        });
+        showError(
+          t(locale, "dropForge.feedback.noRecipients", {
+            action: getLaunchActionLabel(locale, actionLabel),
+          })
+        );
         return;
       }
 
@@ -325,10 +323,11 @@ export function useLaunchClaimWrites({
           );
 
         if (parsedEntries.length === 0) {
-          setToast({
-            message: `${actionLabel} has no valid recipients/amounts`,
-            type: "error",
-          });
+          showError(
+            t(locale, "dropForge.feedback.invalidRecipients", {
+              action: getLaunchActionLabel(locale, actionLabel),
+            })
+          );
           return;
         }
 
@@ -371,8 +370,9 @@ export function useLaunchClaimWrites({
       });
     },
     [
+      locale,
       isInitialized,
-      setToast,
+      showError,
       claimWrite,
       runManual,
       forgeMintingChain.id,
@@ -384,17 +384,11 @@ export function useLaunchClaimWrites({
   const runResearchAirdropWrite = useCallback(
     (mintingClaimAction: string | null) => {
       if (!isInitialized) {
-        setToast({
-          message: "Initialize this claim before airdropping.",
-          type: "error",
-        });
+        showError(t(locale, "dropForge.feedback.initializeFirst"));
         return;
       }
       if (researchAirdropCount <= 0) {
-        setToast({
-          message: "No research airdrop is needed.",
-          type: "error",
-        });
+        showError(t(locale, "dropForge.feedback.noResearch"));
         return;
       }
 
@@ -406,43 +400,28 @@ export function useLaunchClaimWrites({
         mintingClaimAction,
       });
     },
-    [isInitialized, researchAirdropCount, runAirdropWrite, setToast]
+    [locale, isInitialized, researchAirdropCount, runAirdropWrite, showError]
   );
   const runPayArtistWrite = useCallback(
     (mintingClaimAction: string | null) => {
       if (payArtistAddressLoading) {
-        setToast({
-          message: "Wait for the payment address to finish resolving.",
-          type: "error",
-        });
+        showError(t(locale, "dropForge.feedback.waitAddress"));
         return;
       }
       if (!payArtistAmountEth.trim() || payArtistAmountWei == null) {
-        setToast({
-          message: "Enter a valid artist payment in ETH.",
-          type: "error",
-        });
+        showError(t(locale, "dropForge.feedback.invalidPayment"));
         return;
       }
       if (payArtistAddressHasEnsError) {
-        setToast({
-          message: "Couldn't resolve the payment address ENS.",
-          type: "error",
-        });
+        showError(t(locale, "dropForge.feedback.resolvePayment"));
         return;
       }
       if (!payArtistResolvedAddressTrimmed) {
-        setToast({
-          message: "Enter a payment address.",
-          type: "error",
-        });
+        showError(t(locale, "dropForge.feedback.missingAddress"));
         return;
       }
       if (!payArtistAddressValid) {
-        setToast({
-          message: "Enter a valid payment address.",
-          type: "error",
-        });
+        showError(t(locale, "dropForge.feedback.invalidAddress"));
         return;
       }
 
@@ -452,21 +431,16 @@ export function useLaunchClaimWrites({
         try {
           amountWei = parseEther(amountEth);
         } catch {
-          setToast({
-            message: "Enter a valid artist payment in ETH.",
-            type: "error",
-          });
+          showError(t(locale, "dropForge.feedback.invalidPayment"));
           return;
         }
         const resolvedAddress = payArtistResolvedAddressTrimmed.trim();
         if (amountWei <= 0n || !isAddress(resolvedAddress)) {
-          setToast({
-            message:
-              amountWei <= 0n
-                ? "Enter a valid artist payment in ETH."
-                : "Enter a valid payment address.",
-            type: "error",
-          });
+          showError(
+            amountWei <= 0n
+              ? t(locale, "dropForge.feedback.invalidPayment")
+              : t(locale, "dropForge.feedback.invalidAddress")
+          );
           return;
         }
 
@@ -493,7 +467,7 @@ export function useLaunchClaimWrites({
               status: "error",
               message: getErrorMessage(
                 error,
-                FAILED_SUBMIT_TRANSACTION_MESSAGE
+                t(locale, "dropForge.feedback.submissionFailed")
               ),
               actionLabel: "Pay Artist",
             });
@@ -503,13 +477,14 @@ export function useLaunchClaimWrites({
       });
     },
     [
+      locale,
       payArtistAmountEth,
       payArtistAmountWei,
       payArtistAddressLoading,
       payArtistAddressHasEnsError,
       payArtistResolvedAddressTrimmed,
       payArtistAddressValid,
-      setToast,
+      showError,
       payArtistWrite,
       forgeMintingChain.id,
       runConnectedAction,
@@ -535,10 +510,11 @@ export function useLaunchClaimWrites({
         parsed > editionSizeLimit
       ) {
         setResearchTargetEditionSize(editionSizeLimit);
-        setToast({
-          message: `Target edition size cannot exceed claim max (${editionSizeLimit})`,
-          type: "error",
-        });
+        showError(
+          t(locale, "dropForge.feedback.editionLimit", {
+            limit: formatInteger(locale, editionSizeLimit),
+          })
+        );
         return;
       }
 
@@ -550,7 +526,13 @@ export function useLaunchClaimWrites({
         )
       );
     },
-    [claim?.edition_size, manifoldClaim?.totalMax, setToast]
+    [
+      locale,
+      claim?.edition_size,
+      manifoldClaim?.totalMax,
+      showError,
+      setResearchTargetEditionSize,
+    ]
   );
 
   const handleSelectedPhasePriceChange = useCallback(
@@ -612,16 +594,24 @@ export function useLaunchClaimWrites({
     phaseAllowlistWindows,
   });
 
+  const transactionError = useEffectEvent(
+    (cause: unknown, submitted: boolean) =>
+      getErrorMessage(
+        cause,
+        submitted
+          ? t(locale, "dropForge.feedback.transactionFailed")
+          : t(locale, "dropForge.feedback.submissionFailed")
+      )
+  );
+
   useEffect(() => {
     if (claimWrite.error) {
+      const message = transactionError(claimWrite.error, false);
       pendingMintingClaimActionRef.current = null;
       setClaimTxModal((prev) => ({
         airdrop: prev?.airdrop,
         status: "error",
-        message: getErrorMessage(
-          claimWrite.error,
-          FAILED_SUBMIT_TRANSACTION_MESSAGE
-        ),
+        message,
         txHash: prev?.txHash,
         actionLabel: prev?.actionLabel,
       }));
@@ -630,13 +620,11 @@ export function useLaunchClaimWrites({
 
   useEffect(() => {
     if (payArtistWrite.error) {
+      const message = transactionError(payArtistWrite.error, false);
       pendingPayArtistMintingClaimActionRef.current = null;
       setPayArtistTxModal((prev) => ({
         status: "error",
-        message: getErrorMessage(
-          payArtistWrite.error,
-          FAILED_SUBMIT_TRANSACTION_MESSAGE
-        ),
+        message,
         txHash: prev?.txHash,
         actionLabel: prev?.actionLabel,
       }));
@@ -722,13 +710,14 @@ export function useLaunchClaimWrites({
     const txHash = claimWrite.data;
     if (!txHash || !waitClaimWrite.error) return;
     if (handledClaimWriteErrorTxHashRef.current === txHash) return;
+    const message = transactionError(waitClaimWrite.error, true);
     handledClaimWriteErrorTxHashRef.current = txHash;
     pendingMintingClaimActionRef.current = null;
     setClaimTxModal((prev) => ({
       airdrop: prev?.airdrop,
       status: "error",
       txHash,
-      message: getErrorMessage(waitClaimWrite.error, "Transaction failed"),
+      message,
       actionLabel: prev?.actionLabel,
     }));
   }, [claimWrite.data, waitClaimWrite.error]);
@@ -737,12 +726,13 @@ export function useLaunchClaimWrites({
     const txHash = payArtistWrite.data;
     if (!txHash || !waitPayArtistWrite.error) return;
     if (handledPayArtistWriteErrorTxHashRef.current === txHash) return;
+    const message = transactionError(waitPayArtistWrite.error, true);
     handledPayArtistWriteErrorTxHashRef.current = txHash;
     pendingPayArtistMintingClaimActionRef.current = null;
     setPayArtistTxModal((prev) => ({
       status: "error",
       txHash,
-      message: getErrorMessage(waitPayArtistWrite.error, "Transaction failed"),
+      message,
       actionLabel: prev?.actionLabel,
     }));
   }, [payArtistWrite.data, waitPayArtistWrite.error]);

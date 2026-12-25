@@ -10,7 +10,7 @@ import type { Metadata } from "next";
 
 export default function ConsolidatedCommunityMetricsDownloads() {
   return (
-    <main
+    <div
       className={clsx(
         styles["main"],
         "tailwind-scope",
@@ -18,7 +18,7 @@ export default function ConsolidatedCommunityMetricsDownloads() {
       )}
     >
       <CommunityDownloadsTDH view={VIEW.CONSOLIDATION} />
-    </main>
+    </div>
   );
 }
 

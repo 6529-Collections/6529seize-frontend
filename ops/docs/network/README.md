@@ -1,19 +1,20 @@
 # Network
 
-Network docs cover network scoring, leaderboards, health, and TDH/xTDH
-reference routes.
+Network docs cover network scoring, leaderboards, health, TDH reference
+routes, and the 6529 Approvals page.
 
 ## Overview
 
 - Main route family: `/network`, `/network/activity`, `/network/nerd/{focus?}`,
   `/network/health`, `/network/health/network-tdh`, `/network/tdh`,
   `/network/tdh/historic-boosts`, `/network/tdh/consolidation`,
-  `/network/definitions`, and
-  `/network/levels`.
-- Adjacent xTDH routes owned here: `/network/xtdh` (rules reference) and
-  `/xtdh` (live allocations dashboard).
+  `/network/definitions`,
+  `/network/levels`, and `/network/approvals`.
 - Retired route: `/network/prenodes` redirects permanently to `/validator`.
   Prenodes were shut down; the 6529 validator replaces them.
+- Retired routes: `/xtdh`, the xTDH allocations dashboard, and
+  `/network/xtdh`, the xTDH Overview page, redirect permanently to
+  `/network/tdh`.
 - Group scope behavior: `/network` owns scope controls; `/network/activity`
   has no scope controls but can consume active group scope.
 - Saved groups can be searched, created, and applied inline from `/network`
@@ -34,13 +35,20 @@ reference routes.
 - [Network Definitions](feature-network-definitions.md)
 - [Network Levels](feature-network-levels.md)
 
-### TDH and xTDH
+### TDH
 
-- [xTDH Network Overview](feature-xtdh-network-overview.md)
-- [xTDH Rules and Distribution Formula](feature-xtdh-formulas.md)
+- [Proxy TDH](feature-proxy-tdh.md)
 - [TDH Boost Rules](feature-tdh-boost-rules.md)
 - [TDH Historic Boosts](feature-tdh-historic-boosts.md)
 - [Wallet Consolidation](feature-tdh-consolidation.md)
+
+### Transactions
+
+- [Transactions](feature-transactions.md)
+
+### Contract Wallets
+
+- [6529 Approvals](feature-6529-approvals.md)
 
 ## Flows
 

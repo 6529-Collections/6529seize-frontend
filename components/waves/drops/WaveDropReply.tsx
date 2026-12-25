@@ -5,6 +5,8 @@ import Link from "next/link";
 import { type ReactNode, useMemo } from "react";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { useCompactMode } from "@/contexts/CompactModeContext";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { ApiDropModerationStatus } from "@/generated/models/ApiDropModerationStatus";
 import ContentDisplay from "./ContentDisplay";
@@ -32,6 +34,7 @@ export default function WaveDropReply({
   onReplyClick,
 }: WaveDropReplyProps) {
   const compact = useCompactMode();
+  const locale = useBrowserLocale();
   const fixedReplyHeightClasses = "tw-h-[24px] tw-min-h-[24px] tw-max-h-[24px]";
   const replyContentOffsetClass = compact ? "tw-ml-10" : "tw-ml-12";
   const { drop, content, isLoading } = useDropContent(dropId, 1, maybeDrop);
@@ -85,15 +88,13 @@ export default function WaveDropReply({
       return renderFixedReplyContent(<DropNotFound />);
     }
 
+    const openParent =
+      drop.serial_no > 0 ? () => onReplyClick(drop.serial_no) : undefined;
     return (
       <ContentModerationDropGate
         drop={drop}
         compact
-        onGlobalTombstoneClick={() => {
-          if (drop.serial_no > 0) {
-            onReplyClick(drop.serial_no);
-          }
-        }}
+        onGlobalTombstoneClick={openParent}
       >
         {hasVisibleAuthor
           ? renderFixedReplyContent(
@@ -105,7 +106,9 @@ export default function WaveDropReply({
                         drop.author.pfp,
                         ImageScale.W_AUTO_H_50
                       )}
-                      alt={`${authorHandle}'s avatar`}
+                      alt={t(locale, "common.avatarPossessive", {
+                        name: authorHandle,
+                      })}
                       fill
                       sizes="24px"
                       className="tw-rounded-md tw-bg-transparent tw-object-contain"
@@ -123,18 +126,18 @@ export default function WaveDropReply({
                     ) : (
                       <Link
                         href={`/${authorHandle}`}
-                        className="tw-mr-1 tw-flex-shrink-0 tw-text-sm tw-font-medium tw-text-iron-200 tw-no-underline tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-500"
+                        className="tw-mr-1 tw-flex-shrink-0 tw-rounded tw-text-sm tw-font-medium tw-text-iron-200 tw-no-underline tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300"
                       >
                         {authorHandle}
                       </Link>
                     )}
                     <ContentDisplay
                       content={replyPreviewContent}
-                      onClick={() => {
-                        if (drop.serial_no > 0) {
-                          onReplyClick(drop.serial_no);
-                        }
-                      }}
+                      actionLabel={t(
+                        locale,
+                        "waves.sidebar.rightPanel.activity.openDropAriaLabel"
+                      )}
+                      onClick={openParent}
                       className="tw-min-w-0 tw-flex-1 tw-overflow-hidden"
                       textClassName="tw-min-w-0 tw-overflow-hidden"
                       linkify={false}

@@ -8,10 +8,12 @@ import {
 } from "@heroicons/react/24/outline";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
+import DesktopCopyLink from "@/components/desktop/DesktopCopyLink";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import {
   cancelBrowserConnectorSignIn,
+  getBrowserConnectorLink,
   getBrowserConnectorStatus,
   getServerBrowserConnectorStatus,
   startBrowserConnectorSignIn,
@@ -86,8 +88,10 @@ const STATUS_MESSAGES = {
 /**
  * The 6529 Desktop connect choice: sign in with a browser wallet through the
  * browser connector (it opens the system browser, where extensions such as
- * MetaMask live), or scan a QR code with a phone wallet (WalletConnect). Seed wallets of the older desktop app are not offered: they
- * exposed private keys to the page. Renders nothing until the shared connect
+ * MetaMask live; while it waits, "Copy link" gives the same page for another
+ * browser), or scan a QR code with a phone wallet (WalletConnect). Seed
+ * wallets of the older desktop app are not offered: they exposed private
+ * keys to the page. Renders nothing until the shared connect
  * flow opens it, which happens only inside 6529 Desktop.
  */
 export default function DesktopConnectDialog() {
@@ -235,6 +239,10 @@ export default function DesktopConnectDialog() {
         >
           {statusText}
         </output>
+        {/* For a wallet in a browser other than the default one. */}
+        {status === "waiting" && (
+          <DesktopCopyLink locale={locale} getLink={getBrowserConnectorLink} />
+        )}
         {status === "waiting" && (
           <button
             type="button"

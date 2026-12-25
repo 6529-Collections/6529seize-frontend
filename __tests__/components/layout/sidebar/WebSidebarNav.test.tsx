@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { usePathname } from "next/navigation";
 import WebSidebarNav from "@/components/layout/sidebar/WebSidebarNav";
 
@@ -50,6 +50,11 @@ jest.mock("@/hooks/useDropForgePermissions", () => ({
   }),
 }));
 
+let mockTransactionsOn = false;
+jest.mock("@/lib/identity-page/switches", () => ({
+  isTransactionsPageOn: () => mockTransactionsOn,
+}));
+
 jest.mock("@/hooks/useUnreadIndicator", () => ({
   useUnreadIndicator: () => ({ hasUnread: false }),
 }));
@@ -88,6 +93,7 @@ describe("WebSidebarNav", () => {
     mockConnectionState = "disconnected";
     mockUsePathname.mockReturnValue("/waves");
     mockCanAccessDropForge = false;
+    mockTransactionsOn = false;
     mockModeratorAccess = {
       data: {
         moderator: false,
@@ -95,6 +101,32 @@ describe("WebSidebarNav", () => {
         needs_review_count: 0,
       },
     };
+  });
+
+  it.each([false, true])(
+    "keeps the language control out of the navigation list (collapsed=%s)",
+    (collapsed) => {
+      render(<WebSidebarNav isCollapsed={collapsed} />);
+      expect(screen.queryByRole("button", { name: /^Language\b/ })).toBeNull();
+    }
+  );
+
+  it("keeps collapsed sections and their nested links out of the focus order", () => {
+    render(<WebSidebarNav isCollapsed={false} />);
+    const about = screen.getByRole("button", { name: "About" });
+    const tdh = screen.getByRole("link", { name: "TDH" });
+    expect(tdh.closest("[inert]")).not.toBeNull();
+    fireEvent.click(about);
+    const network = screen.getByRole("button", {
+      name: "Network & Reputation",
+    });
+    expect(network.closest("[inert]")).toBeNull();
+    expect(tdh.closest("[inert]")).not.toBeNull();
+    fireEvent.click(network);
+    expect(tdh.closest("[inert]")).toBeNull();
+    fireEvent.click(about);
+    expect(network.closest("[inert]")).not.toBeNull();
+    expect(tdh.closest("[inert]")).not.toBeNull();
   });
 
   it("shows compact submenu indicators only on expandable items", () => {
@@ -154,6 +186,27 @@ describe("WebSidebarNav", () => {
       expect(ai).toHaveAttribute("href", "/ai");
       expect(ai).toHaveAttribute("aria-current", "page");
       expect(ai).toHaveAttribute("data-tooltip-content", "6529 AI");
+    }
+  );
+
+  it("shows no Transactions row where the build doesn't have the page", () => {
+    render(<WebSidebarNav isCollapsed={false} />);
+    expect(screen.queryByRole("link", { name: "Transactions" })).toBeNull();
+  });
+
+  it.each([false, true])(
+    "links Transactions after 6529 AI where the build has the page (collapsed=%s)",
+    (collapsed) => {
+      mockTransactionsOn = true;
+      mockUsePathname.mockReturnValue("/transactions/send");
+      render(<WebSidebarNav isCollapsed={collapsed} />);
+      const transactions = screen.getByRole("link", { name: "Transactions" });
+      expect(transactions).toHaveAttribute("href", "/transactions");
+      expect(transactions).toHaveAttribute("aria-current", "page");
+      expectDocumentOrder([
+        screen.getByRole("link", { name: "6529 AI" }),
+        transactions,
+      ]);
     }
   );
 

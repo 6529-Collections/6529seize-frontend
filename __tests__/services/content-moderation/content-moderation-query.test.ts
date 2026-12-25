@@ -38,8 +38,9 @@ describe("content moderation query invalidation", () => {
       invalidateContentModerationPresentation(queryClient)
     ).resolves.toBeUndefined();
 
-    expect(invalidateSpy).toHaveBeenCalledTimes(13);
+    expect(invalidateSpy).toHaveBeenCalledTimes(14);
     for (const queryKey of [
+      QueryKey.DROP_REACTIONS,
       QueryKey.PROFILE_CIC_STATEMENTS,
       QueryKey.PROFILE,
       QueryKey.GROUP,

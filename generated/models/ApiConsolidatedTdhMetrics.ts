@@ -15,25 +15,55 @@ import { ApiConsolidatedTdhView } from '../models/ApiConsolidatedTdhView';
 import { HttpFile } from '../http/http';
 
 export class ApiConsolidatedTdhMetrics {
+    /**
+    * The collector\'s wallets, joined with hyphens.
+    */
     'consolidation_key'?: string;
     'handle'?: string | null;
     'pfp_url'?: string | null;
     'rep_score'?: number | null;
     'cic_score'?: number | null;
     'primary_wallet'?: string | null;
+    /**
+    * The collector\'s wallets or their ENS names, joined with \" - \".
+    */
     'consolidation_display'?: string | null;
-    'balance'?: number;
-    'unique_memes'?: number;
+    /**
+    * The tokens held in the `content` collection, or in all four collections without `content`. Null with `content=Memes` and `season` when the collector has no record for that season.
+    */
+    'balance'?: number | null;
+    /**
+    * The number of different Meme Cards held. Null with `content=Memes` and `season` when the collector has no record for that season.
+    */
+    'unique_memes'?: number | null;
+    /**
+    * The number of Meme Cards, or of the season\'s cards with `content=Memes` and `season`.
+    */
     'unique_memes_total'?: number;
-    'memes_cards_sets'?: number;
+    /**
+    * The number of full sets of every Meme Card held. Null with `content=Memes` and `season` when the collector has no record for that season.
+    */
+    'memes_cards_sets'?: number | null;
+    /**
+    * The collector\'s level.
+    */
     'level'?: number;
-    'total_tdh'?: number;
+    /**
+    * The collector\'s boosted TDH across all collections; null when the collector has no TDH record.
+    */
+    'total_tdh'?: number | null;
     /**
     * Selected TDH value for the requested tdh_view.
     */
     'tdh'?: number;
     'tdh_view'?: ApiConsolidatedTdhView;
+    /**
+    * The boosted TDH of the `content` collection, or of all collections.
+    */
     'boosted_tdh'?: number;
+    /**
+    * The TDH before boosts of the `content` collection, or of all collections.
+    */
     'unboosted_tdh'?: number;
     /**
     * Daily TDH change for the requested tdh_view.
@@ -121,7 +151,7 @@ export class ApiConsolidatedTdhMetrics {
             "name": "total_tdh",
             "baseName": "total_tdh",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "tdh",

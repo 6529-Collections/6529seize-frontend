@@ -7,6 +7,8 @@ import {
   waitForRouteReady,
 } from "../testHelpers";
 
+test.use({ devRoutes: ["/about"] });
+
 test.describe("About Pages @smoke @medium @large", () => {
   test("Desktop version text aligns with the title-strip controls", async ({
     page,
@@ -262,6 +264,18 @@ test.describe("About Pages @smoke @medium @large", () => {
     await page.goto("/about", { waitUntil: "domcontentloaded" });
     await waitForRouteReady(page);
     await expect(page).toHaveTitle("About");
+    const skipLink = page.getByRole("link", { name: "Skip to main content" });
+    await expectKeyboardFocusOutline(page, skipLink);
+    await expect(skipLink).toBeInViewport();
+    const beforeSkip = page.url();
+    await page.keyboard.press("Enter");
+    const main = page.getByRole("main");
+    await expect(main).toHaveCount(1);
+    await expect(main).toHaveAttribute("id", "main-content");
+    await expect(main).toBeFocused();
+    expect(page.url()).toBe(beforeSkip);
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("main").locator(":focus")).toHaveCount(1);
     await expect(
       page
         .getByRole("main")
@@ -284,12 +298,229 @@ test.describe("About Pages @smoke @medium @large", () => {
     ).toHaveCount(0);
   });
 
+  test.describe("Danish browser language", () => {
+    test.use({ locale: "da-DK" });
+    test("keeps delegation text inside the disclosure at 320px with 200% text", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 720 });
+      await page.goto("/about/subscriptions", {
+        waitUntil: "domcontentloaded",
+      });
+      await waitForRouteReady(page);
+      await page.evaluate(() => {
+        document.documentElement.style.setProperty(
+          "font-size",
+          "200%",
+          "important"
+        );
+      });
+      await expect(
+        page.getByRole("heading", { name: "Abonnementsminting", level: 1 })
+      ).toBeVisible();
+      const title = page.getByText("Delegation", { exact: true });
+      const panel = page
+        .getByRole("main")
+        .getByRole("group")
+        .filter({ has: title });
+      await panel.getByText("Delegation", { exact: true }).click();
+      await expect(
+        panel.getByText(/^Den delegerede adresse .*anvendelsestilfældet/u)
+      ).toHaveCount(4);
+      const overflow = await panel.evaluate(async (disclosure) => {
+        await document.fonts.ready;
+        const bounds = disclosure.getBoundingClientRect();
+        const range = document.createRange();
+        const items = Array.from(disclosure.querySelectorAll("h3, ol li"));
+        const textOverflow = items.map((item) => {
+          range.selectNodeContents(item);
+          const text = range.getBoundingClientRect();
+          if (!text.width || !text.height)
+            throw new Error("Missing delegation text");
+          return Math.max(
+            bounds.left - text.left,
+            text.right - bounds.right,
+            item.scrollWidth - item.clientWidth
+          );
+        });
+        return {
+          textOverflow,
+          panelOverflow: disclosure.scrollWidth - disclosure.clientWidth,
+        };
+      });
+      expect(overflow.textOverflow).toHaveLength(5);
+      expect(
+        Math.max(overflow.panelOverflow, ...overflow.textOverflow)
+      ).toBeLessThanOrEqual(2);
+      await expectNoHorizontalOverflow(page);
+    });
+  });
+
+  test.describe("German browser language", () => {
+    test.use({ locale: "de-DE" });
+    test("keeps translated minting actions readable at 320 pixels", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 720 });
+      await page.goto("/about/minting", { waitUntil: "domcontentloaded" });
+      await waitForRouteReady(page);
+      await expect(page).toHaveTitle("Prägen | Über");
+      const article = page.getByRole("main").getByRole("article");
+      await expect(article).toHaveAttribute("lang", "de-DE");
+      const action = article.getByRole("link", {
+        name: "Die neueste Meme Card minten",
+        exact: true,
+      });
+      await expect(action).toBeVisible();
+      await expect(action).toHaveAttribute("href", "/the-memes/mint");
+      expect(
+        await action.evaluate(
+          (link) =>
+            link.scrollWidth <= link.clientWidth &&
+            link.scrollHeight <= link.clientHeight
+        )
+      ).toBe(true);
+      await expectNoHorizontalOverflow(page);
+    });
+  });
+
+  test.describe("Persian browser language", () => {
+    test.use({ locale: "fa-IR" });
+    test("keeps the English policy readable inside the Persian interface", async ({
+      page,
+    }) => {
+      await page.goto("/about/privacy-policy", {
+        waitUntil: "domcontentloaded",
+      });
+      await waitForRouteReady(page);
+      const panel = page.getByTestId("legal-reader");
+      await expect(panel).toHaveAttribute("lang", "fa-IR");
+      await expect(panel).toHaveCSS("direction", "rtl");
+      const title = page.getByRole("main").getByRole("heading", { level: 1 });
+      await expect(title).toHaveText("Privacy Policy");
+      await expect(title).toHaveCSS("direction", "ltr");
+      const toggle = panel.getByRole("button");
+      await toggle.focus();
+      await page.keyboard.press("Enter");
+      await expect(toggle).toBeFocused();
+      await expect(title).toHaveCSS("direction", "rtl");
+      await expect(title).not.toHaveText("Privacy Policy");
+      await expectNoHorizontalOverflow(page);
+      await page.keyboard.press("Space");
+      await expect(toggle).toBeFocused();
+      await expect(title).toHaveText("Privacy Policy");
+      await expect(title).toHaveCSS("direction", "ltr");
+      await expect(panel).toHaveCSS("direction", "rtl");
+    });
+  });
+
+  test.describe("Japanese browser language", () => {
+    test.use({ locale: "ja-JP" });
+    test("keeps Tech and the wallet guide in Japanese across navigation", async ({
+      page,
+    }) => {
+      await page.goto("/about/tech", { waitUntil: "domcontentloaded" });
+      await waitForRouteReady(page);
+      await expect(page).toHaveTitle("技術 | 概要");
+      const main = page.getByRole("main");
+      await expect(
+        main.getByRole("heading", { level: 1, name: "技術アップデート" })
+      ).toBeVisible();
+      const note = main.getByRole("link", {
+        name: "ウォレット認証のアップグレード",
+        exact: true,
+      });
+      await expect(note).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await note.click();
+      await expect(page).toHaveURL(/\/about\/tech\/wallet-authentication\/?$/);
+      await expect(
+        main.getByRole("heading", { level: 1, name: "ウォレット認証の更新" })
+      ).toBeVisible();
+      await expect(page).toHaveTitle("ウォレット認証の更新");
+      await expect(main.getByRole("article")).toHaveAttribute("lang", "ja-JP");
+      await expect(
+        main.getByRole("link", { name: "技術に戻る" })
+      ).toHaveAttribute("href", "/about/tech");
+      await expectNoHorizontalOverflow(page);
+    });
+
+    test("keeps the English legal original available after switching with the keyboard", async ({
+      page,
+    }) => {
+      await page.goto("/about/privacy-policy", {
+        waitUntil: "domcontentloaded",
+      });
+      await waitForRouteReady(page);
+      const heading = page.getByRole("main").getByRole("heading", { level: 1 });
+      await expect(heading).toHaveText("Privacy Policy");
+      const language = () =>
+        heading.evaluate((element) =>
+          element.closest("[lang]")?.getAttribute("lang")
+        );
+      await expect.poll(language).toBe("en-US");
+      const panel = page.getByTestId("legal-reader");
+      await expect(panel).toHaveAttribute("lang", "ja-JP");
+      const button = panel.getByRole("button");
+      await expect(button).toHaveAccessibleName(/\S+/);
+      const initial = await button.innerText();
+      await expectKeyboardFocusOutline(page, button);
+      await page.keyboard.press("Enter");
+      await expect(button).toBeFocused();
+      await expect(button).not.toHaveText(initial);
+      await expect(panel.getByRole("status")).toHaveText(/\S+/);
+      await expect.poll(language).toBe("ja-JP");
+      await expect(heading).not.toHaveText("Privacy Policy");
+      await expectNoHorizontalOverflow(page);
+      await page.keyboard.press("Space");
+      await expect(button).toBeFocused();
+      await expect(button).toHaveText(initial);
+      await expect(heading).toHaveText("Privacy Policy");
+      await expect.poll(language).toBe("en-US");
+    });
+
+    test("localizes the About index and keyboard skip link after hydration", async ({
+      page,
+    }) => {
+      await page.goto("/about", { waitUntil: "domcontentloaded" });
+      await waitForRouteReady(page);
+      const heading = page.getByRole("heading", {
+        level: 1,
+        name: "6529について",
+        exact: true,
+      });
+      await expect(heading).toBeVisible();
+      await expect
+        .poll(() =>
+          heading.evaluate((element) =>
+            element.closest("[lang]")?.getAttribute("lang")
+          )
+        )
+        .toBe("ja-JP");
+      const skipLink = page.getByRole("link", {
+        name: "メインコンテンツへスキップ",
+        exact: true,
+      });
+      await expect(skipLink).toHaveAttribute("lang", "ja-JP");
+      await expectKeyboardFocusOutline(page, skipLink);
+      await expect(skipLink).toBeInViewport();
+      const beforeSkip = page.url();
+      await page.keyboard.press("Enter");
+      const main = page.getByRole("main");
+      await expect(main).toHaveCount(1);
+      await expect(main).toHaveAttribute("id", "main-content");
+      await expect(main).toBeFocused();
+      expect(page.url()).toBe(beforeSkip);
+      await expectNoHorizontalOverflow(page);
+    });
+  });
+
   test("should load the about/the-memes page", async ({ page }) => {
     await page.goto("/about/the-memes", { waitUntil: "domcontentloaded" });
     await waitForRouteReady(page);
     await expect(page).toHaveTitle("The Memes | About");
     await expectNoHorizontalOverflow(page);
-    const text = page.getByText("large edition, CCO (public domain) NFTs");
+    const text = page.getByText("large edition, CC0 (public domain) NFTs");
     await expect(text).toBeVisible();
   });
 
@@ -396,7 +627,9 @@ test.describe("About Pages @smoke @medium @large", () => {
     await expect(layoutRoot).toHaveAttribute("data-narrow", "true");
     await expect(layoutRoot).toHaveAttribute("data-right-open", "false");
 
-    await page.getByRole("button", { name: "Toggle right sidebar" }).click();
+    await page
+      .getByRole("button", { name: "Primary navigation", exact: true })
+      .click();
     await expect(layoutRoot).toHaveAttribute("data-offcanvas", "true");
 
     const gdrcArticle = layoutRoot.getByRole("article");
@@ -422,6 +655,7 @@ test.describe("About Pages @smoke @medium @large", () => {
       name: "Mint the latest Meme Card",
     });
     await expect(mintLink).toBeVisible();
+    await expect(page.getByRole("main")).toHaveCount(1);
 
     // The global link reset used to cancel every focus-visible:tw-outline-*
     // utility, so a Tab stop on a ButtonLink painted no indicator at all.

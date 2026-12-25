@@ -18,6 +18,14 @@ import { HttpFile } from '../http/http';
 export class ApiDropForgeLaunch {
     'metadata_location'?: string;
     'manual_pending'?: boolean;
+    /**
+    * A wallet operation is open and its transaction has not been registered. The current backend always returns this field. Older backends may omit it.
+    */
+    'manual_wallet_hold'?: boolean;
+    /**
+    * Pending manual transaction hashes that can be recorded again after a verification error. The current backend returns an empty array when no hashes qualify. Older backends may omit this field.
+    */
+    'recoverable_manual_transaction_hashes'?: Array<string>;
     'id': string;
     'revision': number;
     'state': ApiDropForgeLaunchStateEnum;
@@ -47,6 +55,18 @@ export class ApiDropForgeLaunch {
             "name": "manual_pending",
             "baseName": "manual_pending",
             "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "manual_wallet_hold",
+            "baseName": "manual_wallet_hold",
+            "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "recoverable_manual_transaction_hashes",
+            "baseName": "recoverable_manual_transaction_hashes",
+            "type": "Array<string>",
             "format": ""
         },
         {

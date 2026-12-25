@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import React, { useCallback } from "react";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -17,6 +20,7 @@ export const WaveGallery: React.FC<WaveGalleryProps> = ({
   wave,
   onDropClick,
 }) => {
+  const locale = useBrowserLocale();
   const {
     drops,
     fetchNextPage,
@@ -48,7 +52,7 @@ export const WaveGallery: React.FC<WaveGalleryProps> = ({
         <div className="tw-flex tw-flex-col tw-items-center tw-gap-3">
           <div className="tw-h-8 tw-w-8 tw-rounded-full tw-border-2 tw-border-iron-600 tw-border-t-primary-400" />
           <span className="tw-text-sm tw-text-iron-400">
-            Loading gallery...
+            {t(locale, "waves.dropControls.waveGallery.loadingGalleryStatus")}
           </span>
           {!isFetching && (
             <InfiniteScrollTrigger onIntersection={handleIntersection} />
@@ -76,7 +80,9 @@ export const WaveGallery: React.FC<WaveGalleryProps> = ({
               d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"
             />
           </svg>
-          <span className="tw-text-sm">No media drops yet</span>
+          <span className="tw-text-sm">
+            {t(locale, "waves.dropControls.waveGallery.noMediaDropsMessage")}
+          </span>
         </div>
       </div>
     );

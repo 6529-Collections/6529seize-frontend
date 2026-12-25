@@ -132,7 +132,16 @@ const getProfileStatus = ({
 };
 
 export function useMemesSubmissionIdentity(
-  wave: ApiWave
+  wave: ApiWave,
+  {
+    editing = false,
+  }: {
+    /**
+     * Editing an existing entry: it already counts toward the submission
+     * limit, so reaching the limit does not block the edit.
+     */
+    readonly editing?: boolean;
+  } = {}
 ): MemesSubmissionIdentity {
   const {
     connectedProfile,
@@ -267,9 +276,15 @@ export function useMemesSubmissionIdentity(
     hasEligibilityError,
     hasEligibilityWave: Boolean(eligibilityWave),
     isEligible: participation.isEligible,
-    hasReachedLimit: participation.hasReachedLimit,
+    hasReachedLimit: !editing && participation.hasReachedLimit,
     submissionStatus: participation.status,
-    canSubmitNow: participation.canSubmitNow,
+    canSubmitNow:
+      participation.canSubmitNow ||
+      (editing &&
+        participation.hasReachedLimit &&
+        participation.isEligible &&
+        participation.isWithinPeriod &&
+        !participation.isPausedForMove),
     isPausedForMove: participation.isPausedForMove,
   });
   const status = (() => {

@@ -2,13 +2,15 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import {
+  DevicePhoneMobileIcon,
+  ExclamationTriangleIcon,
+} from "@heroicons/react/24/outline";
 import { memo, useEffect, useState } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useSwipeToReply } from "@/hooks/useSwipeToReply";
 import { SwipeReplyHint } from "@/components/waves/drops/SwipeReplyHint";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
-import { formatInteger, formatList } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type {
@@ -21,9 +23,11 @@ import {
   findMember,
   formatE2eeDateTime,
   formatE2eeTimestamp,
+  getE2eeIsoDateTime,
   getDmPeer,
   getMemberName,
   getNoticeText,
+  isDeviceNotice,
 } from "../e2eeFormat";
 import { E2eeMessageAvatar, E2eeMessageIdentity } from "./E2eeMessageIdentity";
 import { E2eeImageGallery } from "./E2eeImageGallery";
@@ -38,7 +42,7 @@ import {
   E2eeMessageActionsMenu,
   type E2eeMessageActions,
 } from "./E2eeMessageActionsMenu";
-import { E2eeEmojiText } from "./E2eeEmojiText";
+import E2eeMessageReactions from "./E2eeMessageReactions";
 import { E2eePollCard } from "./E2eePollCard";
 import { E2eeUnsentNotice } from "./E2eeUnsentNotice";
 
@@ -103,13 +107,15 @@ function MessageBody({
     return null;
   }
   return (
-    <E2eeMarkdown
-      text={message.text}
-      messageId={message.id}
-      members={conversation.members}
-      mentions={message.mentions}
-      selfProfileId={selfProfileId}
-    />
+    <div dir="auto">
+      <E2eeMarkdown
+        text={message.text}
+        messageId={message.id}
+        members={conversation.members}
+        mentions={message.mentions}
+        selfProfileId={selfProfileId}
+      />
+    </div>
   );
 }
 
@@ -164,97 +170,77 @@ function ReplyPreview({
   );
 }
 
-function Reactions({
-  message,
-  conversation,
-  selfProfileId,
-  canAct,
-  onReact,
-}: {
-  readonly message: E2eeMessage;
-  readonly conversation: E2eeConversation;
-  readonly selfProfileId: string | null;
-  readonly canAct: boolean;
-  readonly onReact: (reaction: string, on: boolean) => void;
-}) {
-  const locale = useBrowserLocale();
-  const entries = Object.entries(message.reactions).filter(
-    ([, profileIds]) => profileIds.length > 0
-  );
-  if (entries.length === 0) {
-    return null;
-  }
-  return (
-    <ul
-      aria-label={t(locale, "e2ee.message.reactions")}
-      className="tw-m-0 tw-mt-1 tw-flex tw-list-none tw-flex-wrap tw-gap-1 tw-p-0"
-    >
-      {entries.map(([reaction, profileIds]) => {
-        const mine =
-          selfProfileId !== null && profileIds.includes(selfProfileId);
-        const names = formatList(
-          locale,
-          profileIds.map((id) =>
-            getMemberName(locale, conversation.members, id, selfProfileId)
-          )
-        );
-        return (
-          <li key={reaction}>
-            <button
-              type="button"
-              disabled={!canAct}
-              aria-pressed={mine}
-              onClick={() => onReact(reaction, !mine)}
-              aria-label={t(locale, "e2ee.message.reactionSummary", {
-                reaction,
-                count: formatInteger(locale, profileIds.length),
-                names,
-              })}
-              className={`tw-inline-flex tw-h-7 tw-items-center tw-gap-1 tw-rounded-full tw-border tw-border-solid tw-px-2 tw-text-xs focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-default ${
-                mine
-                  ? "tw-text-primary-200 tw-border-primary-400/60 tw-bg-primary-500/15"
-                  : "tw-border-iron-700 tw-bg-iron-900 tw-text-iron-200 hover:tw-border-iron-600"
-              }`}
-            >
-              <span aria-hidden="true">
-                <E2eeEmojiText text={reaction} />
-              </span>
-              <span aria-hidden="true">
-                {formatInteger(locale, profileIds.length)}
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
+const NOTICE_PILL =
+  "tw-m-0 tw-rounded-full tw-bg-iron-900 tw-px-3 tw-py-1 tw-text-center tw-text-xs tw-text-iron-400";
 
 function NoticeItem({
   message,
   conversation,
   selfProfileId,
   inViewportRow,
+  onVerify,
 }: {
   readonly message: E2eeMessage;
   readonly conversation: E2eeConversation;
   readonly selfProfileId: string | null;
   readonly inViewportRow: boolean;
+  readonly onVerify?: (() => void) | undefined;
 }) {
   const locale = useBrowserLocale();
   const zone = useDisplayTimeZone();
   const Container = inViewportRow ? "div" : "li";
+  const text = getNoticeText(
+    locale,
+    message,
+    conversation.members,
+    selfProfileId
+  );
+  const date = formatE2eeDateTime(locale, message.serverTs, zone);
+  if (!isDeviceNotice(message)) {
+    return (
+      <Container
+        id={inViewportRow ? undefined : getMessageDomId(message.id)}
+        className="tw-flex tw-justify-center tw-px-4 tw-py-1.5"
+      >
+        <p className={NOTICE_PILL}>
+          {text}
+          <span className="tw-sr-only"> {date}</span>
+        </p>
+      </Container>
+    );
+  }
+  // D258: a device added to or removed from the chat, named, with its time.
+  // The icon and the words carry the meaning; color only repeats it.
+  const unverified = message.notice?.unverified === true;
+  const Icon = unverified ? ExclamationTriangleIcon : DevicePhoneMobileIcon;
   return (
     <Container
       id={inViewportRow ? undefined : getMessageDomId(message.id)}
       className="tw-flex tw-justify-center tw-px-4 tw-py-1.5"
     >
-      <p className="tw-m-0 tw-rounded-full tw-bg-iron-900 tw-px-3 tw-py-1 tw-text-center tw-text-xs tw-text-iron-400">
-        {getNoticeText(locale, message, conversation.members, selfProfileId)}
-        <span className="tw-sr-only">
-          {" "}
-          {formatE2eeDateTime(locale, message.serverTs, zone)}
+      <p
+        className={`tw-m-0 tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-justify-center tw-gap-x-1.5 tw-gap-y-1 tw-rounded-2xl tw-border tw-border-solid tw-px-3 tw-py-1.5 tw-text-center tw-text-xs ${
+          unverified
+            ? "tw-border-amber-500/30 tw-bg-amber-950/40 tw-text-amber-100"
+            : "tw-border-iron-800 tw-bg-iron-900 tw-text-iron-300"
+        }`}
+      >
+        <Icon aria-hidden="true" className="tw-size-3.5 tw-flex-shrink-0" />
+        <span className="tw-min-w-0 tw-overflow-hidden tw-break-words tw-leading-5">
+          {text}
         </span>
+        <span aria-hidden="true">·</span>
+        <time dateTime={getE2eeIsoDateTime(message.serverTs)}>{date}</time>
+        {onVerify ? (
+          <button
+            type="button"
+            onClick={onVerify}
+            aria-label={t(locale, "e2ee.notice.verifyLabel")}
+            className="hover:tw-text-primary-200 tw-ml-1 tw-min-h-6 tw-rounded-md tw-border-0 tw-bg-transparent tw-px-1.5 tw-text-xs tw-font-semibold tw-text-primary-300 tw-underline tw-underline-offset-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+          >
+            {t(locale, "e2ee.notice.verify")}
+          </button>
+        ) : null}
       </p>
     </Container>
   );
@@ -469,6 +455,7 @@ function E2eeMessageItemComponent({
         conversation={conversation}
         selfProfileId={selfProfileId}
         inViewportRow={inViewportRow}
+        onVerify={actions.onVerifySafetyCode}
       />
     );
   }
@@ -493,7 +480,10 @@ function E2eeMessageItemComponent({
     <Container
       id={inViewportRow ? undefined : getMessageDomId(message.id)}
       tabIndex={inViewportRow ? undefined : -1}
-      className={getMessageRowClassName(compact, message.pending, appear)}
+      className={[
+        getMessageRowClassName(compact, message.pending, appear),
+        showActions ? "tw-min-h-9 touch-only:tw-min-h-11" : "",
+      ].join(" ")}
     >
       <div
         ref={rootRef}
@@ -512,7 +502,7 @@ function E2eeMessageItemComponent({
             )}
           </div>
           <div
-            className={`tw-min-w-0 tw-flex-1 ${showActions ? "touch-only:tw-pr-8" : ""}`}
+            className={`tw-min-w-0 tw-flex-1 ${showActions ? "tw-pe-8" : ""}`}
           >
             <MessageMeta
               message={message}
@@ -583,18 +573,22 @@ function E2eeMessageItemComponent({
                 <MessageMarkers message={message} />
               </div>
             ) : null}
-            <Reactions
-              message={message}
-              conversation={conversation}
-              selfProfileId={selfProfileId}
-              canAct={canAct && showActions}
-              onReact={(reaction, on) => actions.onReact(message, reaction, on)}
-            />
+            {Object.keys(message.reactions).length > 0 && (
+              <E2eeMessageReactions
+                message={message}
+                conversation={conversation}
+                selfProfileId={selfProfileId}
+                canAct={canAct && showActions}
+                onReact={(reaction, on) =>
+                  actions.onReact(message, reaction, on)
+                }
+              />
+            )}
           </div>
         </div>
       </div>
       {showActions ? (
-        <div className="tw-absolute tw-right-3 tw-top-1">
+        <div className="tw-absolute tw-end-3 tw-top-1 touch-only:tw-top-2">
           <E2eeMessageActionsMenu
             canAct={canAct}
             message={message}

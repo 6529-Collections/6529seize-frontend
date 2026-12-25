@@ -61,8 +61,8 @@ DeepSec prompt context for this repo. Keep this short; built-in matchers handle 
 
 ## Known false-positives
 
-- `app/tools/api/page.tsx` intentionally shows public API sample code,
-  including placeholder private keys and bearer-token examples.
+- The API docs guides in `standalone/api-docs/content/docs/` intentionally
+  show public API sample code, including bearer-token and device-key examples.
 - `app/access/page.client.tsx`, `app/restricted/page.client.tsx`, and `proxy.ts`
   intentionally use the `x-6529-auth` staging/team gate; it is separate from wallet authorization.
 - Static marketing/content pages use hardcoded `dangerouslySetInnerHTML` for

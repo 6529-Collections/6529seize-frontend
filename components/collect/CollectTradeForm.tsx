@@ -65,8 +65,12 @@ export default function CollectTradeForm(props: CollectTradeFormProps) {
       ...patch,
     });
   };
-  const message = invalid
-    ? t(locale, `collect.trade.invalid.${invalid}`, { max: props.maxQuantity })
+  const invalidKey =
+    invalid === "expiry" && props.action === "offer" ? "offerExpiry" : invalid;
+  const message = invalidKey
+    ? t(locale, `collect.trade.invalid.${invalidKey}`, {
+        max: props.maxQuantity,
+      })
     : props.error;
   const quantityField = (
     <div data-collect-trade-quantity className="tw-min-w-0 tw-space-y-2">
@@ -186,6 +190,7 @@ export default function CollectTradeForm(props: CollectTradeFormProps) {
             {quantityField}
           </div>
           <CollectOrderExpiryPicker
+            action={props.action}
             value={props.draft}
             disabled={props.loading}
             invalid={invalid === "expiry"}

@@ -1,14 +1,13 @@
 import { Tooltip } from "react-tooltip";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import type { RatingsSectionProps, RatingsData } from "./types";
 import VoteBreakdownTooltip from "./tooltips/VoteBreakdownTooltip";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import ApprovalDropVoteSummary from "@/components/waves/drops/ApprovalDropVoteSummary";
-import {
-  WAVE_VOTE_STATS_LABELS,
-  WAVE_VOTING_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 interface ParticipationDropRatingsTotalSectionProps extends RatingsSectionProps {
   readonly ratingsData: RatingsData;
@@ -24,6 +23,7 @@ export default function ParticipationDropRatingsTotalSection({
   winningThresholdMinDurationMs,
   isVotingClosed = false,
 }: ParticipationDropRatingsTotalSectionProps) {
+  const locale = useBrowserLocale();
   const { currentRating } = ratingsData;
   const displayWinningThreshold =
     typeof winningThreshold === "number" &&
@@ -56,7 +56,7 @@ export default function ParticipationDropRatingsTotalSection({
       <div className="tw-relative tw-inline-flex tw-items-center tw-gap-x-1.5">
         <span className={`tw-font-medium ${totalValueClass}`}>
           {currentRating < 0 && "-"}
-          {formatNumberWithCommas(Math.abs(currentRating))}
+          {formatVoteNumber(locale, Math.abs(currentRating))}
         </span>
         <DropVoteProgressing
           current={currentRating}
@@ -68,7 +68,7 @@ export default function ParticipationDropRatingsTotalSection({
         className="tw-cursor-help tw-whitespace-nowrap tw-font-normal tw-text-iron-400"
         data-tooltip-id={`total-rating-${drop.id}`}
       >
-        {votingLabel} {WAVE_VOTE_STATS_LABELS.TOTAL}
+        {votingLabel} {t(locale, "waves.myVotes.total")}
       </span>
       <Tooltip
         id={`total-rating-${drop.id}`}

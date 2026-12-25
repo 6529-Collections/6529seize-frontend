@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/join-6529";
 import { useCallback, useState } from "react";
 
 import { useAuth } from "@/components/auth/Auth";

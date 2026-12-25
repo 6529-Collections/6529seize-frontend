@@ -1,0 +1,1428 @@
+{
+  "base": "http://localhost:3293",
+  "recorded_at": "2026-12-05T06:18:38.198Z",
+  "steps": [
+    {
+      "step": "verify",
+      "viewport": "1440x1000",
+      "input": "mouse",
+      "wallSeconds": 9,
+      "runningExcerpt": [
+        "Stop",
+        "Checked 722 of 3,469 records",
+        "Reading the registry"
+      ],
+      "result": [
+        "Verify again",
+        "Verified 3,469 of 3,469 records in 9 seconds.",
+        "Verified 3,469 of 3,469 records in 9 seconds."
+      ],
+      "consoleErrors": 6,
+      "screenshots": [
+        "interactions/verify-idle-1440x1000.png",
+        "interactions/verify-running-1440x1000.png",
+        "interactions/verify-done-1440x1000.png"
+      ]
+    },
+    {
+      "step": "verify",
+      "viewport": "390x844",
+      "input": "touch",
+      "wallSeconds": 9,
+      "runningExcerpt": [
+        "Stop",
+        "Checked 837 of 3,469 records",
+        "Reading the registry"
+      ],
+      "result": [
+        "Verify again",
+        "Verified 3,469 of 3,469 records in 8 seconds.",
+        "Verified 3,469 of 3,469 records in 8 seconds."
+      ],
+      "consoleErrors": 6,
+      "screenshots": [
+        "interactions/verify-idle-390x844.png",
+        "interactions/verify-running-390x844.png",
+        "interactions/verify-done-390x844.png"
+      ]
+    },
+    {
+      "step": "verify-stop",
+      "viewport": "1440x1000",
+      "result": [
+        "Verify again",
+        "Stopped after 174 of 3,469 records.",
+        "Stopped after 174 of 3,469 records."
+      ],
+      "screenshot": "interactions/verify-stopped-1440x1000.png"
+    },
+    {
+      "step": "home-public-collections-disclosure",
+      "viewport": "1440x1000",
+      "summary": "Artists in the Collection are also represented in 73 public collections, including Victoria and Albert Museum, London, San Francisco Museum of Modern Art, and The J. Paul Getty Museum, Los Angeles.\n▾",
+      "openBefore": false,
+      "openAfter": true,
+      "screenshot": "interactions/home-collections-open-1440x1000.png"
+    },
+    {
+      "step": "home-public-collections-disclosure",
+      "viewport": "390x844",
+      "summary": "Artists in the Collection are also represented in 73 public collections, including Victoria and Albert Museum, London, San Francisco Museum of Modern Art, and The J. Paul Getty Museum, Los Angeles.\n▾",
+      "openBefore": false,
+      "openAfter": true,
+      "screenshot": "interactions/home-collections-open-390x844.png"
+    },
+    {
+      "step": "collection-filter-artist",
+      "viewport": "1440x1000",
+      "url": "/museum/network/collection?artist=gulyildiz",
+      "artistOptions": 96,
+      "countBefore": "197 works",
+      "countAfter": "1 of 197 works",
+      "screenshot": "interactions/collection-filtered-1440x1000.png"
+    },
+    {
+      "step": "collection-filter-artist",
+      "viewport": "390x844",
+      "url": "/museum/network/collection?artist=gulyildiz",
+      "artistOptions": 96,
+      "countBefore": "197 works",
+      "countAfter": "1 of 197 works",
+      "screenshot": "interactions/collection-filtered-390x844.png"
+    },
+    {
+      "step": "work-standards-disclosure",
+      "route": "/museum/network/works/6529NM-W-0008",
+      "expandedBefore": "false",
+      "expandedAfter": "true",
+      "buttonAfter": "IIIF",
+      "rightsInManifest": "\"rights\": \"http://creativecommons.org/publicdomain/zero/1.0/\"",
+      "excerpt": "IIIF\n›\nHide\n\nShows one image, with 5 catalogue fields.\n\nOpen in a IIIF viewer\n(opens in a new tab)\nIIIF manifest\n(opens in a new tab)\n\nThe International Image Interoperability Framework, which lets any IIIF viewer show a work's images with their description; the British Library and the Smithsonian use it.\n\nCopy\nDownload\n6529NM-W-0008.iiif.json\n\n{\n  \"@context\": \"http://iiif.io/api/presentation/3/context.json\",\n  \"id\": \"http://localhost:3293/museum/network/works/6529NM-W-0008/manifest.json\",\n  \"type\": \"Manifest\",\n  \"label\": {\n    \"en\": [\n      \"Take the Key! presentation record\"\n    ]\n  },\n  \"re",
+      "screenshot": "interactions/work-0008-iiif-open-1440x1000.png"
+    },
+    {
+      "step": "work-manifest",
+      "route": "/museum/network/works/6529NM-W-0008/manifest.json",
+      "status": 200,
+      "rights": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "requiredStatement": {
+        "label": {
+          "en": ["Published by"]
+        },
+        "value": {
+          "en": ["6529 Network Museum catalog registry (Sepolia test)"]
+        }
+      }
+    },
+    {
+      "step": "search",
+      "query": "foundation",
+      "url": "/museum/network/search?q=foundation",
+      "excerpt": [
+        "6529 Network Museum",
+        "Collection",
+        "Artists",
+        "Acquisitions",
+        "Decisions",
+        "Essays",
+        "About",
+        "Search the Museum",
+        "Search",
+        "6529 Network Museum / Search",
+        "Search",
+        "Search the Museum",
+        "Search",
+        "One result for “foundation”",
+        "Essays",
+        "Dia Art Foundation",
+        "6529 Network Museum"
+      ],
+      "screenshot": "interactions/search-foundation-1440x1000.png"
+    },
+    {
+      "step": "standards-section-height",
+      "note": "Height of the closed 'In museum standards' section (section[aria-labelledby=standards]) on each pinned route that has one, measured in the running build; then one row opened on W-0100 at 390.",
+      "results": [
+        {
+          "route": "/museum/network/works/6529NM-W-0008",
+          "viewport": "1440x1000",
+          "closedSectionHeightPx": 569,
+          "standards": 4
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0029",
+          "viewport": "1440x1000",
+          "closedSectionHeightPx": 387,
+          "standards": 2
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0100",
+          "viewport": "1440x1000",
+          "closedSectionHeightPx": 569,
+          "standards": 4
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0110",
+          "viewport": "1440x1000",
+          "closedSectionHeightPx": 569,
+          "standards": 4
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0001",
+          "viewport": "1440x1000",
+          "closedSectionHeightPx": 355,
+          "standards": 2
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0024",
+          "viewport": "1440x1000",
+          "closedSectionHeightPx": 387,
+          "standards": 2
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0195",
+          "viewport": "1440x1000",
+          "closedSectionHeightPx": 601,
+          "standards": 4
+        },
+        {
+          "route": "/museum/network/artists/guy-bourdin",
+          "viewport": "1440x1000",
+          "closedSectionHeightPx": 229,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/artists/robin-friend",
+          "viewport": "1440x1000",
+          "closedSectionHeightPx": 229,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/organizations/magnum-photos",
+          "viewport": "1440x1000",
+          "closedSectionHeightPx": 261,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/acquisitions/keys-and-gates",
+          "viewport": "1440x1000",
+          "closedSectionHeightPx": 229,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/acquisitions/the-assembly-collection",
+          "viewport": "1440x1000",
+          "closedSectionHeightPx": 229,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/series/southern-horror",
+          "viewport": "1440x1000",
+          "closedSectionHeightPx": 262,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/series/guy-bourdin-portfolio-1-2022",
+          "viewport": "1440x1000",
+          "closedSectionHeightPx": 262,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/decisions/6529nm-2026-001-field-amd-01",
+          "viewport": "1440x1000",
+          "closedSectionHeightPx": 186,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/decisions/1623969",
+          "viewport": "1440x1000",
+          "closedSectionHeightPx": 186,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0008",
+          "viewport": "820x1000",
+          "closedSectionHeightPx": 569,
+          "standards": 4
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0029",
+          "viewport": "820x1000",
+          "closedSectionHeightPx": 387,
+          "standards": 2
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0100",
+          "viewport": "820x1000",
+          "closedSectionHeightPx": 569,
+          "standards": 4
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0110",
+          "viewport": "820x1000",
+          "closedSectionHeightPx": 569,
+          "standards": 4
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0001",
+          "viewport": "820x1000",
+          "closedSectionHeightPx": 355,
+          "standards": 2
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0024",
+          "viewport": "820x1000",
+          "closedSectionHeightPx": 387,
+          "standards": 2
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0195",
+          "viewport": "820x1000",
+          "closedSectionHeightPx": 601,
+          "standards": 4
+        },
+        {
+          "route": "/museum/network/artists/guy-bourdin",
+          "viewport": "820x1000",
+          "closedSectionHeightPx": 229,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/artists/robin-friend",
+          "viewport": "820x1000",
+          "closedSectionHeightPx": 229,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/organizations/magnum-photos",
+          "viewport": "820x1000",
+          "closedSectionHeightPx": 261,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/acquisitions/keys-and-gates",
+          "viewport": "820x1000",
+          "closedSectionHeightPx": 229,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/acquisitions/the-assembly-collection",
+          "viewport": "820x1000",
+          "closedSectionHeightPx": 229,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/series/southern-horror",
+          "viewport": "820x1000",
+          "closedSectionHeightPx": 262,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/series/guy-bourdin-portfolio-1-2022",
+          "viewport": "820x1000",
+          "closedSectionHeightPx": 262,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/decisions/6529nm-2026-001-field-amd-01",
+          "viewport": "820x1000",
+          "closedSectionHeightPx": 186,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/decisions/1623969",
+          "viewport": "820x1000",
+          "closedSectionHeightPx": 186,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0008",
+          "viewport": "390x844",
+          "closedSectionHeightPx": 641,
+          "standards": 4
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0029",
+          "viewport": "390x844",
+          "closedSectionHeightPx": 455,
+          "standards": 2
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0100",
+          "viewport": "390x844",
+          "closedSectionHeightPx": 641,
+          "standards": 4
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0110",
+          "viewport": "390x844",
+          "closedSectionHeightPx": 641,
+          "standards": 4
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0001",
+          "viewport": "390x844",
+          "closedSectionHeightPx": 427,
+          "standards": 2
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0024",
+          "viewport": "390x844",
+          "closedSectionHeightPx": 431,
+          "standards": 2
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0195",
+          "viewport": "390x844",
+          "closedSectionHeightPx": 669,
+          "standards": 4
+        },
+        {
+          "route": "/museum/network/artists/guy-bourdin",
+          "viewport": "390x844",
+          "closedSectionHeightPx": 253,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/artists/robin-friend",
+          "viewport": "390x844",
+          "closedSectionHeightPx": 253,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/organizations/magnum-photos",
+          "viewport": "390x844",
+          "closedSectionHeightPx": 257,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/acquisitions/keys-and-gates",
+          "viewport": "390x844",
+          "closedSectionHeightPx": 277,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/acquisitions/the-assembly-collection",
+          "viewport": "390x844",
+          "closedSectionHeightPx": 301,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/series/southern-horror",
+          "viewport": "390x844",
+          "closedSectionHeightPx": 286,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/series/guy-bourdin-portfolio-1-2022",
+          "viewport": "390x844",
+          "closedSectionHeightPx": 286,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/decisions/6529nm-2026-001-field-amd-01",
+          "viewport": "390x844",
+          "closedSectionHeightPx": 186,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/decisions/1623969",
+          "viewport": "390x844",
+          "closedSectionHeightPx": 186,
+          "standards": 1
+        },
+        {
+          "route": "/museum/network/works/6529NM-W-0100",
+          "viewport": "390x844",
+          "step": "open the Linked Art row",
+          "closedText": [
+            "Linked Art",
+            "›",
+            "Show",
+            "Describes a visual work, with 2 classifications and 4 identifiers."
+          ],
+          "openTextStart": [
+            "Linked Art",
+            "›",
+            "Hide",
+            "Describes a visual work, with 2 classifications and 4 identifiers.",
+            "A shared model for describing art as linked data, built on CIDOC CRM by a community that includes the J. Paul Getty Trust and the Louvre.",
+            "Copy",
+            "Download",
+            "6529NM-W-0100.linked-art.json"
+          ],
+          "screenshot": "interactions/standards-row-open-390x844.png"
+        }
+      ]
+    },
+    {
+      "step": "live-generator-cards",
+      "note": "Live generator cards mount their frame only when the card is within 200 px of the viewport, so a full-page capture shows off-screen cards as empty black boxes. Here each card is scrolled into view and captured 0.8 s and 4 s after its frame is attached; mean and stdev are the card image's average channel brightness and spread (a black box is mean < 12, stdev < 6). Sheets: interactions/live-cards-<viewport>.png.",
+      "results": [
+        {
+          "route": "/museum/network/collection",
+          "viewport": "1440x1000",
+          "liveCards": 8,
+          "cards": [
+            {
+              "work": "Casey Reas, CENTURY #31, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9758,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-1440x1000-01-0.8s.png",
+                "mean": 139,
+                "stdev": 85
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-1440x1000-01-4s.png",
+                "mean": 139,
+                "stdev": 85
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #724, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9681,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-1440x1000-02-0.8s.png",
+                "mean": 202,
+                "stdev": 66
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-1440x1000-02-4s.png",
+                "mean": 202,
+                "stdev": 66
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #401, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9544,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-1440x1000-03-0.8s.png",
+                "mean": 105,
+                "stdev": 86
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-1440x1000-03-4s.png",
+                "mean": 105,
+                "stdev": 86
+              }
+            },
+            {
+              "work": "Casey Reas, Pre-Process #63, 2022",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9669,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-1440x1000-04-0.8s.png",
+                "mean": 234,
+                "stdev": 33
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-1440x1000-04-4s.png",
+                "mean": 232,
+                "stdev": 35
+              }
+            },
+            {
+              "work": "Casey Reas, Phototaxis #308, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9718,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-1440x1000-05-0.8s.png",
+                "mean": 248,
+                "stdev": 21
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-1440x1000-05-4s.png",
+                "mean": 247,
+                "stdev": 21
+              }
+            },
+            {
+              "work": "Casey Reas, 923 EMPTY ROOMS #713, 2023",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 10628,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-1440x1000-06-0.8s.png",
+                "mean": 60,
+                "stdev": 23
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-1440x1000-06-4s.png",
+                "mean": 60,
+                "stdev": 23
+              }
+            },
+            {
+              "work": "Casey Reas, Ex Nihilo (Cosmos) #248, 2026",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9612,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-1440x1000-07-0.8s.png",
+                "mean": 20,
+                "stdev": 41
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-1440x1000-07-4s.png",
+                "mean": 20,
+                "stdev": 41
+              }
+            },
+            {
+              "work": "Snowfro, Chromie Squiggle #6529, 2021",
+              "frameMountedBeforeScroll": false,
+              "msToMount": 4506,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-1440x1000-08-0.8s.png",
+                "mean": 151,
+                "stdev": 118
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-1440x1000-08-4s.png",
+                "mean": 151,
+                "stdev": 118
+              }
+            }
+          ]
+        },
+        {
+          "route": "/museum/network/acquisitions",
+          "viewport": "1440x1000",
+          "liveCards": 5,
+          "cards": [
+            {
+              "work": "Casey Reas, CENTURY #31, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4580,
+              "after0_8s": {
+                "file": "interactions/live-cards/acquisitions-1440x1000-01-0.8s.png",
+                "mean": 141,
+                "stdev": 85
+              },
+              "after4s": {
+                "file": "interactions/live-cards/acquisitions-1440x1000-01-4s.png",
+                "mean": 141,
+                "stdev": 85
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #724, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4519,
+              "after0_8s": {
+                "file": "interactions/live-cards/acquisitions-1440x1000-02-0.8s.png",
+                "mean": 197,
+                "stdev": 70
+              },
+              "after4s": {
+                "file": "interactions/live-cards/acquisitions-1440x1000-02-4s.png",
+                "mean": 197,
+                "stdev": 70
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #401, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4554,
+              "after0_8s": {
+                "file": "interactions/live-cards/acquisitions-1440x1000-03-0.8s.png",
+                "mean": 111,
+                "stdev": 88
+              },
+              "after4s": {
+                "file": "interactions/live-cards/acquisitions-1440x1000-03-4s.png",
+                "mean": 111,
+                "stdev": 88
+              }
+            },
+            {
+              "work": "Casey Reas, Pre-Process #63, 2022",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4653,
+              "after0_8s": {
+                "file": "interactions/live-cards/acquisitions-1440x1000-04-0.8s.png",
+                "mean": 214,
+                "stdev": 53
+              },
+              "after4s": {
+                "file": "interactions/live-cards/acquisitions-1440x1000-04-4s.png",
+                "mean": 209,
+                "stdev": 55
+              }
+            },
+            {
+              "work": "Snowfro, Chromie Squiggle #6529, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4584,
+              "after0_8s": {
+                "file": "interactions/live-cards/acquisitions-1440x1000-05-0.8s.png",
+                "mean": 145,
+                "stdev": 118
+              },
+              "after4s": {
+                "file": "interactions/live-cards/acquisitions-1440x1000-05-4s.png",
+                "mean": 145,
+                "stdev": 118
+              }
+            }
+          ]
+        },
+        {
+          "route": "/museum/network/decisions/6529nm-2026-001-field-amd-01",
+          "viewport": "1440x1000",
+          "liveCards": 7,
+          "cards": [
+            {
+              "work": "Casey Reas, CENTURY #31, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4869,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-1440x1000-01-0.8s.png",
+                "mean": 138,
+                "stdev": 86
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-1440x1000-01-4s.png",
+                "mean": 138,
+                "stdev": 86
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #724, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4808,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-1440x1000-02-0.8s.png",
+                "mean": 203,
+                "stdev": 67
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-1440x1000-02-4s.png",
+                "mean": 203,
+                "stdev": 67
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #401, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4799,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-1440x1000-03-0.8s.png",
+                "mean": 104,
+                "stdev": 86
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-1440x1000-03-4s.png",
+                "mean": 104,
+                "stdev": 86
+              }
+            },
+            {
+              "work": "Casey Reas, Pre-Process #63, 2022",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9717,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-1440x1000-04-0.8s.png",
+                "mean": 244,
+                "stdev": 22
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-1440x1000-04-4s.png",
+                "mean": 243,
+                "stdev": 23
+              }
+            },
+            {
+              "work": "Casey Reas, Phototaxis #308, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 10012,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-1440x1000-05-0.8s.png",
+                "mean": 251,
+                "stdev": 24
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-1440x1000-05-4s.png",
+                "mean": 250,
+                "stdev": 24
+              }
+            },
+            {
+              "work": "Casey Reas, 923 EMPTY ROOMS #713, 2023",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9928,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-1440x1000-06-0.8s.png",
+                "mean": 60,
+                "stdev": 27
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-1440x1000-06-4s.png",
+                "mean": 60,
+                "stdev": 27
+              }
+            },
+            {
+              "work": "Casey Reas, Ex Nihilo (Cosmos) #248, 2026",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9770,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-1440x1000-07-0.8s.png",
+                "mean": 20,
+                "stdev": 44
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-1440x1000-07-4s.png",
+                "mean": 20,
+                "stdev": 44
+              }
+            }
+          ]
+        },
+        {
+          "route": "/museum/network/collection",
+          "viewport": "820x1000",
+          "liveCards": 8,
+          "cards": [
+            {
+              "work": "Casey Reas, CENTURY #31, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4208,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-820x1000-01-0.8s.png",
+                "mean": 139,
+                "stdev": 85
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-820x1000-01-4s.png",
+                "mean": 140,
+                "stdev": 85
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #724, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4205,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-820x1000-02-0.8s.png",
+                "mean": 199,
+                "stdev": 68
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-820x1000-02-4s.png",
+                "mean": 200,
+                "stdev": 68
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #401, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4190,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-820x1000-03-0.8s.png",
+                "mean": 106,
+                "stdev": 86
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-820x1000-03-4s.png",
+                "mean": 106,
+                "stdev": 86
+              }
+            },
+            {
+              "work": "Casey Reas, Pre-Process #63, 2022",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9441,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-820x1000-04-0.8s.png",
+                "mean": 241,
+                "stdev": 31
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-820x1000-04-4s.png",
+                "mean": 240,
+                "stdev": 31
+              }
+            },
+            {
+              "work": "Casey Reas, Phototaxis #308, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9563,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-820x1000-05-0.8s.png",
+                "mean": 246,
+                "stdev": 37
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-820x1000-05-4s.png",
+                "mean": 246,
+                "stdev": 37
+              }
+            },
+            {
+              "work": "Casey Reas, 923 EMPTY ROOMS #713, 2023",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9462,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-820x1000-06-0.8s.png",
+                "mean": 60,
+                "stdev": 22
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-820x1000-06-4s.png",
+                "mean": 60,
+                "stdev": 22
+              }
+            },
+            {
+              "work": "Casey Reas, Ex Nihilo (Cosmos) #248, 2026",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9458,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-820x1000-07-0.8s.png",
+                "mean": 20,
+                "stdev": 39
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-820x1000-07-4s.png",
+                "mean": 20,
+                "stdev": 39
+              }
+            },
+            {
+              "work": "Snowfro, Chromie Squiggle #6529, 2021",
+              "frameMountedBeforeScroll": false,
+              "msToMount": 4404,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-820x1000-08-0.8s.png",
+                "mean": 150,
+                "stdev": 118
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-820x1000-08-4s.png",
+                "mean": 150,
+                "stdev": 118
+              }
+            }
+          ]
+        },
+        {
+          "route": "/museum/network/acquisitions",
+          "viewport": "820x1000",
+          "liveCards": 5,
+          "cards": [
+            {
+              "work": "Casey Reas, CENTURY #31, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4173,
+              "after0_8s": {
+                "file": "interactions/live-cards/acquisitions-820x1000-01-0.8s.png",
+                "mean": 139,
+                "stdev": 85
+              },
+              "after4s": {
+                "file": "interactions/live-cards/acquisitions-820x1000-01-4s.png",
+                "mean": 139,
+                "stdev": 85
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #724, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4173,
+              "after0_8s": {
+                "file": "interactions/live-cards/acquisitions-820x1000-02-0.8s.png",
+                "mean": 198,
+                "stdev": 71
+              },
+              "after4s": {
+                "file": "interactions/live-cards/acquisitions-820x1000-02-4s.png",
+                "mean": 198,
+                "stdev": 71
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #401, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4173,
+              "after0_8s": {
+                "file": "interactions/live-cards/acquisitions-820x1000-03-0.8s.png",
+                "mean": 107,
+                "stdev": 87
+              },
+              "after4s": {
+                "file": "interactions/live-cards/acquisitions-820x1000-03-4s.png",
+                "mean": 107,
+                "stdev": 87
+              }
+            },
+            {
+              "work": "Casey Reas, Pre-Process #63, 2022",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4174,
+              "after0_8s": {
+                "file": "interactions/live-cards/acquisitions-820x1000-04-0.8s.png",
+                "mean": 219,
+                "stdev": 51
+              },
+              "after4s": {
+                "file": "interactions/live-cards/acquisitions-820x1000-04-4s.png",
+                "mean": 211,
+                "stdev": 54
+              }
+            },
+            {
+              "work": "Snowfro, Chromie Squiggle #6529, 2021",
+              "frameMountedBeforeScroll": false,
+              "msToMount": 4748,
+              "after0_8s": {
+                "file": "interactions/live-cards/acquisitions-820x1000-05-0.8s.png",
+                "mean": 148,
+                "stdev": 118
+              },
+              "after4s": {
+                "file": "interactions/live-cards/acquisitions-820x1000-05-4s.png",
+                "mean": 148,
+                "stdev": 118
+              }
+            }
+          ]
+        },
+        {
+          "route": "/museum/network/decisions/6529nm-2026-001-field-amd-01",
+          "viewport": "820x1000",
+          "liveCards": 7,
+          "cards": [
+            {
+              "work": "Casey Reas, CENTURY #31, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4250,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-820x1000-01-0.8s.png",
+                "mean": 139,
+                "stdev": 86
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-820x1000-01-4s.png",
+                "mean": 139,
+                "stdev": 86
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #724, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4252,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-820x1000-02-0.8s.png",
+                "mean": 203,
+                "stdev": 66
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-820x1000-02-4s.png",
+                "mean": 203,
+                "stdev": 66
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #401, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 5824,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-820x1000-03-0.8s.png",
+                "mean": 104,
+                "stdev": 86
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-820x1000-03-4s.png",
+                "mean": 104,
+                "stdev": 86
+              }
+            },
+            {
+              "work": "Casey Reas, Pre-Process #63, 2022",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 5840,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-820x1000-04-0.8s.png",
+                "mean": 242,
+                "stdev": 21
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-820x1000-04-4s.png",
+                "mean": 238,
+                "stdev": 26
+              }
+            },
+            {
+              "work": "Casey Reas, Phototaxis #308, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 5899,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-820x1000-05-0.8s.png",
+                "mean": 249,
+                "stdev": 18
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-820x1000-05-4s.png",
+                "mean": 248,
+                "stdev": 19
+              }
+            },
+            {
+              "work": "Casey Reas, 923 EMPTY ROOMS #713, 2023",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 5805,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-820x1000-06-0.8s.png",
+                "mean": 60,
+                "stdev": 26
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-820x1000-06-4s.png",
+                "mean": 60,
+                "stdev": 26
+              }
+            },
+            {
+              "work": "Casey Reas, Ex Nihilo (Cosmos) #248, 2026",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9073,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-820x1000-07-0.8s.png",
+                "mean": 20,
+                "stdev": 43
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-820x1000-07-4s.png",
+                "mean": 20,
+                "stdev": 43
+              }
+            }
+          ]
+        },
+        {
+          "route": "/museum/network/collection",
+          "viewport": "390x844",
+          "liveCards": 8,
+          "cards": [
+            {
+              "work": "Casey Reas, CENTURY #31, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4189,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-390x844-01-0.8s.png",
+                "mean": 141,
+                "stdev": 84
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-390x844-01-4s.png",
+                "mean": 141,
+                "stdev": 84
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #724, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4171,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-390x844-02-0.8s.png",
+                "mean": 200,
+                "stdev": 67
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-390x844-02-4s.png",
+                "mean": 200,
+                "stdev": 67
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #401, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4172,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-390x844-03-0.8s.png",
+                "mean": 107,
+                "stdev": 86
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-390x844-03-4s.png",
+                "mean": 107,
+                "stdev": 86
+              }
+            },
+            {
+              "work": "Casey Reas, Pre-Process #63, 2022",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4174,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-390x844-04-0.8s.png",
+                "mean": 223,
+                "stdev": 45
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-390x844-04-4s.png",
+                "mean": 213,
+                "stdev": 48
+              }
+            },
+            {
+              "work": "Casey Reas, Phototaxis #308, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9052,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-390x844-05-0.8s.png",
+                "mean": 251,
+                "stdev": 28
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-390x844-05-4s.png",
+                "mean": 250,
+                "stdev": 28
+              }
+            },
+            {
+              "work": "Casey Reas, 923 EMPTY ROOMS #713, 2023",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9235,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-390x844-06-0.8s.png",
+                "mean": 60,
+                "stdev": 23
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-390x844-06-4s.png",
+                "mean": 60,
+                "stdev": 23
+              }
+            },
+            {
+              "work": "Casey Reas, Ex Nihilo (Cosmos) #248, 2026",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9153,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-390x844-07-0.8s.png",
+                "mean": 20,
+                "stdev": 37
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-390x844-07-4s.png",
+                "mean": 20,
+                "stdev": 38
+              }
+            },
+            {
+              "work": "Snowfro, Chromie Squiggle #6529, 2021",
+              "frameMountedBeforeScroll": false,
+              "msToMount": 4375,
+              "after0_8s": {
+                "file": "interactions/live-cards/collection-390x844-08-0.8s.png",
+                "mean": 150,
+                "stdev": 118
+              },
+              "after4s": {
+                "file": "interactions/live-cards/collection-390x844-08-4s.png",
+                "mean": 150,
+                "stdev": 118
+              }
+            }
+          ]
+        },
+        {
+          "route": "/museum/network/acquisitions",
+          "viewport": "390x844",
+          "liveCards": 5,
+          "cards": [
+            {
+              "work": "Casey Reas, CENTURY #31, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4350,
+              "after0_8s": {
+                "file": "interactions/live-cards/acquisitions-390x844-01-0.8s.png",
+                "mean": 146,
+                "stdev": 84
+              },
+              "after4s": {
+                "file": "interactions/live-cards/acquisitions-390x844-01-4s.png",
+                "mean": 145,
+                "stdev": 84
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #724, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4353,
+              "after0_8s": {
+                "file": "interactions/live-cards/acquisitions-390x844-02-0.8s.png",
+                "mean": 190,
+                "stdev": 73
+              },
+              "after4s": {
+                "file": "interactions/live-cards/acquisitions-390x844-02-4s.png",
+                "mean": 190,
+                "stdev": 73
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #401, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4354,
+              "after0_8s": {
+                "file": "interactions/live-cards/acquisitions-390x844-03-0.8s.png",
+                "mean": 120,
+                "stdev": 91
+              },
+              "after4s": {
+                "file": "interactions/live-cards/acquisitions-390x844-03-4s.png",
+                "mean": 120,
+                "stdev": 90
+              }
+            },
+            {
+              "work": "Casey Reas, Pre-Process #63, 2022",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4303,
+              "after0_8s": {
+                "file": "interactions/live-cards/acquisitions-390x844-04-0.8s.png",
+                "mean": 215,
+                "stdev": 59
+              },
+              "after4s": {
+                "file": "interactions/live-cards/acquisitions-390x844-04-4s.png",
+                "mean": 211,
+                "stdev": 58
+              }
+            },
+            {
+              "work": "Snowfro, Chromie Squiggle #6529, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4320,
+              "after0_8s": {
+                "file": "interactions/live-cards/acquisitions-390x844-05-0.8s.png",
+                "mean": 140,
+                "stdev": 117
+              },
+              "after4s": {
+                "file": "interactions/live-cards/acquisitions-390x844-05-4s.png",
+                "mean": 140,
+                "stdev": 117
+              }
+            }
+          ]
+        },
+        {
+          "route": "/museum/network/decisions/6529nm-2026-001-field-amd-01",
+          "viewport": "390x844",
+          "liveCards": 7,
+          "cards": [
+            {
+              "work": "Casey Reas, CENTURY #31, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4246,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-390x844-01-0.8s.png",
+                "mean": 139,
+                "stdev": 86
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-390x844-01-4s.png",
+                "mean": 140,
+                "stdev": 86
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #724, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4253,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-390x844-02-0.8s.png",
+                "mean": 204,
+                "stdev": 65
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-390x844-02-4s.png",
+                "mean": 204,
+                "stdev": 65
+              }
+            },
+            {
+              "work": "Casey Reas, CENTURY #401, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4236,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-390x844-03-0.8s.png",
+                "mean": 105,
+                "stdev": 87
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-390x844-03-4s.png",
+                "mean": 105,
+                "stdev": 87
+              }
+            },
+            {
+              "work": "Casey Reas, Pre-Process #63, 2022",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 4197,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-390x844-04-0.8s.png",
+                "mean": 244,
+                "stdev": 16
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-390x844-04-4s.png",
+                "mean": 241,
+                "stdev": 20
+              }
+            },
+            {
+              "work": "Casey Reas, Phototaxis #308, 2021",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 5105,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-390x844-05-0.8s.png",
+                "mean": 253,
+                "stdev": 11
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-390x844-05-4s.png",
+                "mean": 251,
+                "stdev": 13
+              }
+            },
+            {
+              "work": "Casey Reas, 923 EMPTY ROOMS #713, 2023",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 5121,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-390x844-06-0.8s.png",
+                "mean": 60,
+                "stdev": 27
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-390x844-06-4s.png",
+                "mean": 60,
+                "stdev": 27
+              }
+            },
+            {
+              "work": "Casey Reas, Ex Nihilo (Cosmos) #248, 2026",
+              "frameMountedBeforeScroll": true,
+              "msToMount": 9020,
+              "after0_8s": {
+                "file": "interactions/live-cards/decision-field-amendment-390x844-07-0.8s.png",
+                "mean": 20,
+                "stdev": 43
+              },
+              "after4s": {
+                "file": "interactions/live-cards/decision-field-amendment-390x844-07-4s.png",
+                "mean": 20,
+                "stdev": 43
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,10 +1,10 @@
 import { parseAbi } from "viem";
 
 /**
- * The read functions of `IProvenanceRegistry` (contract release
- * `v1.0.0-beta.1`, the interface of tag `v1.0.0-rc.4`) this route uses. Struct
- * layouts match the interface field for field; from `v1.0.0-rc.3` on, a
- * release records the account that sealed it (`sealedBy`).
+ * The read functions of `IProvenanceRegistry` at contract tag
+ * `v1.0.0-beta.3` that this route uses. Struct layouts match that interface
+ * field for field, including the account that sealed a release
+ * (`sealedBy`).
  */
 export const PROVENANCE_REGISTRY_READ_ABI = parseAbi([
   "struct HashRef { uint16 algorithm; bytes32 digest; bytes32 canonicalizationId; }",
@@ -26,6 +26,7 @@ export const PROVENANCE_REGISTRY_READ_ABI = parseAbi([
   "function subject(bytes32 subjectId) view returns (Subject)",
   "function latest(bytes32 subjectId) view returns (Version)",
   "function current(bytes32 subjectId) view returns (Version)",
+  "function getVersion(bytes32 subjectId, uint32 version) view returns (Version)",
   "function releaseCount() view returns (uint32)",
   "function getRelease(uint32 releaseId) view returns (Release)",
   "function schema(bytes32 schemaId) view returns (Schema)",

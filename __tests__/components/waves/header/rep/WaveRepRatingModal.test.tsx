@@ -1,3 +1,5 @@
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { t } from "@/i18n/messages";
 import { AuthContext } from "@/components/auth/Auth";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import WaveRepRatingModal from "@/components/waves/header/rep/WaveRepRatingModal";
@@ -132,6 +134,72 @@ describe("WaveRepRatingModal", () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it("updates the REP dialog language without resetting an edited amount", async () => {
+    renderModal();
+    const amount = await changeAmount("15");
+    try {
+      act(() => setLanguagePreference("de-DE"));
+      expect(
+        screen.getByText(t("de-DE", "waves.rep.modal.title"))
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(t("de-DE", "waveFeedback.rep.available"))
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(t("de-DE", "waveFeedback.rep.currentCategory"))
+      ).toBeInTheDocument();
+      expect(amount).toBeInTheDocument();
+      expect(amount).toHaveValue("15");
+      expect(commonApiPostMock).not.toHaveBeenCalled();
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
+  });
+
+  it("updates the category error while preserving invalid input", () => {
+    renderModal();
+    const category = screen.getByLabelText("Category");
+    fireEvent.change(category, { target: { value: "invalid#name" } });
+    expect(category).toHaveAccessibleDescription(
+      "Use 1-100 letters, numbers, spaces, apostrophes, or basic punctuation."
+    );
+    try {
+      act(() => setLanguagePreference("de-DE"));
+      expect(category).toHaveValue("invalid#name");
+      expect(category).toHaveAttribute("aria-invalid", "true");
+      expect(category).toHaveAccessibleDescription(
+        t("de-DE", "waveFeedback.rep.categoryLength")
+      );
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
+  });
+
+  it("localizes a session check failure without posting a rating", async () => {
+    const requestAuth = jest.fn().mockRejectedValue(new Error("failed"));
+    const { setToast } = renderModal({ requestAuth });
+    await changeAmount("15");
+    try {
+      act(() => setLanguagePreference("de-DE"));
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: t("de-DE", "waves.streamControls.rep.saveAccessibleLabel"),
+        })
+      );
+      await waitFor(() =>
+        expect(setToast).toHaveBeenCalledWith(
+          expect.objectContaining({
+            title: t("de-DE", "waveFeedback.rep.sessionFailed"),
+            type: "error",
+          })
+        )
+      );
+      expect(commonApiPostMock).not.toHaveBeenCalled();
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("keeps an edited amount while category text settles and round-trips", async () => {
@@ -311,12 +379,18 @@ describe("WaveRepRatingModal", () => {
     writers.useChainWavesWriters.mockReturnValue({ waveRating });
     try {
       const requestAuth = jest.fn().mockResolvedValue({ success: true });
-      const { onClose } = renderModal({ requestAuth });
+      const { onClose, setToast } = renderModal({ requestAuth });
       await changeAmount("15");
 
       fireEvent.click(screen.getByRole("button", { name: "Save Wave REP" }));
 
       await waitFor(() => expect(onClose).toHaveBeenCalled());
+      // Done once a block holds it, with the note until its block is final.
+      expect(setToast).toHaveBeenCalledWith({
+        title: "Wave REP updated.",
+        description: "Final in a few minutes.",
+        type: "success",
+      });
       expect(waveRating).toHaveBeenCalledWith({
         waveId: "wave-1",
         category: "quality",

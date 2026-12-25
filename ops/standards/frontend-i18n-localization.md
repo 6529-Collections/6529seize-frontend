@@ -1,20 +1,107 @@
-# Frontend I18n and Localization Standard
+# Frontend internationalization and localization
 
-## Target
+## Choosing a locale
 
-The frontend must become translation-ready and locale-aware progressively. New
-or touched user-facing UI should avoid hardcoded copy and should format
-locale-sensitive values through approved helpers.
+When you change a control, translate its visible text and accessible name
+together. Use the same locale to format dates, numbers and other values.
 
-The initial locale set is:
+### Browser and page languages
 
-- `en-US`: canonical source locale and default
-- `en-GB`: English UK variant
-- `fr-FR`: French
-- `es-ES`: Spanish
-- `de-DE`: German
+Use `useBrowserLocale()` for controls that follow browser preferences. The
+74 entries in `MESSAGE_LOCALES` also apply to the document language after
+hydration. Use BCP 47 tags.
 
-Use BCP 47 locale identifiers. Treat "EN-UK" as `en-GB`.
+- The five tags in `SUPPORTED_LOCALES` work in browser preferences and as
+  explicit `?locale=` values on routes that support them. They are US English
+  (`en-US`, the source and default), UK English (`en-GB`), French (`fr-FR`),
+  Spanish (`es-ES`) and German (`de-DE`).
+- Browser preferences also support Brazilian Portuguese (`pt-BR`), Japanese
+  (`ja-JP`), Simplified Chinese (`zh-Hans`), Traditional Chinese (`zh-Hant`),
+  Korean (`ko-KR`), Turkish (`tr-TR`) and Russian (`ru-RU`).
+- Arabic (`ar`), Hebrew (`he-IL`), Persian (`fa-IR`) and Urdu (`ur-PK`) use the
+  browser preference or picker. Regional Arabic tags such as `ar-EG` select
+  `ar`. Follow the loaded locale for reading direction in the document and
+  portals. Use logical offsets for navigation. Isolate wallet addresses with
+  `dir="ltr"` and mixed-language names with `dir="auto"`. Preserve actual
+  addresses and signing bytes.
+- The picker lists every entry in `MESSAGE_LOCALES` by its native name.
+  For example, a browser that requests Punjabi in the Arabic script should
+  continue to its next preference instead of receiving Gurmukhi.
+
+In `i18n/locales.ts`, `SupportedLocale` aliases `MessageLocale`. Both types
+cover the full picker. For explicit page choices, use `RouteLocale` and
+`isSupportedLocale()`. They use the five tags in `SUPPORTED_LOCALES`.
+Use `en-GB` for UK English. An unsupported query value cannot select a
+browser-only locale.
+
+Header search uses `useBrowserLocale("headerSearch")`. Artwork sharing uses
+`useBrowserLocale("artworkShare", override)`. Page sharing and device
+connection use `usePageShareLocale()`, which calls
+`useBrowserLocale("pageShare", override)`. Both sharing scopes give a
+supported page locale priority over the browser preference. Set `lang` on
+each translated trigger and dialog, including dialogs rendered in a portal.
+
+Browser preferences apply in order. For each preference, use an exact match
+or the single compatible language variant, such as `es-ES` for `es-MX`.
+English defaults to `en-US` outside the UK. Generic Norwegian (`no`) selects
+Bokmål (`nb-NO`). For Nynorsk (`nn`), try the next preference.
+For Chinese, honor an explicit script first. Otherwise use the region to
+select the script, such as `zh-Hant` for `zh-TW`. Skip incompatible scripts.
+
+### Shared catalogs
+
+Contribute shared UI text, including US English and UK overrides, in
+[6529 Translate](https://github.com/6529-Collections/6529-translate).
+The [translation lock](../../i18n/catalogs/translation-lock.json) pins one
+commit for sitewide messages, header search, artwork sharing and
+page sharing. These files ship with the frontend. Neither the app nor its
+build fetches translations or needs a separate checkout.
+
+When you introduce a new US English ID, choose its frontend root or feature
+namespace as described below. Keep the registration and the upstream change
+together in the consuming frontend PR. In 6529 Translate, cover every
+non-English locale in `MESSAGE_LOCALES`. Review UK English separately. A UK
+entry can match the US text. Missing UK entries use the US source. Consult the
+[project brief](https://github.com/6529-Collections/6529-translate/blob/main/BRIEF.md),
+glossary and screen notes before translation or review. Speakers can submit
+corrections there at any time. Check product terms, placeholders, plurals
+and spoken labels. An imported entry can still need linguistic review.
+
+For an update, check the upstream review manifest and run the catalog tests
+there. Select its full commit SHA and run the following commands from the
+frontend checkout.
+
+```sh
+6529 exec node scripts/translations/sync.cjs --write <local-translate-repo> <full-commit>
+6529 exec node scripts/translations/sync.cjs --check <local-translate-repo> <full-commit>
+6529 exec node scripts/translations/sync.cjs --check
+```
+
+The tool reads Git objects from the selected commit. It stages a temporary
+copy and verifies the assembled dictionaries before changing frontend files.
+The first two commands need the local 6529 Translate repository. The final
+check and the translation pin test use only the frontend snapshot. Never
+refresh the lock by hand. Review the generated diff and commit the snapshot
+and lock together. Verify changed labels, spoken names and narrow layouts in
+the affected screens.
+
+Keep the English source split across the root and feature namespaces. The
+artwork catalog owns four native save outcomes registered by the save-to-device
+namespace. Sitewide overlays omit keys already in a dedicated catalog or an
+existing typed or JSON dictionary. Keep each ID in one place. A computed
+literal that cannot be updated unambiguously needs an explicit keyed string
+in its owning module. Remove retired native UK entries when the upstream
+catalog returns to US inheritance. Run the sync again after such registration
+changes. For protected fragments, the upstream slot bindings must match the
+trusted US source in the frontend. Never edit a link, command or markup
+through a translation.
+
+Sidebar sections and page search results follow the selected interface
+language. Preserve section keys, group IDs and route paths across language
+changes. Use the same visibility checks for translated results and English
+search aliases. Keep English titles and breadcrumbs searchable by route.
+Check the title and breadcrumb language tags independently on mixed-language
+results, including the English Drop Forge titles.
 
 ## Applies To
 
@@ -53,8 +140,8 @@ specific translation feature is added.
 
 ## Progressive Routing Policy
 
-Do not move the full app under `app/[lang]` as part of the first migration wave.
-The first wave makes components message-backed and locale-format-ready.
+Keep existing URLs when you move a component’s copy into a dictionary.
+Format values in that component without moving the app under `app/[lang]`.
 
 Localized route prefixes can be introduced later route by route when the page
 has message coverage, metadata policy, canonical links, and QA for supported
@@ -67,7 +154,7 @@ locales.
 - Missing keys fall back to `en-US`.
 - Missing fallback keys should fail loudly in development or tests when the
   helper supports it.
-- Keep fallback debt visible in the page or workstream tracker.
+- List any remaining English fallbacks by page and message ID in the PR.
 
 ### Dictionary Loading
 
@@ -100,7 +187,10 @@ locales.
   client baseline.
 - Until a locale's dictionary loads, `t()` returns `en-US` copy, never a key.
   `useBrowserLocale` switches only after the dictionary arrives, and pages
-  opened with `?locale=` wait for it before hydrating.
+  opened with a supported `?locale=` wait for it before hydrating. If a new
+  browser dictionary fails to load, keep the previous language.
+- Use `getMessageLocale` for the `lang` of a label that can fall back to
+  English. Mark static English sections with their actual language too.
 
 ## Formatting Policy
 
@@ -138,7 +228,11 @@ available.
 
 For each migrated page or component:
 
-- Render with `en-US`, `en-GB`, `fr-FR`, `es-ES`, and `de-DE`.
+- Verify all 74 browser preferences separately from the five explicit route
+  tags. Test delayed dictionary loading, preference changes and a missing
+  translation. Check that a page or dialog override leaves the document
+  language unchanged. Inspect `lang` on the translated region, any dialog
+  rendered in a portal and the surrounding page.
 - Check that long labels wrap without overlap or clipped buttons.
 - Check that accessible labels translate or fall back consistently.
 - Check that dates, numbers, and sorted labels follow the selected locale.

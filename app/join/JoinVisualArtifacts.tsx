@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/join-6529";
 import { ChatBubbleLeftRightIcon } from "@heroicons/react/24/outline";
 import type { CSSProperties } from "react";
 
@@ -55,10 +56,8 @@ export const getMemeCardAriaLabel = (
 
 export function AmbientArtifacts({
   className,
-  locale,
 }: {
   readonly className?: string;
-  readonly locale: SupportedLocale;
 }) {
   return (
     <div
@@ -72,7 +71,7 @@ export function AmbientArtifacts({
         className="tw-absolute -tw-left-12 tw-top-10 tw-w-48 tw-opacity-[0.16] motion-safe:tw-animate-hero-float"
         style={artifactFloatStyle("-8deg")}
       >
-        <WaveVisual label={m(locale, "join6529.visual.wave")} />
+        <WaveVisual />
       </div>
     </div>
   );
@@ -120,14 +119,12 @@ export function MemeFan({
   );
 }
 
-function WaveVisual({ label }: { readonly label: string }) {
+function WaveVisual() {
   return (
     <div className="tw-relative tw-w-44 tw-rounded-lg tw-border tw-border-solid tw-border-white/15 tw-bg-[#121218]/90 tw-p-3 tw-shadow-[0_18px_45px_rgba(0,0,0,0.45)]">
       <div className="tw-mb-3 tw-flex tw-items-center tw-gap-2 tw-text-primary-300/80">
         <ChatBubbleLeftRightIcon className="tw-h-3.5 tw-w-3.5" />
-        <span className="tw-text-[9px] tw-font-semibold tw-uppercase tw-tracking-wide">
-          {label}
-        </span>
+        <div className="tw-h-1.5 tw-w-12 tw-rounded-full tw-bg-current" />
       </div>
       <div className="tw-space-y-2">
         <div className="tw-h-1.5 tw-w-4/5 tw-rounded-full tw-bg-white/40" />

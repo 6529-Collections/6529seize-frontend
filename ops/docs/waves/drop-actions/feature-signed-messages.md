@@ -82,7 +82,7 @@ app link. Use 6529.io for **6529 Desktop**, or v0.4.1 or later if connecting
   first and the full Encrypted DMs explanation second. If only one is missing,
   it shows **Turn on signed posts** or **Turn on encrypted DMs**. The **Sign** button
   explicitly names both or the remaining permission. The action is absent when
-  both are on. `/messages/encrypted` uses the same consent content inline.
+  both are on. `/messages` uses the same consent content inline.
   No device-setup popup opens automatically after sign-in.
 - **Connection sharing.** Supported receiving apps can sign in and enroll from
   one browser-approved secure link, without connecting a wallet in the app.
@@ -180,9 +180,9 @@ If this browser cannot read its own keys (for example when its site storage is
 unavailable), no entry is marked **This device**: the page says so, and the
 revoke confirmation warns that the permission may be this browser's own.
 
-**Rename** on this browser's card updates its server name, reflected on other
-devices when their lists refresh; linked signing and encryption entries share
-it. It is not a local nickname.
+Open the three-dot menu beside the browser’s name and select **Rename**.
+Other devices show the new name when their lists refresh. Linked signing
+and encryption entries share the name.
 Generating a secure connection QR alone creates no active device entry: the
 receiving app must accept and register it.
 
@@ -443,11 +443,12 @@ post again."
   the author's own device, so a proxy can't post, edit or react for them."
 - **Scripts and external API clients:** a client that signs in through the
   documented script login (`/api/auth/session-nonce` with `client_type=native`,
-  see [API Authentication and Media Drop Flow](../../api-tool/feature-api-authentication-and-media-drop-flow.md))
-  gets a session but no device grant: that login accepts no device key, so
-  signing in again does not help. Its `POST /api/drops` in a moved wave is
-  refused as above. There is no published guide yet for an external client to
-  hold a device grant and sign its drops.
+  see [API Docs](../../api-tool/feature-api-docs.md)) gets a session but no
+  device grant. That login accepts no device key, so signing in again does not
+  help. Its unsigned `POST /api/drops` in a moved wave is refused as above. The
+  `Chat in waves` guide at `/tools/api/chat-in-waves` shows how a script
+  registers a device grant with its wallet and posts drops that the device key
+  signs.
 - **6529.io's own bots:** bots that write inside 6529.io's backend process
   are not refused. The GitHub bot posts through the API like any client: when
   it cannot sign, its post is refused and the GitHub webhook answers HTTP 503,
@@ -456,8 +457,8 @@ post again."
 ## Limitations / Notes
 
 - Votes and ratings are not signed in this step.
-- Copy is available in en-US; other locales fall back to en-US until
-  translations are added.
+- Signed message notices, prompts and device security labels follow browser
+  preferences where translations exist. Missing text appears in US English.
 
 ## Localization exceptions
 
@@ -471,17 +472,6 @@ post again."
 | User impact               | Wallet users in other locales read the grant statement in English                                                                                                                                                                                   |
 | Owner or follow-up        | Frontend and backend maintainers jointly; the text is a signed commitment that both sides render and compare byte for byte, so it is not translatable through the message system                                                                    |
 | Expected remediation      | If localized statements are wanted, add them as new versioned statement templates on both sides (with vectors), never by interpolating translated copy into the current one                                                                         |
-
-### Signed messages UI
-
-| Field                     | Current exception                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Route or component        | `components/device-signing/SignedMessagesNotice.tsx`, `components/device-signing/SignedWriteDecisionHost.tsx`, Preferences Devices & security tab (`/preferences?tab=security`, copy in `i18n/messages/devices-security.ts`), `components/waves/drops/signature/DropSignatureDialog.tsx`, `components/waves/drops/signature/DropGroupSignatureDialog.tsx`, `components/waves/drops/signature/DropAuthorSignedMarker.tsx` |
-| Untranslated surface      | All copy in `i18n/messages/signed-messages.ts` (notice, signature dialogs, signed-by-author seals, "Couldn't sign" prompts) and `i18n/messages/devices-security.ts` (the Devices & security tab); plural forms use `.one` and `.other` keys                                                                                                                                                                             |
-| Current fallback behavior | Keys exist only in `en-US`; other locales fall back to `en-US`. Dates and lists already use `formatDate` and `formatList`                                                                                                                                                                                                                                                  |
-| User impact               | Users of other locales see English copy for this feature                                                                                                                                                                                                                                                                                                                   |
-| Owner or follow-up        | Frontend localization maintainers; translations are outstanding now that the feature is on in production                                                                                                                                                                                                                                                                   |
-| Expected remediation      | Add en-GB, fr-FR, es-ES and de-DE entries for the `signedMessages.*`, `devicesSecurity.*` and `preferences.tabs.security` keys with fallback tests                                                                                                                                                                                                                         |
 
 ## Related Pages
 
@@ -499,10 +489,10 @@ the receiving wallet. Working receiver keys and
 history are preserved; source history is not copied. See
 [Encrypted messages](../../encrypted-messages.md#setup-through-connection-sharing).
 
-The avatar shield describes this device's two permissions independently of wallet
-connection. Its shared desktop tooltip includes connection status and Signed Posts /
-Encrypted DMs states; mobile prints the same information in the sidepanel. See
-[Device Status](../../navigation/feature-wallet-account-controls.md#device-status).
+The [avatar shield](../../navigation/feature-wallet-account-controls.md#device-status)
+shows the state of signed posts, encrypted DMs and encrypted backup on this
+device. Hover over the avatar on desktop or open the side panel on mobile
+to see each status.
 
 The sign-in dialog retains **Cancel** and Escape without a top-right close button
 or SIWE/auth-version explanation. Backdrop clicks do not dismiss it. Canceling an

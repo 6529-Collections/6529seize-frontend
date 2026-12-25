@@ -28,7 +28,7 @@ const mockDeviceInfo = jest.mocked(useDeviceInfo);
 describe("UserPageDropModal", () => {
   beforeEach(() => {
     mockModal.mockReturnValue({
-      activeDrop: { id: "artwork" } as NonNullable<
+      activeDrop: { id: "artwork", wave: { id: "wave-1" } } as NonNullable<
         ReturnType<typeof useDropModal>["activeDrop"]
       >,
       drop: undefined,

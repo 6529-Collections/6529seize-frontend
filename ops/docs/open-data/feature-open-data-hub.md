@@ -5,8 +5,9 @@ Parent: [Open Data Index](README.md)
 ## Overview
 
 `/open-data` is the Open Data hub route.
-It shows dataset cards only. File tables and download links are handled on
-dataset routes.
+It shows dataset cards. File tables and download links are handled on
+dataset routes, apart from the `xTDH grants` card, which links to its files
+directly.
 
 ## Location in the Site
 
@@ -26,13 +27,16 @@ dataset routes.
 
 1. Open `/open-data`.
 2. Pick a dataset card:
+   - xTDH grants (links to its files; see
+     [xTDH Grants Files](feature-xtdh-grants-files.md))
    - Network Metrics
    - 6529bot Usage
    - Meme Subscriptions (conditional visibility)
    - Rememes
    - Team
    - Royalties
-3. The selected card opens its dataset route under `/open-data/*`.
+3. The selected card opens its dataset route under `/open-data/*`. The
+   `xTDH grants` links redirect to a CSV file instead.
 
 Web sidebar navigation also includes direct links to each dataset route.
 Native app menu navigation links only to `/open-data`.
@@ -52,10 +56,12 @@ Native app menu navigation links only to `/open-data`.
 ## Limitations
 
 - The hub has no search, filtering, or sorting controls.
-- Cards are route links only.
+- Cards are route links only, apart from the `xTDH grants` card's file
+  links.
 
 ## Related Route Behavior
 
+- [xTDH Grants Files](feature-xtdh-grants-files.md)
 - [Consolidated Network Metrics Downloads](feature-network-metrics-downloads.md)
 - [Meme Subscriptions](feature-meme-subscriptions.md)
 - [Rememes Downloads](feature-rememes-uploads.md)

@@ -2,15 +2,27 @@ import { Capacitor } from "@capacitor/core";
 import { Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 
+import { createDeferredPromise } from "@/__tests__/utils/deferredPromise";
 import {
+  downloadAndSaveToDeviceInNativeApp,
   downloadAndShareInNativeApp,
   removeStaleSharedFiles,
+  saveFetchedBlobToDeviceInNativeApp,
   shareFetchedBlobInNativeApp,
   shareTextFileInNativeApp,
 } from "@/helpers/capacitorBlobDownload.helpers";
+import { saveCachedFileToDevice } from "@/helpers/native-media-save.helpers";
+import { requestAppToast } from "@/components/utils/toast/appToastRequest";
+
+const mockMediaShareFile = jest.fn();
+
+jest.mock("@/components/utils/toast/appToastRequest", () => ({
+  requestAppToast: jest.fn(),
+}));
 
 jest.mock("@capacitor/core", () => ({
-  Capacitor: { getPlatform: jest.fn() },
+  Capacitor: { getPlatform: jest.fn(), isPluginAvailable: jest.fn() },
+  registerPlugin: () => ({ shareFile: mockMediaShareFile }),
 }));
 jest.mock("@capacitor/filesystem", () => ({
   Directory: { Cache: "CACHE", Documents: "DOCUMENTS" },
@@ -25,6 +37,14 @@ jest.mock("@capacitor/filesystem", () => ({
   },
 }));
 jest.mock("@capacitor/share", () => ({ Share: { share: jest.fn() } }));
+jest.mock("@/helpers/native-media-save.helpers", () => ({
+  saveCachedFileToDevice: jest.fn(),
+}));
+
+const SAVED = {
+  uri: "content://media/external/downloads/1",
+  collection: "downloads",
+} as const;
 
 const MINUTE = 60_000;
 const ANDROID_RETENTION_MS = 2 * MINUTE;
@@ -53,6 +73,8 @@ beforeEach(() => {
   now += 60 * MINUTE;
   jest.spyOn(Date, "now").mockImplementation(() => now);
   jest.mocked(Capacitor.getPlatform).mockReturnValue("ios");
+  jest.mocked(Capacitor.isPluginAvailable).mockReturnValue(false);
+  mockMediaShareFile.mockResolvedValue({ savedToPhotos: false });
   jest.mocked(Filesystem.writeFile).mockResolvedValue({ uri: "file://x" });
   jest.mocked(Filesystem.downloadFile).mockResolvedValue({ path: "x" });
   jest.mocked(Filesystem.getUri).mockResolvedValue({ uri: "file://shared" });
@@ -60,6 +82,7 @@ beforeEach(() => {
   jest.mocked(Filesystem.mkdir).mockResolvedValue();
   jest.mocked(Filesystem.readdir).mockResolvedValue({ files: [] });
   jest.mocked(Share.share).mockResolvedValue({});
+  jest.mocked(saveCachedFileToDevice).mockResolvedValue(SAVED);
 });
 
 afterEach(() => {
@@ -275,3 +298,160 @@ async function waitForCalls(mock: jest.Mock, count: number): Promise<void> {
   }
   expect(mock.mock.calls).toHaveLength(count);
 }
+
+describe("saveFetchedBlobToDeviceInNativeApp", () => {
+  const blob = new Blob(["decrypted bytes"], { type: "text/plain" });
+  const expectedPath = () => `share-temp/${now}-my_file.txt`;
+
+  it("saves the cached copy and removes it straight away, even on Android", async () => {
+    jest.mocked(Capacitor.getPlatform).mockReturnValue("android");
+
+    await expect(
+      saveFetchedBlobToDeviceInNativeApp(blob, "my file.txt")
+    ).resolves.toEqual(SAVED);
+
+    expect(Filesystem.writeFile).toHaveBeenCalledWith(
+      expect.objectContaining({ directory: "CACHE", path: expectedPath() })
+    );
+    expect(saveCachedFileToDevice).toHaveBeenCalledWith({
+      uri: "file://x",
+      fileName: "my file.txt",
+      mimeType: "text/plain",
+    });
+    expect(Share.share).not.toHaveBeenCalled();
+    expect(deletedPaths()).toEqual([
+      { directory: "CACHE", path: expectedPath() },
+    ]);
+  });
+
+  it("removes the cached copy when saving fails", async () => {
+    jest
+      .mocked(saveCachedFileToDevice)
+      .mockRejectedValue(
+        Object.assign(new Error("Denied"), { code: "DENIED" })
+      );
+
+    await expect(
+      saveFetchedBlobToDeviceInNativeApp(blob, "my file.txt")
+    ).rejects.toThrow("Denied");
+    expect(deletedPaths()).toEqual([
+      { directory: "CACHE", path: expectedPath() },
+    ]);
+  });
+});
+
+describe("iOS media share sheet", () => {
+  beforeEach(() => {
+    jest
+      .mocked(Capacitor.isPluginAvailable)
+      .mockImplementation((name) => name === "MediaShare");
+  });
+
+  it("shares the original downloaded file through the media bridge", async () => {
+    await downloadAndShareInNativeApp(
+      "https://example.com/artwork.gif",
+      "artwork.gif",
+      "Save or share media"
+    );
+
+    expect(Filesystem.downloadFile).toHaveBeenCalledWith(
+      expect.objectContaining({ url: "https://example.com/artwork.gif" })
+    );
+    expect(mockMediaShareFile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "file://shared",
+        title: "artwork.gif",
+        saveTitle: "Save to Photos",
+      })
+    );
+    expect(Share.share).not.toHaveBeenCalled();
+    expect(requestAppToast).not.toHaveBeenCalled();
+  });
+
+  it("keeps the PNG while Photos imports it, even during a stale-cache sweep", async () => {
+    const file = new File(["artwork"], "artwork.png", { type: "image/png" });
+    const importStarted = createDeferredPromise<void>();
+    const importFinished = createDeferredPromise<{ savedToPhotos: boolean }>();
+    mockMediaShareFile.mockImplementationOnce(() => {
+      importStarted.resolve(undefined);
+      return importFinished.promise;
+    });
+
+    const sharing = shareFetchedBlobInNativeApp(file, file.name);
+    await Promise.race([importStarted.promise, sharing]);
+    try {
+      expect(mockMediaShareFile).toHaveBeenCalledTimes(1);
+      expect(deletedPaths()).toEqual([]);
+      jest.mocked(Filesystem.readdir).mockResolvedValueOnce({
+        files: [entry(`${now}-artwork.png`, now - 60 * MINUTE)],
+      });
+      await removeStaleSharedFiles();
+      expect(deletedPaths()).toEqual([]);
+    } finally {
+      importFinished.resolve({ savedToPhotos: true });
+      await sharing;
+    }
+    expect(deletedPaths()).toEqual([
+      { directory: "CACHE", path: `share-temp/${now}-artwork.png` },
+    ]);
+    expect(requestAppToast).toHaveBeenCalledWith({
+      type: "success",
+      title: "Saved to Photos.",
+    });
+  });
+
+  it("cleans up after cancellation and gives no save confirmation", async () => {
+    mockMediaShareFile.mockRejectedValueOnce(new Error("Share canceled"));
+
+    await expect(
+      downloadAndShareInNativeApp(
+        "https://example.com/clip.mp4",
+        "clip.mp4",
+        "Save or share media"
+      )
+    ).rejects.toThrow("Share canceled");
+    expect(deletedPaths()).toEqual([
+      { directory: "CACHE", path: `share-temp/${now}-clip.mp4` },
+    ]);
+    expect(requestAppToast).not.toHaveBeenCalled();
+  });
+});
+
+describe("downloadAndSaveToDeviceInNativeApp", () => {
+  it("downloads to the cache, saves that file and removes it", async () => {
+    await expect(
+      downloadAndSaveToDeviceInNativeApp(
+        "https://example.com/clip.mp4",
+        "clip.mp4",
+        "application/octet-stream"
+      )
+    ).resolves.toEqual(SAVED);
+
+    const path = `share-temp/${now}-clip.mp4`;
+    expect(Filesystem.downloadFile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: "https://example.com/clip.mp4",
+        directory: "CACHE",
+        path,
+      })
+    );
+    expect(saveCachedFileToDevice).toHaveBeenCalledWith({
+      uri: "file://shared",
+      fileName: "clip.mp4",
+      mimeType: "application/octet-stream",
+    });
+    expect(deletedPaths()).toEqual([{ directory: "CACHE", path }]);
+  });
+
+  it("does not try to save when the download fails", async () => {
+    jest
+      .mocked(Filesystem.downloadFile)
+      .mockRejectedValue(new Error("Offline"));
+
+    await expect(
+      downloadAndSaveToDeviceInNativeApp("https://example.com/a.png", "a.png")
+    ).rejects.toThrow("Offline");
+    expect(saveCachedFileToDevice).not.toHaveBeenCalled();
+    expect(Filesystem.deleteFile).toHaveBeenCalledTimes(1);
+  });
+});

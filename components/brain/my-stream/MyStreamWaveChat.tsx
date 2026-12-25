@@ -1,5 +1,6 @@
 "use client";
 
+import { PendingWaveChatEntries } from "@/components/chain-waves/PendingDecisionEntries";
 import { Capacitor } from "@capacitor/core";
 import { usePublicWaveFeedReady } from "@/components/waves/PublicWaveFeedReady";
 import { ChatFileDropOverlay } from "@/components/composer/ChatFileDropOverlay";
@@ -10,6 +11,7 @@ import { useAuth } from "@/components/auth/Auth";
 import SpinnerLoader from "@/components/common/SpinnerLoader";
 import { useNotificationsContext } from "@/components/notifications/NotificationsContext";
 import { LegacyDmComposerGate } from "@/components/e2ee/legacy/LegacyDmBanner";
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import { CreateDropWaveWrapper } from "@/components/waves/CreateDropWaveWrapper";
 import type { PrivilegedDropCreatorProps } from "@/components/waves/PrivilegedDropCreator";
 import { WaveDropsAllWithoutProvider } from "@/components/waves/drops/wave-drops-all";
@@ -24,6 +26,8 @@ import {
 } from "@/helpers/waves/collapsed-replies.helpers";
 import { DropMode } from "@/components/waves/dropComposer.types";
 import { UnreadDividerProvider } from "@/contexts/wave/UnreadDividerContext";
+import { useWaveProfileReturn } from "@/contexts/NavigationHistoryContext";
+import { captureWaveAuthorPosition } from "@/helpers/waves/wave-visible-serial.helpers";
 import { useWaveChatReadRegistration } from "@/contexts/wave/WaveChatReadContext";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -206,6 +210,9 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
   usePublicWaveFeedReady(viewMode === "gallery");
   const dmUnreadConversation = useDmUnreadConversation(wave.id);
   const isDirectMessage = isWaveDirectMessage(wave.id, wave);
+  // A closed unencrypted DM is deleted: only the closed notice remains, with
+  // no drops (not even the opening description) and nothing to mark read.
+  const legacyDmClosed = useLegacyDmClosed(isDirectMessage);
   const { fetchAroundSerialNo } = useMyStreamActions();
   // react-doctor-disable-next-line react-doctor/nextjs-no-use-search-params-without-suspense covered by MyStreamWave Suspense wrapper
   const searchParams = useSearchParams();
@@ -236,7 +243,9 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
 
   // Let the keyboard move the chat while the preview slides within its own space.
   const stableReplyPreviewLayout =
-    isIosApp && !isDirectMessage && activeDrop?.action === ActiveDropAction.REPLY;
+    isIosApp &&
+    !isDirectMessage &&
+    activeDrop?.action === ActiveDropAction.REPLY;
 
   const setActiveDropForWave = useCallback(
     (nextActiveDrop: ActiveDropState | null) => {
@@ -253,8 +262,17 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
   const ownsWaveRoute =
     manageWaveRoute &&
     getActiveWaveIdFromUrl({ pathname, searchParams }) === wave.id;
+  const { position, remember } = useWaveProfileReturn(
+    ownsWaveRoute && !isDirectMessage ? wave.id : null,
+    !fetchingProfile && viewMode !== "gallery"
+  );
+  const returnPosition =
+    position && (searchParams.has("serialNo") || searchParams.has("divider"))
+      ? null
+      : position;
   const requestedScrollTarget = ownsWaveRoute
-    ? parseWaveSerialNo(searchParams.get("serialNo"))
+    ? (returnPosition?.serialNo ??
+      parseWaveSerialNo(searchParams.get("serialNo")))
     : null;
   const requestedDivider = ownsWaveRoute
     ? parseWaveSerialNo(searchParams.get("divider"))
@@ -265,10 +283,13 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
       : (wave.metrics.first_unread_drop_serial_no ?? null);
   const dividerSerialNo =
     requestedDivider ??
-    (firstUnreadSerialNo === undefined ? waveDetailDivider : firstUnreadSerialNo);
+    (firstUnreadSerialNo === undefined
+      ? waveDetailDivider
+      : firstUnreadSerialNo);
   const unreadMetadataReady =
     isDirectMessage || dividerSerialNo !== null || !unreadMetadataPending;
-  const canMarkRead = !fetchingProfile && unreadMetadataReady;
+  const canMarkRead =
+    !fetchingProfile && unreadMetadataReady && !legacyDmClosed;
   useWaveChatReadRegistration(wave.id, ownsWaveRoute && canMarkRead);
 
   const viewerKey = connectedProfile?.id
@@ -288,7 +309,7 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
   const replyThreadsStore = useExpandedReplyThreadsStore();
   // Resolve the thread to load while retaining the linked reply to reveal.
   const replyThreadTarget = useCollapsedReplyThreadTarget({
-    enabled: viewMode !== "gallery" && replyThreadsEnabled,
+    enabled: viewMode !== "gallery" && replyThreadsEnabled && !legacyDmClosed,
     collapseAll: collapseReplies,
     waveId: wave.id,
     serialNo: requestedScrollTarget,
@@ -301,12 +322,22 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
   }, [fetchAroundSerialNo, replyThreadTarget, wave.id]);
 
   useEffect(() => {
-    if (requestedScrollTarget === null || viewMode === "gallery") {
+    if (
+      requestedScrollTarget === null ||
+      viewMode === "gallery" ||
+      legacyDmClosed
+    ) {
       return;
     }
 
     fetchAroundSerialNo(wave.id, requestedScrollTarget);
-  }, [fetchAroundSerialNo, requestedScrollTarget, viewMode, wave.id]);
+  }, [
+    fetchAroundSerialNo,
+    legacyDmClosed,
+    requestedScrollTarget,
+    viewMode,
+    wave.id,
+  ]);
 
   useEffect(() => {
     if (
@@ -513,9 +544,14 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
     }
   };
 
-  const fileDrop = useChatFileDrop({ onFiles: handleExternalAttachmentFiles });
+  // A closed DM has no composer to take dropped files.
+  const fileDrop = useChatFileDrop({
+    onFiles: handleExternalAttachmentFiles,
+    enabled: !legacyDmClosed,
+  });
 
-  if (viewMode === "gallery") {
+  // A closed unencrypted DM never shows its media, in any view.
+  if (viewMode === "gallery" && !legacyDmClosed) {
     return (
       <div
         ref={galleryContainerRef}
@@ -547,39 +583,59 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
         className={`${containerClassName} tw-relative`}
         style={effectiveWaveViewStyle}
         aria-label={t(locale, "waves.chat.fileUploadAreaAriaLabel")}
+        onClickCapture={(event) => {
+          if (
+            !ownsWaveRoute ||
+            isDirectMessage ||
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          )
+            return;
+          const reading = captureWaveAuthorPosition(wave.id, event.target);
+          if (reading) remember?.(reading);
+        }}
         {...fileDrop.handlers}
       >
         {fileDrop.active && (
           <ChatFileDropOverlay description={getAcceptedUploadFormats(locale)} />
         )}
-        <WaveReplyThreadsProvider
-          enabled={replyThreadsEnabled}
-          wave={wave}
-          store={replyThreadsStore}
-        >
-          <WaveDropsAllWithoutProvider
-            key={[wave.id, replyThreadTarget?.replySerialNo].join(":")}
-            waveId={wave.id}
+        {legacyDmClosed ? null : (
+          <WaveReplyThreadsProvider
+            enabled={replyThreadsEnabled}
             wave={wave}
-            onReply={handleReply}
-            activeDrop={activeDrop}
-            initialDrop={replyThreadTarget ? null : requestedScrollTarget}
-            initialThreadReply={replyThreadTarget}
-            markReadEnabled={canMarkRead}
-            unreadCount={
-              isDirectMessage
-                ? (dmUnreadConversation?.unread_count ?? 0)
-                : wave.metrics.your_unread_drops_count
-            }
-            dropId={null}
-            onDropContentClick={onDropClick}
-            isMuted={wave.metrics.muted}
-            winningThreshold={winningThreshold}
-            winningThresholdMinDurationMs={winningThresholdMinDurationMs}
-            isVotingClosed={isVotingClosed}
-            isVotingControlsLocked={isVotingControlsLocked}
-          />
-        </WaveReplyThreadsProvider>
+            store={replyThreadsStore}
+          >
+            <WaveDropsAllWithoutProvider
+              key={[wave.id, replyThreadTarget?.replySerialNo].join(":")}
+              waveId={wave.id}
+              wave={wave}
+              onReply={handleReply}
+              activeDrop={activeDrop}
+              initialDrop={replyThreadTarget ? null : requestedScrollTarget}
+              initialOffset={returnPosition?.offset}
+              initialThreadReply={replyThreadTarget}
+              markReadEnabled={canMarkRead}
+              unreadCount={
+                isDirectMessage
+                  ? (dmUnreadConversation?.unread_count ?? 0)
+                  : wave.metrics.your_unread_drops_count
+              }
+              dropId={null}
+              onDropContentClick={onDropClick}
+              isMuted={wave.metrics.muted}
+              winningThreshold={winningThreshold}
+              winningThresholdMinDurationMs={winningThresholdMinDurationMs}
+              isVotingClosed={isVotingClosed}
+              isVotingControlsLocked={isVotingControlsLocked}
+            />
+          </WaveReplyThreadsProvider>
+        )}
+        {!isDirectMessage && wave.chain_id && !replyThreadTarget && (
+          <PendingWaveChatEntries waveId={wave.id} />
+        )}
         {!(isApp && editingDropId) && (
           <div
             data-ios-chat-composer={isIosApp || undefined}
@@ -589,7 +645,7 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
             <LegacyDmComposerGate
               wave={wave}
               enabled={isDirectMessage}
-              showBanner={showLegacyDmBanner}
+              showBanner={showLegacyDmBanner || legacyDmClosed}
             >
               <CreateDropWaveWrapper
                 iosMaxHeight={effectiveWaveViewStyle.height}
@@ -622,7 +678,10 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
           <WaveChatSubmitDropModal
             isOpen
             wave={wave}
-            title={chatSubmitDropAction?.label ?? "Submit drop"}
+            title={
+              chatSubmitDropAction?.label ??
+              t(locale, "waves.submissionButtonLabel.defaultSubmitDrop")
+            }
             initialCurationUrl={chatSubmitDrop?.initialCurationUrl ?? null}
             onClose={closeChatSubmitDrop}
           />

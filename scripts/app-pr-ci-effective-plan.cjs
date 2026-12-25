@@ -112,7 +112,6 @@ function applyEffectiveAppPrCiPlan(plan) {
       file.startsWith("components/user/rep/") ||
       file.startsWith("components/user/proxy/") ||
       file.startsWith("components/user/xtdh/") ||
-      file.startsWith("components/xtdh/") ||
       file.startsWith("components/user/user-page-header/about/") ||
       file === "components/user/user-page-header/UserPageHeaderClient.tsx" ||
       file === "components/user/brain/UserPageBrainSidebarMobileStrip.tsx" ||
@@ -131,8 +130,9 @@ function applyEffectiveAppPrCiPlan(plan) {
       file === "hooks/useRepAllocation.ts" ||
       file === "tests/social/profile-rep-edit-sandbox.spec.ts" ||
       file === "tests/social/profile-about-sandbox.spec.ts" ||
-      file === "tests/social/profile-xtdh-sandbox.spec.ts" ||
-      file === "tests/social/profile-proxy-sandbox.spec.ts"
+      file === "tests/social/profile-proxy-sandbox.spec.ts" ||
+      // The profile pages and session recovery packs start this server.
+      file === "tests/support/composerSandboxServer.cjs"
   );
 
   const playwrightDropReactions = files.some(
@@ -359,6 +359,10 @@ function applyEffectiveAppPrCiPlan(plan) {
       [
         "components/brain/my-stream/MyStreamWaveDesktopTabs.tsx",
         "components/brain/my-stream/MyStreamWaveTabOption.tsx",
+        "components/brain/my-stream/tabs/PublicWaveDialog.tsx",
+        "lib/wave-peer/public-account.ts",
+        "lib/wave-peer/public-panel.ts",
+        "lib/wave-peer/public-enrollment.ts",
         "components/common/TabToggle.tsx",
         "components/providers/MixpanelSetup.tsx",
         "components/brain/left-sidebar/web/WebProfileFeedShortcut.tsx",
@@ -386,6 +390,7 @@ function applyEffectiveAppPrCiPlan(plan) {
         "package.json",
         "pnpm-lock.yaml",
         "tests/packs.manifest.cjs",
+        "tests/support/composerSandboxServer.cjs",
         "scripts/app-pr-ci-effective-plan.cjs",
         ".github/workflows/app-pr-ci.yml",
       ].includes(file)

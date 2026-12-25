@@ -44,6 +44,27 @@ test.describe("Waves signed drop local sandbox @auth @medium @local-only", () =>
       const panel = page.getByTestId("chat-submit-drop-modal-panel");
       const composer = dialog.getByRole("textbox", { name: "Create a drop" });
       await expect(dialog).toBeVisible();
+      const close = dialog.getByRole("button", {
+        name: "Close modal",
+        exact: true,
+      });
+      await expect(close).toBeFocused();
+      const enlarged = await page.addStyleTag({
+        content:
+          '[data-testid="chat-submit-drop-modal-panel"] h2 { font-size: 40px !important; letter-spacing: 0.12em; word-spacing: 0.16em; line-height: 1.5; }',
+      });
+      try {
+        await expect(close).toBeInViewport({ ratio: 1 });
+        await close.click({ trial: true });
+        const heading = dialog.getByRole("heading", { name: "Submit drop" });
+        await expect
+          .poll(() => heading.evaluate((el) => el.scrollWidth - el.clientWidth))
+          .toBeLessThanOrEqual(1);
+      } finally {
+        await enlarged.evaluate((node) => {
+          node.parentNode?.removeChild(node);
+        });
+      }
       await composer.fill("Local keyboard layout check.");
 
       const keyboardInset = 320;
@@ -152,7 +173,9 @@ test.describe("Waves signed drop local sandbox @auth @medium @local-only", () =>
     await expect(termsDialog.getByText(SANDBOX_SIGNATURE_TERMS)).toBeVisible();
 
     await page
-      .getByRole("checkbox", { name: "Agree to terms of service checkbox" })
+      .getByRole("checkbox", {
+        name: "I have read and agree to the terms of service",
+      })
       .click();
     await page.getByRole("button", { name: "Agree & Continue" }).click();
 

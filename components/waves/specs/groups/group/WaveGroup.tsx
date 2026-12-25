@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { ApiWaveScope } from "@/generated/models/ApiWaveScope";
 import WaveGroupTitle from "./WaveGroupTitle";
 import WaveGroupEditButtons from "./edit/WaveGroupEditButtons";
@@ -9,7 +10,7 @@ import { AuthContext } from "@/components/auth/Auth";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { canEditWave } from "@/helpers/waves/waves.helpers";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useWaveChainSettings } from "../../useWaveChainSettings";
 import { t } from "@/i18n/messages";
 import WaveGroupMembersScope from "./WaveGroupMembersScope";
 import { WaveGroupType } from "./WaveGroup.types";
@@ -23,16 +24,27 @@ export default function WaveGroup({
   readonly type: WaveGroupType;
   readonly wave: ApiWave;
 }) {
+  const locale = useBrowserLocale();
   const phone = useContext(WaveInformationPanelContext)?.isPhone === true;
   const { connectedProfile, activeProfileProxy } = useContext(AuthContext);
-  const wavesWritesPaused = useWavesWritesPaused();
+  const wavesWritesPaused = useWavesWritesPaused("settings");
+  // In a moved wave the 6529 Network's rule decides who changes its groups
+  // (its controller and the members of its admin group; the admin group
+  // its controller alone), and never while acting as a proxy: the wallet
+  // would sign for its own identity. Elsewhere 6529.io's rule.
+  const chain = useWaveChainSettings(wave);
+  const mayEdit = chain.onChain
+    ? !activeProfileProxy &&
+      chain.canSign &&
+      (type !== WaveGroupType.ADMIN || chain.controller)
+    : canEditWave({ connectedProfile, activeProfileProxy, wave });
   const showEdit =
     !wavesWritesPaused &&
     type !== WaveGroupType.DROP &&
     type !== WaveGroupType.VOTE &&
-    canEditWave({ connectedProfile, activeProfileProxy, wave }) &&
+    mayEdit &&
     !scope.group?.is_direct_message;
-  const emptyScopeLabel = t(DEFAULT_LOCALE, "waves.chatSettings.access.public");
+  const emptyScopeLabel = t(locale, "waves.chatSettings.access.public");
   const scopeContent = scope.group ? (
     <WaveGroupMembersScope group={scope.group} />
   ) : (

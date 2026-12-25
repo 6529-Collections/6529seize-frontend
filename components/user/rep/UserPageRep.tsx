@@ -10,6 +10,7 @@ import {
   repCategoriesQueryOptions,
   repOverviewQueryOptions,
 } from "@/services/api/profile-page-queries";
+import { observeGivenRatings } from "@/services/api/network-display";
 import { t } from "@/i18n/messages";
 
 import type { ActivityLogParams } from "@/components/profile-activity/ProfileActivityLogs";
@@ -31,11 +32,13 @@ import {
 } from "react";
 import IdentityGettingStartedCard from "../identity/getting-started/IdentityGettingStartedCard";
 import UserPageIdentityHeader from "../identity/header/UserPageIdentityHeader";
-import UserPageIdentityHeaderCICRate from "../identity/header/cic-rate/UserPageIdentityHeaderCICRate";
+import UserPageIdentityHeaderCICRate, {
+  useCICRateFormEarlyPreload,
+} from "../identity/header/cic-rate/UserPageIdentityHeaderCICRateLazy";
 import UserPageIdentityStatements from "../identity/statements/UserPageIdentityStatements";
 import UserPageRateWrapper from "../utils/rate/UserPageRateWrapper";
+import IdentityOwnToolsLazy from "../identity-page/IdentityOwnToolsLazy";
 
-import UserPageCombinedActivityLog from "./UserPageCombinedActivityLog";
 import type { RepDirection } from "./UserPageRep.helpers";
 import { getCanEditNic } from "./UserPageRep.helpers";
 import UserPageRepHeader from "./header/UserPageRepHeader";
@@ -90,13 +93,19 @@ export default function UserPageRep({
       }),
     [connectedProfile, profile, activeProfileProxy, address]
   );
+  // Whoever can rate NIC finds the form loaded by the first open.
+  useCICRateFormEarlyPreload(canEditNic);
 
   const viewer = useProfileQueryViewer();
   const canLoadRatings =
     !!profile.id && !!user && viewer !== PENDING_PROFILE_QUERY_VIEWER;
   const canLoadGivenRep = canLoadRatings && repDirection === "given";
 
-  const { data: repOverview, isFetching: isFetchingOverview } = useQuery({
+  useEffect(() => {
+    return canLoadGivenRep ? observeGivenRatings(user, "rep") : undefined;
+  }, [canLoadGivenRep, user]);
+
+  const { data: repOverview, isLoading: isLoadingOverview } = useQuery({
     ...repOverviewQueryOptions(user, "incoming", viewer),
     enabled: canLoadRatings,
   });
@@ -105,7 +114,7 @@ export default function UserPageRep({
     enabled: canLoadRatings,
   });
 
-  const { data: repOverviewGiven, isFetching: isFetchingOverviewGiven } =
+  const { data: repOverviewGiven, isLoading: isLoadingOverviewGiven } =
     useQuery({
       ...repOverviewQueryOptions(user, "outgoing", viewer),
       enabled: canLoadGivenRep,
@@ -149,8 +158,8 @@ export default function UserPageRep({
   const activeLoading =
     viewer === PENDING_PROFILE_QUERY_VIEWER ||
     (repDirection === "received"
-      ? isFetchingOverview || repCategoriesQuery.isFetching
-      : isFetchingOverviewGiven || repCategoriesGivenQuery.isFetching);
+      ? isLoadingOverview || repCategoriesQuery.isLoading
+      : isLoadingOverviewGiven || repCategoriesGivenQuery.isLoading);
 
   const handleShowMore = useCallback(() => {
     const nextVisibleCounts = {
@@ -224,6 +233,7 @@ export default function UserPageRep({
         profile={profile}
         className="tw-mb-4 lg:tw-mb-8"
       />
+      <IdentityOwnToolsLazy profile={profile} />
       <div className="lg:tw-hidden">
         <UserPageRepMobile
           profile={profile}
@@ -265,11 +275,6 @@ export default function UserPageRep({
                 isFetchingNextPage={activeIsFetchingNextPage}
               />
             </section>
-            <div className="tw-mt-6 lg:tw-mt-8">
-              <UserPageCombinedActivityLog
-                initialActivityLogParams={initialActivityLogParams}
-              />
-            </div>
           </div>
 
           <div className="tw-min-w-0 tw-self-start">
@@ -310,7 +315,7 @@ export default function UserPageRep({
       />
 
       <MobileWrapperDialog
-        title="Rate NIC"
+        title={t(locale, "user.profile.rep.nic.rateAction")}
         isOpen={isNicRateOpen}
         onClose={() => setIsNicRateOpen(false)}
         noPadding

@@ -1,6 +1,6 @@
 import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
 import type { ApiWaveLog } from "@/generated/models/ApiWaveLog";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import Link from "next/link";
 import Image from "next/image";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
@@ -20,10 +20,7 @@ import {
   ArrowRightIcon,
   ArrowTurnDownRightIcon,
 } from "@heroicons/react/24/outline";
-import {
-  getWaveRightPanelProfileIdentifier,
-  waveRightPanelText,
-} from "@/helpers/waves/wave-right-panel.helpers";
+import { getWaveRightPanelProfileIdentifier } from "@/helpers/waves/wave-right-panel.helpers";
 
 interface WaveLeaderboardRightSidebarActivityLogProps {
   // Historical wire rows can retain SQL NULL despite the published Date model.
@@ -39,7 +36,8 @@ export const WaveLeaderboardRightSidebarActivityLog: React.FC<
 > = ({ log, creditType, onDropClick }) => {
   const timeAgoShort = useTimeAgoShort();
   const locale = useBrowserLocale();
-  const unknownProfile = waveRightPanelText(
+  const unknownProfile = t(
+    locale,
     "waves.sidebar.rightPanel.activity.unknownProfile"
   );
   const voterHandle = getWaveRightPanelProfileIdentifier([log.invoker.handle]);
@@ -65,7 +63,8 @@ export const WaveLeaderboardRightSidebarActivityLog: React.FC<
   const newVoteValue: unknown = log.contents["newVote"];
   const oldVote = typeof oldVoteValue === "number" ? oldVoteValue : 0;
   const newVote = typeof newVoteValue === "number" ? newVoteValue : 0;
-  const dropCreatorTitle = waveRightPanelText(
+  const dropCreatorTitle = t(
+    locale,
     "waves.sidebar.rightPanel.activity.dropCreatorTitle",
     { profile: dropCreatorLabel }
   );
@@ -110,10 +109,9 @@ export const WaveLeaderboardRightSidebarActivityLog: React.FC<
       <Link
         href={`/${voterProfile}`}
         className="tw-group tw-col-start-1 tw-row-start-1 tw-flex tw-min-h-8 tw-min-w-0 tw-items-center tw-gap-2 tw-rounded-sm tw-no-underline tw-transition-opacity tw-duration-200 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-opacity-80"
-        title={waveRightPanelText(
-          "waves.sidebar.rightPanel.activity.voterTitle",
-          { profile: voterProfile }
-        )}
+        title={t(locale, "waves.sidebar.rightPanel.activity.voterTitle", {
+          profile: voterProfile,
+        })}
       >
         {log.invoker.pfp ? (
           <Image
@@ -152,11 +150,11 @@ export const WaveLeaderboardRightSidebarActivityLog: React.FC<
         <div className="tw-flex tw-min-w-0 tw-max-w-full tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1 md:tw-col-start-2 md:tw-row-start-1">
           {oldVote === 0 ? (
             <span className="tw-text-xs tw-text-iron-400 md:tw-text-sm">
-              {waveRightPanelText("waves.sidebar.rightPanel.activity.voted")}
+              {t(locale, "waves.sidebar.rightPanel.activity.voted")}
             </span>
           ) : (
             <span className="tw-break-all tw-text-xs tw-tabular-nums tw-text-iron-400 md:tw-text-sm">
-              {formatNumberWithCommas(oldVote)} →
+              {formatVoteNumber(locale, oldVote)} →
             </span>
           )}
           <span
@@ -166,7 +164,7 @@ export const WaveLeaderboardRightSidebarActivityLog: React.FC<
                 : "tw-bg-red/10 tw-text-red"
             }`}
           >
-            {formatNumberWithCommas(newVote)} {WAVE_VOTING_LABELS[creditType]}
+            {formatVoteNumber(locale, newVote)} {WAVE_VOTING_LABELS[creditType]}
           </span>
           {log.contents["reason"] === "CREDIT_OVERSPENT" && (
             <SystemAdjustmentPill />

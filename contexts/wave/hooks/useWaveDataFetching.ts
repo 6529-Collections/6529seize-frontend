@@ -1,5 +1,6 @@
 "use client";
 
+import { readWithCurrentProfileBlocks } from "@/services/content-moderation/profile-block-changes";
 import {
   getWaveDropsInitialLimit,
   WAVE_DROPS_PARAMS,
@@ -179,12 +180,16 @@ function useSyncNewestMessages({
       initialSinceSerialNo: number,
       signal: AbortSignal
     ): Promise<NewestMessagesResult> => {
-      const result = await fetchNewestMessagesUntilCaughtUp({
-        initialSinceSerialNo,
-        signal,
-        updateEligibility,
-        waveId,
-      });
+      const result = await readWithCurrentProfileBlocks(
+        () =>
+          fetchNewestMessagesUntilCaughtUp({
+            initialSinceSerialNo,
+            signal,
+            updateEligibility,
+            waveId,
+          }),
+        signal
+      );
 
       if (result.drops !== null) {
         updateData(formatWaveMessages(waveId, result.drops));

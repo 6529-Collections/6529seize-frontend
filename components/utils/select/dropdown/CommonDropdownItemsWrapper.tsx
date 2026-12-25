@@ -12,6 +12,8 @@ export default function CommonDropdownItemsWrapper({
   isOpen,
   filterLabel,
   buttonRef,
+  menuId,
+  menuLabelledBy,
   dynamicPosition = true,
   horizontalAlign = "auto",
   minWidth,
@@ -23,6 +25,8 @@ export default function CommonDropdownItemsWrapper({
   readonly isOpen: boolean;
   readonly filterLabel: string;
   readonly buttonRef: RefObject<HTMLButtonElement | HTMLDivElement | null>;
+  readonly menuId?: string | undefined;
+  readonly menuLabelledBy?: string | undefined;
   readonly dynamicPosition?: boolean | undefined;
   readonly horizontalAlign?: DropdownHorizontalAlign | undefined;
   readonly minWidth?: number | undefined;
@@ -59,6 +63,8 @@ export default function CommonDropdownItemsWrapper({
           minWidth={minWidth}
           portalClassName={portalClassName}
           buttonRef={buttonRef}
+          menuId={menuId}
+          menuLabelledBy={menuLabelledBy}
         >
           {children}
         </CommonDropdownItemsDefaultWrapper>

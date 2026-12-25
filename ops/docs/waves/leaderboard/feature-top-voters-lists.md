@@ -36,8 +36,8 @@ either list. Grid cards omit that highlight.
    - voter avatar and profile link
    - positive/negative vote markers with tooltip totals; single-drop rows use
      an explicit green `+` and coral `−` instead of color-only markers
-   - absolute vote total plus the wave credit label (`TDH`, `XTDH`,
-     `TDH + XTDH`, or `Rep`)
+   - absolute vote total plus the wave credit label (`TDH` or `Rep`; `XTDH`
+     and `TDH + XTDH` waves show `TDH`)
 4. Reach the list end to request the next page.
 5. New rows append until there is no next page.
 
@@ -75,8 +75,8 @@ either list. Grid cards omit that highlight.
   Narrow screens use one `Largest votes` label with the signed highlights on
   one row; names shorten as needed while amounts stay visible.
 - The current-vote summary reserves a compact placeholder during its first
-  request. If it cannot load, the same space shows a `Retry` action. A failed
-  background refresh keeps the last valid summary visible.
+  request. If it cannot load, the same space shows a `Retry` action. A temporary
+  connection failure can leave the last summary visible in the same session.
 - `Download All` stays visible in the single-drop header, including
   when collapsed. It uses an icon-only button on narrow screens and downloads
   all voters as CSV without toggling the list. The CSV sorts signed votes from
@@ -114,11 +114,19 @@ either list. Grid cards omit that highlight.
 ## Failure and Recovery
 
 - Voter requests retry up to three times with incremental delay.
-- If a later page fails, already loaded rows stay visible.
+- If a later page loses its connection, earlier rows can stay visible. If
+  the browser pauses requests while offline, the list hides those rows
+  until it can check access again.
+- If the block changes between pages or the next page uses finalized data
+  instead, the list keeps the rows it already showed. Select `Try again` to
+  reload from the first page.
 - Decision entry voter and activity panels show `Could not load voters.` or
   `Could not load vote log.` with `Try again` when the first request fails. A
-  failed request does not show the no-votes empty state. Already loaded rows
-  remain visible if a later request fails.
+  failed request does not show the no-votes empty state. Changing accounts or
+  losing access clears the previously visible rows.
+- In open Network rank decisions, the voter list, voter count and vote log
+  can update at block completion. A replacement block can change these
+  results. An unavailable historical winner count is still shown as unavailable.
 - Legacy wave lists retain their empty-state guidance when initial requests
   do not return rows.
 - If the separate current-vote summary request fails or returns unusable data,

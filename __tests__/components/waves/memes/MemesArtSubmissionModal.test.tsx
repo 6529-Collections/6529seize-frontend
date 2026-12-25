@@ -10,7 +10,12 @@ import userEvent from "@testing-library/user-event";
 import React from "react";
 import MemesArtSubmissionModal from "@/components/waves/memes/MemesArtSubmissionModal";
 import type { ApiWave } from "@/generated/models/ApiWave";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { refreshEditedDrop } from "@/hooks/competitions/refreshEditedDrop";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { fetchDropMetadataByIdV2 } from "@/services/api/wave-drops-v2-api";
 import * as draftStorage from "@/components/waves/memes/submission/hooks/useMemesSubmissionDraft";
@@ -217,6 +222,14 @@ describe("MemesArtSubmissionModal", () => {
       />
     );
     expect(screen.queryByTestId("container")).not.toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", {
+      name: "Resubmit Work to The Memes",
+    });
+    expect(
+      within(dialog).getByRole("heading", {
+        name: "Resubmit Work to The Memes",
+      })
+    ).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
       "Loading the saved submission…"
     );
@@ -231,6 +244,82 @@ describe("MemesArtSubmissionModal", () => {
     );
     expect(fetchDropMetadataByIdV2).toHaveBeenCalledWith(
       expect.objectContaining({ dropId: "source-1", throwOnError: true })
+    );
+  });
+
+  it("keeps an edit's success screen and auto-close when the saved metadata is written", async () => {
+    const sourceDrop = {
+      id: "drop-1",
+      metadata: [],
+    } as unknown as ExtendedDrop;
+    const before = [{ data_key: "title", data_value: "Before" }];
+    const after = [{ data_key: "title", data_value: "After" }];
+    jest
+      .mocked(fetchDropMetadataByIdV2)
+      .mockResolvedValueOnce(before)
+      .mockResolvedValue(after);
+    let mounts = 0;
+    mockContainer.mockImplementation((props: any) => {
+      // The real container: a successful save shows its success state, then
+      // closes after 1.2 s (MemesArtSubmissionContainer auto-close).
+      const client = useQueryClient();
+      const [saved, setSaved] = React.useState(false);
+      React.useEffect(() => {
+        mounts += 1;
+      }, []);
+      React.useEffect(() => {
+        if (!saved) return;
+        const timer = setTimeout(props.onClose, 1200);
+        return () => clearTimeout(timer);
+      }, [saved, props.onClose]);
+      return (
+        <div data-testid="container">
+          {saved ? "Saved" : "Editing"}
+          <button
+            type="button"
+            onClick={async () => {
+              // What a successful edit runs (useCompetitionEntrySubmit).
+              await refreshEditedDrop(
+                client,
+                "w",
+                { entryId: "entry-1", dropId: "drop-1" },
+                { metadata: after } as never
+              );
+              setSaved(true);
+            }}
+          >
+            save
+          </button>
+        </div>
+      );
+    });
+    const onClose = jest.fn();
+    render(
+      <MemesArtSubmissionModal
+        isOpen={true}
+        wave={wave}
+        onClose={onClose}
+        sourceDrop={sourceDrop}
+        editing
+      />
+    );
+    const container = await screen.findByTestId("container");
+    expect(container).toHaveTextContent("Editing");
+    await userEvent.click(screen.getByRole("button", { name: "save" }));
+    // The form never fell back to its loading state: same container, success
+    // shown, and the auto-close fires.
+    expect(screen.getByTestId("container")).toHaveTextContent("Saved");
+    expect(screen.queryByRole("status")).not.toHaveTextContent(
+      "Loading the saved submission…"
+    );
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1), {
+      timeout: 3000,
+    });
+    expect(mounts).toBe(1);
+    expect(mockContainer).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        sourceDrop: { ...sourceDrop, metadata: after },
+      })
     );
   });
 
@@ -282,12 +371,12 @@ describe("MemesArtSubmissionModal", () => {
     expect(
       screen.getByRole("dialog", { name: "Submit Work to The Memes" })
     ).toHaveClass("tw-z-[1020]");
-    expect(
-      within(screen.getByTestId("memes-art-submission-modal-panel")).getByRole(
-        "heading",
-        { level: 2, name: "Submit Work to The Memes" }
-      )
-    ).toBeInTheDocument();
+    const panel = screen.getByTestId("memes-art-submission-modal-panel");
+    const heading = within(panel).getByRole("heading", {
+      name: "Submit Work to The Memes",
+    });
+    expect(heading).toBeVisible();
+    expect(heading).not.toHaveClass("tw-sr-only");
   });
 
   it("uses keyboard-aware mobile viewport height constraints", () => {

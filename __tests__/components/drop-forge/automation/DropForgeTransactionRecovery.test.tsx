@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import DropForgeTransactionRecovery from "@/components/drop-forge/launch/DropForgeTransactionRecovery";
 import { requestForgeRecovery } from "@/services/api/drop-forge-api";
 import type { ApiDropForgeLaunch } from "@/generated/models/ApiDropForgeLaunch";
@@ -28,7 +34,7 @@ function fixture() {
     hash: original,
     recipients: 1,
     recovery: {
-      nonce: 12,
+      nonce: 1234,
       cancel_requested: false,
       attempts: [
         {
@@ -55,10 +61,75 @@ function fixture() {
   return { launch, action, onChange: jest.fn().mockResolvedValue(undefined) };
 }
 beforeEach(() => jest.clearAllMocks());
+describe("recovery timing", () => {
+  beforeEach(() => {
+    jest.useFakeTimers().setSystemTime(0);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("leaves no timers for twenty rows without recovery data or hashes", () => {
+    const f = fixture();
+    const withoutRecovery = { ...f.action };
+    delete withoutRecovery.recovery;
+    const actions = Array.from({ length: 20 }, (_, index) => ({
+      ...(index % 2 === 0 ? withoutRecovery : { ...f.action, hash: null }),
+      id: "batch-" + index,
+    }));
+    const { container } = render(
+      <>
+        {actions.map((action) => (
+          <DropForgeTransactionRecovery
+            key={action.id}
+            {...f}
+            action={action}
+          />
+        ))}
+      </>
+    );
+    expect(container).toBeEmptyDOMElement();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it("closes speed-up exactly two minutes before the deadline", () => {
+    const f = fixture();
+    f.action.deadline = 125;
+    render(<DropForgeTransactionRecovery {...f} />);
+    act(() => jest.advanceTimersByTime(4999));
+    expect(screen.getByText("Speed up transaction")).toBeEnabled();
+    act(() => jest.advanceTimersByTime(1));
+    expect(screen.queryByText("Speed up transaction")).not.toBeInTheDocument();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it("closes retries and opens delivery at their respective second boundaries", () => {
+    const f = fixture();
+    f.action.state = ApiDropForgeActionStateEnum.Cancelled;
+    f.action.recovery!.outcome = ApiDropForgeRecoveryOutcomeEnum.Cancelled;
+    f.action.deadline = 125;
+    f.launch.phases[0]!.end = 10;
+    render(<DropForgeTransactionRecovery {...f} />);
+    expect(jest.getTimerCount()).toBe(1);
+    act(() => jest.advanceTimersByTime(4999));
+    expect(screen.getByText("Retry outstanding action")).toBeEnabled();
+    act(() => jest.advanceTimersByTime(1));
+    expect(
+      screen.queryByText("Retry outstanding action")
+    ).not.toBeInTheDocument();
+    act(() => jest.advanceTimersByTime(4999));
+    expect(screen.queryByText(/Deliver outstanding/)).not.toBeInTheDocument();
+    act(() => jest.advanceTimersByTime(1));
+    expect(screen.getByText(/Deliver outstanding/)).toBeEnabled();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+});
 it("shows the exact nonce, wallet, original hash and amounts before requiring an explicit cancellation request", async () => {
   const f = fixture();
   render(<DropForgeTransactionRecovery {...f} />);
-  expect(screen.getByText(/operational-wallet.*Nonce: 12/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/operational-wallet.*Nonce: 1234/)
+  ).toBeInTheDocument();
   expect(screen.getByRole("link", { name: original })).toHaveAttribute(
     "href",
     `https://etherscan.io/tx/${original}`
@@ -100,7 +171,8 @@ it("reuses the exact request ID after an uncertain API result", async () => {
   );
   await screen.findByRole("alert");
   const [firstCall] = jest.mocked(requestForgeRecovery).mock.calls;
-  if (!firstCall) throw new Error("The first recovery request must be recorded");
+  if (!firstCall)
+    throw new Error("The first recovery request must be recorded");
   const first = firstCall[2];
   fireEvent.click(
     screen.getByRole("button", { name: "Confirm recovery request" })

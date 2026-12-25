@@ -14,7 +14,7 @@ page (see [Where the site links it](#where-the-site-links-it)).
 | `/ai/guide`                     | Installing on a Mac, Windows and Linux, and the first chat                                         |
 | `/ai/known-issues`              | Known bugs and limits, the latest fixes, and what hasn't been tested yet                           |
 | `/ai/releases`                  | Every release in the signed list, newest first, each under its version as anchor                   |
-| `/ai/download/<file>`           | For the newest release only, a 302 to a presigned S3 URL that works for 5 minutes                  |
+| `/ai/download/<file>`           | A file from the newest release, if the signed list names it                                        |
 | `/ai/download/<version>/<file>` | The same, with the newest release's version                                                        |
 | `/ai/releases.json`             | The signed release list, byte for byte                                                             |
 | `/ai/releases.json.sig`         | The list's signature, byte for byte                                                                |
@@ -96,6 +96,105 @@ issues in their own lead.
   headed "GPU", with a note under the count line, so the names have the
   room, and a card's versions and scores fold behind a button. "How to
   read this page" sits under the notice, folded, at every width.
+- **Pinned models** (`/ai/models/pinned`, linked under "How to read this
+  page" on Models): every entry of the interim model registry that 6529
+  pins on its own IPFS origin. Four counts sit at the top: entries,
+  entries 6529 AI can serve, conditional licenses, and the size on the
+  origin. Under them, "Where the list comes from" names the 6529-ai
+  commit the data comes from. It says the registry index lists every
+  entry, and a 6529 AI deploy config names it (`[registry] index` in
+  6529-ai's `deploy/aws/registry-cpu.toml`). It also says that the page
+  doesn't give the index's CID: the index also lists the models whose
+  CIDs the site doesn't offer.
+- **Pin them yourself**, on the same page, asks people who only want a
+  download to use Hugging Face, and asks for pinners. With IPFS on,
+  6529 AI asks IPFS peers for a model before its other sources
+  (`docs/install/ipfs.md` in 6529-ai), so each pinner is one more
+  source. The section says the whole list downloads its full size and
+  that Kubo uploads what it holds. The steps use Kubo:
+  1. Install it.
+  2. Optionally set `IPFS_PATH`, with a command for macOS or Linux and
+     one for Windows PowerShell. Both name a folder called `ipfs-models`
+     in the home folder, and the page says to change it to a folder on
+     the disk with the space. It says to set it in every terminal that
+     runs `ipfs`, and again after a restart.
+  3. Run `ipfs init --profile server` (plain `ipfs init` on a home
+     computer).
+  4. Run `ipfs daemon`.
+  5. In a second terminal, since the first runs Kubo, copy the folder
+     and manifest CIDs of every entry whose license is
+     permissive and applies everywhere. The step gives their whole
+     folders' size. Save them as `cids.txt`: `pbpaste` on a Mac,
+     `Get-Clipboard` in PowerShell, or a text editor on Linux.
+  6. Pin each one, with a command for macOS or Linux and one for Windows
+     PowerShell.
+- The table has a search (name, publisher, or folder or manifest CID)
+  and filters for serving, license class and engine. A row gives what
+  the entry does, its engine, license and size, and its folder and
+  manifest CIDs with copy buttons. When the entry's weights name a
+  Hugging Face source, the row also links to it at the pinned revision. The CID columns
+  show from 1280 px; a phone keeps the name and size. Badges mark the entries 6529 AI doesn't serve yet, a
+  Mac-only (MLX) entry, a conditional license, a license that doesn't
+  apply in some territories, and a model whose refusals were removed. A
+  row opens to the model, its format, both CIDs in full, its source, its
+  license and conditions, and its files with each file's role and CID.
+  Under the table, the folders on the origin that no entry lists. No
+  IPFS host or gateway is named or linked. No CID held only by the
+  models the site doesn't offer is shown: not their folders, manifests
+  or own files, nor the registry index. A file they share with an open
+  entry, such as the Qwen2.5-VL 7B text encoder that HunyuanVideo-1.5
+  shares with two Apache-2.0 models, shows in those models' rows.
+- A row's CIDs and files come from `/ai/models/pinned/files/<entry>`,
+  answered per request. An open entry's CIDs (its license is permissive
+  and applies everywhere) come with the page, and its files load by GET
+  when the row first opens. A conditional entry's CIDs
+  aren't in the page at all, neither its HTML nor its inline data: the
+  row's "I accept the license" button sends a POST with
+  `{"accept": true}`, and the answer is not cached. The acceptance lasts
+  until the page reloads. An entry whose license doesn't apply in some
+  territories is offered by the visitor's country, whatever its license
+  class. CloudFront sets `CloudFront-Viewer-Country` from the visitor's
+  network address on the files route alone. When the row opens, a GET
+  answers 403 with the country where the license applies and 451 where
+  it doesn't. Where it applies, the row offers the license as for a
+  conditional entry, and the POST answers the CIDs. A missing header, a
+  value that names no country, or an excluded country gets 451. The
+  site fails closed for a territory's other parts. "EU" covers the 27
+  member states plus Réunion, Guadeloupe, Martinique, French Guiana,
+  Mayotte, Saint-Martin and Åland. "US" covers the United States plus
+  Puerto Rico, Guam, the US Virgin Islands, American Samoa, the
+  Northern Mariana Islands and the US Minor Outlying Islands. "GB"
+  covers the United Kingdom plus Gibraltar, Jersey, Guernsey and the
+  Isle of Man. These answers are never cached and vary by the country
+  header. Where the license doesn't apply, the row says which country
+  the site found and links to Hugging Face, and a test checks that each
+  of these rows keeps its link. For a place the group doesn't plainly
+  name, such as Jersey or Réunion, the 451 also gives `countedWith`. The
+  row then adds "This site counts Jersey with the United Kingdom." Names
+  that take "the" in English get it, as in "the United States" and "the
+  Isle of Man". If the check fails, the row offers "Check again". The
+  page asks, and can do no more: the registry index lists every entry's
+  CIDs, and anyone can read it.
+
+  Only production has the country behaviour. Staging and a local
+  server have none, so the three rows there say the site couldn't tell
+  the country. On staging, behind the access cookie, the route sees only
+  a header sent by hand, which is not a real country.
+
+  After each production deploy that touches this route, run one probe
+  from a host in the United States:
+
+  ```sh
+  curl -sS -w '\n%{http_code}\n' -H 'CloudFront-Viewer-Country: JP' https://6529.io/ai/models/pinned/files/minimax-h3
+  ```
+
+  It must print 451 and a body with `"country":"US"`: CloudFront
+  replaced the value the visitor sent. A 403 with `"JP"` means a visitor
+  can choose their country; revert the route at once. A 451 with
+  `"country":null` means the header was missing or joined with another
+  value: the offer then works for no one, so check that the behaviour is
+  still on the path.
+
 - **Releases** (`/ai/releases`): every release in the signed list, newest
   first, each a section whose `id` is its version, so
   `/ai/releases#0.1.0-rc.3` lands on it. Each has its version with a
@@ -112,12 +211,12 @@ issues in their own lead.
   it" link, then **Known bugs and limits** (each a card: what you see,
   the fix and its commands, and why in a line; a limit is how the release
   works, such as an install that updates by hand), the fixes of the newest
-  release that lists any (`AI_FIXED_BUGS` and `AI_FIXED_IN` in
+  release that lists any (`getAiFixedBugs` and `AI_FIXED_IN` in
   `knownIssues.ts`, with a link to download it), **Not tested yet** by
   system, and the full "Report a problem" card at the end. When a release
-  fixes a bug, move it from `AI_KNOWN_BUGS` to `AI_FIXED_BUGS` and set
-  `AI_FIXED_IN`; take out any line on the other pages that describes it. A
-  release that lists no fixes leaves both as they are.
+  fixes a bug, move it from `getAiKnownBugs` to `getAiFixedBugs` and set
+  `AI_FIXED_IN`. Remove outdated references to the bug on other pages.
+  If a release lists no fixes, keep the previous fixes and version.
 
 "Report a problem" opens the 6529 AI wave, where testers and the support
 bot answer, and says what to include: the system, the steps, what
@@ -175,6 +274,40 @@ picture, put the new file in `public/ai/use/` and set its size and crop
 in `useImages.ts`; a test reads each file's size and checks each crop
 lies inside it.
 
+## The pinned models data
+
+`lib/ai-page/content/pinned/pinned.json` and `files.json` are written by
+`scripts/ai-page/build-pinned-models.mjs` from a checkout of the public
+6529-ai repository at one commit (format `6529.io.ai-pinned-models.v1`
+and `6529.io.ai-pinned-files.v1`). It reads `pins/registry/index.json`,
+every manifest under `pins/registry/manifests/`, `pins/ipfs.tsv`,
+`pins/registry/left-out.tsv` and `crates/ai-models/src/registry.rs`
+through `git show`, and computes the index's CID from its bytes. From
+`registry.rs` it takes only the model names in `ENGINE_ABORTS` and
+`SPEECH_REFUSALS`, and stops if either names none. The script holds its
+own copy of the service's `modality_of`, which decides the route that
+serves a model, so a change there needs the same change in the script.
+Two more lists in the script are hand copies too: `SERVED_ENGINES`, the
+engines 6529 AI runs, and `REFUSALS_REMOVED_NAMES`, the models whose
+refusals were removed under a name that doesn't say so. Each entry also
+gets its whole folder's size from `pins/ipfs.tsv`, since entries that
+share a folder list only their own files. The Hugging Face link comes
+from the weights' own source only. A README can name a base model or
+another size, so an entry whose weights have no source gets no link.
+When the registry changes, run
+`node scripts/ai-page/build-pinned-models.mjs <6529-ai checkout> [commit]`
+and commit both files as written. The commit defaults to the checkout's
+`origin/main`. Prettier leaves them as they are. Then run
+`6529 run test __tests__/lib/ai-page/pinned.test.tsx
+__tests__/components/ai-page/AiPinnedView.test.tsx` before committing:
+the counts, the hidden set and the links are pinned there.
+
+The floor test in `__tests__/lib/ai-page/pinned.test.tsx` pins the
+hidden set at 20 CIDs with exactly one shared file, so it fails when a
+new snapshot changes either. Before changing its numbers, check
+that every CID a territory-limited model shares is held by an open
+entry: the page shows such a CID in that entry's rows.
+
 ## The models data
 
 `lib/ai-page/content/models/models.json` and `sections.json` are written
@@ -187,7 +320,9 @@ lib/ai-page/content/models/models.json
 lib/ai-page/content/models/published.json`, which reads, for each model,
 the day its repository was made on Hugging Face (the original model's,
 for a quantization, conversion or repackaging) for "Newest first".
-Prettier leaves the three files as they are written.
+Prettier leaves the three files as they are written. One hand edit
+stands until the next build: the license summaries use the words
+6529-ai #60 gave condition bit 0.
 `lib/ai-page/models.ts` reads them and gives the page each model's
 facets for the search and the filter, and its scores in one scale.
 
@@ -395,6 +530,12 @@ The newest release is the one with the highest version; dates and the
 feed's order play no part. Only its files can be downloaded. An older
 release stays in the feed, but its files answer 404.
 
+If the newest release lists `NOTES.md` on `/ai/releases`, open it to read
+the full notes as plain text. The site checks the size and SHA-256 against
+the signed list before showing the notes. If it can't verify them, try
+again later. For other files, the site sends you to a temporary link
+that lasts five minutes.
+
 The buttons pick each package by its `system` and its name:
 
 | `system`            | Button                   | File         |
@@ -433,31 +574,31 @@ The pages show the new release within a minute.
 
 ## Text
 
-The pages' interface copy (the menu, the notice, buttons, headings,
-labels, captions and the Verify steps) is in the `ai-download` message
-namespace (`i18n/messages/aiDownload.en-US.json`), and sizes and dates go
-through `@/i18n/format`. Still English in code: each file's description
-and system needs (`lib/ai-page/releaseFiles.ts`), and the guide's steps
-and the known issues, which are structured content in
-`lib/ai-page/content/guide.ts` and `knownIssues.ts` with `**bold**`,
-`*italic*` and `code` marked inline. File names, commands and the key stay
-as written in every language.
+The AI pages first render in US English. Once the browser loads a supported
+language, the headings, navigation and controls switch to that language.
+Individual messages fall back to US English when a translation is missing.
 
-Localization debt, en-US only today:
+The `ai-download` namespace (`i18n/messages/aiDownload.en-US.json`) holds
+the source text. Use `t()` or `tRich()` for new copy and `@/i18n/format`
+for numbers and dates.
 
-| Route              | Component and source                                           | What stays English                                                                     |
-| ------------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `/ai`              | `AiDownloads`, `AiDownloadPage`; `lib/ai-page/releaseFiles.ts` | Each file's kind and system needs ("Disk image", "macOS 13.3 or later, Apple silicon") |
-| `/ai/guide`        | `AiGuidePage`, `AiGuideSteps`; `lib/ai-page/content/guide.ts`  | Every step, result, need, code-block label and fold title                              |
-| `/ai/known-issues` | `AiKnownIssuesPage`; `lib/ai-page/content/knownIssues.ts`      | Every issue, workaround and code-block label                                           |
-| `/ai/use`          | `AiUsePage`, `AiUseBlocks`; `lib/ai-page/content/use/`         | The whole walk-through, its pictures' alt text and its code-block labels               |
-| `/ai/models`       | `AiModelCard`; `lib/ai-page/content/models/*.json`             | Section titles and lines, model descriptions, notes and license summaries              |
+- The download and releases pages translate file descriptions and system
+  requirements from `lib/ai-page/releaseFiles.ts`. The release notes and
+  reasons supplied by the release feed appear as written.
+- The installation guide, known issues and walk-through use localized
+  content from `lib/ai-page/content/guide.ts`, `knownIssues.ts` and
+  `use/`. The walk-through includes translated descriptions of the
+  screenshots. Keep link destinations, file names, commands, example
+  output and keys intact. Labels quoted from the app retain the wording
+  people see on screen.
+- The models page translates section headings, summaries, filters,
+  table controls and model card labels. File sizes, scores and dates
+  follow the selected language. Descriptions, notes and license summaries
+  from the model registry stay in US English. The pinned models page
+  translates its controls and keeps license conditions as supplied.
 
-These strings don't go through `t()`, so another locale sees them in
-English beside its own interface copy, with no per-key fallback. To
-localize them, move each string into the `ai-download` namespace under a
-key and render it with `t()` or `tRich()`; the content files then hold keys
-and the pages read the same as today in en-US.
+Plain-text errors from `/ai/download/*` still appear in English when a
+file is missing or the release list or notes are unavailable.
 
 The guide is built from 6529 AI's own install guides
 (`docs/install/macos.md`, `windows.md`, `linux.md` and

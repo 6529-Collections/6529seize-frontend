@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import React from "react";
+import { loadLocaleMessages } from "@/i18n/messages";
 import AppHeader from "@/components/header/AppHeader";
 import { PROFILE_DOUBLE_ACTIVATE_DELAY_MS } from "@/components/header/profile-activation.constants";
 import { ImageScale } from "@/helpers/image.helpers";
@@ -308,6 +309,21 @@ describe("AppHeader", () => {
     ).toBeInTheDocument();
   });
 
+  it("names the app menu in the selected language", async () => {
+    await loadLocaleMessages("es-ES");
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["es-ES"]);
+    try {
+      setup({ address: null, asPath: "/notifications", canGoBack: true });
+      expect(
+        screen.getByRole("button", { name: "Abrir menú" })
+      ).toHaveAttribute("lang", "es-ES");
+    } finally {
+      languages.mockRestore();
+    }
+  });
+
   it("keeps network health in the native header action row at tablet widths", () => {
     setup({ address: null, asPath: "/" });
 
@@ -342,7 +358,11 @@ describe("AppHeader", () => {
       seizeSwitchConnectedAccount,
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    const trigger = screen.getByRole("button", { name: "Open menu" });
+    expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
 
     expect(screen.getByTestId("sidebar")).toHaveAttribute("open");
     expect(seizeSwitchConnectedAccount).not.toHaveBeenCalled();
@@ -363,7 +383,7 @@ describe("AppHeader", () => {
     });
 
     const profileButton = screen.getByRole("button", {
-      name: "Open menu (double-click to switch accounts)",
+      name: "Open account and profiles menu (double-click to switch profiles)",
     });
     jest.spyOn(profileButton, "getBoundingClientRect").mockReturnValue({
       bottom: 50,
@@ -407,7 +427,7 @@ describe("AppHeader", () => {
     });
 
     const profileButton = screen.getByRole("button", {
-      name: "Open menu (double-click to switch accounts)",
+      name: "Open account and profiles menu (double-click to switch profiles)",
     });
     fireEvent.click(profileButton, { detail: 0 });
     fireEvent.click(profileButton, { detail: 0 });
@@ -431,7 +451,7 @@ describe("AppHeader", () => {
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Open menu (double-click to switch accounts)",
+        name: "Open account and profiles menu (double-click to switch profiles)",
       })
     );
 
@@ -581,6 +601,26 @@ describe("AppHeader", () => {
     );
   });
 
+  it.each(["/safe-collecting", "/safe-collecting/wallet-checker"])(
+    "offers Back on %s after navigating in the app",
+    (asPath) => {
+      const query = asPath.endsWith("wallet-checker")
+        ? { address: "0xabc" }
+        : {};
+      setup({ asPath, query, canGoBack: true });
+      expect(screen.getByTestId("back")).toBeInTheDocument();
+    }
+  );
+
+  it.each(["/safe-collecting", "/safe-collecting/wallet-checker"])(
+    "keeps the web menu on %s even with navigation history",
+    (asPath) => {
+      useCapacitor.mockReturnValue({ isCapacitor: false });
+      setup({ asPath, canGoBack: true });
+      expect(screen.queryByTestId("back")).not.toBeInTheDocument();
+    }
+  );
+
   it.each(["/collect", "/collect/orders"])(
     "shows native Back on %s when a real origin exists",
     (asPath) => {
@@ -589,13 +629,15 @@ describe("AppHeader", () => {
     }
   );
 
-  it.each(["/collect", "/collect/orders"])(
-    "keeps the menu on a cold native %s visit",
-    (asPath) => {
-      setup({ asPath, canGoBack: false });
-      expect(screen.queryByTestId("back")).not.toBeInTheDocument();
-    }
-  );
+  it.each([
+    "/collect",
+    "/collect/orders",
+    "/safe-collecting",
+    "/safe-collecting/wallet-checker",
+  ])("keeps the menu on a cold native %s visit", (asPath) => {
+    setup({ asPath, canGoBack: false });
+    expect(screen.queryByTestId("back")).not.toBeInTheDocument();
+  });
 
   it.each(["/collect", "/collect/orders"])(
     "preserves the Collected anchor for native %s returns",
@@ -735,7 +777,7 @@ describe("AppHeader", () => {
       asPath: "/waves",
       canGoBack: true,
     });
-    const img = screen.getByRole("img", { name: "pfp" });
+    const img = screen.getByRole("img", { name: "Profile picture" });
     expect(img).toBeInTheDocument();
   });
 
@@ -746,7 +788,7 @@ describe("AppHeader", () => {
       asPath: "/waves",
     });
     expect(
-      getRequestedImageSrc(screen.getByRole("img", { name: "pfp" }))
+      getRequestedImageSrc(screen.getByRole("img", { name: "Profile picture" }))
     ).toContain(scaledAvatarPath(ImageScale.W_AUTO_H_50));
   });
 
@@ -758,7 +800,7 @@ describe("AppHeader", () => {
       asPath: "/waves",
     });
 
-    const img = screen.getByRole("img", { name: "pfp" });
+    const img = screen.getByRole("img", { name: "Profile picture" });
     expect(img).toHaveAttribute(
       "src",
       expect.stringContaining("intern-no-bg.png")
@@ -1233,7 +1275,7 @@ describe("AppHeader", () => {
     await waitFor(() =>
       expect(mockShowAppToast).toHaveBeenCalledWith({
         type: "error",
-        message: "System sharing is unavailable.",
+        title: <span lang="en-US">System sharing is unavailable.</span>,
       })
     );
     expect(mockNativeShare).not.toHaveBeenCalled();
@@ -1250,7 +1292,7 @@ describe("AppHeader", () => {
     await waitFor(() =>
       expect(mockShowAppToast).toHaveBeenCalledWith({
         type: "error",
-        message: "System sharing is unavailable.",
+        title: <span lang="en-US">System sharing is unavailable.</span>,
       })
     );
     expect(mockWriteText).not.toHaveBeenCalled();

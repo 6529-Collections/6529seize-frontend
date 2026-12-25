@@ -3,8 +3,8 @@
 ## Overview
 
 Non-chat single-drop panels show a vote summary strip with current total,
-optional projected total, wave credit label (`TDH`, `XTDH`, `TDH + XTDH`, or
-`Rep`), and a `Vote` action when voting is visible. Selecting `Vote` opens
+optional projected total, wave credit label (`TDH` or `Rep`; `XTDH` and
+`TDH + XTDH` waves show `TDH`), and a `Vote` action when voting is visible. Selecting `Vote` opens
 `Vote for this artwork` with the shared vote-entry form.
 
 Participatory drops in rank waves can also show a separate current-vote
@@ -155,7 +155,10 @@ ranking, and voting rules retain their usual meaning.
   access-denied or deleted entries still show an error.
 - If the optional distribution cannot be loaded, the drop and its normal
   voting controls remain usable. Select `Retry` to request current data again.
-- If a background refresh fails, the last valid distribution remains visible.
+- A temporary connection failure can leave the last distribution visible in
+  the same open panel. Changing accounts or losing access clears that view.
+  If the browser pauses requests while offline, the panel hides the last
+  distribution until it can check access again.
 
 ## Limitations / Notes
 
@@ -170,9 +173,13 @@ ranking, and voting rules retain their usual meaning.
 - Distribution summaries do not change `Top voters` pagination, absolute
   totals, markers, or sorting. They do not change vote amounts, credit limits,
   eligibility, time weighting, or leaderboard ranking.
-- The distribution loads separately from the drop. Reopening detail can reuse
-  a result for up to `60` seconds unless a vote update requests fresh data.
-  There is no periodic polling, and the summary is not a live activity log.
+- Reopening the drop requests a fresh distribution. During voting in a
+  Network rank decision, a completed block can update the visible distribution,
+  voter list and vote log. A replacement block can change or remove those votes.
+- When your vote in the latest completed block differs from your finalized
+  vote, the open entry can show both amounts. Zero means you currently have
+  no vote on that entry. The editor still uses the finalized amount. The
+  comparison disappears when the values agree or the current vote is unavailable.
 
 ## Related Pages
 

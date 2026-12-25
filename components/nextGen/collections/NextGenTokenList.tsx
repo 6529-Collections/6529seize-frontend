@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/nextgen-gallery";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { NextGenTokenImage } from "./nextgenToken/NextGenTokenImage";
 import type { NextGenCollection, TraitValuePair } from "@/entities/INextgen";
 import type { ApiNextgenCollectionToken } from "@/generated/models/ApiNextgenCollectionToken";
@@ -32,6 +35,7 @@ interface Props {
 }
 
 export default function NextGenTokenList(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const pageSize = props.limit ?? 48;
 
   const [tokens, setTokens] = useState<ApiNextgenCollectionToken[]>([]);
@@ -204,14 +208,17 @@ export default function NextGenTokenList(props: Readonly<Props>) {
             } else {
               return (
                 <p className="tw-col-span-full tw-m-0 tw-py-4 tw-text-sm tw-text-iron-300">
-                  No results found
+                  {t(locale, "nextgenGallery.collection.noResultsFound")}
                 </p>
               );
             }
           } else {
             return (
               <output
-                aria-label="Loading tokens"
+                aria-label={t(
+                  locale,
+                  "nextgenGallery.collection.loadingTokens"
+                )}
                 className="tw-col-span-full tw-flex tw-min-h-24 tw-items-start tw-py-4"
               >
                 <DotLoader />

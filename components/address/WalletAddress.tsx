@@ -14,28 +14,10 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { faCopy } from "@fortawesome/free-solid-svg-icons";
 import { Tooltip } from "react-tooltip";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
 const CODE_POINT_NOTATION = /U\+([\dA-Fa-f]{1,6})/g;
-const COPY_OPTIONS_ARIA_LABEL = t(
-  DEFAULT_LOCALE,
-  "walletAddress.copy.optionsAriaLabel"
-);
-const COPY_ENS_ARIA_LABEL = t(
-  DEFAULT_LOCALE,
-  "walletAddress.copy.ensAriaLabel"
-);
-const COPY_WALLET_ARIA_LABEL = t(
-  DEFAULT_LOCALE,
-  "walletAddress.copy.walletAriaLabel"
-);
-const COPY_TOOLTIP_LABEL = t(DEFAULT_LOCALE, "walletAddress.copy.tooltip");
-const COPIED_TOOLTIP_LABEL = t(
-  DEFAULT_LOCALE,
-  "walletAddress.copy.copiedTooltip"
-);
-
 const ADDRESS_CLASS_NAME =
   "tw-text-base tw-font-semibold tw-text-[#dbe7ff] tw-no-underline tw-transition-colors hover:tw-text-[#bcd0ff]";
 const USER_PAGE_ADDRESS_CLASS_NAME = "tw-text-3xl";
@@ -117,6 +99,12 @@ export function WalletAddress(props: {
   hideCopy?: boolean | undefined;
   setLinkQueryAddress?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
+  const copyOptionsLabel = t(locale, "walletAddress.copy.optionsAriaLabel");
+  const copyEnsLabel = t(locale, "walletAddress.copy.ensAriaLabel");
+  const copyWalletLabel = t(locale, "walletAddress.copy.walletAriaLabel");
+  const copyLabel = t(locale, "walletAddress.copy.tooltip");
+  const copiedLabel = t(locale, "walletAddress.copy.copiedTooltip");
   const reactId = useId();
   const tooltipIdBase = `wallet-address-${reactId.replace(/:/g, "")}`;
   const copyTooltipId = `${tooltipIdBase}-copy`;
@@ -377,7 +365,7 @@ export function WalletAddress(props: {
     }
   }
 
-  const tooltipLabel = isCopied ? COPIED_TOOLTIP_LABEL : COPY_TOOLTIP_LABEL;
+  const tooltipLabel = isCopied ? copiedLabel : copyLabel;
 
   function getCopyMenuItemClassName(target: CopyTarget) {
     return `${COPY_MENU_ITEM_CLASS_NAME} ${
@@ -391,9 +379,18 @@ export function WalletAddress(props: {
     <span className="tw-inline-flex tw-items-center tw-align-middle">
       {(hideCopy || !hasClipboard) &&
         (disableLink ? (
-          <span className={ADDRESS_CLASS_NAME}>{resolveDisplay()}</span>
+          <bdi
+            dir={props.display ? "auto" : "ltr"}
+            className={ADDRESS_CLASS_NAME}
+          >
+            {resolveDisplay()}
+          </bdi>
         ) : (
-          <Link href={getLink()} className={ADDRESS_CLASS_NAME}>
+          <Link
+            href={getLink()}
+            dir={props.display ? "auto" : "ltr"}
+            className={ADDRESS_CLASS_NAME}
+          >
             {resolveDisplay()}
           </Link>
         ))}
@@ -402,9 +399,18 @@ export function WalletAddress(props: {
           {!isUserPage && (
             <span className={ADDRESS_CLASS_NAME}>
               {disableLink ? (
-                <span className={ADDRESS_CLASS_NAME}>{resolveDisplay()}</span>
+                <bdi
+                  dir={props.display ? "auto" : "ltr"}
+                  className={ADDRESS_CLASS_NAME}
+                >
+                  {resolveDisplay()}
+                </bdi>
               ) : (
-                <Link href={getLink()} className={ADDRESS_CLASS_NAME}>
+                <Link
+                  href={getLink()}
+                  dir={props.display ? "auto" : "ltr"}
+                  className={ADDRESS_CLASS_NAME}
+                >
                   {resolveDisplay()}
                 </Link>
               )}
@@ -417,7 +423,7 @@ export function WalletAddress(props: {
                 type="button"
                 className={COPY_CONTROL_CLASS_NAME}
                 data-tooltip-id={copyTooltipId}
-                aria-label={COPY_OPTIONS_ARIA_LABEL}
+                aria-label={copyOptionsLabel}
                 aria-controls={copyMenuId}
                 aria-expanded={isCopyMenuOpen}
                 onMouseEnter={() => setIsCopyTooltipSuppressed(false)}
@@ -456,13 +462,13 @@ export function WalletAddress(props: {
                       data-tooltip-id={ensTooltipId}
                       className={getCopyMenuItemClassName("ens")}
                       data-copied={isCopied && copiedTarget === "ens"}
-                      aria-label={COPY_ENS_ARIA_LABEL}
+                      aria-label={copyEnsLabel}
                       onClick={copyEns}
                       onKeyDown={(event) =>
                         handleCopyMenuKeyDown(event, "first")
                       }
                     >
-                      <span>{resolveAddress()}</span>
+                      <bdi dir="auto">{resolveAddress()}</bdi>
                       <FontAwesomeIcon
                         icon={faCopy}
                         aria-hidden={true}
@@ -475,7 +481,7 @@ export function WalletAddress(props: {
                       data-tooltip-id={walletTooltipId}
                       className={getCopyMenuItemClassName("wallet")}
                       data-copied={isCopied && copiedTarget === "wallet"}
-                      aria-label={COPY_WALLET_ARIA_LABEL}
+                      aria-label={copyWalletLabel}
                       onClick={() => {
                         void copy(props.wallet, "wallet");
                       }}
@@ -483,7 +489,7 @@ export function WalletAddress(props: {
                         handleCopyMenuKeyDown(event, "last")
                       }
                     >
-                      <span>{formatAddress(props.wallet)}</span>
+                      <bdi dir="ltr">{formatAddress(props.wallet)}</bdi>
                       <FontAwesomeIcon
                         icon={faCopy}
                         aria-hidden={true}
@@ -499,7 +505,7 @@ export function WalletAddress(props: {
               type="button"
               className={COPY_CONTROL_CLASS_NAME}
               data-tooltip-id={copyTooltipId}
-              aria-label={COPY_WALLET_ARIA_LABEL}
+              aria-label={copyWalletLabel}
               onMouseEnter={() => setIsCopyTooltipSuppressed(false)}
               onFocus={() => setIsCopyTooltipSuppressed(false)}
               onClick={() => {
@@ -508,6 +514,7 @@ export function WalletAddress(props: {
             >
               {isUserPage && (
                 <span
+                  dir={props.display || props.displayEns ? "auto" : "ltr"}
                   className={`${ADDRESS_CLASS_NAME} ${USER_PAGE_ADDRESS_CLASS_NAME}`}
                 >
                   {resolveAddress()}
@@ -536,7 +543,7 @@ export function WalletAddress(props: {
             {tooltipLabel}
           </Tooltip>
           <span className="tw-sr-only" role="status" aria-live="polite">
-            {isCopied ? COPIED_TOOLTIP_LABEL : ""}
+            {isCopied ? copiedLabel : ""}
           </span>
           {isCopyMenuOpen && (
             <>
@@ -551,9 +558,7 @@ export function WalletAddress(props: {
                   : {})}
                 className="tw-leading-tight"
               >
-                {isCopied && copiedTarget === "ens"
-                  ? COPIED_TOOLTIP_LABEL
-                  : COPY_TOOLTIP_LABEL}
+                {isCopied && copiedTarget === "ens" ? copiedLabel : copyLabel}
               </Tooltip>
               <Tooltip
                 id={walletTooltipId}
@@ -567,8 +572,8 @@ export function WalletAddress(props: {
                 className="tw-leading-tight"
               >
                 {isCopied && copiedTarget === "wallet"
-                  ? COPIED_TOOLTIP_LABEL
-                  : COPY_TOOLTIP_LABEL}
+                  ? copiedLabel
+                  : copyLabel}
               </Tooltip>
             </>
           )}

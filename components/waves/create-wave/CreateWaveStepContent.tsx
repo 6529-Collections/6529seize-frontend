@@ -6,6 +6,7 @@ import { CreateWaveStep } from "@/types/waves.types";
 import type { CreateWaveGroupConfigType } from "@/types/waves.types";
 import CreateWaveDates from "./dates/CreateWaveDates";
 import CreateWaveDrops from "./drops/CreateWaveDrops";
+import { NetworkWavePicker } from "./groups/networkWaveGroups";
 import CreateWaveGroups from "./groups/CreateWaveGroups";
 import type { useWaveConfig } from "./hooks/useWaveConfig";
 import CreateWaveOutcomes from "./outcomes/CreateWaveOutcomes";
@@ -23,6 +24,7 @@ export default function CreateWaveStepContent({
   lockSubmissionStrategy = false,
   lockOutcomeDefinitions = false,
   lockVotingCredits = false,
+  chainDecision = false,
   overviewLeading,
   isSubwave = false,
   parentWaveName,
@@ -30,6 +32,7 @@ export default function CreateWaveStepContent({
   onCriteriaReplacementChange,
   onGroupResolutionChange,
   onInlineGroupCreate,
+  inlineGroupCreateOff = null,
   stepOverride,
 }: {
   readonly controller: WaveConfigController;
@@ -39,6 +42,11 @@ export default function CreateWaveStepContent({
   readonly lockSubmissionStrategy?: boolean;
   readonly lockOutcomeDefinitions?: boolean;
   readonly lockVotingCredits?: boolean;
+  /**
+   * A decision published on the 6529 Network: only the voting settings it
+   * takes are offered.
+   */
+  readonly chainDecision?: boolean;
   /** Rendered above the Overview step's fields (e.g. saved drafts). */
   readonly overviewLeading?: ReactNode;
   readonly isSubwave?: boolean;
@@ -55,6 +63,8 @@ export default function CreateWaveStepContent({
   readonly onInlineGroupCreate: (
     payload: ApiCreateGroup
   ) => Promise<ApiGroupFull | null>;
+  /** Set when groups can't be made in this form: what a create press says. */
+  readonly inlineGroupCreateOff?: string | null | undefined;
 }) {
   const {
     config,
@@ -88,6 +98,7 @@ export default function CreateWaveStepContent({
     onChatEnabledChange,
   } = controller;
 
+  const savedNetworkGroupsOnly = inlineGroupCreateOff !== null;
   switch (stepOverride ?? step) {
     case CreateWaveStep.OVERVIEW:
       return (
@@ -110,24 +121,28 @@ export default function CreateWaveStepContent({
       );
     case CreateWaveStep.GROUPS:
       return (
-        <CreateWaveGroups
-          waveName={config.overview.name}
-          waveType={config.overview.type}
-          groups={config.groups}
-          groupsCache={groupsCache}
-          invalidRoles={groupValidation.invalidRoles}
-          isValidating={groupValidation.isFetching}
-          validationUnavailable={groupValidation.unavailable}
-          chatEnabled={config.chat.enabled}
-          adminCanDeleteDrops={config.drops.adminCanDeleteDrops}
-          setChatEnabled={onChatEnabledChange}
-          onGroupSelect={onGroupSelect}
-          onGroupMatchView={onGroupMatchView}
-          onCriteriaReplacementChange={onCriteriaReplacementChange}
-          onGroupResolutionChange={onGroupResolutionChange}
-          onInlineGroupCreate={onInlineGroupCreate}
-          setDropsAdminCanDelete={setDropsAdminCanDelete}
-        />
+        <NetworkWavePicker.Provider value={savedNetworkGroupsOnly}>
+          <CreateWaveGroups
+            inheritAdmin={savedNetworkGroupsOnly && isSubwave}
+            waveName={config.overview.name}
+            waveType={config.overview.type}
+            groups={config.groups}
+            groupsCache={groupsCache}
+            invalidRoles={groupValidation.invalidRoles}
+            isValidating={groupValidation.isFetching}
+            validationUnavailable={groupValidation.unavailable}
+            chatEnabled={config.chat.enabled}
+            adminCanDeleteDrops={config.drops.adminCanDeleteDrops}
+            setChatEnabled={onChatEnabledChange}
+            onGroupSelect={onGroupSelect}
+            onGroupMatchView={onGroupMatchView}
+            onCriteriaReplacementChange={onCriteriaReplacementChange}
+            onGroupResolutionChange={onGroupResolutionChange}
+            onInlineGroupCreate={onInlineGroupCreate}
+            inlineCreateOff={inlineGroupCreateOff}
+            setDropsAdminCanDelete={setDropsAdminCanDelete}
+          />
+        </NetworkWavePicker.Provider>
       );
     case CreateWaveStep.DATES:
       return (
@@ -162,6 +177,7 @@ export default function CreateWaveStepContent({
         <CreateWaveVoting
           lockVotingCredits={lockVotingCredits}
           isCompetition={isCompetition}
+          chainDecision={chainDecision}
           waveType={config.overview.type}
           selectedType={config.voting.type}
           category={config.voting.category}

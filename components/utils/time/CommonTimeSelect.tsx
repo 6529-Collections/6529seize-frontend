@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, type MouseEventHandler } from "react";
+import { formatDate } from "@/i18n/format";
+import { useMemo, type MouseEventHandler } from "react";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import { Time } from "@/helpers/time";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/profile-proxy";
@@ -10,61 +10,45 @@ import CommonInput from "../input/CommonInput";
 import { NUMBER_INPUT_WITHOUT_SPIN_BUTTONS } from "../input/number-input-styles";
 import CommonDropdown from "../select/dropdown/CommonDropdown";
 import {
-  getExpiryMillis,
   getTimeModeItems,
   getTimeModeLabel,
-  TimeMode,
+  type TimeMode,
 } from "./common-time-select.helpers";
 
 export default function CommonTimeSelect({
-  currentTime,
-  onMillis,
+  value,
+  onValueChange,
+  expiryMillis,
   disabled = false,
   inline = false,
   size = "md",
   layout = "stacked",
-  timeMode: controlledTimeMode,
+  timeMode,
   onTimeModeChange,
   onTimeModeClick,
 }: {
-  readonly currentTime: number | null;
-  readonly onMillis: (millis: number) => void;
+  readonly value: number;
+  readonly onValueChange: (value: number) => void;
+  readonly expiryMillis: number;
   readonly disabled?: boolean | undefined;
   readonly inline?: boolean | undefined;
   readonly size?: "sm" | "md" | undefined;
   readonly layout?: "stacked" | "row" | undefined;
-  readonly timeMode?: TimeMode | undefined;
-  readonly onTimeModeChange?: ((mode: TimeMode) => void) | undefined;
+  readonly timeMode: TimeMode;
+  readonly onTimeModeChange: (mode: TimeMode) => void;
   readonly onTimeModeClick?: MouseEventHandler<HTMLButtonElement> | undefined;
 }) {
-  const hours = currentTime
-    ? +Time.millis(currentTime).diffFromNow().toHours().toFixed(0)
-    : 0;
-  const [value, setValue] = useState<number>(hours);
-
-  const [localTimeMode, setLocalTimeMode] = useState<TimeMode>(TimeMode.HOURS);
   const locale = useBrowserLocale();
   const timeModeItems = useMemo(() => getTimeModeItems(locale), [locale]);
-  const timeMode = controlledTimeMode ?? localTimeMode;
   const timeModeLabel = getTimeModeLabel(locale, timeMode);
-  const selectTimeMode = (mode: TimeMode) => {
-    if (controlledTimeMode === undefined) setLocalTimeMode(mode);
-    onTimeModeChange?.(mode);
-  };
-
-  const getMillis = (): number => getExpiryMillis(timeMode, value);
-
-  const getExpiresAt = (): string => {
-    const millis = getMillis();
-    return new Date(millis).toLocaleString();
-  };
-
-  const [expiresAt, setExpiresAt] = useState<string>(() => getExpiresAt());
-  useEffect(() => {
-    onMillis(getMillis());
-    setExpiresAt(getExpiresAt());
-  }, [value, timeMode]);
-
+  const expiresAt = formatDate(locale, expiryMillis, {
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+  });
   const timeModeTrigger = onTimeModeClick ? (
     <button
       type="button"
@@ -93,10 +77,11 @@ export default function CommonTimeSelect({
             className={`tw-w-[72px] [&_input]:tw-text-right ${NUMBER_INPUT_WITHOUT_SPIN_BUTTONS}`}
           >
             <CommonInput
+              aria-label={timeModeLabel}
               value={value.toString()}
               inputType="number"
               disabled={disabled}
-              onChange={(newV) => setValue(Number.parseInt(newV ?? "0"))}
+              onChange={(newV) => onValueChange(Number.parseInt(newV ?? "0"))}
               placeholder={t(locale, "user.proxy.time")}
               theme="dark"
             />
@@ -109,7 +94,7 @@ export default function CommonTimeSelect({
                 disabled={disabled}
                 filterLabel={t(locale, "user.proxy.timeMode")}
                 metrics={{ height: 44, left: 12, right: 36, text: "base" }}
-                setSelected={selectTimeMode}
+                setSelected={onTimeModeChange}
               />
             )}
           </div>
@@ -154,10 +139,11 @@ export default function CommonTimeSelect({
         >
           <div className={`${fieldWidth} ${NUMBER_INPUT_WITHOUT_SPIN_BUTTONS}`}>
             <CommonInput
+              aria-label={timeModeLabel}
               value={value.toString()}
               inputType="number"
               disabled={disabled}
-              onChange={(newV) => setValue(Number.parseInt(newV ?? "0"))}
+              onChange={(newV) => onValueChange(Number.parseInt(newV ?? "0"))}
               placeholder={t(locale, "user.proxy.time")}
               theme="light"
               size={size}
@@ -175,7 +161,7 @@ export default function CommonTimeSelect({
                 theme="light"
                 size="sm"
                 metrics={{ height: 40, left: 12, right: 36, text: "sm" }}
-                setSelected={selectTimeMode}
+                setSelected={onTimeModeChange}
               />
             )}
           </div>

@@ -12,7 +12,9 @@ import type {
 import { useTitle } from "@/contexts/TitleContext";
 import { MemesMintingRootsProvider } from "@/contexts/MemesMintingRootsContext";
 import { Time } from "@/helpers/time";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/art-browse";
 import type { LatestMeme } from "@/services/api/memes-latest";
 
 const ManifoldMinting = dynamic(
@@ -41,6 +43,7 @@ export default function TheMemesMint(props: TheMemesMintProps) {
 }
 
 function TheMemesMintContent({ nft, standalone = false }: TheMemesMintProps) {
+  const locale = useBrowserLocale();
   const { setTitle } = useTitle();
 
   useEffect(() => {
@@ -50,19 +53,23 @@ function TheMemesMintContent({ nft, standalone = false }: TheMemesMintProps) {
       // The standalone page is the backup mint page; keep that in the tab title.
       title =
         name === null
-          ? t("en-US", "standaloneMint.meta.title")
-          : t("en-US", "standaloneMint.meta.mintTitle", {
+          ? t(locale, "standaloneMint.meta.title")
+          : t(locale, "standaloneMint.meta.mintTitle", {
               id: String(nft.id),
               name,
             });
     } else {
       title =
         name === null
-          ? "Mint | The Memes"
-          : `Mint #${nft.id} | ${name} | The Memes`;
+          ? t(locale, "artBrowse.mint.pageTitle", { collection: "The Memes" })
+          : t(locale, "artBrowse.mint.cardPageTitle", {
+              tokenId: nft.id,
+              name,
+              collection: "The Memes",
+            });
     }
     setTitle(title);
-  }, [nft.id, nft.name, setTitle, standalone]);
+  }, [locale, nft.id, nft.name, setTitle, standalone]);
 
   const { contract, chain } = useDropForgeMintingConfig();
   const mintMetadata = useMemo<ManifoldMintMetadata>(

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useId, useState } from "react";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -17,6 +18,12 @@ import {
 } from "../e2eeLocalState";
 import { E2eeDialog } from "../ui/E2eeDialog";
 import { type E2eeSignOutScope, registerE2eeSignOutHost } from "./e2eeSignOut";
+
+// Loaded with the prompt, not with every page (the security status line
+// shares the module).
+const BackupStatusNote = dynamic(() => import("../backup/BackupStatusNote"), {
+  ssr: false,
+});
 
 interface PendingSignOut {
   readonly scope: E2eeSignOutScope;
@@ -261,6 +268,10 @@ export function E2eeSignOutPromptHost({
             </p>
           </div>
         </div>
+        {/* Hidden while signing out: the link's cancel can't stop it then. */}
+        {backup === null || pending ? null : (
+          <BackupStatusNote onSignOutNavigate={cancel} />
+        )}
         {backupFailed ? (
           <p role="alert" className="tw-m-0 tw-text-sm tw-text-amber-300">
             {t(locale, "e2ee.signOut.backupFailed")}

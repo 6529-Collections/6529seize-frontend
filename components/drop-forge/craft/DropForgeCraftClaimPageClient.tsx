@@ -1,5 +1,9 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import DropForgeCraftIcon from "@/components/common/icons/DropForgeCraftIcon";
@@ -44,7 +48,8 @@ export default function DropForgeCraftClaimPageClient({
   const { seizeSettings } = useSeizeSettings();
   const { hasWallet, permissionsLoading, canAccessCraft } =
     useDropForgePermissions();
-  const pageTitle = `Craft Claim #${claimId}`;
+  const locale = useBrowserLocale();
+  const pageTitle = t(locale, "dropForge.feedback.craftClaim", { id: claimId });
 
   const [claim, setClaim] = useState<MintingClaim | null>(null);
   const [loading, setLoading] = useState(true);
@@ -65,25 +70,25 @@ export default function DropForgeCraftClaimPageClient({
       const c = await getClaim(claimId);
       setClaim(c);
     } catch (e) {
-      const msg = getErrorMessage(e, "Failed to load claim");
+      const msg = getErrorMessage(e, t(locale, "dropForge.feedback.loadClaim"));
       setError(msg);
       if (
         msg.toLowerCase().includes("not found") ||
         msg === "Claim not found"
       ) {
-        setError("Claim not found");
+        setError(t(locale, "dropForge.feedback.notFound"));
       } else {
         setToast({
           type: "error",
-          title: "Couldn't load this claim.",
-          description: "Please try again.",
+          title: t(locale, "dropForge.feedback.loadClaimTitle"),
+          description: t(locale, "dropForge.pleaseTryAgainDownload"),
           details: msg,
         });
       }
     } finally {
       setLoading(false);
     }
-  }, [claimId, setToast]);
+  }, [claimId, locale, setToast]);
 
   useEffect(() => {
     if (!hasWallet || !canAccessCraft) return;
@@ -107,7 +112,9 @@ export default function DropForgeCraftClaimPageClient({
     return (
       <div className={PAGE_CONTAINER_CLASS}>
         <DropForgeCraftClaimHeader pageTitle={pageTitle} />
-        <p className="tw-mb-0 tw-text-iron-400">Loading…</p>
+        <p className="tw-mb-0 tw-text-iron-400">
+          {t(locale, "common.loading")}
+        </p>
       </div>
     );
   }
@@ -143,14 +150,19 @@ export default function DropForgeCraftClaimPageClient({
   const coreInformationHeaderPills = (
     <span className="tw-inline-flex tw-items-center tw-gap-2">
       <span className="tw-inline-flex tw-items-center tw-rounded-full tw-bg-iron-700/30 tw-px-3 tw-py-1 tw-text-sm tw-font-medium tw-text-iron-300 tw-ring-1 tw-ring-inset tw-ring-iron-500/40">
-        SZN {getClaimSeason(claim) || "—"}
+        {t(locale, "memeCalendar.grid.zoom.szn", {
+          value: getClaimSeason(claim) || "—",
+        })}
       </span>
       <span className="tw-inline-flex tw-items-center tw-rounded-full tw-bg-iron-700/30 tw-px-3 tw-py-1 tw-text-sm tw-font-medium tw-text-iron-300 tw-ring-1 tw-ring-inset tw-ring-iron-500/40">
-        Edition Size {claim.edition_size ?? "—"}
+        {t(locale, "dropForge.feedback.editionSize")}{" "}
+        {typeof claim.edition_size === "number"
+          ? formatInteger(locale, claim.edition_size)
+          : "—"}
       </span>
     </span>
   );
-  const arweavePrimaryStatus = getClaimArweaveSectionStatus(claim);
+  const arweavePrimaryStatus = getClaimArweaveSectionStatus(claim, locale);
   const arweaveHeaderPill = (
     <DropForgeStatusPill
       className={getPrimaryStatusPillClassName(arweavePrimaryStatus.tone)}
@@ -169,7 +181,7 @@ export default function DropForgeCraftClaimPageClient({
 
       <div className="tw-flex tw-flex-col tw-gap-5">
         <DropForgeAccordionSection
-          title="Image"
+          title={t(locale, "dropForge.craft.imageLabel")}
           defaultOpen
           headerRight={
             imageMediaTypeLabel ? (
@@ -188,7 +200,7 @@ export default function DropForgeCraftClaimPageClient({
         </DropForgeAccordionSection>
 
         <DropForgeAccordionSection
-          title="Animation"
+          title={t(locale, "dropForge.craft.animationLabel")}
           defaultOpen={hasAnimation}
           headerRight={
             animationMediaTypeLabel ? (
@@ -207,7 +219,7 @@ export default function DropForgeCraftClaimPageClient({
         </DropForgeAccordionSection>
 
         <DropForgeAccordionSection
-          title="Core Information"
+          title={t(locale, "dropForge.craft.coreInformationTitle")}
           defaultOpen
           headerRight={coreInformationHeaderPills}
           showHeaderRightWhenClosed
@@ -223,7 +235,10 @@ export default function DropForgeCraftClaimPageClient({
           />
         </DropForgeAccordionSection>
 
-        <DropForgeAccordionSection title="Metadata" defaultOpen>
+        <DropForgeAccordionSection
+          title={t(locale, "dropForge.craft.metadataLabel")}
+          defaultOpen
+        >
           <MetadataSection
             claim={claim}
             claimId={claimId}
@@ -246,7 +261,10 @@ export default function DropForgeCraftClaimPageClient({
             hasPendingChanges={hasPendingPageChanges}
           />
         </DropForgeAccordionSection>
-        <DropForgeAccordionSection title="Distribution" defaultOpen={false}>
+        <DropForgeAccordionSection
+          title={t(locale, "dropForge.craft.distributionTitle")}
+          defaultOpen={false}
+        >
           <DistributionSection
             claimId={claimId}
             summariesRefreshNonce={distributionSummariesRefreshNonce}

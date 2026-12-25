@@ -1,0 +1,50 @@
+{
+  "rubric_version": "fe-polish-judge/2.0",
+  "run_id": "2026-12-07-museum-vote-tallies",
+  "calibration": "uncalibrated",
+  "decision": "repair",
+  "label": null,
+  "round": 0,
+  "file": "00",
+  "candidate": "c267978009a09b7a97e9e83578f20275743e7c07",
+  "total": 7.835,
+  "applicable_weight": 100,
+  "failed_floors": [
+    "J06",
+    "J08",
+    "J10",
+    "J14"
+  ],
+  "failed_checks": [
+    "M2",
+    "M3"
+  ],
+  "open_required": [
+    "C-001",
+    "C-003",
+    "V-001",
+    "V-002",
+    "V-003",
+    "V-004",
+    "E-001",
+    "E-002",
+    "E-003"
+  ],
+  "unverified": {
+    "coverage": [],
+    "dimensions": [],
+    "checks": []
+  },
+  "errors": [],
+  "budget": {
+    "repair_batches": 3,
+    "used": 0,
+    "remaining": 3,
+    "no_progress_streak": 0,
+    "recovery_batch": false
+  },
+  "best": {
+    "round": 0,
+    "candidate": "c267978009a09b7a97e9e83578f20275743e7c07"
+  }
+}

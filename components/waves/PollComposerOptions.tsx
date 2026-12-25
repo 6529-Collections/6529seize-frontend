@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -55,6 +56,17 @@ export default function PollComposerOptions({
   readonly onRemove: (index: number) => void;
   readonly caseSensitiveOptions?: boolean;
 }) {
+  const optionsRef = useRef<HTMLDivElement>(null);
+  const focusIndex = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    const index = focusIndex.current;
+    focusIndex.current = null;
+    if (index !== null) {
+      optionsRef.current?.querySelectorAll("input")[index]?.focus();
+    }
+  }, [options.length]);
+
   const canAddOption = options.length < maxOptions;
   const canRemoveOption = options.length > 2;
   const invalidOptions = getInvalidOptions(
@@ -64,7 +76,7 @@ export default function PollComposerOptions({
   );
 
   return (
-    <div className="tw-flex tw-flex-col tw-gap-2">
+    <div ref={optionsRef} className="tw-flex tw-flex-col tw-gap-2">
       {options.map(({ id, value }, index) => {
         const hasOptionValue = value.trim().length > 0;
 
@@ -108,7 +120,7 @@ export default function PollComposerOptions({
                 number: formatInteger(locale, index + 1),
               })}
               onChange={(event) => onChange(index, event.target.value)}
-              className="tw-min-w-0 tw-flex-1 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800/80 tw-px-3 tw-py-2.5 tw-text-[13px] tw-font-medium tw-text-iron-50 tw-outline-none tw-transition-all placeholder:tw-text-iron-500 hover:tw-border-iron-600 hover:tw-bg-iron-800 focus:tw-border-white/30 focus:tw-bg-iron-800 disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
+              className="tw-min-w-0 tw-flex-1 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800/80 tw-px-3 tw-py-2.5 tw-text-[13px] tw-font-medium tw-text-iron-50 tw-transition-colors placeholder:tw-text-iron-400 hover:tw-border-iron-600 hover:tw-bg-iron-800 focus:tw-border-primary-300 focus:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
               placeholder={t(locale, "waves.poll.composer.optionPlaceholder", {
                 number: formatInteger(locale, index + 1),
               })}
@@ -119,8 +131,11 @@ export default function PollComposerOptions({
                 number: formatInteger(locale, index + 1),
               })}
               disabled={disabled || !canRemoveOption}
-              onClick={() => onRemove(index)}
-              className={`tw-flex tw-size-7 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 tw-transition-all disabled:tw-cursor-not-allowed desktop-hover:hover:tw-bg-white/[0.04] desktop-hover:hover:tw-text-rose-400 ${
+              onClick={() => {
+                focusIndex.current = Math.min(index, options.length - 2);
+                onRemove(index);
+              }}
+              className={`tw-flex tw-size-7 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 disabled:tw-cursor-not-allowed desktop-hover:hover:tw-bg-white/[0.04] desktop-hover:hover:tw-text-rose-400 ${
                 canRemoveOption && !disabled
                   ? "tw-opacity-80 desktop-hover:hover:tw-opacity-100"
                   : "tw-opacity-40"
@@ -136,8 +151,11 @@ export default function PollComposerOptions({
         <button
           type="button"
           disabled={disabled || !canAddOption}
-          onClick={onAdd}
-          className="tw-flex tw-w-fit tw-flex-shrink-0 tw-items-center tw-gap-2 tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-500 tw-transition-colors disabled:tw-cursor-not-allowed disabled:tw-opacity-40 desktop-hover:hover:tw-text-iron-300"
+          onClick={() => {
+            focusIndex.current = options.length;
+            onAdd();
+          }}
+          className="tw-flex tw-min-h-7 tw-w-fit tw-flex-shrink-0 tw-items-center tw-gap-2 tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-300 tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 disabled:tw-cursor-not-allowed disabled:tw-opacity-40 desktop-hover:hover:tw-text-iron-100"
         >
           <span className="tw-flex tw-size-4 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-dashed tw-border-iron-600">
             <PlusIcon className="tw-size-2.5" aria-hidden="true" />
@@ -150,7 +168,7 @@ export default function PollComposerOptions({
           <p
             id={validationErrorId}
             role="alert"
-            className="tw-mb-0 tw-min-w-0 tw-text-left tw-text-[11px] tw-font-medium tw-text-amber-200 sm:tw-text-right"
+            className="tw-mb-0 tw-min-w-0 tw-text-start tw-text-[11px] tw-font-medium tw-text-amber-200 sm:tw-text-end"
           >
             {validationError}
           </p>

@@ -7,7 +7,7 @@ import { devices, type Locator, type Page } from "@playwright/test";
 import {
   expect,
   expectNoHorizontalOverflow,
-  test,
+  test as sandboxTest,
   waitForRouteReady,
 } from "../testHelpers";
 import {
@@ -20,6 +20,13 @@ import {
 import { installSurfaceSimulation } from "../support/surfaceSimulation";
 import { longPressMessage } from "../support/longPressMessage";
 import { expectUrlState } from "../support/urlState";
+import { withFailureState } from "../support/failureState";
+
+// A failed test attaches the page state and console tail it ended with.
+const test = sandboxTest.extend({
+  page: async ({ page }, use, testInfo) =>
+    withFailureState(page, use, testInfo),
+});
 
 const WAVE = "00000000-0000-4000-8000-000000000529";
 const DM = "00000000-0000-4000-8000-000000000532";
@@ -28,6 +35,12 @@ useLocalSandboxMutationGuard(
   "PLAYWRIGHT_AUTH_SANDBOX",
   "Requires the local mock API."
 );
+
+function profileFeedList(feed: Locator) {
+  return feed
+    .getByRole("list")
+    .filter({ has: feed.page().getByRole("article") });
+}
 
 interface TouchOffset {
   readonly x: number;
@@ -1035,13 +1048,16 @@ for (const platform of ["ios", "android"] as const) {
         exact: false,
       });
       const surface = page.getByTestId("wave-swipe-surface");
-      const grid = page.getByRole("grid");
-      await expect(grid).toBeVisible();
+      const list = profileFeedList(feed);
+      await expect(list).toBeVisible();
       await feed.evaluate((element) => element.scrollTo({ top: 800 }));
       await expect(post).toBeVisible();
+      await expect(
+        list.getByRole("listitem").filter({ has: post })
+      ).toBeVisible();
       await post.tap({ trial: true });
       await expect(post).toBeInViewport();
-      await expect(grid).toHaveCSS("pointer-events", "auto");
+      await expect(list).toHaveCSS("pointer-events", "auto");
       await expect(page).toHaveURL(/\/waves\?view=profile-feed$/);
       await expect
         .poll(() => feed.evaluate((element) => element.scrollTop))
@@ -1068,7 +1084,7 @@ for (const platform of ["ios", "android"] as const) {
         await expect(page.locator("html")).not.toHaveAttribute(
           "data-wave-navigation-transition"
         );
-        await expect(grid).toHaveCSS("pointer-events", "auto");
+        await expect(list).toHaveCSS("pointer-events", "auto");
         const tapTarget =
           method === "wave-link"
             ? page
@@ -1241,7 +1257,8 @@ for (const platform of ["ios", "android"] as const) {
       });
       await waitForRouteReady(page);
       const feed = page.getByTestId("wave-swipe-surface").locator("section");
-      await expect(page.getByRole("grid")).toBeVisible();
+      const list = profileFeedList(feed);
+      await expect(list).toBeVisible();
       await feed.evaluate((element) => element.scrollTo({ top: 1600 }));
       const post = page.getByText("Compact feed post 10.", { exact: true });
       await expect(post).toBeVisible();
@@ -1250,10 +1267,7 @@ for (const platform of ["ios", "android"] as const) {
         await expect(page.locator("html")).not.toHaveAttribute(
           "data-wave-navigation-transition"
         );
-        await expect(page.getByRole("grid")).toHaveCSS(
-          "pointer-events",
-          "auto"
-        );
+        await expect(list).toHaveCSS("pointer-events", "auto");
         await post.tap({ trial: true });
         const readingPosition = await feed.evaluate(
           (element) => element.scrollTop
@@ -1325,7 +1339,7 @@ for (const platform of ["ios", "android"] as const) {
             exact: true,
           }),
         });
-      await expect(page.getByRole("grid")).toBeVisible();
+      await expect(profileFeedList(feed)).toBeVisible();
       await expect(
         page.getByText("Profile feed gesture fixture 1.", { exact: false })
       ).toBeVisible();
@@ -1463,10 +1477,36 @@ for (const platform of ["ios", "android"] as const) {
         exact: true,
       });
       await expect(sheet).toBeAttached();
+      await expect(sheet.getByRole("time")).toBeVisible();
       await expect(
         sheet.getByRole("button", { name: "Reply", exact: true })
       ).toBeVisible();
       await sheet.getByRole("button", { name: "Reply", exact: true }).click();
+      await expect(
+        page.getByRole("textbox", { name: "Post a reply" }).last()
+      ).toBeFocused();
+      await page
+        .getByRole("button", { name: "Cancel reply", exact: true })
+        .click();
+      // Keyboard users can open the same sheet without adding a resting touch control.
+      const trigger = row.getByRole("button", {
+        name: "Drop actions",
+        exact: true,
+      });
+      const triggerOpacity = () =>
+        trigger.evaluate(
+          (button) => getComputedStyle(button.parentElement!).opacity
+        );
+      expect(await triggerOpacity()).toBe("0");
+      await trigger.focus();
+      await expect(trigger).toBeFocused();
+      expect(await triggerOpacity()).toBe("1");
+      await expect(trigger).toHaveCSS("outline-style", "solid");
+      await trigger.press("Enter");
+      await expect(sheet).toBeVisible();
+      await sheet
+        .getByRole("button", { name: "Reply", exact: true })
+        .press("Enter");
       await expect(
         page.getByRole("textbox", { name: "Post a reply" }).last()
       ).toBeFocused();

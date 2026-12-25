@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -101,6 +102,15 @@ jest.mock("@/helpers/image.helpers", () => ({
   ImageScale: { AUTOx450: "x", AUTOx1080: "y" },
 }));
 
+jest.mock(
+  "@/components/waves/memes/submission/edit/MemesArtEditActionSlot",
+  () => ({
+    MemesArtEditActionSlot: (props: any) => (
+      <div data-testid="edit-slot" data-variant={props.variant} />
+    ),
+  })
+);
+
 const mockMenuOpen = jest.fn();
 jest.mock(
   "@/components/waves/leaderboard/grid/WaveLeaderboardGridItemMobileActionsMenu",
@@ -145,6 +155,18 @@ describe("WaveLeaderboardGalleryItem", () => {
     context_profile_context: { rating: 1 },
     author: { handle: "alice" },
   };
+
+  it("localizes the personal vote label and amount together", () => {
+    render(
+      <RouteLanguageContext.Provider value="de-DE">
+        <WaveLeaderboardGalleryItem
+          drop={{ ...drop, context_profile_context: { rating: -12_345 } }}
+          onDropClick={jest.fn()}
+        />
+      </RouteLanguageContext.Provider>
+    );
+    expect(screen.getByTestId("vote-btn")).toHaveTextContent("Du: -12.345 NIC");
+  });
 
   it("labels anonymous authors even without a profile handle", () => {
     render(
@@ -810,5 +832,23 @@ describe("WaveLeaderboardGalleryItem", () => {
     openDropButton.focus();
     await userEvent.keyboard("{Enter}");
     expect(onDropClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts the artist's Edit after Vote, on its own footer row", () => {
+    render(
+      <WaveLeaderboardGalleryItem
+        drop={drop}
+        onDropClick={jest.fn()}
+        wave={{ id: "w1" } as any}
+      />
+    );
+    const vote = screen.getByTestId("vote-btn");
+    const edit = screen.getByTestId("edit-slot");
+    expect(edit).toHaveAttribute("data-variant", "compact");
+    // After Vote in the same wrapping row: it never squeezes or covers Vote.
+    expect(
+      vote.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(edit.parentElement).toBe(vote.parentElement?.parentElement);
   });
 });

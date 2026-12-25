@@ -1,13 +1,16 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-media";
 import { useEffect, useId, useState } from "react";
 import styles from "./Clap.module.css";
 import mojs from "@mojs/core";
-import { formatLargeNumber, formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatNumber } from "@/i18n/format";
 import { getRandomObjectId } from "@/helpers/AllowlistToolHelpers";
 import DropActionTooltip from "@/components/waves/drops/DropActionTooltip";
 import type { DropVoteState } from "@/hooks/drops/types";
-import { VOTE_STATE_ERRORS } from "../DropListItemRateGiveSubmit";
+import { getVoteStateError } from "../voteStateError";
 
 enum RateStatus {
   POSITIVE = "POSITIVE",
@@ -28,6 +31,7 @@ export default function DropListItemRateGiveClap({
   readonly onSubmit: () => void;
   readonly isMobile?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   const descriptionId = useId();
   const positiveRgba = "rgba(39, 174, 96, 1)";
   const negativeRgba = "rgba(192, 57, 43, 1)";
@@ -132,10 +136,11 @@ export default function DropListItemRateGiveClap({
     onSubmit();
   };
 
-  const getCountShort = () =>
-    `${rate > 0 ? "+" : ""}${formatLargeNumber(rate)}`;
-
-  const [countShort, setCountShort] = useState(getCountShort());
+  const countShort = formatNumber(locale, rate, {
+    notation: "compact",
+    maximumFractionDigits: 1,
+    signDisplay: "exceptZero",
+  });
 
   const CLAP_CLASSES: Record<RateStatus, string> = {
     [RateStatus.POSITIVE]: `${styles["clapPositive"]}`,
@@ -205,7 +210,6 @@ export default function DropListItemRateGiveClap({
   );
 
   useEffect(() => {
-    setCountShort(getCountShort());
     setClapClasses(getClapClasses());
     setTextClasses(getTextClasses());
     setClapCountClasses(getClapCountClasses());
@@ -223,8 +227,11 @@ export default function DropListItemRateGiveClap({
   }, [rate]);
 
   const svgSize = isMobile ? "tw-size-7" : "tw-h-[18px] tw-w-[18px]";
-  const voteError = VOTE_STATE_ERRORS[voteState];
-  const signedRate = `${rate > 0 ? "+" : ""}${formatNumberWithCommas(rate)}`;
+  const voteError = getVoteStateError(locale, voteState);
+  const signedRate = formatNumber(locale, rate, {
+    maximumFractionDigits: 20,
+    signDisplay: "exceptZero",
+  });
   const description = canVote ? signedRate : voteError;
 
   return (
@@ -243,7 +250,7 @@ export default function DropListItemRateGiveClap({
         <button
           disabled={!rate || !canVote}
           id={`clap-${randomID}`}
-          aria-label="Clap for drop"
+          aria-label={t(locale, "dropMedia.clap.forDrop")}
           aria-describedby={description ? descriptionId : undefined}
           className={`${clapClasses} tw-relative tw-z-10 tw-flex tw-flex-shrink-0 tw-items-center tw-justify-center tw-border-none tw-bg-current tw-outline-1 tw-outline-transparent tw-transition tw-duration-300 tw-ease-out ${styles["clap"]}`}
           onClick={(e) => {

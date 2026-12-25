@@ -1,8 +1,18 @@
+import {
+  museumQuantity,
+  museumDecision,
+  museumText,
+} from "@/components/museum/catalogue/museumText";
+import {
+  DECISION_TYPE_KEYS,
+  decisionDescription,
+  decisionLead,
+} from "../decisionLead";
+import { decisionFilterType, decisionWorks } from "../decisionList";
+import { MuseumLabel } from "@/components/museum/catalogue/MuseumLanguage";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Fragment } from "react";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
@@ -26,7 +36,6 @@ import {
   ReadingSection,
   ReadingUnavailable,
   RecordBlock,
-  RichMessage,
 } from "../../_reading/ReadingParts";
 import {
   isEmptyLayout,
@@ -34,17 +43,10 @@ import {
   ReadingText,
 } from "../../_reading/ReadingText";
 import { textLinkResolver } from "../../_reading/textLinks";
-import { listSegments, museumDate } from "../../_reading/museumText";
-import {
-  decisionDescription,
-  decisionKindWord,
-  decisionLead,
-  decisionVotersText,
-  type DecisionLead,
-} from "../decisionLead";
-import { decisionWorks } from "../decisionList";
+import { LeadSentence } from "../LeadSentence";
 import { decisionName } from "@/components/museum/catalogue/decisionName";
 import { StandardsSection } from "@/components/museum/catalogue/standards/StandardsSection";
+import { VoteSection } from "../VoteSection";
 
 const locale = DEFAULT_LOCALE;
 
@@ -97,58 +99,27 @@ export async function generateMetadata({
   });
 }
 
-/** "On 18 November 2026 the 6529 Network voted to accept the gift of …". */
-function LeadSentence({ lead }: Readonly<{ lead: DecisionLead }>) {
-  const date = museumDate(lead.date);
-  const subject = (
-    <>
-      {listSegments(lead.subjects).map((segment, position) =>
-        segment.kind === "item" ? (
-          <Link
-            key={`item-${segment.index}`}
-            href={segment.item.href}
-            prefetch={false}
-            className={TEXT_LINK}
-          >
-            {segment.item.label}
-          </Link>
-        ) : (
-          // Separators repeat (", "); their place in the list is their identity.
-          <Fragment key={`separator-${position}`}>{segment.text}</Fragment>
-        )
-      )}
-    </>
-  );
-  return (
-    <p className="tw-m-0 tw-mt-5 tw-text-lg tw-leading-8 tw-text-iron-100 sm:tw-text-xl sm:tw-leading-9">
-      <RichMessage
-        messageKey={lead.frame}
-        params={{
-          date:
-            date === null ? "" : <time dateTime={lead.date ?? ""}>{date}</time>,
-          action:
-            lead.action === null ? (
-              ""
-            ) : (
-              <RichMessage messageKey={lead.action} params={{ subject }} />
-            ),
-        }}
-      />
-    </p>
-  );
-}
-
 /** Outcome, voters and the Wave, each only when recorded. */
 function DecisionFacts({
   decision,
 }: Readonly<{ decision: CatalogueDecision }>) {
-  const voters = decisionVotersText(decision);
+  const voters =
+    decision.decidedBy === "museum" ||
+    decision.voters === null ||
+    decision.voters < 0
+      ? null
+      : museumQuantity(
+          decision.voters,
+          "museum.catalogue.decisions.votersOne",
+          "museum.catalogue.decisions.voters"
+        );
   if (decision.outcome === null && voters === null && decision.wave === null) {
     return null;
   }
   return (
-    <div
-      aria-label={t(locale, "museum.catalogue.decisions.facts")}
+    <MuseumLabel
+      as="div"
+      labelName="decisionFacts"
       role="group"
       className="tw-mt-5 tw-flex tw-flex-wrap tw-items-center tw-gap-x-5 tw-gap-y-2 tw-text-sm tw-leading-6"
     >
@@ -164,10 +135,40 @@ function DecisionFacts({
           rel="noreferrer"
           className={`tw-inline-flex tw-min-h-11 tw-items-center ${TEXT_LINK}`}
         >
-          {t(locale, "museum.catalogue.decisions.wave")}
+          {museumText("museum.catalogue.decisions.wave")}
         </a>
       )}
-    </div>
+    </MuseumLabel>
+  );
+}
+
+/** What was decided, in the decision record's own words, one paragraph per block. */
+function Statement({ statement }: Readonly<{ statement: string | null }>) {
+  const paragraphs = (statement ?? "")
+    .split(/\n\s*\n/u)
+    .map((paragraph) => paragraph.replaceAll(/\s+/gu, " ").trim())
+    .filter((paragraph) => paragraph !== "");
+  if (paragraphs.length === 0) return null;
+  return (
+    <section aria-labelledby="statement" className="tw-max-w-3xl">
+      <h2
+        id="statement"
+        className="tw-m-0 tw-scroll-mt-24 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-iron-50"
+      >
+        {museumText("museum.catalogue.decisions.statement")}
+      </h2>
+      <div lang="en-US" className="tw-mt-4 tw-space-y-4">
+        {paragraphs.map((paragraph, index) => (
+          // Paragraphs are the statement's fixed order; they have no other identity.
+          <p
+            key={index}
+            className="tw-m-0 tw-break-words tw-text-base tw-leading-7 tw-text-iron-200"
+          >
+            {paragraph}
+          </p>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -187,7 +188,7 @@ function FollowedSection({
   return (
     <ReadingSection
       id={id}
-      heading={t(locale, links.length === 1 ? one : many)}
+      heading={museumText(links.length === 1 ? one : many)}
     >
       <LinkList links={links} linkClassName={LIST_LINK} />
     </ReadingSection>
@@ -201,7 +202,7 @@ export default async function DecisionPage({ params }: DecisionPageProps) {
   if (loaded.status === "unavailable") {
     return (
       <ReadingUnavailable
-        title={t(locale, "museum.catalogue.decisions.title")}
+        title={museumText("museum.catalogue.decisions.title")}
         retryHref={museumRoutes.decisions}
       />
     );
@@ -217,24 +218,30 @@ export default async function DecisionPage({ params }: DecisionPageProps) {
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
           {
-            label: t(locale, "museum.catalogue.decisions.title"),
+            labelKey: "museum.catalogue.decisions.title",
             href: museumRoutes.decisions,
           },
-          { label: decisionName(decision), href: decision.href },
+          {
+            label: decisionName(decision),
+            display: museumDecision(decision),
+            href: decision.href,
+          },
         ]}
       />
       <article>
         <ReadingHeader
-          eyebrow={decisionKindWord(decision)}
-          title={decision.title}
+          eyebrow={museumText(DECISION_TYPE_KEYS[decisionFilterType(decision)])}
+          title={museumDecision(decision, true)}
         >
           {lead === null ? null : <LeadSentence lead={lead} />}
           <DecisionFacts decision={decision} />
         </ReadingHeader>
+
+        <Statement statement={decision.statement} />
 
         {works.length === 0 ? null : (
           <section aria-labelledby="works" className="tw-mt-12 tw-min-w-0">
@@ -242,8 +249,7 @@ export default async function DecisionPage({ params }: DecisionPageProps) {
               id="works"
               className="tw-m-0 tw-mb-6 tw-scroll-mt-24 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-iron-50"
             >
-              {t(
-                locale,
+              {museumText(
                 works.length === 1
                   ? "museum.catalogue.decisions.work"
                   : "museum.catalogue.decisions.works"
@@ -262,7 +268,7 @@ export default async function DecisionPage({ params }: DecisionPageProps) {
         {layout === null || isEmptyLayout(layout) ? null : (
           <ReadingSection
             id="proposal"
-            heading={t(locale, "museum.catalogue.decisions.proposal")}
+            heading={museumText("museum.catalogue.decisions.proposal")}
           >
             <ReadingText
               layout={layout}
@@ -290,12 +296,16 @@ export default async function DecisionPage({ params }: DecisionPageProps) {
         {decision.decidedBy === "museum" ? null : (
           <ReadingSection
             id="voting"
-            heading={t(locale, "museum.catalogue.decisions.voting.heading")}
+            heading={museumText("museum.catalogue.decisions.voting.heading")}
           >
             <p className="tw-m-0 tw-text-base tw-leading-7 tw-text-iron-300">
-              {t(locale, "museum.catalogue.decisions.voting.body")}
+              {museumText("museum.catalogue.decisions.voting.body")}
             </p>
           </ReadingSection>
+        )}
+
+        {decision.tally === null ? null : (
+          <VoteSection tally={decision.tally} />
         )}
 
         <StandardsSection

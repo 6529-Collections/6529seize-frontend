@@ -107,6 +107,118 @@ describe("createServerPublicClient", () => {
     }
   });
 
+  describe("a first RPC URL shared by the clients of one job", () => {
+    const FIRST = "https://first.example.test";
+    const SECOND = "https://second.example.test";
+    const options = (state: { failed: boolean }) => ({
+      chain: sepolia,
+      rpcUrl: FIRST,
+      fallbackRpcUrls: [SECOND],
+      timeoutMs: 1_000,
+      firstRpcUrlState: state,
+    });
+
+    /** Answers eth_chainId, with `firstAnswer` in place of the first URL's answer. */
+    function rpcFetch(asked: string[], firstAnswer: () => Promise<Response>) {
+      return jest
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async (input) => {
+          // fetch gets the URL with a trailing slash; its origin is the endpoint.
+          const origin = new URL(String(input)).origin;
+          asked.push(origin);
+          if (origin === FIRST) return firstAnswer();
+          return jsonResponse({ jsonrpc: "2.0", id: 1, result: "0xaa36a7" });
+        });
+    }
+
+    it("skips that URL for every later request once it fails", async () => {
+      const asked: string[] = [];
+      const fetch = rpcFetch(asked, () =>
+        Promise.reject(new TypeError("fetch failed"))
+      );
+      try {
+        const state = { failed: false };
+        await expect(
+          createServerPublicClient(options(state)).getChainId()
+        ).resolves.toBe(sepolia.id);
+        expect(asked).toEqual([FIRST, SECOND]);
+        expect(state.failed).toBe(true);
+        // Another client of the same job goes straight to the next URL.
+        await expect(
+          createServerPublicClient(options(state)).getChainId()
+        ).resolves.toBe(sepolia.id);
+        expect(asked).toEqual([FIRST, SECOND, SECOND]);
+      } finally {
+        fetch.mockRestore();
+      }
+    });
+
+    it("skips that URL once a request to it stalls after its headers", async () => {
+      const asked: string[] = [];
+      // Headers arrive, and the body never does: viem's own timeout has ended.
+      const fetch = rpcFetch(
+        asked,
+        async () =>
+          new Response(new ReadableStream({ start: () => undefined }), {
+            headers: { "content-type": "application/json" },
+          })
+      );
+      try {
+        const state = { failed: false };
+        await expect(
+          createServerPublicClient({
+            ...options(state),
+            timeoutMs: 50,
+          }).getChainId()
+        ).resolves.toBe(sepolia.id);
+        expect(state.failed).toBe(true);
+        expect(asked).toEqual([FIRST, SECOND]);
+      } finally {
+        fetch.mockRestore();
+      }
+    });
+
+    it("keeps asking that URL while it answers", async () => {
+      const asked: string[] = [];
+      const fetch = rpcFetch(asked, async () =>
+        jsonResponse({ jsonrpc: "2.0", id: 1, result: "0xaa36a7" })
+      );
+      try {
+        const state = { failed: false };
+        const client = createServerPublicClient(options(state));
+        await expect(client.getChainId()).resolves.toBe(sepolia.id);
+        await expect(
+          createServerPublicClient(options(state)).getChainId()
+        ).resolves.toBe(sepolia.id);
+        expect(state.failed).toBe(false);
+        expect(asked).toEqual([FIRST, FIRST]);
+      } finally {
+        fetch.mockRestore();
+      }
+    });
+
+    it("keeps asking that URL after a revert, which is an answer", async () => {
+      const asked: string[] = [];
+      const fetch = rpcFetch(asked, async () =>
+        jsonResponse({
+          jsonrpc: "2.0",
+          id: 1,
+          error: { code: 3, message: "execution reverted", data: "0x" },
+        })
+      );
+      try {
+        const state = { failed: false };
+        await expect(
+          createServerPublicClient(options(state)).getChainId()
+        ).rejects.toThrow(/execution reverted/u);
+        expect(state.failed).toBe(false);
+        expect(asked).toEqual([FIRST]);
+      } finally {
+        fetch.mockRestore();
+      }
+    });
+  });
+
   it("POSTs to gateways without a {data} template and reads JSON data", async () => {
     mockFetch.mockResolvedValue(jsonResponse({ data: "0x1234" }));
 
@@ -269,6 +381,8 @@ describe("server-side viem clients", () => {
   ];
   const BROWSER_CLIENT = "lib/provenance-governance/browserClient.ts";
   const MUSEUM_BROWSER_CLIENT = "lib/museum/onchain/browserClient.ts";
+  // The 6529 Stream Sepolia test pages read Sepolia from the visitor's browser.
+  const STREAM_BROWSER_CLIENT = "lib/stream/client.ts";
   const VENDORED_CLIENT = "lib/provenance-core/client.ts";
   const VENDORED_BARREL = "lib/provenance-core/index.ts";
   const FACTORY_FILE = "lib/ethereum/serverPublicClient.ts";
@@ -291,6 +405,7 @@ describe("server-side viem clients", () => {
         file !== FACTORY_FILE &&
         file !== VENDORED_CLIENT &&
         file !== MUSEUM_BROWSER_CLIENT &&
+        file !== STREAM_BROWSER_CLIENT &&
         /\bcreatePublicClient\s*\(|\.getEnsAvatar\s*\(/.test(
           fs.readFileSync(path.join(projectRoot, file), "utf8")
         )
@@ -308,25 +423,99 @@ describe("server-side viem clients", () => {
     expect(
       fs.readFileSync(path.join(projectRoot, MUSEUM_BROWSER_CLIENT), "utf8")
     ).toMatch(/^import ["']client-only["'];/u);
+    expect(
+      fs.readFileSync(path.join(projectRoot, STREAM_BROWSER_CLIENT), "utf8")
+    ).toMatch(/^import ["']client-only["'];/u);
+    const files = SERVER_SOURCE_ROOTS.flatMap(listSourceFiles);
+    const importsOf = new Map(
+      files.map((file) => [file, valueImports(file)] as const)
+    );
     const offenders: string[] = [];
-    for (const file of SERVER_SOURCE_ROOTS.flatMap(listSourceFiles)) {
-      const source = fs.readFileSync(path.join(projectRoot, file), "utf8");
-      const imports = ts.preProcessFile(source, true, true).importedFiles;
-      for (const { fileName } of imports) {
-        const target = resolveLocalImport(file, fileName);
+    for (const [file, targets] of importsOf) {
+      for (const target of targets) {
         if (
           target === "lib/provenance-core" ||
           target === VENDORED_BARREL ||
           (target === VENDORED_CLIENT &&
             file !== BROWSER_CLIENT &&
-            file !== VENDORED_BARREL)
+            file !== VENDORED_BARREL &&
+            !isVendored(file))
         ) {
           offenders.push(file);
         }
       }
     }
     expect(offenders).toEqual([]);
+
+    // The package's own modules may import its client (its read helpers take the block number
+    // from it). Code outside the package may import such a module only behind a browser boundary,
+    // so the client never reaches a server bundle through the package either.
+    const reaching = new Map<string, boolean>();
+    const reachesClient = (file: string): boolean => {
+      if (file === VENDORED_CLIENT) return true;
+      const known = reaching.get(file);
+      if (known !== undefined) return known;
+      reaching.set(file, false);
+      const result = (importsOf.get(file) ?? []).some(reachesClient);
+      reaching.set(file, result);
+      return result;
+    };
+    const unbounded = [...importsOf]
+      .filter(
+        ([file, targets]) =>
+          !isVendored(file) &&
+          targets.some((target) => isVendored(target) && reachesClient(target))
+      )
+      .map(([file]) => file)
+      .filter(
+        (file) =>
+          !/^(?:["']use client["'];?|import ["']client-only["'];)/u.test(
+            fs.readFileSync(path.join(projectRoot, file), "utf8")
+          )
+      );
+    expect(unbounded).toEqual([]);
   });
+
+  function isVendored(file: string): boolean {
+    return file.startsWith("lib/provenance-core/");
+  }
+
+  /**
+   * What a file imports, static and dynamic, as resolved local paths. A specifier the file
+   * imports only with `import type` or `export type` is left out: the compiler erases it.
+   */
+  function valueImports(file: string): string[] {
+    const text = fs.readFileSync(path.join(projectRoot, file), "utf8");
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
+    const typeOnly = new Set<string>();
+    const values = new Set<string>();
+    for (const statement of source.statements) {
+      if (
+        (ts.isImportDeclaration(statement) ||
+          ts.isExportDeclaration(statement)) &&
+        statement.moduleSpecifier !== undefined &&
+        ts.isStringLiteral(statement.moduleSpecifier)
+      ) {
+        const isType = ts.isImportDeclaration(statement)
+          ? statement.importClause?.isTypeOnly === true
+          : statement.isTypeOnly;
+        (isType ? typeOnly : values).add(statement.moduleSpecifier.text);
+      }
+    }
+    return ts
+      .preProcessFile(text, true, true)
+      .importedFiles.map(({ fileName }) => fileName)
+      .filter((specifier) => values.has(specifier) || !typeOnly.has(specifier))
+      .map((specifier) => {
+        const target = resolveLocalImport(file, specifier);
+        const folderIndex = target.replace(/\.ts$/u, "/index.ts");
+        return target !== "lib/provenance-core" &&
+          !fs.existsSync(path.join(projectRoot, target)) &&
+          fs.existsSync(path.join(projectRoot, folderIndex))
+          ? folderIndex
+          : target;
+      });
+  }
 
   it.each([
     "@/lib/provenance-core/",

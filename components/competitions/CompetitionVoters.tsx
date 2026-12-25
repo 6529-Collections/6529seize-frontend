@@ -3,13 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useInView } from "@/hooks/useInView";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
-import {
-  WAVE_VOTING_LABELS,
-  WAVE_VOTE_STATS_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { formatInteger, formatNumber } from "@/i18n/format";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useCompetition } from "@/contexts/CompetitionContext";
-import { useCompetitionResource } from "@/hooks/competitions/useCompetitionQueries";
+import { useDecisionVoters } from "@/hooks/competitions/useDecisionVotes";
 import { getIdentityQueryOptions } from "@/services/api/identity-query";
 import { WaveLeaderboardRightSidebarVoter } from "@/components/waves/leaderboard/sidebar/WaveLeaderboardRightSidebarVoter";
 import type { ApiCompetitionVoter } from "@/generated/models/ApiCompetitionVoter";
@@ -79,7 +76,7 @@ function Voter({
         className="tw-flex tw-min-w-0 tw-items-center tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-900 tw-py-3"
       >
         <span className="tw-w-5 tw-shrink-0 tw-text-xs tw-font-medium tw-tabular-nums tw-text-iron-400">
-          {position}
+          {formatInteger(locale, position)}
         </span>
         <div className="tw-flex tw-min-h-11 tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1">
           <span className="tw-text-xs tw-text-iron-400">
@@ -88,7 +85,7 @@ function Voter({
           <button
             type="button"
             aria-label={t(locale, "competitions.retryVoterProfile", {
-              rank: position,
+              rank: formatInteger(locale, position),
             })}
             disabled={query.isFetching}
             onClick={() => void query.refetch()}
@@ -99,10 +96,12 @@ function Voter({
         </div>
         <div className="tw-flex tw-max-w-[45%] tw-shrink-0 tw-flex-wrap tw-items-baseline tw-justify-end tw-gap-x-1.5 tw-text-right">
           <span className="tw-break-all tw-text-sm tw-font-semibold tw-tabular-nums tw-text-iron-100">
-            {formatNumberWithCommas(voter.credit_spent)}
+            {formatNumber(locale, voter.credit_spent, {
+              maximumFractionDigits: 20,
+            })}
           </span>
           <span className="tw-text-xs tw-leading-5 tw-text-iron-400">
-            {WAVE_VOTING_LABELS[creditType]} {WAVE_VOTE_STATS_LABELS.TOTAL}
+            {WAVE_VOTING_LABELS[creditType]} {t(locale, "waves.myVotes.total")}
           </span>
         </div>
       </div>
@@ -111,18 +110,29 @@ function Voter({
   return <div ref={ref}>{content}</div>;
 }
 export default function CompetitionVoters() {
+  const locale = useBrowserLocale();
   const { competition } = useCompetition();
-  const query = useCompetitionResource(
-    { waveId: competition.wave_id, competitionId: competition.id },
-    "voters"
-  );
-  if (query.isPending) return <CompetitionVotesSkeleton variant="voters" />;
-  if (query.isError)
-    return <CompetitionState error retry={() => void query.refetch()} />;
+  const query = useDecisionVoters({
+    waveId: competition.wave_id,
+    competitionId: competition.id,
+  });
+  if (!query.data)
+    return query.isError ? (
+      <CompetitionState error retry={query.restart} />
+    ) : (
+      <CompetitionVotesSkeleton variant="voters" />
+    );
   const voters = query.data.pages.flatMap((page) => page.data);
+  if (!voters.length && query.isError)
+    return <CompetitionState error retry={query.restart} />;
   const creditType = competition.voting.credit_type as ApiWaveCreditType;
   return (
     <div className="tw-w-full tw-max-w-6xl [&_span.tw-font-semibold.tw-tabular-nums]:!tw-font-semibold">
+      {query.freshness && (
+        <p aria-live="polite" className="tw-mb-3 tw-text-sm tw-text-iron-300">
+          {t(locale, query.freshness)}
+        </p>
+      )}
       {!voters.length && <CompetitionState empty />}
       {voters.map((voter, index) =>
         // Newer APIs embed the voter profile in the page; older responses
@@ -144,7 +154,11 @@ export default function CompetitionVoters() {
         )
       )}
       <div className="tw-pt-4">
-        <CompetitionLoadMore query={query} />
+        {query.isError ? (
+          <CompetitionState error retry={query.restart} />
+        ) : (
+          <CompetitionLoadMore query={query} refreshing={query.isRefetching} />
+        )}
       </div>
     </div>
   );

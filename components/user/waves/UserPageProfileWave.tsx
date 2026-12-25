@@ -2,18 +2,23 @@
 
 import { useParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { type ReactNode, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
 import MyStreamWaveCurationTabMenu from "@/components/brain/my-stream/tabs/MyStreamWaveCurationTabMenu";
 import Button from "@/components/utils/button/Button";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import type { ApiWave } from "@/generated/models/ApiWave";
+import { isChainId } from "@/lib/chain-waves/ids";
 import type { ApiWaveCuration } from "@/generated/models/ApiWaveCuration";
 import { isOwnProfileRoute } from "@/helpers/ProfileHelpers";
 import { useIdentity } from "@/hooks/useIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { useWaveCreationPaused } from "@/hooks/useWavesMovePhase";
+import {
+  useWaveCreationOnChain,
+  useWaveCreationPaused,
+} from "@/hooks/useWavesMovePhase";
 import { useProfileWave } from "@/hooks/useProfileWave";
 import { useProfileWaveMutation } from "@/hooks/useProfileWaveMutation";
 import { useWaveById } from "@/hooks/useWaveById";
@@ -22,6 +27,7 @@ import { useCurationManagementPermission } from "@/hooks/useCurationManagementPe
 import { useCurationPermissionProbe } from "@/hooks/useCurationPermissionProbe";
 import { useWaveCurations } from "@/hooks/waves/useWaveCurations";
 import { t } from "@/i18n/messages";
+import ProfileCurationPickerDialog from "./ProfileCurationPickerDialog";
 import UserPageProfileWaveContent from "./UserPageProfileWaveContent";
 import UserPageProfileWavePicker from "./UserPageProfileWavePicker";
 import {
@@ -44,9 +50,7 @@ import {
 } from "./UserPageProfileWaveShared";
 import CircleLoader from "@/components/distribution-plan-tool/common/CircleLoader";
 import type { ApiProfileWaveResponse } from "@/services/api/profile-wave-api";
-import { CheckCircleIcon, XMarkIcon } from "@heroicons/react/24/outline";
-
-type CurationPickerVariant = "dropdown" | "mobile-sheet";
+import { XMarkIcon } from "@heroicons/react/24/outline";
 
 const MyStreamWaveCurationCreateDialog = dynamic(
   () =>
@@ -63,171 +67,6 @@ const UserPageProfileCurationSetupDialog = dynamic(
   () => import("./UserPageProfileCurationSetupDialog"),
   { loading: () => null }
 );
-
-type ProfileCurationPickerProps = {
-  readonly curations: readonly ApiWaveCuration[];
-  readonly selectedCurationId: string | null;
-  readonly submittingCurationId: string | null;
-  readonly isLoading: boolean;
-  readonly isError: boolean;
-  readonly isFetching: boolean;
-  readonly onRetry: () => void;
-  readonly onSelectCuration: (curationId: string) => void;
-  readonly onCreateCuration: () => void;
-  readonly variant: CurationPickerVariant;
-};
-
-function ProfileCurationPicker({
-  curations,
-  selectedCurationId,
-  submittingCurationId,
-  isLoading,
-  isError,
-  isFetching,
-  onRetry,
-  onSelectCuration,
-  onCreateCuration,
-  variant,
-}: ProfileCurationPickerProps) {
-  const locale = useBrowserLocale();
-  const isMobileSheet = variant === "mobile-sheet";
-  const wrapperClassName = isMobileSheet
-    ? "tw-px-4 sm:tw-px-6"
-    : "tw-w-full tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-py-2 tw-shadow-2xl";
-  const contentInset = isMobileSheet ? "tw-px-0" : "tw-px-1.5";
-  const rowPadding = isMobileSheet ? "tw-px-3 tw-py-3" : "tw-px-3 tw-py-2.5";
-  const messagePadding = isMobileSheet ? "tw-px-0" : "tw-px-3";
-  const footerPadding = isMobileSheet ? "tw-px-0" : "tw-px-3";
-  const isAnySubmitting = submittingCurationId !== null;
-
-  const renderRow = ({
-    id,
-    label,
-    isSelected,
-    isSubmitting,
-    onClick,
-  }: {
-    readonly id: string;
-    readonly label: string;
-    readonly isSelected: boolean;
-    readonly isSubmitting: boolean;
-    readonly onClick: () => void;
-  }) => {
-    let trailingContent: ReactNode = null;
-    if (isSubmitting) {
-      trailingContent = <CircleLoader />;
-    } else if (isSelected) {
-      trailingContent = (
-        <CheckCircleIcon className="tw-h-5 tw-w-5 tw-flex-shrink-0 tw-text-emerald-400" />
-      );
-    }
-
-    return (
-      <button
-        key={id}
-        type="button"
-        onClick={onClick}
-        disabled={isAnySubmitting || isSelected}
-        className={`tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-x-3 tw-rounded-xl tw-border-0 tw-text-left tw-font-medium tw-text-iron-100 tw-transition tw-duration-200 tw-ease-out focus:tw-outline-none focus-visible:tw-ring-1 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400 disabled:tw-cursor-default ${rowPadding} ${
-          isSelected
-            ? "tw-bg-transparent"
-            : "tw-bg-transparent desktop-hover:hover:tw-bg-white/5"
-        }`}
-      >
-        <span className="tw-min-w-0 tw-flex-1 tw-truncate tw-text-sm">
-          {label}
-        </span>
-        {trailingContent}
-      </button>
-    );
-  };
-
-  let content: ReactNode;
-  if (isLoading) {
-    content = (
-      <div
-        className={`tw-flex tw-items-center tw-gap-2 tw-py-3 tw-text-meta tw-font-normal tw-text-iron-500 ${messagePadding}`}
-      >
-        <CircleLoader />
-        <span>Loading curations...</span>
-      </div>
-    );
-  } else if (isError) {
-    content = (
-      <div
-        className={`tw-flex tw-flex-col tw-items-start tw-gap-3 tw-py-3 tw-text-meta tw-font-normal tw-text-iron-500 ${messagePadding}`}
-      >
-        <span>Unable to load curations.</span>
-        <RetryButton isLoading={isFetching} onClick={onRetry} />
-      </div>
-    );
-  } else if (curations.length === 0) {
-    content = (
-      <p
-        className={`tw-mb-0 tw-py-3 tw-text-meta tw-font-normal tw-text-iron-500 ${messagePadding}`}
-      >
-        This wave has no curations yet.
-      </p>
-    );
-  } else {
-    content = (
-      <>
-        {curations.map((curation) =>
-          renderRow({
-            id: curation.id,
-            label: curation.name,
-            isSelected: selectedCurationId === curation.id,
-            isSubmitting: submittingCurationId === curation.id,
-            onClick: () => onSelectCuration(curation.id),
-          })
-        )}
-      </>
-    );
-  }
-
-  return (
-    <section className={wrapperClassName}>
-      <div className={`tw-flex tw-flex-col tw-gap-1 ${contentInset}`}>
-        {!isMobileSheet && (
-          <p className="tw-mb-0 tw-px-3 tw-pb-1 tw-pt-2 tw-text-label tw-font-medium tw-uppercase tw-text-iron-500">
-            Profile curation
-          </p>
-        )}
-        {content}
-        <div
-          className={`tw-mt-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-3 ${footerPadding}`}
-        >
-          <Button variant="secondary" size="xs" onClick={onCreateCuration}>
-            {t(locale, "profileCuration.header.createAnother")}
-          </Button>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function ProfileCurationPickerDialog({
-  isOpen,
-  onClose,
-  ...pickerProps
-}: Omit<ProfileCurationPickerProps, "variant"> & {
-  readonly isOpen: boolean;
-  readonly onClose: () => void;
-}) {
-  return (
-    <MobileWrapperDialog
-      title="Choose another Curation"
-      titleClassName="!tw-text-lg tw-font-semibold !tw-text-iron-100 md:!tw-text-xl"
-      isOpen={isOpen}
-      onClose={onClose}
-      tabletModal
-      maxWidthClass="md:tw-max-w-lg"
-      headerClassName="tw-pb-4"
-    >
-      <ProfileCurationPicker {...pickerProps} variant="mobile-sheet" />
-    </MobileWrapperDialog>
-  );
-}
 
 const getProfileCurationAddPostHandler = ({
   profileCuration,
@@ -251,11 +90,17 @@ export default function UserPageProfileWave({
   const { connectedProfile, activeProfileProxy, setToast } = useAuth();
   // Setting up a profile curation creates a wave, which moves to the 6529
   // Network with the other waves.
-  const wavesWritesPaused = useWaveCreationPaused();
+  const creationOnChain = useWaveCreationOnChain();
+  const wavesWritesPaused = useWaveCreationPaused() && !creationOnChain;
   const { profile } = useIdentity({
     handleOrWallet,
     initialProfile,
   });
+  const [candidate, setCandidate] = useState<{
+    wave: ApiWave;
+    expected: ApiProfileWaveResponse;
+    owner: string | null;
+  } | null>(null);
   const [isChangeWaveOpen, setIsChangeWaveOpen] = useState(false);
   const [isChangeCurationOpen, setIsChangeCurationOpen] = useState(false);
   const [isCreateCurationOpen, setIsCreateCurationOpen] = useState(false);
@@ -269,6 +114,7 @@ export default function UserPageProfileWave({
       });
       return;
     }
+    setIsChangeWaveOpen(false);
     setIsSetupOpen(true);
   };
   const [isDisconnectOpen, setIsDisconnectOpen] = useState(false);
@@ -311,7 +157,9 @@ export default function UserPageProfileWave({
   const profileHref = `/${encodeURIComponent(handleOrWallet)}`;
 
   const {
+    prepareProfileWave,
     updateProfileWave,
+    replacementDialog,
     clearSelectedProfileWave,
     isPending,
     pendingAction,
@@ -352,8 +200,11 @@ export default function UserPageProfileWave({
   });
   const waveHref = wave ? getWaveHref(wave, profileCuration?.id ?? null) : null;
   const hasLoadedCurations = curations !== undefined;
+  const canChangeSelection = !creationOnChain || isChainId(profileWaveId ?? "");
   const canSwitchOfficialCuration =
-    canManageOwnOfficialWave && (curations?.length ?? 0) > 0;
+    canChangeSelection &&
+    canManageOwnOfficialWave &&
+    (curations?.length ?? 0) > 0;
   const openQuickPost = () => setIsQuickPostOpen(true);
   const addPostHandler = getProfileCurationAddPostHandler({
     profileCuration,
@@ -377,18 +228,26 @@ export default function UserPageProfileWave({
   };
 
   const selectOfficialCuration = async (curationId: string) => {
-    if (!profileWaveId) {
+    const target = candidate?.wave.id ?? profileWaveId;
+    if (!target || (candidate && candidate.owner !== resolvedProfile.id)) {
       return;
     }
 
     setSubmittingCurationId(curationId);
 
     try {
-      const updatedProfile = await updateProfileWave(profileWaveId, curationId);
-      if (updatedProfile) {
-        setIsChangeCurationOpen(false);
-      }
+      const updatedProfile = await updateProfileWave(target, curationId, {
+        expected: candidate?.expected,
+      });
+      if (updatedProfile) setIsChangeCurationOpen(false);
+      return Boolean(updatedProfile);
     } finally {
+      // A candidate confirmation is good for one attempt. A conflict must
+      // return to the source picker and read the new selection before retry.
+      if (candidate) {
+        setIsCreateCurationOpen(false);
+        setCandidate(null);
+      }
       setSubmittingCurationId(null);
     }
   };
@@ -418,6 +277,80 @@ export default function UserPageProfileWave({
     }
   };
 
+  const setupDialog = isSetupOpen &&
+    canManageOwnOfficialWave &&
+    !wavesWritesPaused && (
+      <UserPageProfileCurationSetupDialog
+        key={JSON.stringify([
+          resolvedProfile.id,
+          resolvedProfile.primary_wallet,
+          creationOnChain,
+        ])}
+        onChain={creationOnChain}
+        selection={profileWave}
+        waveName={wave?.id === profileWaveId ? wave.name : undefined}
+        curationName={
+          profileCuration?.id === profileCurationId
+            ? profileCuration.name
+            : undefined
+        }
+        profile={resolvedProfile}
+        isOpen={isSetupOpen}
+        onClose={() => setIsSetupOpen(false)}
+        onReady={() => {
+          setIsSetupOpen(false);
+          setIsQuickPostOpen(true);
+        }}
+      />
+    );
+  const chooseCandidate = async (item: ApiWave) => {
+    const expected = await prepareProfileWave(item.id);
+    if (!expected) return;
+    setIsChangeWaveOpen(false);
+    setCandidate({ wave: item, expected, owner: resolvedProfile.id });
+  };
+  const candidateCurations = useWaveCurations({
+    waveId: candidate?.wave.id ?? "",
+    enabled: !!candidate,
+  });
+  const replacement = replacementDialog && (
+    <MobileWrapperConfirmationDialog {...replacementDialog} />
+  );
+  const candidateDialog =
+    candidate?.owner === resolvedProfile.id &&
+    creationOnChain &&
+    canManageOwnOfficialWave &&
+    (isCreateCurationOpen ? (
+      <MyStreamWaveCurationCreateDialog
+        wave={candidate.wave}
+        isOpen
+        onClose={() => setIsCreateCurationOpen(false)}
+        onSaved={async (curation) => {
+          if (await selectOfficialCuration(curation.id))
+            setIsQuickPostOpen(true);
+        }}
+        permissionMode="profile"
+      />
+    ) : (
+      <ProfileCurationPickerDialog
+        title={t(locale, "profileCuration.picker.choose")}
+        isOpen
+        onClose={() => {
+          setCandidate(null);
+          setIsChangeCurationOpen(false);
+        }}
+        curations={candidateCurations.data ?? []}
+        selectedCurationId={null}
+        submittingCurationId={submittingCurationId}
+        isLoading={candidateCurations.isLoading}
+        isError={candidateCurations.isError}
+        isFetching={candidateCurations.isFetching}
+        onRetry={() => void candidateCurations.refetch()}
+        onSelectCuration={(id) => void selectOfficialCuration(id)}
+        onCreateCuration={() => setIsCreateCurationOpen(true)}
+      />
+    ));
+
   if (!profileWaveId) {
     return (
       <>
@@ -432,18 +365,13 @@ export default function UserPageProfileWave({
           profileHref={profileHref}
           onCreateProfileCuration={openProfileCurationSetup}
           onSelectWave={selectOfficialWave}
+          onNetworkWave={
+            creationOnChain ? (item) => void chooseCandidate(item) : undefined
+          }
         />
-        {isSetupOpen && canManageOwnOfficialWave && (
-          <UserPageProfileCurationSetupDialog
-            profile={resolvedProfile}
-            isOpen={isSetupOpen}
-            onClose={() => setIsSetupOpen(false)}
-            onReady={() => {
-              setIsSetupOpen(false);
-              setIsQuickPostOpen(true);
-            }}
-          />
-        )}
+        {setupDialog}
+        {candidateDialog}
+        {replacement}
       </>
     );
   }
@@ -451,6 +379,7 @@ export default function UserPageProfileWave({
   if (isUnavailableWaveError(error)) {
     return (
       <>
+        {setupDialog}
         <InfoPanel
           title={t(locale, "profileCuration.unavailable.title")}
           message={t(locale, "profileCuration.unavailable.message")}
@@ -458,7 +387,11 @@ export default function UserPageProfileWave({
             canManageOwnOfficialWave ? (
               <Button
                 type="button"
-                onClick={handleRemoveOfficialWave}
+                onClick={
+                  canChangeSelection
+                    ? handleRemoveOfficialWave
+                    : openProfileCurationSetup
+                }
                 disabled={isPending}
                 variant="secondary"
                 size="sm"
@@ -466,9 +399,19 @@ export default function UserPageProfileWave({
                 {isPending ? (
                   <CircleLoader />
                 ) : (
-                  <XMarkIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />
+                  canChangeSelection && (
+                    <XMarkIcon
+                      aria-hidden="true"
+                      className="tw-h-4 tw-w-4 tw-flex-shrink-0"
+                    />
+                  )
                 )}
-                {t(locale, "profileCuration.header.disconnect")}
+                {t(
+                  locale,
+                  canChangeSelection
+                    ? "profileCuration.header.disconnect"
+                    : "profileCuration.entry.create"
+                )}
               </Button>
             ) : undefined
           }
@@ -489,14 +432,14 @@ export default function UserPageProfileWave({
   }
 
   if (isLoading) {
-    return <LoadingPanel label="Loading featured wave..." />;
+    return <LoadingPanel label={t(locale, "profileCuration.wave.loading")} />;
   }
 
   if (isError || !wave) {
     return (
       <InfoPanel
-        title="Unable to load featured wave"
-        message="There was a temporary problem loading this profile curation."
+        title={t(locale, "profileCuration.wave.error")}
+        message={t(locale, "profileCuration.wave.retry")}
         actions={
           <RetryButton isLoading={isFetching} onClick={retryOfficialWaveLoad} />
         }
@@ -509,10 +452,16 @@ export default function UserPageProfileWave({
       <div ref={curationHeaderRef} className="tw-relative">
         <OfficialWaveSummary
           waveName={wave.name}
-          metadataLabel={getOfficialWaveMetadataLabel(wave)}
-          mobileMetadataLabel={getOfficialWaveMetadataLabel(wave, locale)}
+          metadataLabel={getOfficialWaveMetadataLabel(wave, locale, "desktop")}
+          mobileMetadataLabel={getOfficialWaveMetadataLabel(
+            wave,
+            locale,
+            "mobile"
+          )}
           profileCurationLabel={
-            profileCuration ? getProfileCurationTitle(profileCuration) : null
+            profileCuration
+              ? getProfileCurationTitle(profileCuration, locale)
+              : null
           }
           canManageOwnOfficialWave={canManageOwnOfficialWave}
           manageCurationControl={
@@ -525,7 +474,9 @@ export default function UserPageProfileWave({
                 canChooseAnotherCuration={canSwitchOfficialCuration}
                 onChooseAnotherCuration={() => setIsChangeCurationOpen(true)}
                 onChooseAnotherSourceWave={() => setIsChangeWaveOpen(true)}
-                onHideFromProfile={handleRemoveOfficialWave}
+                onHideFromProfile={
+                  canChangeSelection ? handleRemoveOfficialWave : undefined
+                }
                 onReorderPosts={
                   canArrangeProfileCuration && arrangementProbeDrops.length > 1
                     ? () => setOrganizingCurationId(profileCuration.id)
@@ -535,6 +486,7 @@ export default function UserPageProfileWave({
                   isPending || submittingCurationId !== null
                 }
                 onDeleted={async () => {
+                  if (!canChangeSelection) return;
                   await clearSelectedProfileWave({
                     suppressSuccessToast: true,
                   });
@@ -546,9 +498,18 @@ export default function UserPageProfileWave({
           onAddPost={addPostHandler}
         />
       </div>
+      {canManageOwnOfficialWave && !profileCuration && creationOnChain && (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => setIsChangeWaveOpen(true)}
+        >
+          {t(locale, "profileCuration.manage.chooseSourceWave")}
+        </Button>
+      )}
       {canManageOwnOfficialWave && (
         <MobileWrapperDialog
-          title="Use another source Wave"
+          title={t(locale, "profileCuration.manage.chooseSourceWave")}
           titleClassName="!tw-text-lg tw-font-semibold !tw-text-iron-100 md:!tw-text-xl"
           isOpen={isChangeWaveOpen}
           onClose={() => setIsChangeWaveOpen(false)}
@@ -566,13 +527,17 @@ export default function UserPageProfileWave({
             profileHref={profileHref}
             onCreateProfileCuration={openProfileCurationSetup}
             onSelectWave={selectOfficialWave}
+            onNetworkWave={
+              creationOnChain ? (item) => void chooseCandidate(item) : undefined
+            }
             variant="mobile-sheet"
           />
         </MobileWrapperDialog>
       )}
 
-      {canSwitchOfficialCuration && (
+      {!candidate && canSwitchOfficialCuration && (
         <ProfileCurationPickerDialog
+          title={t(locale, "profileCuration.manage.chooseCuration")}
           isOpen={isChangeCurationOpen}
           onClose={() => setIsChangeCurationOpen(false)}
           curations={curations ?? []}
@@ -590,14 +555,14 @@ export default function UserPageProfileWave({
         />
       )}
 
-      {isCreateCurationOpen && canManageOwnOfficialWave && (
+      {!candidate && isCreateCurationOpen && canManageOwnOfficialWave && (
         <MyStreamWaveCurationCreateDialog
           wave={wave}
           isOpen={isCreateCurationOpen}
           onClose={() => setIsCreateCurationOpen(false)}
           onSaved={async (curation) => {
-            await selectOfficialCuration(curation.id);
-            setIsQuickPostOpen(true);
+            if (await selectOfficialCuration(curation.id))
+              setIsQuickPostOpen(true);
           }}
           permissionMode="profile"
         />
@@ -605,6 +570,11 @@ export default function UserPageProfileWave({
 
       {isQuickPostOpen && canManageOwnOfficialWave && profileCuration && (
         <UserPageProfileWaveQuickPostDialog
+          key={JSON.stringify([
+            profileIdentityKey,
+            wave.id,
+            profileCuration.id,
+          ])}
           wave={wave}
           curation={profileCuration}
           isOpen={isQuickPostOpen}
@@ -612,18 +582,9 @@ export default function UserPageProfileWave({
         />
       )}
 
-      {isSetupOpen && canManageOwnOfficialWave && (
-        <UserPageProfileCurationSetupDialog
-          profile={resolvedProfile}
-          isOpen={isSetupOpen}
-          onClose={() => setIsSetupOpen(false)}
-          onReady={() => {
-            setIsSetupOpen(false);
-            setIsQuickPostOpen(true);
-          }}
-        />
-      )}
-
+      {setupDialog}
+      {candidateDialog}
+      {replacement}
       <MobileWrapperConfirmationDialog
         titleClassName="!tw-text-lg tw-font-semibold !tw-text-iron-100 md:!tw-text-xl"
         messageClassName="tw-text-md tw-font-normal tw-leading-6 tw-text-iron-300"

@@ -1,7 +1,17 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { dismissAndroidBackLayer } from "@/services/capacitor/android-back-layers";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ShareDropsImageDialog from "@/components/waves/drops/share-image/ShareDropsImageDialog";
-import { shareFetchedBlobInNativeApp } from "@/helpers/capacitorBlobDownload.helpers";
+import {
+  saveFetchedBlobToDeviceInNativeApp,
+  shareFetchedBlobInNativeApp,
+} from "@/helpers/capacitorBlobDownload.helpers";
 import { DropSize, type ExtendedDrop } from "@/helpers/waves/drop.helpers";
 
 const mockRenderedPng = new Blob(["png"], { type: "image/png" });
@@ -15,12 +25,31 @@ jest.mock("@/contexts/EmojiContext", () => ({
   }),
 }));
 let mockIsCapacitor = false;
+jest.mock("@capacitor/core", () => ({
+  ...jest.requireActual("@capacitor/core"),
+  Capacitor: {
+    isNativePlatform: () => mockIsCapacitor,
+    getPlatform: () => (mockIsCapacitor ? "android" : "web"),
+  },
+}));
 jest.mock("@/hooks/useCapacitor", () => ({
   __esModule: true,
   default: () => ({ isCapacitor: mockIsCapacitor }),
 }));
 jest.mock("@/helpers/capacitorBlobDownload.helpers", () => ({
   shareFetchedBlobInNativeApp: jest.fn(() => Promise.resolve()),
+  saveFetchedBlobToDeviceInNativeApp: jest.fn(() =>
+    Promise.resolve({
+      uri: "content://media/external/images/media/1",
+      collection: "images",
+    })
+  ),
+}));
+// Android app versions with the MediaSave plugin save to the phone.
+let mockCanSaveToDevice = false;
+jest.mock("@/helpers/native-media-save.helpers", () => ({
+  canSaveToDeviceInNativeApp: () => mockCanSaveToDevice,
+  isSaveToDeviceDenied: () => false,
 }));
 jest.mock("html-to-image", () => ({
   toBlob: jest.fn(() => Promise.resolve(mockRenderedPng)),
@@ -93,6 +122,38 @@ function renderDialog(wave = PUBLIC_WAVE) {
 describe("ShareDropsImageDialog", () => {
   beforeEach(() => {
     mockIsCapacitor = false;
+    mockCanSaveToDevice = false;
+  });
+
+  it("uses Android Back to return to selection and Close to abandon it", async () => {
+    const user = userEvent.setup();
+    mockIsCapacitor = true;
+    const onBack = jest.fn();
+    const onClose = jest.fn();
+    const { unmount } = render(
+      <ShareDropsImageDialog
+        wave={PUBLIC_WAVE}
+        drops={DROPS}
+        onBack={onBack}
+        onClose={onClose}
+      />
+    );
+
+    expect(dismissAndroidBackLayer()).toBe(true);
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent(
+      screen.getByRole("dialog"),
+      new Event("cancel", { cancelable: true })
+    );
+    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(onBack).toHaveBeenCalledTimes(1);
+
+    unmount();
+    expect(dismissAndroidBackLayer()).toBe(false);
   });
 
   it("defaults to UTC times and names the zone in the image", () => {
@@ -239,5 +300,53 @@ describe("ShareDropsImageDialog", () => {
       )
     );
     expect(screen.getByRole("status")).toHaveTextContent("Image shared");
+  });
+
+  it("offers Download image and Share in apps that save to the phone", async () => {
+    mockIsCapacitor = true;
+    mockCanSaveToDevice = true;
+    jest.mocked(shareFetchedBlobInNativeApp).mockClear();
+    jest.mocked(saveFetchedBlobToDeviceInNativeApp).mockClear();
+    const user = userEvent.setup();
+    renderDialog();
+
+    expect(
+      screen.queryByRole("button", { name: "Save or share" })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Share…" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Download image" }));
+
+    await waitFor(() =>
+      expect(saveFetchedBlobToDeviceInNativeApp).toHaveBeenCalledWith(
+        mockRenderedPng,
+        expect.stringMatching(/\.png$/)
+      )
+    );
+    expect(shareFetchedBlobInNativeApp).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Saved to your gallery."
+      )
+    );
+  });
+
+  it("shows a failed save to the phone in the error colour", async () => {
+    mockIsCapacitor = true;
+    mockCanSaveToDevice = true;
+    jest
+      .mocked(saveFetchedBlobToDeviceInNativeApp)
+      .mockRejectedValueOnce(new Error("IO"));
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "Download image" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Couldn’t save to your phone. Try again, or use Share."
+      )
+    );
+    expect(screen.getByRole("status")).toHaveClass("tw-text-error");
   });
 });

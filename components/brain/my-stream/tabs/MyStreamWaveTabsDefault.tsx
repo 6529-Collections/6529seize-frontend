@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import WaveSubmissionHelpDialog from "@/components/waves/header/WaveSubmissionHelpDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import {
   ChatBubbleLeftIcon,
   LockClosedIcon,
@@ -70,7 +71,9 @@ const MyStreamWaveTabsDefault: React.FC<MyStreamWaveTabsDefaultProps> = ({
     useBoostedDropsDisplayPreference();
   const headerActionsTooltipId = `my-stream-wave-header-actions-${wave.id}`;
   const galleryToggleLabel =
-    viewMode === "chat" ? "Switch to gallery view" : "Switch to chat view";
+    viewMode === "chat"
+      ? t(locale, "waveStreamControls.switchToGallery")
+      : t(locale, "waveStreamControls.switchToChat");
 
   const renderHeaderLeadingActions = ({
     activeContentTab: headerActiveContentTab,
@@ -177,6 +180,7 @@ const MyStreamWaveTabsDefault: React.FC<MyStreamWaveTabsDefaultProps> = ({
   }: MyStreamWaveTabsHeaderActionContext): CompactMenuItem[] => {
     const items: CompactMenuItem[] = headerIsCompact
       ? getBoostedDropsDisplayPreferenceMenuItems({
+          locale,
           preference: boostedDropsDisplayPreference,
           setPreference: setBoostedDropsDisplayPreference,
         })

@@ -1,11 +1,14 @@
 "use client";
 
 import { useEnsResolution } from "@/hooks/useEnsResolution";
-import { useEffect, useEffectEvent } from "react";
+import { type AriaAttributes, useEffect, useEffectEvent } from "react";
 import clsx from "clsx";
 import { darkInputClassName } from "../dark-input-styles";
 
-interface EnsAddressInputProps {
+interface EnsAddressInputProps extends Pick<
+  AriaAttributes,
+  "aria-describedby" | "aria-invalid" | "aria-required"
+> {
   readonly id?: string | undefined;
   readonly value?: string;
   readonly placeholder?: string;
@@ -18,6 +21,7 @@ interface EnsAddressInputProps {
   readonly ariaInvalid?: boolean | undefined;
   readonly chainId?: number;
   readonly requireEnsResolution?: boolean;
+  readonly recipientOnly?: boolean;
   readonly onAddressChange: (address: string) => void;
   readonly onValueChange?: (value: string) => void;
   readonly onLoadingChange?: (isLoading: boolean) => void;
@@ -25,7 +29,7 @@ interface EnsAddressInputProps {
 }
 
 const defaultInputClassName =
-  "tw-block tw-w-full tw-rounded-md tw-border tw-border-solid tw-border-iron-300 tw-bg-white tw-bg-clip-padding tw-px-3 tw-py-1.5 tw-text-base tw-font-normal tw-leading-6 tw-text-iron-950 tw-transition-[border-color,box-shadow] placeholder:tw-text-iron-500 focus:tw-border-primary-400 focus:tw-bg-white focus:tw-text-iron-950 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-primary-400/30 disabled:tw-bg-iron-100 disabled:tw-opacity-100";
+  "tw-block tw-w-full tw-rounded-md tw-border tw-border-solid tw-border-iron-300 tw-bg-white tw-bg-clip-padding tw-px-3 tw-py-1.5 tw-text-base tw-font-normal tw-leading-6 tw-text-iron-950 tw-transition-[border-color,box-shadow] placeholder:tw-text-iron-600 focus:tw-border-primary-400 focus:tw-bg-white focus:tw-text-iron-950 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-primary-400/30 disabled:tw-bg-iron-100 disabled:tw-opacity-100";
 
 export default function EnsAddressInput({
   id,
@@ -38,8 +42,12 @@ export default function EnsAddressInput({
   ariaDescribedBy,
   ariaLabel,
   ariaInvalid,
+  "aria-describedby": fieldDescription,
+  "aria-invalid": fieldInvalid,
+  "aria-required": fieldRequired,
   chainId = 1,
   requireEnsResolution = false,
+  recipientOnly = false,
   onAddressChange,
   onValueChange,
   onLoadingChange,
@@ -56,6 +64,7 @@ export default function EnsAddressInput({
     initialValue: value,
     chainId,
     ...(requireEnsResolution ? { requireEnsResolution } : {}),
+    ...(recipientOnly ? { recipientOnly } : {}),
   });
 
   const onAddressChangeEvent = useEffectEvent((addr: string) => {
@@ -98,21 +107,48 @@ export default function EnsAddressInput({
     }
   }, [inputValue, ensAddressQuery.isError, requireEnsResolution, ensInputName]);
 
+  const fieldProps = {
+    id,
+    disabled,
+    autoFocus,
+    placeholder,
+    "aria-describedby":
+      [fieldDescription, ariaDescribedBy].filter(Boolean).join(" ") ||
+      undefined,
+    "aria-label": ariaLabel,
+    "aria-invalid": ariaInvalid ?? fieldInvalid,
+    "aria-required": fieldRequired,
+    value: inputValue,
+  };
+  const fieldClassName = clsx(
+    variant === "dark" ? darkInputClassName : defaultInputClassName,
+    className
+  );
+
+  if (recipientOnly) {
+    return (
+      <textarea
+        {...fieldProps}
+        rows={2}
+        className={clsx(
+          fieldClassName,
+          "tw-min-h-6 tw-min-w-0 tw-resize-none tw-break-all [field-sizing:content]"
+        )}
+        onChange={(e) =>
+          handleInputChange(e.target.value.replace(/[\r\n]/g, ""))
+        }
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.preventDefault();
+        }}
+      />
+    );
+  }
+
   return (
     <input
-      id={id}
-      disabled={disabled}
-      autoFocus={autoFocus}
-      placeholder={placeholder}
-      aria-describedby={ariaDescribedBy}
-      aria-label={ariaLabel}
-      aria-invalid={ariaInvalid}
-      className={clsx(
-        variant === "dark" ? darkInputClassName : defaultInputClassName,
-        className
-      )}
+      {...fieldProps}
+      className={fieldClassName}
       type="text"
-      value={inputValue}
       onChange={(e) => handleInputChange(e.target.value)}
     />
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import "@/i18n/namespaces/wave-results-panel";
+import PendingDecisionEntries from "@/components/chain-waves/PendingDecisionEntries";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -97,12 +99,17 @@ export const WaveLeaderboardGrid: React.FC<WaveLeaderboardGridProps> = ({
   const { votingDrop, openVotingModal, closeVotingModal } =
     useWaveLeaderboardVotingModal(drops, scrollContainerRef);
 
+  const preview =
+    Boolean(wave.chain_id) && minPrice === undefined && maxPrice === undefined;
+  const pending = preview ? (
+    <PendingDecisionEntries waveId={wave.id} listed={drops} />
+  ) : null;
   if (isFetching && drops.length === 0) {
-    return (
+    const loading = (
       <div
         className="tw-@container"
         role="status"
-        aria-label="Loading drops"
+        aria-label={t(locale, "waves.resultsPanel.leaderboard.loadingDrops")}
         aria-busy="true"
       >
         <div className="tw-grid tw-gap-4 @lg:tw-grid-cols-2 @3xl:tw-grid-cols-3">
@@ -121,6 +128,11 @@ export const WaveLeaderboardGrid: React.FC<WaveLeaderboardGridProps> = ({
         </div>
       </div>
     );
+    return preview ? (
+      <PendingDecisionEntries waveId={wave.id} listed={drops} empty={loading} />
+    ) : (
+      loading
+    );
   }
 
   if (drops.length === 0) {
@@ -133,15 +145,21 @@ export const WaveLeaderboardGrid: React.FC<WaveLeaderboardGridProps> = ({
         />
       );
     }
-    return (
+    const empty = (
       <div className="tw-flex tw-h-32 tw-items-center tw-justify-center tw-text-sm tw-text-iron-500">
         {t(locale, "waves.leaderboard.empty")}
       </div>
+    );
+    return preview ? (
+      <PendingDecisionEntries waveId={wave.id} listed={drops} empty={empty} />
+    ) : (
+      empty
     );
   }
 
   return (
     <>
+      {pending}
       {isError && !isFetchNextPageError && !isFetchPreviousPageError && (
         <WaveLeaderboardError
           hasEntries

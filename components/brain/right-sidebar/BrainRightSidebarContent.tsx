@@ -1,8 +1,9 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import React from "react";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import Drop, { DropLocation } from "@/components/waves/drops/Drop";
 import { DropSize } from "@/helpers/waves/drop.helpers";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 
 interface BrainRightSidebarContentProps {
   readonly wave: ApiWave;
@@ -11,6 +12,8 @@ interface BrainRightSidebarContentProps {
 const BrainRightSidebarContent: React.FC<BrainRightSidebarContentProps> = ({
   wave,
 }) => {
+  const locale = useBrowserLocale();
+
   const pinnedDrop = wave.description_drop as
     | ApiWave["description_drop"]
     | null
@@ -21,7 +24,7 @@ const BrainRightSidebarContent: React.FC<BrainRightSidebarContentProps> = ({
 
   return (
     <section
-      aria-label={waveRightPanelText("waves.sidebar.rightPanel.pinnedDrop")}
+      aria-label={t(locale, "waves.sidebar.rightPanel.pinnedDrop")}
       className="tw-min-w-0 tw-py-4 [&_[data-wave-drop-author-avatar]]:tw-size-8 md:[&_[data-wave-drop-author-avatar]]:tw-mt-1 [&_[data-wave-drop-author-name]]:tw-text-sm md:[&_[data-wave-drop-content-column]]:tw-max-w-[calc(100%-2.75rem)]"
     >
       <Drop

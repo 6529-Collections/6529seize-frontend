@@ -26,7 +26,7 @@ describe("CommunityMembersMobileSortContent", () => {
 
     expect(screen.getByText("Level")).toBeInTheDocument();
     expect(screen.getByText("TDH")).toBeInTheDocument();
-    expect(screen.getByText("xTDH")).toBeInTheDocument();
+    expect(screen.queryByText("xTDH")).not.toBeInTheDocument();
     expect(screen.getByText("REP")).toBeInTheDocument();
     expect(screen.getByText("NIC")).toBeInTheDocument();
   });
@@ -46,6 +46,12 @@ describe("CommunityMembersMobileSortContent", () => {
     render(<CommunityMembersMobileSortContent {...defaultProps} />);
 
     const levelButton = screen.getByText("Level").closest("button");
+    expect(levelButton).toHaveAttribute("aria-pressed", "true");
+    expect(levelButton).toHaveAccessibleDescription("Sort descending");
+    expect(screen.getByText("TDH").closest("button")).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
     expect(levelButton).toHaveClass("tw-bg-iron-800", "tw-text-iron-100");
   });
 });

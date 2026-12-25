@@ -1,0 +1,250 @@
+{
+ "rubric_version": "fe-polish-judge/2.0",
+ "candidate": "c267978009a09b7a97e9e83578f20275743e7c07",
+ "coverage": [
+  {
+   "route": "/museum/network/decisions/1336667",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1336667-default-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1336667",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1336667-default-820x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1336667",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1336667-default-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-943899-default-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-943899-default-820x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-943899-default-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052714",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1052714-default-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052714",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1052714-default-820x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052714",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1052714-default-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-6529nm-ap-01-out-008-default-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-6529nm-ap-01-out-008-default-820x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-6529nm-ap-01-out-008-default-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052437",
+   "state": "default",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1052437-default-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052437",
+   "state": "default",
+   "viewport": "820x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1052437-default-820x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/1052437",
+   "state": "default",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-1052437-default-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "expanded",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-943899-expanded-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/943899",
+   "state": "expanded",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-943899-expanded-390x844-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "expanded",
+   "viewport": "1440x1000",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png"
+  },
+  {
+   "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+   "state": "expanded",
+   "viewport": "390x844",
+   "locale": "en-US",
+   "status": "verified",
+   "evidence": "evidence/decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png"
+  }
+ ],
+ "dimensions": {
+  "J01": {
+   "score": 8.0,
+   "evidence": [
+    "evidence/decisions-943899-default-1440x1000-en-US.png"
+   ],
+   "findings": [
+    "C-003"
+   ],
+   "note": "The primary task (when it closed, totals, find a voter) is served by a facts list above a sorted table; the undecided page lacks a rule that explains its status."
+  },
+  "J14": {
+   "score": 7.5,
+   "evidence": [
+    "evidence/decisions-1052437-default-1440x1000-en-US.png"
+   ],
+   "findings": [
+    "C-001",
+    "C-004"
+   ],
+   "note": "Plain dated figures and a reading date give a credible publication; the reconciliation figure on 1052437 does not match the table and withdrawn rows are unexplained."
+  }
+ },
+ "checks": {
+  "M1": "pass",
+  "M2": "fail",
+  "M3": "fail",
+  "M4": "pass"
+ },
+ "findings": [
+  {
+   "id": "C-001",
+   "targets": [
+    "J14",
+    "M2",
+    "M3"
+   ],
+   "severity": "P1",
+   "status": "open",
+   "where": "/museum/network/decisions/1052437 · default · 1440x1000 · en-US",
+   "evidence": "evidence/decisions-1052437-default-1440x1000-en-US.png",
+   "observation": "The section shows For 89,341,833 TDH and Against 144,997 TDH, then says 'the votes in the table add up to 89,196,836 TDH'. The For rows add to 89,341,833 and all rows to 89,486,830; 89,196,836 is For minus Against, which the page never says. The reader cannot reconcile the three figures, and the stated gap to the Wave's 85,650,475 is measured from a number that appears nowhere else.",
+   "consequence": "The one sentence that tells a visitor how far the Museum's reading differs from the Wave contradicts the table beside it; a record-keeping page that fails its own arithmetic loses credibility.",
+   "change": "State the figure the table does sum to (For rows 89,341,833; or For minus Against, labelled as net) and measure the gap from that figure; apply the same rule on every page with an Against vote (1052714 shows For and Against with no comparison line).",
+   "acceptance_check": "On every route, the number in the reconciliation sentence equals a sum a reader can make from the visible rows, with For/Against/net named.",
+   "admission": "baseline",
+   "reopen_reason": null
+  },
+  {
+   "id": "C-003",
+   "targets": [
+    "M3",
+    "J01"
+   ],
+   "severity": "P2",
+   "status": "open",
+   "where": "/museum/network/decisions/1052714 · default · 1440x1000 · en-US",
+   "evidence": "evidence/decisions-1052714-default-1440x1000-en-US.png",
+   "observation": "The section shows For 11,837,051 and Against 9,029,269 and the note that the Wave had not decided on 6 December 2026, while the header says the Network voted and did not adopt the proposal, with a 'Not adopted' badge. Nothing in the section says what makes a vote adopted or why a For lead is not adopted.",
+   "consequence": "A visitor reading the numbers sees For ahead and a status that says the opposite, with no rule to explain it; undecided and rejected read as the same thing.",
+   "change": "Add one sentence to the undecided state naming what the record shows: no Wave decision was recorded, so the Museum treats the proposal as not adopted (and the rule if there is one). Align the header wording with it.",
+   "acceptance_check": "The undecided section states the decision rule or the absence of a recorded decision in one sentence that explains 'Not adopted' next to a For lead.",
+   "admission": "baseline",
+   "reopen_reason": null
+  },
+  {
+   "id": "C-004",
+   "targets": [
+    "J14",
+    "M2"
+   ],
+   "severity": "P3",
+   "status": "open",
+   "where": "/museum/network/decisions/6529nm-ap-01-out-008 · expanded · 390x844 · en-US",
+   "evidence": "evidence/decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png",
+   "observation": "Ten withdrawn votes appear as 'Withdrawn, 0' with a 'Last vote' date that is the withdrawal date, and the section never says so; 'Voters 59' sits above a table of 69 rows. The note about 0 TDH votes mentions the count but not withdrawals.",
+   "consequence": "A visitor can misread the dated rows as late votes and cannot see why 59 differs from 69.",
+   "change": "Add to the note: 'Ten voters withdrew their votes; their rows show the date of withdrawal.' Make the count sentence name the rows excluded.",
+   "acceptance_check": "The note names withdrawn votes, their number and what the date means.",
+   "admission": "baseline",
+   "reopen_reason": null
+  }
+ ],
+ "preserve": [
+  "The table's column set (voter, vote, TDH counted, TDH cast if different, last vote in UTC) with right-aligned numerals and hairline rows",
+  "The facts list: proposed, decided, voters, For, Against, with TDH named",
+  "The line stating when the Museum read voter names and, on the undecided page, when it read the votes",
+  "The explanation of the time lock beside the figures that depend on it",
+  "Largest-first ordering and the 'Show N more votes' disclosure, keyboard-operable and free of overflow at 390px",
+  "Withdrawn and zero-weight votes kept visible rather than hidden",
+  "Placement after Voting and before standards and Record, leaving the rest of each page unchanged"
+ ]
+}

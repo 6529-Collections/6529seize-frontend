@@ -1,4 +1,4 @@
-# Launch Claims List and Detail
+# Launch claims list and detail
 
 ## Overview
 
@@ -32,7 +32,7 @@ The launch surface combines:
 - Select a launch claim row to open `/drop-forge/launch/{id}`.
 - Follow the craft-to-launch prompt from a published craft claim.
 
-## User Journey
+## Launch a claim
 
 1. Open `/drop-forge/launch`.
 2. The queue loads claim cards in pages of five.
@@ -54,10 +54,27 @@ The launch surface combines:
    - on-chain claim state
    - `Automatic launch progress` below the on-chain claim when a plan exists.
      The panel starts collapsed each time you visit or refresh the page.
-     The status pill stays visible and updates as work progresses. Expand the
-     panel for phase details, automatic execution controls, or to record the
-     hash of an already-sent manual transaction if Drop Forge is still waiting
-     for it.
+     While automation is armed or running, the pill shows Phase 0 setup
+     progress or, once setup is complete, the mint opening time until mint
+     opens. Paused and blocked launches show their current status, and pending
+     manual work takes priority. The header shows a retry time while a future
+     retry is scheduled. Expand the panel to see blockers, automation
+     controls, and phase statuses.
+
+     Phase 0 setup starts collapsed and shows how many steps are complete.
+     Expand any phase to see its checklist and transaction links.
+
+     If Drop Forge is waiting for a manual transaction you already sent,
+     choose **I sent the transaction**, paste its hash, and select **Record
+     transaction**. Use **Clear wallet hold** if you closed or rejected the
+     wallet prompt before sending.
+
+     If Drop Forge captured the hash and recording failed, choose **Retry
+     recording**. Use **Use a different transaction hash** if the captured
+     hash needs correction. If the original is already recorded, check its
+     status in the panel. If an airdrop needs category review, open its
+     **Review transaction** entry and record the same hash with the correct
+     airdrop category.
 6. If metadata has not been published yet, follow the inline `Craft #{id}` link
    and finish the craft workflow first.
 7. If metadata is published, the detail page can briefly show `Checking
@@ -76,14 +93,34 @@ The launch surface combines:
    data, and phase window fields, then run the initialize/update action.
 10. Run phase-specific airdrops when those sections are populated.
 
+For claims with a saved automation plan, each manual phase transaction shows
+its own status and transaction link. For claims that use the manual flow
+without a saved plan, follow progress in the transaction dialog.
+`Submitted` means the wallet returned a hash. Once Ethereum includes the
+transaction, the row shows its confirmation count, for example
+`On-chain · 4 of 6 confirmations`. Initialization and airdrops normally
+require six confirmations. `On-chain · verifying` appears when the count is
+unavailable or the final checks are running. A manually initialized claim
+shows `Initialized manually` once Drop Forge verifies its transaction. The
+row also shows the transaction link and any
+verification error. A verified manual Research airdrop shows
+`Waiting for finalized supply` until Drop Forge can verify the indexed
+total at or after the receipt block. Pausing automation leaves this
+verification active.
+
 The manual phase controls sit below the automation panel and remain available to
 authorized operators when automation is blocked, subject to the existing
 transaction safety checks. In the panel, `Retry now` requests another attempt at
 the blocked group after the wallet issue is corrected and while the execution
-window permits. `Pause automatic execution` pauses future automated work.
-`Resume automatic execution` lets the schedule continue.
+window permits. `Pause automation` pauses future automated work.
+`Resume automation` lets the schedule continue.
 
-## Default Phase Schedule
+## Reports to the Drop Forge Ops wave
+
+Drop Forge posts one setup summary per completed phase, with the transaction
+links and actual airdrop counts. It reports blockers separately. If a phase
+stalls after some transactions are verified, the wave can also show the
+verified work so far.
 
 At 17:15 the following day, the dedicated operations wave receives one readonly
 post-mint preview. Normal previews are untagged; verification warnings alert once
@@ -93,6 +130,8 @@ block, indexing progress and retry eligibility appear in the action timeline.
 Disagreement keeps work outstanding with 1/5/15-minute retry backoff. A successful
 receipt still needs verified delivery and indexed finality before completion.
 Existing mint-announcement waves receive none of these reports.
+
+## Default phase schedule
 
 The default windows use `Europe/Athens` wall time, including daylight saving:
 Phase 0 17:40–18:20, Phase 1 18:30–18:50, Phase 2 19:00–19:20, and
@@ -243,9 +282,11 @@ plan; Launch exposes progress and transaction recovery controls.
   configured `MEMES_DEPLOYER` payment receiver, and metadata-only updates preserve
   the claim's current receiver. `Pay Artist` sends ETH directly from the signing
   wallet's own balance, in addition to gas; it does not withdraw mint revenue.
-  Its payment address input shows the address that will be paid in full,
-  checksummed. In a pasted `name - 0x...` value, an ENS name is resolved again
-  and the pasted address is ignored; any other label leaves no address.
+  The Payment Address field shows a direct wallet address in full and with
+  its checksum. When you enter an ENS name, the verified wallet appears under
+  **Resolves to**. If you paste `name - 0x...`, Drop Forge looks up the ENS
+  name and uses only the result of that lookup. A label that does not resolve
+  leaves the recipient empty.
 - Launch uses the craft claim as its content source; unpublished craft metadata
   blocks launch initialization.
 - Tracked completion toggles are launch workflow metadata; they do not
@@ -285,8 +326,8 @@ Manual writes acquire a backend lease before the wallet prompt. Their hashes
 are registered for confirmed reconciliation; the worker credits completed
 allocations and runs only the remainder. Automation also marks completed airdrop
 groups in the existing controls. Pause/resume uses revision checks and cannot
-cancel signed transactions. If the wallet outcome is unknown, supply its hash
-or use safe cancellation; do not repeat the airdrop blindly. Transactions sent
+cancel signed transactions. If the wallet outcome is unknown, check your
+wallet and record the hash if it sent the transaction. Transactions sent
 outside these controls require their evidence supplied separately.
 
 ## Recover a stuck automatic transaction

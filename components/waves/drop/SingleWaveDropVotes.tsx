@@ -1,12 +1,12 @@
 "use client";
 
+import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
-import {
-  WAVE_VOTE_STATS_LABELS,
-  WAVE_VOTING_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import React from "react";
 
@@ -17,6 +17,7 @@ interface SingleWaveDropVotesProps {
 export const SingleWaveDropVotes: React.FC<SingleWaveDropVotesProps> = ({
   drop,
 }) => {
+  const locale = useBrowserLocale();
   const { isVotingEnded, isWinner } = useDropInteractionRules(drop);
   const isPositive = drop.rating >= 0;
 
@@ -36,7 +37,7 @@ export const SingleWaveDropVotes: React.FC<SingleWaveDropVotesProps> = ({
             isPositive ? "tw-text-emerald-500" : "tw-text-rose-500"
           }`}
         >
-          {formatNumberWithCommas(drop.rating)}
+          {formatVoteNumber(locale, drop.rating)}
         </span>
         <DropVoteProgressing
           current={drop.rating}
@@ -44,7 +45,7 @@ export const SingleWaveDropVotes: React.FC<SingleWaveDropVotesProps> = ({
         />
         <span className="tw-text-sm tw-font-normal tw-text-iron-500">
           {WAVE_VOTING_LABELS[drop.wave.voting_credit_type]}{" "}
-          {WAVE_VOTE_STATS_LABELS.TOTAL}
+          {t(locale, "waves.myVotes.total")}
         </span>
       </div>
 
@@ -52,15 +53,17 @@ export const SingleWaveDropVotes: React.FC<SingleWaveDropVotesProps> = ({
         <div className="tw-flex tw-items-center tw-gap-x-1.5">
           <div className="tw-flex tw-items-baseline tw-gap-x-1">
             <span className="tw-text-sm tw-font-normal tw-text-iron-400">
-              {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:
+              {t(locale, "waves.myVotes.yourVotes")}:
             </span>
             <span
               className={`tw-text-sm tw-font-semibold ${
                 isUserVoteNegative ? "tw-text-rose-500" : "tw-text-emerald-500"
               }`}
             >
-              {isUserVoteNegative && "-"}
-              {formatNumberWithCommas(Math.abs(userVote))}{" "}
+              <ChainVoteStageDetail dropId={drop.id} amount={userVote}>
+                {isUserVoteNegative && "-"}
+                {formatVoteNumber(locale, Math.abs(userVote))}
+              </ChainVoteStageDetail>{" "}
               <span className="tw-font-normal tw-text-iron-400">
                 {WAVE_VOTING_LABELS[drop.wave.voting_credit_type]}
               </span>

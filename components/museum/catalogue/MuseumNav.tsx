@@ -1,8 +1,7 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/museum-catalogue";
@@ -14,6 +13,8 @@ interface NavItem {
   readonly href: string;
   /** Kind pages that belong under this item. */
   readonly prefixes: readonly string[];
+  /** Shown only below lg, where the header has no search box. */
+  readonly narrowOnly?: boolean;
 }
 
 const MUSEUM_NAV_ITEMS: readonly NavItem[] = [
@@ -49,7 +50,13 @@ const MUSEUM_NAV_ITEMS: readonly NavItem[] = [
   {
     key: "museum.catalogue.shell.nav.about",
     href: museumRoutes.about,
-    prefixes: [museumRoutes.about],
+    prefixes: [museumRoutes.about, museumRoutes.faq],
+  },
+  {
+    key: "museum.catalogue.shell.nav.search",
+    href: museumRoutes.search,
+    prefixes: [museumRoutes.search],
+    narrowOnly: true,
   },
 ];
 
@@ -72,20 +79,24 @@ function activeNavItem(
 }
 
 /**
- * Collection · Artists · Acquisitions · Decisions · Essays · About. On
- * narrow screens one row that scrolls sideways; it wraps from lg up.
+ * Collection · Artists · Acquisitions · Decisions · Essays · About, and
+ * Search below lg. The items wrap onto a second row where one row cannot hold
+ * them (a phone), so every label shows whole and none is out of view.
  */
 export function MuseumNav({
   className = "",
 }: Readonly<{ className?: string }> = {}) {
+  const locale = useBrowserLocale();
+
   const pathname = usePathname();
   const active = activeNavItem(pathname);
+
   return (
     <nav
-      aria-label={t(DEFAULT_LOCALE, "museum.catalogue.shell.nav.label")}
+      aria-label={t(locale, "museum.catalogue.shell.nav.label")}
       className={`tw-min-w-0 ${className}`}
     >
-      <ul className="tw-m-0 -tw-mx-1 tw-flex tw-list-none tw-flex-nowrap tw-gap-x-5 tw-gap-y-0 tw-overflow-x-auto tw-overscroll-x-contain tw-p-0 tw-px-1 tw-py-0.5 [scrollbar-width:none] lg:tw-mx-0 lg:tw-flex-wrap lg:tw-overflow-visible lg:tw-p-0 [&::-webkit-scrollbar]:tw-hidden">
+      <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-x-5 tw-gap-y-0 tw-p-0">
         {MUSEUM_NAV_ITEMS.map((item) => {
           const isActive = active?.href === item.href;
           let current: "page" | "true" | undefined;
@@ -93,7 +104,10 @@ export function MuseumNav({
             current = active.exact ? "page" : "true";
           }
           return (
-            <li key={item.href} className="tw-shrink-0">
+            <li
+              key={item.href}
+              className={`tw-shrink-0 ${item.narrowOnly === true ? "lg:tw-hidden" : ""}`}
+            >
               <Link
                 href={item.href}
                 prefetch={false}
@@ -104,7 +118,7 @@ export function MuseumNav({
                     : "tw-border-transparent tw-text-iron-300 hover:tw-text-white"
                 }`}
               >
-                {t(DEFAULT_LOCALE, item.key)}
+                {t(locale, item.key)}
               </Link>
             </li>
           );

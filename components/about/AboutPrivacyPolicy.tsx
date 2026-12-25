@@ -1,3 +1,11 @@
+"use client";
+
+import { useLegalView } from "@/components/legal/LegalReader";
+import AboutLegalHeader from "./AboutLegalHeader";
+import { t, tRich, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/legal-privacy";
+import { Fragment } from "react";
+import { legalKeys } from "@/components/legal/legalPrivacyKeys";
 import { AboutSection } from "@/types/enums";
 import Link from "next/link";
 import {
@@ -7,504 +15,423 @@ import {
 } from "./AboutLayout";
 
 export default function AboutPrivacyPolicy() {
+  const view = useLegalView(legalKeys);
+  const { locale } = view;
+  const emphasized = (clause: MessageKey, label: MessageKey) =>
+    tRich(locale, clause, { part1: <b key="part1">{t(locale, label)}</b> });
   return (
-    <Container fluid horizontalPadding={false}>
-      <Row>
-        <Col>
-          <h1>Privacy Policy</h1>
-        </Col>
-      </Row>
-      <Row>
-        <Col className="tw-pb-3 tw-pt-2 tw-text-left tw-text-sm tw-leading-6 tw-text-iron-500">
-          Last Updated: February 23, 2023
-        </Col>
-      </Row>
+    <Container
+      lang={locale}
+      dir={view.documentDirection}
+      fluid
+      horizontalPadding={false}
+    >
+      <AboutLegalHeader
+        view={view}
+        title={t(locale, "about.contents.pages.privacyPolicy")}
+        updated="legal.privacy.lastUpdated"
+        date="2023-02-23"
+      />
       <Row className="tw-pb-3 tw-pt-3">
         <Col>
-          <>
-            <p>
-              This Privacy Policy describes how 6529 Collection LLC d/b/a
-              6529.io (&quot;<b>Seize</b>&quot;, &quot;<b>we</b>&quot;, &quot;
-              <b>our</b>&quot;) processes personal information that we collect
-              through our digital or online properties or services that link to
-              this Privacy Policy (including as applicable, our website, social
-              media pages, live events and other activities described in this
-              Privacy Policy (collectively, the &quot; <b>Service</b>&quot;)).
-            </p>
-            <h2>Index</h2>
-            <ul>
-              <li>Personal information we collect</li>
-              <li>How we use your personal information</li>
-              <li>How we share your personal information</li>
-              <li>Your choices</li>
-              <li>Other sites and services</li>
-              <li>Security</li>
-              <li>International data transfers</li>
-              <li>Children</li>
-              <li>Changes to this Privacy Policy</li>
-              <li>How to contact us</li>
-            </ul>
-            <h2>Personal information we collect</h2>
-            <p>
-              <b>Information you provide to us.</b> Personal information you may
-              provide to us through the Service or otherwise includes:
-            </p>
-            <ul>
-              <li>
-                <b>Transactional data</b>, when you connect your Ethereum wallet
-                to our website or minting pages, we read your public wallet data
-                such as your Ethereum addresses and which tokens you have in
-                your address in order to display those tokens on our Service or
-                to allow you to mint an NFT on or through the Service. It is not
-                possible to mint an NFT without connecting an Ethereum wallet in
-                this manner.
-              </li>
-              <li>
-                <b>Communications data</b> based on our exchanges with you,
-                including when you contact us through the Service, social media,
-                or otherwise.
-              </li>
-              <li>
-                <b>Other data</b> not specifically listed here, which we will
-                use as described in this Privacy Policy or as otherwise
-                disclosed at the time of collection.
-              </li>
-            </ul>
-            <p>
-              <b>Third-party sources.</b>We may combine personal information we
-              receive from you with public or personal information we may obtain
-              from other sources, such as:
-            </p>
-            <ul>
-              <li>
-                <b>Public blockchains:</b> we obtain publicly available
-                information about NFTs, NFT transactions and addresses from
-                public blockchains like Ethereum. As a non-exclusive example, we
-                display on our website which Ethereum addresses own our NFTs.
-              </li>
-              <li>
-                <b>Social Media platforms:</b> social media platforms, and other
-                publicly available sources. As a non-exclusive example, you may
-                contact us on Twitter and we might learn your name from your
-                Twitter public profile.
-              </li>
-              <li>
-                <b>Third-party services:</b> such as virtual currency account
-                services you link to the Services. This data may include your
-                wallet address or other information associated with that account
-                that is made available to us based on your account settings on
-                that service.
-                <br />
-                As a non-exclusive example, when you connect your Ethereum
-                wallet to our website, it shares your wallet address with us.
-              </li>
-            </ul>
-            <p>
-              <b>Automatic data collection.</b> We, our service providers, and
-              our business partners may automatically log information about you,
-              your computer or mobile device, and your interaction over time
-              with the Service, our communications and other online services,
-              such as:
-            </p>
-            <ul>
-              <li>
-                <b>Device data</b>, such as your computer or mobile
-                device&apos;s operating system type and version, manufacturer
-                and model, browser type, screen resolution, RAM and disk size,
-                CPU usage, device type (e.g., phone, tablet), IP address, unique
-                identifiers (including identifiers used for advertising
-                purposes), language settings, mobile device carrier,
-                radio/network information (e.g., Wi-Fi, LTE, 3G), and general
-                location information such as city, state or geographic area.
-                <br />
-                As a non-exclusive example, we may serve a version of our
-                webpage appropriate to the size of your screen.
-              </li>
-              <li>
-                <b>Online activity data</b>, such as pages or screens you
-                viewed, how long you spent on a page or screen, the website you
-                visited before browsing to the Service, navigation paths between
-                pages or screens, information about your activity on a page or
-                screen, access times and duration of access, and whether you
-                have opened our emails or clicked links within them.
-              </li>
-            </ul>
-            <p>
-              <b>Cookies.</b> Some of our automatic data collection is
-              facilitated by cookies and similar technologies. For more
-              information, see our{" "}
-              <Link href={`/about/${AboutSection.COOKIE_POLICY}`}>
-                Cookie Policy
-              </Link>
-              . We may also store a record of your preferences in respect of the
-              use of these technologies in connection with the Service.
-            </p>
-            <h2>How we use your personal information</h2>
-            <p>
-              We may use your personal information for the following purposes or
-              as otherwise described at the time of collection:
-            </p>
-            <p>
-              <b>Service delivery and operations.</b> We may use your personal
-              information to:
-            </p>
-            <ul>
-              <li>
-                provide, operate and improve the Service and our business;
-              </li>
-              <li>
-                personalize the service, including remembering your selections
-                and preferences as you navigate the Service;
-              </li>
-              <li>enable you to mint an NFT;</li>
-              <li>
-                communicate with you about the Service, including by sending
-                Service-related announcements, updates, security alerts, and
-                support and administrative messages;
-              </li>
-              <li>
-                understand your needs and interests, and personalize your
-                experience with the Service and our communications; and
-              </li>
-              <li>
-                provide support for the Service, and respond to your requests,
-                questions and feedback.
-              </li>
-            </ul>
-            <p>
-              <b>Research and development.</b> We may use your personal
-              information for research and development purposes, including to
-              analyze and improve the Service and our business and to develop
-              new products and services. As part of these activities, we may
-              create aggregated, de-identified and/or anonymized data from
-              personal information we collect. We make personal information into
-              de-identified or anonymized data by removing information that
-              makes the data personally identifiable to you. We may use this
-              aggregated, de-identified or otherwise anonymized data and share
-              it with third parties for our lawful business purposes, including
-              to analyze and improve the Service and promote our business and
-              will not attempt to reidentify any such data.
-            </p>
-            <p>
-              <b>Service improvement and analytics.</b> We may use your personal
-              information to analyze your usage of the Service, improve the
-              Service, improve the rest of our business, help us understand user
-              activity on the Service, including which pages are most and least
-              visited and how visitors move around the Service, as well as user
-              interactions with our emails, and to develop new products and
-              services.
-            </p>
-            <p>
-              <b>Compliance and protection.</b> We may use your personal
-              information to:
-            </p>
-            <ul>
-              <li>
-                comply with applicable laws, lawful requests, and legal process,
-                such as to respond to subpoenas, investigations or requests from
-                government authorities;
-              </li>
-              <li>
-                protect our, your or others&apos; rights, privacy, safety or
-                property (including by making and defending legal claims);
-              </li>
-              <li>
-                audit our internal processes for compliance with legal and
-                contractual requirements or our internal policies;
-              </li>
-              <li>
-                enforce the terms and conditions that govern the Service; and
-              </li>
-              <li>
-                prevent, identify, investigate and deter fraudulent, harmful,
-                unauthorized, unethical or illegal activity, including
-                cyberattacks and identity theft.
-              </li>
-            </ul>
-            <p>
-              <b>With your consent.</b> In some cases, we may specifically ask
-              for your consent to collect, use or share your personal
-              information, such as when required by law.
-            </p>
-            <h2>How we share your personal information</h2>
-            <p>
-              We may share your personal information with the following parties
-              and as otherwise described in this Privacy Policy, in other
-              applicable notices, or at the time of collection.
-            </p>
-            <p>
-              <b>Affiliates.</b> Our corporate parent, subsidiaries, and
-              affiliates.
-            </p>
-            <p>
-              <b>Service providers.</b> Third parties that provide services on
-              our behalf or help us operate the Service or our business (such as
-              hosting, information technology, customer support, and website
-              analytics).
-            </p>
-            <p>
-              <b>Professional advisors.</b> Professional advisors, such as
-              lawyers, auditors, bankers and insurers, where necessary in the
-              course of the professional services that they render to us.
-            </p>
-            <p>
-              <b>Authorities and others.</b> Law enforcement, government
-              authorities, and private parties, as we believe in good faith to
-              be necessary or appropriate for the Compliance and protection
-              purposes described above.
-            </p>
-            <p>
-              <b>Business transferees.</b> We may disclose personal information
-              in the context of actual or prospective business transactions
-              (e.g., investments in or sale of our company), for example, we may
-              need to share certain personal information with prospective
-              counterparties and their advisers. We may also disclose your
-              personal information to an acquirer, successor, or assignee of
-              6529 Collections as part of any merger, acquisition, sale of
-              assets, or similar transaction, and/or in the event of an
-              insolvency, bankruptcy, or receivership in which personal
-              information is transferred to one or more third parties as one of
-              our business assets.
-            </p>
-            <p>
-              <b>Other users and the public.</b> Your transactional data is
-              visible to other users of the Service and the public, including on
-              the Ethereum blockchain, directly on Ethereum nodes and on a wide
-              variety of websites and services that read directly from the
-              Ethereum blockchain. This information can be seen, collected and
-              used by others, including being cached, copied, screen captured or
-              stored elsewhere by others (e.g., search engines), and we are not
-              responsible for any such use of this information.
-            </p>
-            <h2>Your choices</h2>
-            <p>
-              <b>Cookies.</b> For information about cookies employed by the
-              Service and how to control them, see our{" "}
-              <Link href={`/about/${AboutSection.COOKIE_POLICY}`}>
-                Cookie Policy
-              </Link>
-              .
-            </p>
-            <p>
-              <b>Blocking images/clear gifs:</b> Most browsers and devices allow
-              you to configure your device to prevent images from loading. To do
-              this, follow the instructions in your particular browser or device
-              settings.
-            </p>
-            <p>
-              <b>Do Not Track.</b> Some Internet browsers may be configured to
-              send &quot;Do Not Track&quot; signals to the online services that
-              you visit. We currently do not respond to &quot;Do Not Track&quot;
-              signals. To find out more about &quot;Do Not Track,&quot; please
-              visit{" "}
-              <a
-                href={`http://www.allaboutdnt.com`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                http://www.allaboutdnt.com
-              </a>
-              .
-            </p>
-            <p>
-              <b>Declining to provide information.</b> We need to collect
-              personal information to provide certain services. If you do not
-              provide the information we identify as required or mandatory, we
-              may not be able to provide those services.
-            </p>
-            <p>
-              <b>Linked third-party platforms.</b> If you choose to connect to
-              the Service through a third-party platform, such as a virtual
-              currency account service that you link to the Services, you may be
-              able to use your settings in your account with that platform to
-              limit the information we receive from it. If you revoke our
-              ability to access information from a third-party platform, that
-              choice will not apply to information that we have already received
-              from that third party.
-            </p>
-            <h2>Other sites and services</h2>
-            <p>
-              The Service may contain links to websites, mobile applications,
-              and other online services operated by third parties. In addition,
-              our content may be integrated into web pages or other online
-              services that are not associated with us. These links and
-              integrations are not an endorsement of, or representation that we
-              are affiliated with, any third party. We do not control websites,
-              mobile applications or online services operated by third parties,
-              and we are not responsible for their actions. We encourage you to
-              read the privacy policies of the other websites, mobile
-              applications and online services you use.
-            </p>
-            <h2>Security</h2>
-            <p>
-              We employ a number of technical, organizational and physical
-              safeguards designed to protect the personal information we
-              collect. However, security risk is inherent in all internet and
-              information technologies, and we cannot guarantee the security of
-              your personal information.
-            </p>
-            <h2>International data transfer</h2>
-            <p>
-              We and our service providers may operate and process your personal
-              information in various countries. Your personal information may be
-              transferred to the United States or other locations where privacy
-              laws may vary and not be as protective as those in your state,
-              province, or country.
-            </p>
-            <h2>Children</h2>
-            <p>
-              The Service is not intended for use by anyone under 18 years of
-              age. If you are a parent or guardian of a child from whom you
-              believe we have collected personal information in a manner
-              prohibited by law, please{" "}
-              <Link href={`/about/${AboutSection.CONTACT_US}`}>contact us</Link>
-              . If we learn that we have collected personal information through
-              the Service from a child without the consent of the child&apos;s
-              parent or guardian as required by law, we will comply with
-              applicable legal requirements to delete the information.
-            </p>
-            <h2>Changes to this Privacy Policy</h2>
-            <p>
-              We reserve the right to modify this Privacy Policy at any time. If
-              we make material changes to this Privacy Policy, we will notify
-              you by updating the date of this Privacy Policy and posting it on
-              the Service or other appropriate means. Any modifications to this
-              Privacy Policy will be effective upon our posting the modified
-              version (or as otherwise indicated at the time of posting). In all
-              cases, your use of the Service after the effective date of any
-              modified Privacy Policy indicates your acknowledging that the
-              modified Privacy Policy applies to your interactions with the
-              Service and our business.
-            </p>
-            <h2>European Union residents / Your Rights</h2>
-            <p>
-              We have taken all appropriate measures to provide any information
-              relating to your rights as well as how to exercise these rights.
-              Under Chapter III of the GDPR you have the following rights:
-            </p>
+          <p>
+            {tRich(locale, "legal.privacy.intro.clause2", {
+              part1: (
+                <Fragment key="part1">
+                  <b>Seize</b>
+                </Fragment>
+              ),
+              part2: (
+                <Fragment key="part2">
+                  <b>{t(locale, "legal.privacy.intro.label3")}</b>
+                </Fragment>
+              ),
+              part3: (
+                <Fragment key="part3">
+                  <b>{t(locale, "legal.privacy.intro.label4")}</b>
+                </Fragment>
+              ),
+              part4: (
+                <Fragment key="part4">
+                  <b>{t(locale, "legal.privacy.intro.label5")}</b>
+                </Fragment>
+              ),
+            })}
+          </p>
+          <h2>{t(locale, "legal.privacy.index.heading")}</h2>
+          <ul>
+            {(
+              [
+                "legal.privacy.index.clause1",
+                "legal.privacy.index.clause2",
+                "legal.privacy.index.clause3",
+                "legal.privacy.index.clause4",
+                "legal.privacy.index.clause5",
+                "legal.privacy.index.clause6",
+                "legal.privacy.index.clause7",
+                "legal.privacy.index.clause8",
+                "legal.privacy.index.clause9",
+                "legal.privacy.index.clause10",
+              ] as const
+            ).map((key) => (
+              <li key={key}>{t(locale, key)}</li>
+            ))}
+          </ul>
+          <h2>{t(locale, "legal.privacy.index.clause1")}</h2>
+          <p>
+            {emphasized(
+              "legal.privacy.collection.clause1",
+              "legal.privacy.collection.label2"
+            )}
+          </p>
+          <ul>
+            <li>
+              {emphasized(
+                "legal.privacy.collection.clause3",
+                "legal.privacy.collection.label4"
+              )}
+            </li>
+            <li>
+              {emphasized(
+                "legal.privacy.collection.clause5",
+                "legal.privacy.collection.label6"
+              )}
+            </li>
+            <li>
+              {emphasized(
+                "legal.privacy.collection.clause7",
+                "legal.privacy.collection.label8"
+              )}
+            </li>
+          </ul>
+          <p>
+            {emphasized(
+              "legal.privacy.collection.clause9",
+              "legal.privacy.collection.label10"
+            )}
+          </p>
+          <ul>
+            <li>
+              {emphasized(
+                "legal.privacy.collection.clause11",
+                "legal.privacy.collection.label12"
+              )}
+            </li>
+            <li>
+              {emphasized(
+                "legal.privacy.collection.clause13",
+                "legal.privacy.collection.label14"
+              )}
+            </li>
+            <li>
+              {emphasized(
+                "legal.privacy.collection.clause15",
+                "legal.privacy.collection.label16"
+              )}
+              <br />
+              {t(locale, "legal.privacy.collection.clause17")}
+            </li>
+          </ul>
+          <p>
+            {emphasized(
+              "legal.privacy.collection.clause18",
+              "legal.privacy.collection.label19"
+            )}
+          </p>
+          <ul>
+            <li>
+              {emphasized(
+                "legal.privacy.collection.clause20",
+                "legal.privacy.collection.label21"
+              )}
+              <br />
+              {t(locale, "legal.privacy.collection.clause22")}
+            </li>
+            <li>
+              {emphasized(
+                "legal.privacy.collection.clause23",
+                "legal.privacy.collection.label24"
+              )}
+            </li>
+          </ul>
+          <p>
+            {tRich(locale, "legal.privacy.collection.clause25", {
+              part1: (
+                <Fragment key="part1">
+                  <b>{t(locale, "legal.privacy.collection.label26")}</b>
+                </Fragment>
+              ),
+              link2: (
+                <Fragment key="link2">
+                  <Link href={`/about/${AboutSection.COOKIE_POLICY}`}>
+                    {t(locale, "about.contents.pages.cookiePolicy")}
+                  </Link>
+                </Fragment>
+              ),
+            })}
+          </p>
+          <h2>{t(locale, "legal.privacy.index.clause2")}</h2>
+          <p>{t(locale, "legal.privacy.use.clause1")}</p>
+          <p>
+            {emphasized(
+              "legal.privacy.use.clause2",
+              "legal.privacy.use.label3"
+            )}
+          </p>
+          <ul>
+            {(
+              [
+                "legal.privacy.use.clause4",
+                "legal.privacy.use.clause5",
+                "legal.privacy.use.clause6",
+                "legal.privacy.use.clause7",
+                "legal.privacy.use.clause8",
+                "legal.privacy.use.clause9",
+              ] as const
+            ).map((key) => (
+              <li key={key}>{t(locale, key)}</li>
+            ))}
+          </ul>
+          <p>
+            {emphasized(
+              "legal.privacy.use.clause10",
+              "legal.privacy.use.label11"
+            )}
+          </p>
+          <p>
+            {emphasized(
+              "legal.privacy.use.clause12",
+              "legal.privacy.use.label13"
+            )}
+          </p>
+          <p>
+            {emphasized(
+              "legal.privacy.use.clause2",
+              "legal.privacy.use.label15"
+            )}
+          </p>
+          <ul>
+            {(
+              [
+                "legal.privacy.use.clause16",
+                "legal.privacy.use.clause17",
+                "legal.privacy.use.clause18",
+                "legal.privacy.use.clause19",
+                "legal.privacy.use.clause20",
+              ] as const
+            ).map((key) => (
+              <li key={key}>{t(locale, key)}</li>
+            ))}
+          </ul>
+          <p>
+            {emphasized(
+              "legal.privacy.use.clause21",
+              "legal.privacy.use.label22"
+            )}
+          </p>
+          <h2>{t(locale, "legal.privacy.index.clause3")}</h2>
+          <p>{t(locale, "legal.privacy.sharing.clause1")}</p>
+          <p>
+            {emphasized(
+              "legal.privacy.sharing.clause2",
+              "legal.privacy.sharing.label3"
+            )}
+          </p>
+          <p>
+            {emphasized(
+              "legal.privacy.sharing.clause4",
+              "legal.privacy.sharing.label5"
+            )}
+          </p>
+          <p>
+            {emphasized(
+              "legal.privacy.sharing.clause6",
+              "legal.privacy.sharing.label7"
+            )}
+          </p>
+          <p>
+            {emphasized(
+              "legal.privacy.sharing.clause8",
+              "legal.privacy.sharing.label9"
+            )}
+          </p>
+          <p>
+            {emphasized(
+              "legal.privacy.sharing.clause10",
+              "legal.privacy.sharing.label11"
+            )}
+          </p>
+          <p>
+            {emphasized(
+              "legal.privacy.sharing.clause12",
+              "legal.privacy.sharing.label13"
+            )}
+          </p>
+          <h2>{t(locale, "legal.privacy.index.clause4")}</h2>
+          <p>
+            {tRich(locale, "legal.privacy.choices.clause1", {
+              part1: (
+                <Fragment key="part1">
+                  <b>{t(locale, "legal.privacy.collection.label26")}</b>
+                </Fragment>
+              ),
+              link2: (
+                <Fragment key="link2">
+                  <Link href={`/about/${AboutSection.COOKIE_POLICY}`}>
+                    {t(locale, "about.contents.pages.cookiePolicy")}
+                  </Link>
+                </Fragment>
+              ),
+            })}
+          </p>
+          <p>
+            {emphasized(
+              "legal.privacy.choices.clause4",
+              "legal.privacy.choices.label5"
+            )}
+          </p>
+          <p>
+            {tRich(locale, "legal.privacy.choices.clause6", {
+              part1: (
+                <Fragment key="part1">
+                  <b>{t(locale, "legal.privacy.choices.label7")}</b>
+                </Fragment>
+              ),
+              link2: (
+                <Fragment key="link2">
+                  <a
+                    href={`http://www.allaboutdnt.com`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    http://www.allaboutdnt.com
+                  </a>
+                </Fragment>
+              ),
+            })}
+          </p>
+          <p>
+            {emphasized(
+              "legal.privacy.choices.clause8",
+              "legal.privacy.choices.label9"
+            )}
+          </p>
+          <p>
+            {emphasized(
+              "legal.privacy.choices.clause10",
+              "legal.privacy.choices.label11"
+            )}
+          </p>
+          <h2>{t(locale, "legal.privacy.index.clause5")}</h2>
+          <p>{t(locale, "legal.privacy.otherSites.clause1")}</p>
+          <h2>{t(locale, "legal.privacy.index.clause6")}</h2>
+          <p>{t(locale, "legal.privacy.security.clause1")}</p>
+          <h2>{t(locale, "legal.privacy.internationalTransfer.heading")}</h2>
+          <p>{t(locale, "legal.privacy.internationalTransfer.clause1")}</p>
+          <h2>{t(locale, "legal.privacy.index.clause8")}</h2>
+          <p>
+            {tRich(locale, "legal.privacy.children.clause1", {
+              link1: (
+                <Fragment key="link1">
+                  <Link href={`/about/${AboutSection.CONTACT_US}`}>
+                    {t(locale, "legal.privacy.children.link2")}
+                  </Link>
+                </Fragment>
+              ),
+            })}
+          </p>
+          <h2>{t(locale, "legal.privacy.index.clause9")}</h2>
+          <p>{t(locale, "legal.privacy.changes.clause1")}</p>
+          <h2>{t(locale, "legal.privacy.euResidents.heading")}</h2>
+          <p>{t(locale, "legal.privacy.euResidents.clause1")}</p>
+          <br />
+          <p>
+            <b>{t(locale, "legal.privacy.euResidents.label2")}</b>
             <br />
-            <p>
-              <b>
-                Transparent information, communication and modalities for the
-                exercise of your rights
-              </b>
-              <br />
-              You have the right to be provided with your data freely and in an
-              intelligible and easily accessible form. Following your request,
-              we shall provide information without undue delay and in any event
-              within one month of receipt of the request. That period may be
-              extended where necessary, taking into account the complexity and
-              number of requests. In that case we will inform you for the
-              reasons of the delay.
-            </p>
+            {t(locale, "legal.privacy.euResidents.clause3")}
+          </p>
+          <br />
+          <p>
+            <b>{t(locale, "legal.privacy.euResidents.label4")}</b>
             <br />
-            <p>
-              <b>
-                Information to be provided where personal data are collected
-                from the data subject
-              </b>
-              <br />
-              You have the right to know the contact details of the agent who
-              collects your data, the purposes of the processing for which the
-              personal data are intended, the legal basis for the processing,
-              the recipients or categories of recipients of the personal data
-              and where applicable the fact that the controller intends to
-              transfer personal data to a third country.
-            </p>
+            {t(locale, "legal.privacy.euResidents.clause5")}
+          </p>
+          <br />
+          <p>
+            <b>{t(locale, "legal.privacy.euResidents.label6")}</b>
             <br />
-            <p>
-              <b>Right of access</b>
-              <br />
-              You have the right to request and receive a copy of your personal
-              data undergoing processing. However, for any further copies
-              requested, we may charge you a reasonable fee that is based on
-              administrative costs.
-            </p>
+            {t(locale, "legal.privacy.euResidents.clause7")}
+          </p>
+          <br />
+          <p>
+            <b>{t(locale, "legal.privacy.euResidents.label8")}</b>
             <br />
-            <p>
-              <b>Right to rectification</b>
-              <br />
-              You have the right to obtain from us within reasonable time the
-              rectification of inaccurate personal data concerning you.
-            </p>
+            {t(locale, "legal.privacy.euResidents.clause9")}
+          </p>
+          <br />
+          <p>
+            <b>{t(locale, "legal.privacy.euResidents.label10")}</b>
             <br />
-            <p>
-              <b>Right to erasure (&apos;right to be forgotten&apos;)</b>
-              <br />
-              There is a right to ask for the erasure of your personal data and
-              no longer processed where the personal data are no longer
-              necessary in relation to the purposes for which they are
-              controlled or otherwise processed.
-              <br />
-              <br />
-              Thus, in the cases where we retain and process personal data in
-              accordance with the provisions of Article 6(1)(c) of the GDPR, we
-              may object to such a request and may keep the relevant personal
-              data that are required in order for our us to comply with its
-              legal obligations or the legal obligations of a Controller that
-              cooperates with our us pursuant to the terms of a Data Processing
-              Agreement.
-            </p>
+            {t(locale, "legal.privacy.euResidents.clause11")}
             <br />
-            <p>
-              <b>Right to restriction of processing</b>
-              <br />
-              We ensure that we have in place a procedure where you have the
-              right to restrict the processing of your personal data.
-              Nonetheless, for those personal data that are necessary for
-              compliance with a legal obligation, we may object to the
-              restriction.
-            </p>
             <br />
-            <p>
-              <b>Right to data portability</b>
-              <br />
-              You have the right to receive the personal data concerning you,
-              which you have provided to us, in a structured, commonly used and
-              machine-readable format and you have the right to transmit those
-              data to another controller without hindrance from the controller
-              to which the personal data have been provided.
-            </p>
+            {t(locale, "legal.privacy.euResidents.clause12")}
+          </p>
+          <br />
+          <p>
+            <b>{t(locale, "legal.privacy.euResidents.label13")}</b>
             <br />
-            <p>
-              <b>Right to object</b>
-              <br />
-              You have the right to object to the processing of your personal
-              data. However, since we lawfully process such data under Article
-              6(1)(c), we will still have the right to process the data.
-            </p>
+            {t(locale, "legal.privacy.euResidents.clause14")}
+          </p>
+          <br />
+          <p>
+            <b>{t(locale, "legal.privacy.euResidents.label15")}</b>
             <br />
-            <p>
-              <b>Automated individual decision-making, including profiling</b>
-              <br />
+            {t(locale, "legal.privacy.euResidents.clause16")}
+          </p>
+          <br />
+          <p>
+            <b>{t(locale, "legal.privacy.euResidents.label17")}</b>
+            <br />
+            {t(locale, "legal.privacy.euResidents.clause18")}
+          </p>
+          <br />
+          <p>
+            <b>{t(locale, "legal.privacy.euResidents.label19")}</b>
+            <br />
+            <span lang="en-US" dir="ltr">
               You have the right to be subject to a decision solely on automated
               processing, including profiling, which produces legal effects
               concerning you or similarly significantly affects you.
-            </p>
+            </span>
+          </p>
+          <br />
+          <p>
+            <b>{t(locale, "legal.privacy.euResidents.label21")}</b>
             <br />
-            <p>
-              <b>Ethereum blockchain data</b>
+            {t(locale, "legal.privacy.euResidents.clause22")}
+          </p>
+          <h2>{t(locale, "legal.privacy.index.clause10")}</h2>
+          <ul>
+            <li>
+              {tRich(locale, "legal.privacy.contact.clause1", {
+                link1: (
+                  <Fragment key="link1">
+                    <a
+                      href="mailto:privacy@6529.io"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      privacy&#64;6529.io
+                    </a>
+                  </Fragment>
+                ),
+              })}
+            </li>
+            <li>
+              {t(locale, "legal.privacy.contact.clause2")}
               <br />
-              For avoidance of doubt, we consider that information about
-              Ethereum addresses, ENS names, tokens and token transactions on
-              the Ethereum blockchain and similar public blockchains, is public
-              data and we may store, process or display it without limitation.
-            </p>
-            <h2>How to contact us</h2>
-            <ul>
-              <li>
-                Email:{" "}
-                <a
-                  href="mailto:privacy@6529.io"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  privacy&#64;6529.io
-                </a>
-              </li>
-              <li>
-                Mail:
-                <br />
+              <span lang="en-US" dir="ltr">
                 6529 Collection LLC
                 <br />
                 2810 N Church St
@@ -512,9 +439,9 @@ export default function AboutPrivacyPolicy() {
                 #76435 Wilmington, DE 19802-4447
                 <br />
                 United States of America
-              </li>
-            </ul>
-          </>
+              </span>
+            </li>
+          </ul>
         </Col>
       </Row>
     </Container>

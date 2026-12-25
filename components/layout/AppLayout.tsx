@@ -5,8 +5,14 @@ import { useAuth } from "@/components/auth/Auth";
 import PhoneNavigationStack from "@/components/mobile-navigation/PhoneNavigationStack";
 import { getPhoneNavigationRoute } from "@/helpers/waves/phone-navigation-route";
 import type { CSSProperties, ReactNode } from "react";
-import { Suspense, useCallback, useMemo, useRef } from "react";
-import { useParams, usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useId, useMemo, useRef } from "react";
+import SkipToMain from "./SkipToMain";
+import {
+  redirect,
+  useParams,
+  usePathname,
+  useSearchParams,
+} from "next/navigation";
 import { isUserProfilePage } from "../user/layout/userTabs.config";
 import BottomNavigation from "../navigation/BottomNavigation";
 import { getActiveViewFromUrl } from "../navigation/ViewContext";
@@ -18,6 +24,7 @@ import {
 import { useLayout } from "../brain/my-stream/layout/LayoutContext";
 import HeaderPlaceholder from "../header/HeaderPlaceholder";
 import MessagesRouteLoading from "../messages/MessagesRouteLoading";
+import { PhoneChatLoadingContext } from "../messages/MessagesSkeleton";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 import { useHeaderContext } from "@/contexts/HeaderContext";
 import { useDeepLinkNavigation } from "@/hooks/useDeepLinkNavigation";
@@ -30,6 +37,7 @@ import PullToRefresh from "../providers/PullToRefresh";
 import {
   getActiveWaveIdFromUrl,
   getEncryptedConversationIdFromPathname,
+  getEncryptedMessagesRoute,
   hidesMobileBottomNavigation,
 } from "@/helpers/navigation.helpers";
 import { PULL_TO_REFRESH_TRANSFORM_ROOT_ATTRIBUTE } from "@/helpers/pull-to-refresh.helpers";
@@ -127,6 +135,7 @@ function AppLayoutFallback({ children }: Props) {
 
 function AppLayoutContent({ children }: Props) {
   useDeepLinkNavigation();
+  const mainId = useId();
   const { isViewportLocked, registerRef, spaces } = useLayout();
   const { setHeaderRef } = useHeaderContext();
   const headerRef = useRef<HTMLDivElement | null>(null);
@@ -221,11 +230,22 @@ function AppLayoutContent({ children }: Props) {
   let activeContent: ReactNode;
 
   if (activeView === "messages") {
+    if (isApp && !phoneRoute && isE2eeEnabled()) {
+      const inboxParams = new URLSearchParams(searchParams.toString());
+      inboxParams.delete("view");
+      const query = inboxParams.toString();
+      const inbox = getEncryptedMessagesRoute();
+      return redirect(query ? `${inbox}?${query}` : inbox);
+    }
     activeContent = <BrainMobileMessages />;
   } else if (activeView === "waves") {
     activeContent = <WavesQuickVoteView />;
   } else {
-    activeContent = <main>{children}</main>;
+    activeContent = (
+      <PhoneChatLoadingContext.Provider value={chatOwnsPhoneHeader}>
+        {children}
+      </PhoneChatLoadingContext.Provider>
+    );
   }
 
   const page = (
@@ -235,6 +255,7 @@ function AppLayoutContent({ children }: Props) {
         className={`${safeAreaClass} ${overflowClassName}`}
         style={streamRouteLoadingReserveStyle}
       >
+        <SkipToMain targetId={mainId} />
         <PullToRefresh contentRef={pullContentRef} triggerZoneRef={headerRef} />
         <div
           ref={pullContentRef}
@@ -255,7 +276,9 @@ function AppLayoutContent({ children }: Props) {
               data-testid="wave-navigation-content"
               data-wave-navigation-screen={waveNavigationScreen ?? undefined}
             >
-              {activeContent}
+              <main id={mainId} tabIndex={-1}>
+                {activeContent}
+              </main>
               {isNavVisible && !shouldUseContentBottomClearance && (
                 <div className="tw-h-[104px] tw-w-full" />
               )}
@@ -274,11 +297,7 @@ function AppLayoutContent({ children }: Props) {
     </>
   );
   return phoneRoute ? (
-    <PhoneNavigationStack
-      key={phoneRoute.family}
-      route={phoneRoute}
-      waitForChatHeader={chatOwnsPhoneHeader}
-    >
+    <PhoneNavigationStack key={phoneRoute.family} route={phoneRoute}>
       {page}
     </PhoneNavigationStack>
   ) : (

@@ -58,7 +58,7 @@ export default function UserPageDropModal() {
 
   return (
     <div
-      className={`tailwind-scope tw-fixed tw-bottom-0 tw-left-[var(--left-rail,0px)] tw-right-0 tw-overflow-hidden tw-overscroll-none tw-bg-iron-950 ${isApp ? "tw-z-[1010]" : "tw-z-[49]"}`}
+      className={`tailwind-scope tw-fixed tw-bottom-0 tw-start-[var(--left-rail,0px)] tw-end-0 tw-overflow-hidden tw-overscroll-none tw-bg-iron-950 ${isApp ? "tw-z-[1010]" : "tw-z-[49]"}`}
       style={{
         top,
         height: `calc(100dvh - ${top}px)`,

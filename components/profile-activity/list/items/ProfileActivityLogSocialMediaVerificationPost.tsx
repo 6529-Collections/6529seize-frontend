@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-display";
 import { PROFILE_ACTIVITY_BODY } from "@/components/profile-activity/profileActivityTypography";
 import type { ProfileActivityLogSocialVerificationPostEdit } from "@/entities/IProfile";
 import { PROFILE_ACTIVITY_LOG_ACTION_STR } from "@/entities/IProfile";
@@ -10,6 +13,8 @@ export default function ProfileActivityLogSocialMediaVerificationPost({
 }: {
   readonly log: ProfileActivityLogSocialVerificationPostEdit;
 }) {
+  const locale = useBrowserLocale();
+
   return (
     <>
       <ProfileActivityLogItemAction
@@ -18,7 +23,7 @@ export default function ProfileActivityLogSocialMediaVerificationPost({
       <span
         className={`tw-whitespace-nowrap tw-text-sm tw-font-medium tw-text-iron-300 lg:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
       >
-        social media verification post
+        {t(locale, "profileDisplay.socialMediaVerificationPost")}
       </span>
       <div className="tw-flex tw-h-5 tw-w-5 tw-flex-shrink-0 tw-items-center tw-text-iron-200">
         <SocialStatementIcon

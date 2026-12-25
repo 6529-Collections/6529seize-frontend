@@ -1,4 +1,8 @@
-import { normalizeLocale, type SupportedLocale } from "@/i18n/locales";
+import {
+  normalizeMessageLocale,
+  type MessageLocale,
+  type SupportedLocale,
+} from "@/i18n/locales";
 
 const SHORT_DATE_FORMAT = {
   day: "numeric",
@@ -8,6 +12,14 @@ const SHORT_DATE_FORMAT = {
 const SHORT_TIME_FORMAT = {
   hour: "2-digit",
   minute: "2-digit",
+} satisfies Intl.DateTimeFormatOptions;
+const UTC_DATE_TIME_FORMAT = {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZoneName: "short",
 } satisfies Intl.DateTimeFormatOptions;
 // A "YYYY-MM-DD" string names a calendar day, not an instant: it has no zone,
 // so it must render as the same day for every viewer and every server zone.
@@ -64,7 +76,7 @@ function parseCalendarDate(value: string): Date | null {
 }
 
 export function formatNumber(
-  locale: SupportedLocale,
+  locale: MessageLocale,
   value: number | null | undefined,
   options: Intl.NumberFormatOptions = {}
 ): string {
@@ -74,6 +86,12 @@ export function formatNumber(
   }
 
   return new Intl.NumberFormat(locale, options).format(numberValue);
+}
+
+// Keep every leading and trailing zero, even beyond Number precision.
+function fractionDigits(formatter: Intl.NumberFormat, digits: string): string {
+  if (formatter.resolvedOptions().numberingSystem === "latn") return digits;
+  return digits.replaceAll(/\d/gu, (digit) => formatter.format(BigInt(digit)));
 }
 
 export function formatDecimalString(
@@ -131,13 +149,15 @@ export function formatDecimalString(
         .find((part) => part.type === signPartType)?.value ?? sign;
   }
   const fractionSuffix =
-    fractionPart === undefined ? "" : `${decimalSeparator}${fractionPart}`;
+    fractionPart === undefined
+      ? ""
+      : decimalSeparator + fractionDigits(integerFormatter, fractionPart);
 
   return `${signValue}${groupedInteger}${fractionSuffix}`;
 }
 
 export function formatInteger(
-  locale: SupportedLocale,
+  locale: MessageLocale,
   value: number | null | undefined
 ): string {
   return formatNumber(locale, value, { maximumFractionDigits: 0 });
@@ -150,7 +170,7 @@ export function selectPluralCategory(
   const finiteValue = toFiniteNumber(value);
   return finiteValue === null
     ? "other"
-    : new Intl.PluralRules(normalizeLocale(locale)).select(finiteValue);
+    : new Intl.PluralRules(normalizeMessageLocale(locale)).select(finiteValue);
 }
 
 export function formatPercent(
@@ -213,6 +233,22 @@ export function formatUtcDate(
   return formatDate(locale, value, { ...options, timeZone: UTC_TIME_ZONE });
 }
 
+/**
+ * Formats an instant's date and time in UTC, and names the zone: "Dec 9,
+ * 2026, 12:00 PM UTC" in en-US, the same in every viewer's zone. Use it
+ * where days turn at 00:00 UTC, as the 6529 Network's do, so a local time
+ * can't point at the wrong day.
+ */
+export function formatUtcDateTime(
+  locale: SupportedLocale,
+  value: Date | string | number | null | undefined
+): string {
+  return formatDate(locale, value, {
+    ...UTC_DATE_TIME_FORMAT,
+    timeZone: UTC_TIME_ZONE,
+  });
+}
+
 // Returns "" (not "-") so callers rendering optional time suffixes can omit
 // them entirely when the value is invalid.
 export function formatTime(
@@ -247,7 +283,7 @@ export function compareLocalized(
 }
 
 export function formatList(
-  locale: SupportedLocale,
+  locale: MessageLocale,
   values: readonly string[],
   options: Intl.ListFormatOptions = DEFAULT_LIST_FORMAT_OPTIONS
 ): string {

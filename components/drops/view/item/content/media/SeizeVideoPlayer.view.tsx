@@ -5,6 +5,7 @@ import {
   ArrowsPointingOutIcon,
   PauseIcon,
   PlayIcon,
+  ShareIcon,
   SpeakerWaveIcon,
   SpeakerXMarkIcon,
 } from "@heroicons/react/24/solid";
@@ -55,6 +56,7 @@ export interface SeizeVideoLabels {
   readonly player: string;
   readonly playPreview: string;
   readonly seek: string;
+  readonly share: string;
   readonly unmute: string;
   readonly unsupported: string;
 }
@@ -100,6 +102,7 @@ export function SeizeVideoMinimalControls({
   onOpenClick,
   onPlaybackClick,
   onSeekChange,
+  onShareClick,
   onScrubStart,
   onScrubEnd,
   currentTimeLabel,
@@ -132,6 +135,10 @@ export function SeizeVideoMinimalControls({
     event: React.MouseEvent<HTMLButtonElement>
   ) => void;
   readonly onSeekChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  /** Opens the share panel in phone apps whose download saves the file. */
+  readonly onShareClick?:
+    | ((event: React.MouseEvent<HTMLButtonElement>) => void)
+    | undefined;
   readonly openLabel?: string | undefined;
   readonly onScrubStart: () => void;
   readonly onScrubEnd: () => void;
@@ -289,6 +296,17 @@ export function SeizeVideoMinimalControls({
                 tabIndex={controlsTabIndex}
               >
                 <ArrowDownTrayIcon className="tw-size-5" aria-hidden="true" />
+              </SeizeVideoControlButton>
+            )}
+            {showActions && onDownloadClick && onShareClick && (
+              <SeizeVideoControlButton
+                label={labels.share}
+                onClick={onShareClick}
+                onFocus={onControlsFocus}
+                disabled={isDownloading}
+                tabIndex={controlsTabIndex}
+              >
+                <ShareIcon className="tw-size-5" aria-hidden="true" />
               </SeizeVideoControlButton>
             )}
             {showFullscreen && (

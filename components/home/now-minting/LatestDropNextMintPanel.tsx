@@ -1,5 +1,4 @@
 "use client";
-import { MemeCollaboratorCredits } from "@/components/waves/memes/collaborations/MemeCollaboratorCredits";
 
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import DropListItemContentMedia from "@/components/drops/view/item/content/media/DropListItemContentMedia";
@@ -14,12 +13,14 @@ import {
 } from "@/components/meme-calendar/meme-calendar.helpers";
 import type { ApiDropV2View } from "@/services/api/drop-v2-view.types";
 import { ImageScale } from "@/helpers/image.helpers";
+import { isUploadedDropGif } from "@/helpers/gif-preview.helpers";
 import { getDropPreviewImageUrl } from "@/helpers/waves/drop.helpers";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatInteger, formatTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import HomeArtworkFrame from "./HomeArtworkFrame";
@@ -28,13 +29,20 @@ import LatestDropAllowlistStatus from "./LatestDropAllowlistStatus";
 import LatestDropNextMintSubscribe from "./LatestDropNextMintSubscribe";
 import NowMintingStatsItem from "./NowMintingStatsItem";
 
+// Keep the optional profile previews out of the initial mint panel bundle.
+const MemeCollaboratorCredits = dynamic(
+  () =>
+    import("@/components/waves/memes/collaborations/MemeCollaboratorCredits").then(
+      (module) => module.MemeCollaboratorCredits
+    ),
+  { loading: () => null }
+);
+
 interface LatestDropNextMintPanelProps {
   readonly drop: ApiDropV2View;
   readonly linkMemeCard?: boolean;
   readonly locale?: SupportedLocale;
 }
-
-const NEXT_MINT_DATE_LOCALE = "en-GB";
 
 const formatDropTimestamp = (
   timestamp: number,
@@ -65,36 +73,6 @@ const subscribeToMinuteClock = (onStoreChange: () => void) => {
   return () => globalThis.clearInterval(intervalId);
 };
 
-export function LatestDropNextMintPanelSkeleton() {
-  return (
-    <div className="tw-relative tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/5 tw-bg-iron-950 tw-shadow-[0_24px_60px_rgba(0,0,0,0.2)] motion-reduce:[&_*]:tw-animate-none">
-      <div className="tw-grid tw-grid-cols-1 tw-items-stretch lg:tw-grid-cols-12 xl:tw-grid-cols-9">
-        <div className="tw-flex tw-p-0 lg:tw-col-span-6 xl:tw-col-span-5">
-          <div className="tw-relative tw-min-h-[clamp(360px,65vw,640px)] tw-w-full tw-bg-iron-800/50 motion-safe:tw-animate-pulse" />
-        </div>
-        <div className="tw-flex tw-min-w-0 tw-items-center tw-bg-iron-950 tw-p-5 md:tw-p-6 lg:tw-col-span-6 lg:tw-p-8 xl:tw-col-span-4">
-          <div className="tw-flex tw-w-full tw-flex-col tw-gap-8">
-            <div className="tw-space-y-2">
-              <div className="tw-h-4 tw-w-24 tw-animate-pulse tw-rounded tw-bg-iron-800/50" />
-              <div className="tw-h-7 tw-w-3/4 tw-animate-pulse tw-rounded tw-bg-iron-800/50" />
-              <div className="tw-h-4 tw-w-32 tw-animate-pulse tw-rounded tw-bg-iron-800/50" />
-            </div>
-            <div className="tw-h-24 tw-w-full tw-animate-pulse tw-rounded-xl tw-bg-primary-500/[0.06]" />
-            <div className="tw-grid tw-grid-cols-2 tw-gap-x-8 tw-gap-y-5">
-              {["wave", "mint-date", "submitted", "rating"].map((stat) => (
-                <div key={stat} className="tw-space-y-2">
-                  <div className="tw-h-4 tw-w-16 tw-animate-pulse tw-rounded tw-bg-iron-800/50" />
-                  <div className="tw-h-6 tw-w-24 tw-animate-pulse tw-rounded tw-bg-iron-800/50" />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function LatestDropNextMintPanel({
   drop,
   linkMemeCard = true,
@@ -105,6 +83,7 @@ export default function LatestDropNextMintPanel({
   const locale = requestedLocale ?? browserLocale;
   const media = drop.parts[0]?.media[0];
   const isImage = media?.mime_type.startsWith("image/") ?? false;
+  const useGifPoster = isImage && isUploadedDropGif(media?.url ?? "");
   const isHtml = media?.mime_type === "text/html";
   const htmlPreviewImageUrl =
     hasTouchScreen && isHtml
@@ -145,9 +124,7 @@ export default function LatestDropNextMintPanel({
     : null;
   const nextMintDateTime =
     nextMintStart && minuteClock !== null
-      ? formatFullDateTime(nextMintStart, "local", NEXT_MINT_DATE_LOCALE, {
-          hour12: false,
-        })
+      ? formatFullDateTime(nextMintStart, "local", locale, { hour12: false })
       : "—";
   return (
     <div className="tw-relative tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.03] tw-bg-iron-950 tw-shadow-[0_24px_60px_rgba(0,0,0,0.2)] group-data-[home-next-drop]/home-next-drop:tw-border-white/[0.08] group-data-[home-next-drop]/home-next-drop:tw-shadow-none">
@@ -163,6 +140,7 @@ export default function LatestDropNextMintPanel({
             }
             fitImageToDetails={isImage}
             reserveImageFrame={isImage}
+            keepMobileImageFrame={useGifPoster}
           >
             {media ? (
               <DropListItemContentMedia
@@ -173,14 +151,16 @@ export default function LatestDropNextMintPanel({
                 videoAlign="center"
                 imageScale={ImageScale.AUTOx600}
                 disableAutoPlay={hasTouchScreen}
-                disableModal={hasTouchScreen}
+                disableModal={hasTouchScreen && !useGifPoster}
+                showOriginalQualityToggle={useGifPoster}
+                preferGifPoster={useGifPoster}
                 htmlIframeContainerClassName="tw-w-full"
                 htmlPreviewImageUrl={htmlPreviewImageUrl}
                 loadStrategy="eager"
               />
             ) : (
               <div className="tw-flex tw-size-full tw-items-center tw-justify-center tw-bg-black/40">
-                <span className="tw-text-sm tw-text-white/40">
+                <span className="tw-text-sm tw-text-iron-400">
                   {t(locale, "home.nextMint.noImage")}
                 </span>
               </div>

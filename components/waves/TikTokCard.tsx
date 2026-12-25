@@ -1,5 +1,9 @@
 "use client";
 
+import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-link-previews";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -24,7 +28,9 @@ type TikTokCardState =
 
 const CAPTION_PREVIEW_LIMIT = 180;
 
-function isUnavailable(preview: TikTokPreviewResult): preview is TikTokPreviewUnavailable {
+function isUnavailable(
+  preview: TikTokPreviewResult
+): preview is TikTokPreviewUnavailable {
   return (preview as { error?: string | undefined }).error === "unavailable";
 }
 
@@ -35,7 +41,9 @@ function extractUsername(url: string | null | undefined): string | null {
 
   try {
     const parsed = new URL(url);
-    const first = parsed.pathname.split("/").find((segment) => segment.length > 0);
+    const first = parsed.pathname
+      .split("/")
+      .find((segment) => segment.length > 0);
     if (first?.startsWith("@")) {
       return first;
     }
@@ -46,24 +54,25 @@ function extractUsername(url: string | null | undefined): string | null {
   return null;
 }
 
-function buildAltText(data: TikTokPreviewSuccess, username: string | null): string {
+function buildAltText(
+  data: TikTokPreviewSuccess,
+  username: string | null,
+  locale: SupportedLocale
+): string {
   if (data.kind === "profile") {
-    if (username) {
-      return `TikTok profile ${username}`;
-    }
-    if (data.authorName) {
-      return `TikTok profile ${data.authorName}`;
-    }
-    return "TikTok profile";
+    const name =
+      username !== null && username.length > 0 ? username : data.authorName;
+    return name
+      ? t(locale, "waves.linkPreview.tiktok.profileNamed", { name })
+      : t(locale, "waves.linkPreview.tiktok.profile");
   }
-
-  if (data.authorName) {
-    return `TikTok video by ${data.authorName}`;
-  }
-  if (username) {
-    return `TikTok video by ${username}`;
-  }
-  return "TikTok video";
+  const author =
+    data.authorName !== null && data.authorName.length > 0
+      ? data.authorName
+      : username;
+  return author
+    ? t(locale, "waves.linkPreview.tiktok.videoBy", { author })
+    : t(locale, "waves.linkPreview.tiktok.videoAlt");
 }
 
 function buildAuthorLink(
@@ -82,6 +91,7 @@ function buildAuthorLink(
 }
 
 export default function TikTokCard({ href }: TikTokCardProps) {
+  const locale = useBrowserLocale();
   const [state, setState] = useState<TikTokCardState>({ status: "loading" });
   const [isCaptionExpanded, setIsCaptionExpanded] = useState(false);
   const [thumbnailError, setThumbnailError] = useState(false);
@@ -144,18 +154,19 @@ export default function TikTokCard({ href }: TikTokCardProps) {
       <LinkPreviewCardLayout href={href}>
         <div
           className="tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-4"
-          data-testid="tiktok-card-skeleton">
+          data-testid="tiktok-card-skeleton"
+        >
           <div className="tw-flex tw-flex-col tw-gap-4 md:tw-flex-row">
             <div className="tw-w-full md:tw-w-44 md:tw-flex-shrink-0">
-              <div className="tw-aspect-[9/16] tw-w-full tw-rounded-lg tw-bg-iron-800/60 tw-animate-pulse" />
+              <div className="tw-aspect-[9/16] tw-w-full tw-animate-pulse tw-rounded-lg tw-bg-iron-800/60" />
             </div>
             <div className="tw-flex tw-flex-1 tw-flex-col tw-gap-y-3">
-              <div className="tw-h-3 tw-w-16 tw-rounded tw-bg-iron-800/50 tw-animate-pulse" />
-              <div className="tw-h-5 tw-w-40 tw-rounded tw-bg-iron-800/40 tw-animate-pulse" />
+              <div className="tw-h-3 tw-w-16 tw-animate-pulse tw-rounded tw-bg-iron-800/50" />
+              <div className="tw-h-5 tw-w-40 tw-animate-pulse tw-rounded tw-bg-iron-800/40" />
               <div className="tw-space-y-2">
-                <div className="tw-h-4 tw-w-full tw-rounded tw-bg-iron-800/30 tw-animate-pulse" />
-                <div className="tw-h-4 tw-w-3/4 tw-rounded tw-bg-iron-800/20 tw-animate-pulse" />
-                <div className="tw-h-4 tw-w-2/3 tw-rounded tw-bg-iron-800/10 tw-animate-pulse" />
+                <div className="tw-h-4 tw-w-full tw-animate-pulse tw-rounded tw-bg-iron-800/30" />
+                <div className="tw-h-4 tw-w-3/4 tw-animate-pulse tw-rounded tw-bg-iron-800/20" />
+                <div className="tw-h-4 tw-w-2/3 tw-animate-pulse tw-rounded tw-bg-iron-800/10" />
               </div>
             </div>
           </div>
@@ -165,17 +176,20 @@ export default function TikTokCard({ href }: TikTokCardProps) {
   }
 
   const canonicalUrl =
-    state.status === "success" ? state.data.canonicalUrl : state.canonicalUrl ?? href;
+    state.status === "success"
+      ? state.data.canonicalUrl
+      : (state.canonicalUrl ?? href);
 
   if (state.status === "unavailable") {
     return (
       <LinkPreviewCardLayout href={canonicalUrl}>
         <div
           className="tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-4"
-          data-testid="tiktok-card-unavailable">
+          data-testid="tiktok-card-unavailable"
+        >
           <div className="tw-flex tw-flex-col tw-items-center tw-gap-y-3 tw-text-center">
             <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-iron-200">
-              This TikTok is unavailable or private.
+              {t(locale, "waves.linkPreview.tiktok.unavailableOrPrivate")}
             </p>
             <ButtonLink
               href={canonicalUrl}
@@ -183,8 +197,12 @@ export default function TikTokCard({ href }: TikTokCardProps) {
               rel="noopener noreferrer"
               variant="action"
               size="sm"
-              aria-label="Open this TikTok on TikTok">
-              Open on TikTok
+              aria-label={t(
+                locale,
+                "waves.linkPreview.tiktok.openOnTikTokLabel"
+              )}
+            >
+              {t(locale, "waves.linkPreview.tiktok.openOnTikTok")}
             </ButtonLink>
           </div>
         </div>
@@ -194,40 +212,46 @@ export default function TikTokCard({ href }: TikTokCardProps) {
 
   const data = state.data;
   const username =
-    extractUsername(data.authorUrl) ?? extractUsername(data.canonicalUrl) ?? null;
+    extractUsername(data.authorUrl) ??
+    extractUsername(data.canonicalUrl) ??
+    null;
   const provider = data.providerName ?? "TikTok";
   const authorLink = buildAuthorLink(data, username);
   const primaryAuthor = username ?? data.authorName ?? null;
   const secondaryAuthor =
-    username && data.authorName &&
+    username &&
+    data.authorName &&
     username.toLowerCase() !== data.authorName.toLowerCase()
       ? data.authorName
       : null;
 
   const caption = data.title ?? "";
   const isLongCaption = caption.length > CAPTION_PREVIEW_LIMIT;
-  const visibleCaption = isCaptionExpanded || !isLongCaption
-    ? caption
-    : `${caption.slice(0, CAPTION_PREVIEW_LIMIT).trimEnd()}…`;
+  const visibleCaption =
+    isCaptionExpanded || !isLongCaption
+      ? caption
+      : `${caption.slice(0, CAPTION_PREVIEW_LIMIT).trimEnd()}…`;
 
   const aspectRatio =
     data.thumbnailWidth && data.thumbnailHeight
       ? `${data.thumbnailWidth} / ${data.thumbnailHeight}`
       : "9 / 16";
 
-  const thumbnailAlt = buildAltText(data, username);
+  const thumbnailAlt = buildAltText(data, username, locale);
   const openHref = canonicalUrl ?? href;
 
   return (
     <LinkPreviewCardLayout href={openHref}>
       <article
         className="tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-4"
-        data-testid="tiktok-card">
+        data-testid="tiktok-card"
+      >
         <div className="tw-flex tw-flex-col tw-gap-4 md:tw-flex-row">
           <div className="tw-w-full md:tw-w-44 md:tw-flex-shrink-0">
             <div
               className="tw-relative tw-overflow-hidden tw-rounded-lg tw-bg-iron-900/60"
-              style={{ aspectRatio }}>
+              style={{ aspectRatio }}
+            >
               {data.thumbnailUrl && !thumbnailError ? (
                 <img
                   src={data.thumbnailUrl}
@@ -246,7 +270,8 @@ export default function TikTokCard({ href }: TikTokCardProps) {
                     stroke="currentColor"
                     strokeWidth="1.5"
                     className="tw-h-10 tw-w-10 tw-text-iron-400"
-                    aria-hidden="true">
+                    aria-hidden="true"
+                  >
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -267,10 +292,11 @@ export default function TikTokCard({ href }: TikTokCardProps) {
                     viewBox="0 0 24 24"
                     fill="currentColor"
                     className="tw-h-3.5 tw-w-3.5"
-                    aria-hidden="true">
+                    aria-hidden="true"
+                  >
                     <path d="M8 5v14l11-7z" />
                   </svg>
-                  <span>Video</span>
+                  <span>{t(locale, "waves.linkPreview.tiktok.video")}</span>
                 </div>
               )}
             </div>
@@ -286,27 +312,33 @@ export default function TikTokCard({ href }: TikTokCardProps) {
                     href={authorLink ?? openHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="tw-text-base tw-font-semibold tw-text-iron-100 tw-no-underline tw-transition tw-duration-200 hover:tw-text-white">
+                    className="tw-text-base tw-font-semibold tw-text-iron-100 tw-no-underline tw-transition tw-duration-200 hover:tw-text-white"
+                  >
                     {primaryAuthor}
                   </Link>
                   {secondaryAuthor && (
-                    <span className="tw-text-sm tw-text-iron-300">{secondaryAuthor}</span>
+                    <span className="tw-text-sm tw-text-iron-300">
+                      {secondaryAuthor}
+                    </span>
                   )}
                 </div>
               )}
             </div>
             {caption && (
               <div className="tw-space-y-2">
-                <p className="tw-m-0 tw-text-sm tw-text-iron-200 tw-whitespace-pre-wrap">
+                <p className="tw-m-0 tw-whitespace-pre-wrap tw-text-sm tw-text-iron-200">
                   {visibleCaption}
                 </p>
                 {isLongCaption && (
                   <button
                     type="button"
-                    className="tw-text-xs tw-font-semibold tw-text-primary-400 tw-bg-transparent tw-border-0 tw-p-0 tw-cursor-pointer hover:tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+                    className="tw-cursor-pointer tw-border-0 tw-bg-transparent tw-p-0 tw-text-xs tw-font-semibold tw-text-primary-400 hover:tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
                     onClick={() => setIsCaptionExpanded((prev) => !prev)}
-                    aria-expanded={isCaptionExpanded}>
-                    {isCaptionExpanded ? "Show less" : "Show more"}
+                    aria-expanded={isCaptionExpanded}
+                  >
+                    {isCaptionExpanded
+                      ? t(locale, "waves.drop.actions.showLess")
+                      : t(locale, "waves.drop.actions.showMore")}
                   </button>
                 )}
               </div>
@@ -318,8 +350,12 @@ export default function TikTokCard({ href }: TikTokCardProps) {
                 rel="noopener noreferrer"
                 variant="action"
                 size="sm"
-                aria-label="Open this TikTok on TikTok">
-                Open on TikTok
+                aria-label={t(
+                  locale,
+                  "waves.linkPreview.tiktok.openOnTikTokLabel"
+                )}
+              >
+                {t(locale, "waves.linkPreview.tiktok.openOnTikTok")}
               </ButtonLink>
             </div>
           </div>

@@ -1,5 +1,7 @@
 import type { ErrorInfo, ReactNode } from "react";
 import { Component } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import Button from "@/components/utils/button/Button";
 import { sanitizeErrorMessage, logError } from "@/utils/security-logger";
 import { clearAllWalletAuth } from "@/services/auth/auth.utils";
@@ -65,32 +67,40 @@ export class WalletErrorBoundary extends Component<Props, State> {
     }
 
     return (
-      <div className="tw-flex tw-min-h-[200px] tw-items-center tw-justify-center tw-p-6">
-        <div className="tw-bg-red-50 tw-border-red-200 tw-w-full tw-max-w-md tw-rounded-lg tw-border tw-p-6 tw-text-center">
-          <h3 className="tw-text-red-800 tw-mb-3 tw-text-lg tw-font-semibold">
-            Connection Problem
-          </h3>
-          <p className="tw-text-red-700 tw-mb-6">
-            Something went wrong with your wallet connection.
-          </p>
-          <div className="tw-flex tw-flex-col tw-justify-center tw-gap-3 sm:tw-flex-row">
-            <Button
-              onClick={this.handleRetry}
-              variant="action"
-              size="md"
-            >
-              Try Again
-            </Button>
-            <Button
-              onClick={this.handleReset}
-              variant="destructive"
-              size="md"
-            >
-              Clear Storage & Reload
-            </Button>
-          </div>
-        </div>
-      </div>
+      <WalletConnectionProblem
+        onRetry={this.handleRetry}
+        onReset={this.handleReset}
+      />
     );
   }
+}
+
+function WalletConnectionProblem({
+  onRetry,
+  onReset,
+}: {
+  readonly onRetry: () => void;
+  readonly onReset: () => Promise<void>;
+}) {
+  const locale = useBrowserLocale();
+  return (
+    <div className="tw-flex tw-min-h-[200px] tw-items-center tw-justify-center tw-p-6">
+      <div className="tw-bg-red-50 tw-border-red-200 tw-w-full tw-max-w-md tw-rounded-lg tw-border tw-p-6 tw-text-center">
+        <h3 className="tw-text-red-800 tw-mb-3 tw-text-lg tw-font-semibold">
+          {t(locale, "auth.connection.problem")}
+        </h3>
+        <p className="tw-text-red-700 tw-mb-6">
+          {t(locale, "auth.connection.problemDescription")}
+        </p>
+        <div className="tw-flex tw-flex-col tw-justify-center tw-gap-3 sm:tw-flex-row">
+          <Button onClick={onRetry} variant="action" size="md">
+            {t(locale, "globalError.actionTryAgain")}
+          </Button>
+          <Button onClick={onReset} variant="destructive" size="md">
+            {t(locale, "auth.connection.clearStorageAndReload")}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
 }

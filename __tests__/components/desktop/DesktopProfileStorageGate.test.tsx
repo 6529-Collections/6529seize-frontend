@@ -212,13 +212,13 @@ describe("DesktopProfileStorageGate", () => {
     expect(await screen.findByText("recovering")).toBeInTheDocument();
     const message = screen.getByRole("alert");
     expect(message).toHaveTextContent(
-      "Your saved profiles could not be opened"
+      "Your saved identities could not be opened"
     );
     expect(restoreDesktopProfileState).toHaveBeenCalledWith(EMPTY);
     expect(nativeAuth.profilesReady).toHaveBeenCalled();
 
     const restart = screen.getByRole("button", {
-      name: "Restart to restore profiles",
+      name: "Restart to restore identities",
     });
     expect(restart).toHaveAccessibleDescription(message.textContent ?? "");
     await act(async () => {

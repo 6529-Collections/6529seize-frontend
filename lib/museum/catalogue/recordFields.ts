@@ -13,8 +13,6 @@ import type { CatalogueSource, RecordProof } from "./types";
 
 export type Rec = OnchainMuseumRecord;
 
-const SEPOLIA_CHAIN_ID = 11155111;
-
 export function numberOf(value: unknown): number | null {
   if (typeof value === "bigint") return Number(value);
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -133,6 +131,7 @@ export function proofOf(record: Rec): RecordProof {
     recordType: record.recordType ?? familyOf(record),
     kind: record.profile?.kind ?? null,
     versionCount: record.versionCount,
+    version: numberOf(version["version"]),
     sequence: numberOf(version["sequence"]) ?? 0,
     releaseId: numberOf(version["releaseId"]),
     digest: record.computedDigest,
@@ -168,13 +167,17 @@ export function sourceOf(view: OnchainMuseumView): CatalogueSource {
   const registry = snapshot.registry as unknown as Record<string, unknown>;
   return {
     source: snapshot.source,
-    chainId: SEPOLIA_CHAIN_ID,
+    chainId: snapshot.registry.checks.chainId,
     registryAddress: hexOf(registry["registry"]),
     blockNumber: numberOf(registry["blockNumber"]),
+    blockHash: hexOf(registry["blockHash"]),
     blockTimestamp: numberOf(registry["blockTimestamp"]),
     records: snapshot.records.length,
     verified: snapshot.counts.verified,
     releases: snapshot.registry.releases.length,
+    openReleases: snapshot.registry.releases
+      .filter((release) => release.isSealed === false)
+      .map((release) => release.releaseId),
     loadedAt: snapshot.loadedAt,
     custodyAccount: custodyAccountOf(snapshot.records),
   };

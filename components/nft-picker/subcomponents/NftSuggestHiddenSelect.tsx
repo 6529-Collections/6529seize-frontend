@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/token-picker";
 import { useId, type ChangeEvent } from "react";
 import type { Suggestion } from "../types";
 import { getSuggestionOptionLabel } from "../utils/formatting";
@@ -16,11 +19,19 @@ type SuggestionOptionValue =
 
 const isSuggestionAddress = (
   value: SuggestionOptionValue
-): value is Suggestion["address"] => value !== ACCESSIBLE_SELECT_PLACEHOLDER_VALUE;
+): value is Suggestion["address"] =>
+  value !== ACCESSIBLE_SELECT_PLACEHOLDER_VALUE;
 
-export function NftSuggestHiddenSelect({ items, onSelect }: NftSuggestNativeSelectProps) {
+export function NftSuggestHiddenSelect({
+  items,
+  onSelect,
+}: NftSuggestNativeSelectProps) {
+  const locale = useBrowserLocale();
   const nativeSelectDescriptionId = useId();
-  const nativeSelectSize = Math.min(Math.max(items.length || 0, 1), ACCESSIBLE_SELECT_MAX_SIZE);
+  const nativeSelectSize = Math.min(
+    Math.max(items.length || 0, 1),
+    ACCESSIBLE_SELECT_MAX_SIZE
+  );
   const hasSuggestions = items.length > 0;
 
   const handleNativeSelectChange = (event: ChangeEvent<HTMLSelectElement>) => {
@@ -28,7 +39,9 @@ export function NftSuggestHiddenSelect({ items, onSelect }: NftSuggestNativeSele
     if (!isSuggestionAddress(selectedValue)) {
       return;
     }
-    const selectedSuggestion = items.find((item) => item.address === selectedValue);
+    const selectedSuggestion = items.find(
+      (item) => item.address === selectedValue
+    );
     if (selectedSuggestion) {
       onSelect(selectedSuggestion);
     }
@@ -37,11 +50,11 @@ export function NftSuggestHiddenSelect({ items, onSelect }: NftSuggestNativeSele
   return (
     <>
       <p id={nativeSelectDescriptionId} className="tw-sr-only">
-        Choose an NFT collection from the following suggestions.
+        {t(locale, "tokenPicker.suggestions.chooseCollection")}
       </p>
       <select
         id="nft-picker-suggest-list"
-        aria-label="NFT collections suggestions"
+        aria-label={t(locale, "tokenPicker.suggestions.accessibleName")}
         aria-describedby={nativeSelectDescriptionId}
         className="tw-sr-only"
         size={nativeSelectSize}
@@ -49,7 +62,9 @@ export function NftSuggestHiddenSelect({ items, onSelect }: NftSuggestNativeSele
         onChange={handleNativeSelectChange}
       >
         <option value={ACCESSIBLE_SELECT_PLACEHOLDER_VALUE} disabled>
-          {hasSuggestions ? "Select a suggestion" : "No suggestions available"}
+          {hasSuggestions
+            ? t(locale, "tokenPicker.suggestions.select")
+            : t(locale, "tokenPicker.suggestions.empty")}
         </option>
         {items.map((suggestion) => (
           <option
@@ -57,7 +72,7 @@ export function NftSuggestHiddenSelect({ items, onSelect }: NftSuggestNativeSele
             value={suggestion.address}
             disabled={suggestion.tokenType !== "ERC721"}
           >
-            {getSuggestionOptionLabel(suggestion)}
+            {getSuggestionOptionLabel(suggestion, locale)}
           </option>
         ))}
       </select>

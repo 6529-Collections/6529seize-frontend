@@ -1,3 +1,4 @@
+import "client-only";
 import "@/i18n/namespaces/provenance-governance";
 import { encodeAction } from "@/lib/provenance-core/actions";
 import type { RegistryPin } from "@/lib/provenance-core/config/registries";

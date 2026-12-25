@@ -1,15 +1,14 @@
-import { museumDate } from "@/components/museum/catalogue/museumDate";
+import { captionDate } from "@/components/museum/catalogue/captionDate";
 import "@/i18n/namespaces/museum-catalogue";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { formatDecimalString, formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t, type MessageKey } from "@/i18n/messages";
+import { formatList } from "@/i18n/format";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import type {
+  CatalogueImage,
   CatalogueLink,
   CatalogueWork,
 } from "@/lib/museum/catalogue/types";
-import { weiToEther } from "./homeModel";
 
 export const locale = DEFAULT_LOCALE;
 
@@ -29,51 +28,62 @@ export const SECTION_HEADING =
 export const SMALL_CAPS =
   "tw-text-sm tw-font-medium tw-tracking-[0.06em] tw-text-iron-400 [font-variant-caps:all-small-caps]";
 
-export const ETHERSCAN_SEPOLIA = "https://sepolia.etherscan.io";
-
-/** "1 voter", "45 voters": a singular is its own key. */
-export function countText(
-  count: number,
-  one: MessageKey,
-  other: MessageKey
-): string {
-  return count === 1
-    ? t(locale, one)
-    : t(locale, other, { count: formatInteger(locale, count) });
+/**
+ * What the hero's slideshow needs of a work, and no more: the whole work
+ * record would cross to the browser for every slide.
+ */
+export interface HeroSlide {
+  readonly id: string;
+  readonly href: string;
+  readonly title: string;
+  readonly artists: readonly CatalogueLink[];
+  /** The date the caption adds after the title, when it adds one. */
+  readonly date: string | null;
+  readonly creditLine: string | null;
+  readonly copyright: string | null;
+  readonly image: CatalogueImage;
 }
 
-/** An amount in wei as "1.25 ETH"; null when the records hold none. */
-export function formatEther(wei: string | null): string | null {
-  const ether = weiToEther(wei);
-  if (ether === null) return null;
-  return t(locale, "museum.catalogue.home.ether", {
-    amount: formatDecimalString(locale, ether),
-  });
+/**
+ * The narrowest derivative a slide carries: the hero frame is at least
+ * 358 px wide on a phone at twice or three times its pixel density, so it
+ * never asks for a smaller one, and the page carries less for every slide.
+ */
+const SLIDE_MIN_DERIVATIVE_WIDTH = 1000;
+
+/** The slide for a work with an image; null for a work without one. */
+export function heroSlide(work: CatalogueWork): HeroSlide | null {
+  if (work.image === null) return null;
+  const wide = work.image.derivatives.filter(
+    (derivative) => derivative.width >= SLIDE_MIN_DERIVATIVE_WIDTH
+  );
+  // An image with none that wide keeps its largest.
+  const derivatives = wide.length > 0 ? wide : work.image.derivatives.slice(-1);
+  return {
+    id: work.id,
+    href: work.href,
+    title: work.title,
+    artists: work.artists,
+    date: captionDate(work),
+    creditLine: work.creditLine,
+    copyright: work.copyright,
+    image: { ...work.image, derivatives },
+  };
 }
 
-/** A recorded calendar date as "29 November 2026", day first. */
-export function formatRecordDate(value: string | null): string | null {
-  return museumDate(value);
-}
-
-/** "Casey Reas, CENTURY #31, 2021": the caption as plain text. */
-export function captionText(work: CatalogueWork): string {
-  const artists = artistNames(work);
-  return [artists, work.title, work.date]
+/** Use the same artwork fields and catalogue punctuation as the visible caption. */
+export function heroCaption(slide: HeroSlide, language: MessageLocale): string {
+  const names = formatList(
+    language,
+    slide.artists.map((artist) => artist.label)
+  );
+  return [names, slide.title, slide.date]
     .filter((part): part is string => part !== null && part !== "")
     .join(", ");
 }
 
-export function artistNames(work: CatalogueWork): string {
-  if (work.artists.length === 0) return "";
-  return new Intl.ListFormat(locale, {
-    style: "long",
-    type: "conjunction",
-  }).format(work.artists.map((artist) => artist.label));
-}
-
 /** A link to a Museum address, or out of the site in a new tab. */
-export function RecordLink({
+function RecordLink({
   link,
   className = TEXT_LINK,
 }: {
@@ -101,13 +111,15 @@ export function RecordLink({
 
 /** Links joined as a sentence list: "A, B and C". */
 export function LinkList({
+  language = DEFAULT_LOCALE,
   links,
   className,
 }: {
   readonly links: readonly CatalogueLink[];
+  readonly language?: MessageLocale;
   readonly className?: string;
 }): ReactNode {
-  const parts = new Intl.ListFormat(locale, {
+  const parts = new Intl.ListFormat(language, {
     style: "long",
     type: "conjunction",
   }).formatToParts(links.map((link) => link.label));

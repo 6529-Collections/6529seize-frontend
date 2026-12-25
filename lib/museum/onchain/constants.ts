@@ -1,45 +1,86 @@
 import type { Address, Hex } from "viem";
+import { mainnet } from "viem/chains";
 
 /**
- * The Sepolia `ProvenanceRegistry` that holds the Museum catalog as 6529
- * provenance profile records (v1.1 in release 1, v1.2 from release 2),
- * deployed from contract release
- * `v1.0.0-beta.1`. It succeeds the profile v1.0 test registry
- * 0xFF4d580292E85A9532E7653fadFD53F97cdA6B5e, which its declaration names.
+ * The network the registry runs on, and how the pages name it and link to
+ * it. Every chain ID, RPC endpoint and explorer link the Museum pages use
+ * comes from here. Some page strings name the network in their own words
+ * (the home tour's say Ethereum), so a move to another network edits those
+ * strings, this object and the registry, owner and build in
+ * `ONCHAIN_MUSEUM_SOURCE` below.
+ */
+export const ONCHAIN_MUSEUM_NETWORK = {
+  /** The viem chain the registry is read on; its ID is the chain ID checked. */
+  chain: mainnet,
+  /**
+   * A public endpoint that answers browsers from any origin. Verify reads
+   * the chain through it, and the server falls back to it.
+   */
+  rpcUrl: "https://ethereum-rpc.publicnode.com",
+  /**
+   * 6529's own Ethereum RPC, which also serves older state. Each server load
+   * first asks it for its finalized block. When it answers within five
+   * seconds, the load reads the registry through it, and through `rpcUrl` for
+   * a request it fails. After its first failure in a load, or when it does not
+   * answer the probe, the load reads through `rpcUrl` alone. Each answer gets
+   * the same checks, whichever endpoint gave it. The browser reads only
+   * through `rpcUrl`, so its check normally uses another provider than the
+   * server's.
+   */
+  serverRpcUrl: "https://rpc1.6529.io",
+  /** The block explorer for registry addresses, transactions and blocks. */
+  explorerUrl: "https://etherscan.io",
+  /** The explorer's name as the pages write it. */
+  explorerName: "Etherscan",
+  /** The network's name as the pages write it. */
+  name: "Ethereum",
+  /**
+   * A test network: the pages say the registry is a test contract and name
+   * the move to Ethereum mainnet. False hides those sentences.
+   */
+  testnet: false as boolean,
+} as const;
+
+/**
+ * The Ethereum mainnet `ProvenanceRegistry` that holds the Museum catalog as
+ * 6529 provenance profile V1.3 records, deployed in block 26,609,074 from
+ * contract release `v1.0.0`. Its lineage starts here: it names no
+ * predecessor, and the Sepolia test registries are not part of it.
  */
 const ONCHAIN_MUSEUM_REGISTRY: Address =
-  "0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03";
+  "0x03412407fB9B9c38fFBA1046712a6d8cd9D52707";
 
 /**
- * keccak256 of the runtime code of `v1.0.0-beta.1`, the same code as tag
- * `v1.0.0-rc.4`. The registry has no immutables, so every deployment of a
+ * keccak256 of the runtime code of `v1.0.0`, the same bytes as
+ * `v1.0.0-beta.3`. The registry has no immutables, so every deployment of a
  * build shares it.
  */
 const ONCHAIN_MUSEUM_CODE_HASH: Hex =
-  "0xcb3d55665a7e9385d97c0bcbf69f0b0b8f8aaa0285aeadb19dfaa5f2705a1bd5";
+  "0x8db79d74b0818f766048928187d7d186a7688f0e1c3494bc6db122830207b958";
 
 /**
  * Every trust anchor of the route, in one place. The registry address and
  * owner are published by the Museum; the code hash and interface ID name the
- * unaudited build the registry runs. The expected counts are what the Museum
- * published to it: 589 subjects, in release 1 (profile v1.1) and, once
- * published, release 2, which gives every subject a new version under
- * profile v1.2. This is a test registry on Sepolia, not the Museum's record
- * on mainnet.
+ * unaudited build the registry runs. `readRegistrySnapshot` reads no record
+ * from an address whose code hash, owner or interfaces differ from these, so
+ * the pages show the Museum as unavailable instead. The release check follows the registry
+ * rather than a fixed count: at least `releases.min` releases, each sealed,
+ * whose counts account for every version the subjects hold. Release 1 holds
+ * the whole catalog, 3,676 records; later releases add subjects and versions.
  */
 export const ONCHAIN_MUSEUM_SOURCE = {
-  chainId: 11155111,
-  rpcUrl: "https://ethereum-sepolia-rpc.publicnode.com",
+  chainId: ONCHAIN_MUSEUM_NETWORK.chain.id,
+  rpcUrl: ONCHAIN_MUSEUM_NETWORK.rpcUrl,
   registry: ONCHAIN_MUSEUM_REGISTRY,
-  owner: "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68" as Address,
+  /** The Museum's Safe that owns the registry. */
+  owner: "0x10edE0205ce1b09271a269cD562722c513CB1e6F" as Address,
   build: {
-    tag: "v1.0.0-beta.1",
+    tag: "v1.0.0",
     runtimeCodeHash: ONCHAIN_MUSEUM_CODE_HASH,
     interfaceId: "0xbaf53c64" as Hex,
   },
-  // Release 2 (every subject at version 2, profile V1.2) is sealed, so the
-  // registry holds exactly two releases. Raise `max` before a release 3.
-  expected: { releases: { min: 2, max: 2 }, records: 589 },
+  // The Museum publishes in sealed releases; a new one needs no change here.
+  expected: { releases: { min: 1 } },
 } as const;
 
 export const ERC165_INTERFACE_ID: Hex = "0x01ffc9a7";

@@ -1,10 +1,13 @@
 import React from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { BrainView } from "../mobile/brainMobileViews";
-import { useWaveTimers } from "@/hooks/useWaveTimers";
+import { useWaveNavigationPhases } from "@/hooks/useWaveTimers";
 import { useApproveWaveCustomTabLabels } from "@/hooks/waves/useWaveMetadata";
 import { useCompetitionNavigation } from "@/contexts/CompetitionNavigationContext";
+import { useContentTab } from "../ContentTabContext";
 import TabButton from "@/components/common/TabButton";
 import type { UnderlineTabInactiveTone } from "@/components/common/underlineTabStyles";
 import {
@@ -39,11 +42,21 @@ export function WaveLeaderboardTabOptions({
   readonly activeView: BrainView;
   readonly children: (tabs: readonly LeaderboardTabOption[]) => React.ReactNode;
 }) {
+  const locale = useBrowserLocale();
   const { flat, nativeCompetition } = useCompetitionNavigation();
   const {
-    voting: { isCompleted },
+    voting: { isCompleted: timerCompleted },
     decisions: { firstDecisionDone },
-  } = useWaveTimers(wave);
+  } = useWaveNavigationPhases(wave);
+  const { openMainStageWaveId } = useContentTab();
+  // Match the shared tab row when a rolling decision precedes voting close.
+  const isCompleted =
+    timerCompleted &&
+    !(
+      openMainStageWaveId &&
+      openMainStageWaveId === wave.id &&
+      wave.wave.type === ApiWaveType.Rank
+    );
   const isApproveWave = wave.wave.type === ApiWaveType.Approve;
   const approveLabels = useApproveWaveCustomTabLabels(wave);
   const primaryView =
@@ -57,12 +70,14 @@ export function WaveLeaderboardTabOptions({
   if (isApproveWave) {
     primaryLabel = approveLabels.approvals;
   } else if (isCompleted) {
-    primaryLabel = "Submissions";
+    primaryLabel = t(locale, "competitions.submissions");
   } else {
-    primaryLabel = "Leaderboard";
+    primaryLabel = t(locale, "competitions.leaderboard");
   }
   const showWinnersTab = isApproveWave || firstDecisionDone;
-  const winnersLabel = isApproveWave ? approveLabels.approved : "Winners";
+  const winnersLabel = isApproveWave
+    ? approveLabels.approved
+    : t(locale, "competitions.decisions");
 
   return children([
     { view: primaryView, label: primaryLabel, active: isPrimaryActive },

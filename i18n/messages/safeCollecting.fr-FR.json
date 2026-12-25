@@ -5,6 +5,7 @@
   "safeCollecting.lead": "Gardez vos NFT dans un coffre qui ne se connecte à rien et utilisez 6529 depuis un portefeuille connecté. Votre TDH, vos délégations, airdrops et abonnements continuent de fonctionner comme si vos portefeuilles n’en formaient qu’un.",
   "safeCollecting.leadNoSubscriptions": "Gardez vos NFT dans un coffre qui ne se connecte à rien et utilisez 6529 depuis un portefeuille connecté. Votre TDH, vos délégations et airdrops continuent de fonctionner comme si vos portefeuilles n’en formaient qu’un.",
   "safeCollecting.trust": "Basé sur NFTDelegation, un contrat open source. Rien sur cette page ne peut déplacer vos NFT.",
+  "safeCollecting.trustMoved": "Vos délégations et consolidations se trouvent sur le 6529 Network. Rien sur cette page ne peut déplacer vos NFT.",
   "safeCollecting.cta": "Configurer vos portefeuilles",
   "safeCollecting.checkWallet": "Vérifier un portefeuille",
   "safeCollecting.figure.label": "Votre coffre, votre portefeuille de transactions, votre portefeuille social et un ancien portefeuille fonctionnent ensemble comme un seul collectionneur",

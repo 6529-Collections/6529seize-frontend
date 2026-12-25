@@ -3,7 +3,10 @@ import DropAttachmentDisplay from "@/components/drops/view/item/content/attachme
 import { ApiAttachmentSafetyScanner } from "@/generated/models/ApiAttachmentSafetyScanner";
 import { ApiAttachmentSafetyStatus } from "@/generated/models/ApiAttachmentSafetyStatus";
 import { ApiAttachmentSafetyValidation } from "@/generated/models/ApiAttachmentSafetyValidation";
-import { render, screen, waitFor } from "@testing-library/react";
+import { getLanguagePreference } from "@/i18n/locales";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { t } from "@/i18n/messages";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 jest.mock("@/components/ipfs/IPFSContext", () => ({
@@ -27,6 +30,26 @@ jest.mock("@/hooks/useCapacitor", () => ({
   __esModule: true,
   default: () => ({ isCapacitor: mockIsCapacitor }),
 }));
+// Android app versions with the MediaSave plugin save to the phone.
+let mockCanSaveToDevice = false;
+const mockSaveWithFeedback = jest.fn(async (save: () => Promise<unknown>) => {
+  await save();
+  return true;
+});
+jest.mock("@/hooks/useNativeSaveToDevice", () => ({
+  __esModule: true,
+  default: () => ({
+    canSaveToDevice: mockCanSaveToDevice,
+    saveWithFeedback: (save: () => Promise<unknown>) =>
+      mockSaveWithFeedback(save),
+  }),
+}));
+const mockShare = jest.fn();
+const mockSave = jest.fn();
+jest.mock("@/helpers/capacitorBlobDownload.helpers", () => ({
+  shareFetchedBlobInNativeApp: (...args: unknown[]) => mockShare(...args),
+  saveFetchedBlobToDeviceInNativeApp: (...args: unknown[]) => mockSave(...args),
+}));
 jest.mock(
   "@/components/drops/view/item/content/attachments/PdfAttachmentPreview",
   () => ({
@@ -49,6 +72,10 @@ const hadRevokeObjectURL = "revokeObjectURL" in URL;
 describe("DropAttachmentDisplay", () => {
   beforeEach(() => {
     mockIsCapacitor = false;
+    mockCanSaveToDevice = false;
+    mockShare.mockReset();
+    mockSave.mockReset();
+    mockSaveWithFeedback.mockClear();
     jest.mocked(useDeviceInfo).mockReturnValue({
       isAppleMobile: false,
       hasTouchScreen: false,
@@ -290,6 +317,39 @@ describe("DropAttachmentDisplay", () => {
     expect(screen.getByText("Attachment safety")).toBeInTheDocument();
     expect(screen.getByText("Size 2 KB")).toBeInTheDocument();
     expect(screen.getByText("abc123def456")).toBeInTheDocument();
+
+    const previous = getLanguagePreference();
+    try {
+      act(() => saveLanguagePreference("fr-FR"));
+      expect(
+        screen.getByRole("button", {
+          name: t("fr-FR", "attachment.safety.ariaLabel"),
+        })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(t("fr-FR", "attachment.safety.badge"))
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(t("fr-FR", "attachment.safety.heading"))
+      ).toBeInTheDocument();
+      expect(screen.getByText("Taille 2 Ko")).toBeInTheDocument();
+      expect(screen.getByText("abc123def456")).toBeInTheDocument();
+      await user.click(
+        screen.getByRole("button", {
+          name: t("fr-FR", "drop.attachments.options"),
+        })
+      );
+      expect(
+        screen.getByRole("button", {
+          name: t("fr-FR", "attachment.safety.hideDetails"),
+        })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: t("fr-FR", "media.download") })
+      ).toBeInTheDocument();
+    } finally {
+      act(() => saveLanguagePreference(previous));
+    }
   });
 
   it("renders a CSV preview after the user requests it", async () => {
@@ -550,4 +610,50 @@ describe("DropAttachmentDisplay", () => {
       expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
     }
   );
+
+  it("saves to the phone from Download and shares from Share where the app saves files", async () => {
+    mockIsCapacitor = true;
+    mockCanSaveToDevice = true;
+    mockSave.mockResolvedValue({
+      uri: "content://media/external/downloads/1",
+      collection: "downloads",
+    });
+    jest.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      blob: async () => new Blob(["a,b"], { type: "text/csv" }),
+    } as Response);
+    const user = userEvent.setup();
+    render(
+      <DropAttachmentDisplay
+        mimeType="text/csv"
+        attachmentUrl="ipfs://bafybeigateway/sample.csv"
+        fileName="sample.csv"
+      />
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Attachment options" })
+    );
+    expect(
+      screen.queryByRole("button", { name: "Save or share" })
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Download" }));
+    await waitFor(() =>
+      expect(mockSave).toHaveBeenCalledWith(expect.any(Blob), "sample.csv")
+    );
+    expect(mockSaveWithFeedback).toHaveBeenCalledTimes(1);
+    expect(mockShare).not.toHaveBeenCalled();
+
+    await user.click(
+      screen.getByRole("button", { name: "Attachment options" })
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Share" })).toBeEnabled()
+    );
+    await user.click(screen.getByRole("button", { name: "Share" }));
+    await waitFor(() =>
+      expect(mockShare).toHaveBeenCalledWith(expect.any(Blob), "sample.csv")
+    );
+    expect(mockSave).toHaveBeenCalledTimes(1);
+  });
 });

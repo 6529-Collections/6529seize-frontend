@@ -1,0 +1,33 @@
+{
+ "interactions": [
+  {
+   "route": "943899",
+   "viewport": "1440x1000",
+   "opened_by_keyboard": true,
+   "summary_focus_visible": true,
+   "horizontal_overflow": false
+  },
+  {
+   "route": "943899",
+   "viewport": "390x844",
+   "opened_by_keyboard": true,
+   "summary_focus_visible": true,
+   "horizontal_overflow": false
+  },
+  {
+   "route": "6529nm-ap-01-out-008",
+   "viewport": "1440x1000",
+   "opened_by_keyboard": true,
+   "summary_focus_visible": true,
+   "horizontal_overflow": false
+  },
+  {
+   "route": "6529nm-ap-01-out-008",
+   "viewport": "390x844",
+   "opened_by_keyboard": true,
+   "summary_focus_visible": true,
+   "horizontal_overflow": false
+  }
+ ],
+ "note": "The summary 'Show N more votes' was focused and opened with Enter; the screenshots named *-expanded-* show the open table."
+}

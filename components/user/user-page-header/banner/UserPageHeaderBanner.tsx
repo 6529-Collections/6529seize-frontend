@@ -15,6 +15,63 @@ import {
 } from "@/helpers/profile-banner.helpers";
 import UserPageHeaderEditBanner from "./UserPageHeaderEditBanner";
 import { getUserProfileHeaderMessage } from "../user-page-header.messages";
+import type { BannerContent } from "@/components/user/identity-page/useIdentityContent";
+
+const BANNER_IMAGE_CLASS = "tw-object-cover tw-object-center md:tw-opacity-80";
+
+function BannerBackground({
+  content,
+  profile,
+  banner1Color,
+  banner2Color,
+}: {
+  readonly content: BannerContent | null;
+  readonly profile: ApiIdentity;
+  readonly banner1Color: string;
+  readonly banner2Color: string;
+}) {
+  const image = content?.image ?? null;
+  if (image?.kind === "shown") {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- the checked bytes of the document's banner, from a blob URL.
+      <img
+        src={image.src}
+        alt=""
+        className={`tw-absolute tw-inset-0 tw-h-full tw-w-full ${BANNER_IMAGE_CLASS}`}
+      />
+    );
+  }
+  // The document's banner, blocked or in colours, replaces 6529.io's image.
+  const bannerImageUrl =
+    image === null && !content?.colors
+      ? getBannerImageUrl(profile.banner1)
+      : null;
+  if (bannerImageUrl) {
+    const scaledBannerUrl = getAnimatedImagePreviewUri(
+      bannerImageUrl,
+      ImageScale.AUTOx800
+    );
+    return (
+      <FallbackImage
+        primarySrc={scaledBannerUrl}
+        fallbackSrc={getLegacyGifPreviewUri(scaledBannerUrl)}
+        alt=""
+        fill
+        sizes="100vw"
+        optimize={false}
+        className={BANNER_IMAGE_CLASS}
+      />
+    );
+  }
+  return (
+    <div
+      className="tw-absolute tw-inset-0"
+      style={{
+        background: `linear-gradient(45deg, ${banner1Color} 0%, ${banner2Color} 100%)`,
+      }}
+    />
+  );
+}
 
 export default function UserPageHeaderBanner({
   profile,
@@ -22,44 +79,42 @@ export default function UserPageHeaderBanner({
   defaultBanner2,
   canEdit,
   profileLabel,
+  content = null,
 }: {
   readonly profile: ApiIdentity;
   readonly defaultBanner1: string;
   readonly defaultBanner2: string;
   readonly canEdit: boolean;
   readonly profileLabel: string;
+  /** The profile document's banner; 6529.io's own banner where it is null. */
+  readonly content?: BannerContent | null;
 }) {
   const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
-  const bannerImageUrl = getBannerImageUrl(profile.banner1);
-  const scaledBannerUrl = bannerImageUrl
-    ? getAnimatedImagePreviewUri(bannerImageUrl, ImageScale.AUTOx800)
-    : null;
-  const banner1Color = getBannerColorValue(profile.banner1) ?? defaultBanner1;
-  const banner2Color = getBannerColorValue(profile.banner2) ?? defaultBanner2;
+  const banner1Color =
+    content?.colors?.[0] ??
+    getBannerColorValue(profile.banner1) ??
+    defaultBanner1;
+  const banner2Color =
+    content?.colors?.[1] ??
+    getBannerColorValue(profile.banner2) ??
+    defaultBanner2;
 
   return (
     <div
       data-profile-banner
       className="tw-group tw-relative tw-z-10 tw-h-28 tw-w-full tw-overflow-hidden after:tw-pointer-events-none after:tw-absolute after:tw-inset-x-0 after:tw-bottom-0 after:tw-z-20 after:tw-h-px after:tw-bg-white/[0.08] after:tw-content-[''] sm:tw-h-40 md:tw-h-52"
     >
-      {scaledBannerUrl ? (
-        <FallbackImage
-          primarySrc={scaledBannerUrl}
-          fallbackSrc={getLegacyGifPreviewUri(scaledBannerUrl)}
-          alt=""
-          fill
-          sizes="100vw"
-          optimize={false}
-          className="tw-object-cover tw-object-center md:tw-opacity-80"
-        />
-      ) : (
-        <div
-          className="tw-absolute tw-inset-0"
-          style={{
-            background: `linear-gradient(45deg, ${banner1Color} 0%, ${banner2Color} 100%)`,
-          }}
-        />
-      )}
+      <BannerBackground
+        content={content}
+        profile={profile}
+        banner1Color={banner1Color}
+        banner2Color={banner2Color}
+      />
+      {content?.image?.kind === "blocked" ? (
+        <p className="tw-absolute tw-bottom-3 tw-right-4 tw-z-10 tw-m-0 tw-rounded-md tw-bg-black/60 tw-px-2 tw-py-1 tw-text-xs tw-font-medium tw-text-iron-200 sm:tw-right-6 md:tw-right-8">
+          {getUserProfileHeaderMessage("user.profileHeader.banner.notShown")}
+        </p>
+      ) : null}
       <div className="tw-pointer-events-none tw-absolute tw-inset-0 tw-ring-1 tw-ring-inset tw-ring-white/5 md:tw-hidden" />
       <div className="tw-pointer-events-none tw-absolute tw-inset-x-0 tw-top-0 tw-hidden tw-h-20 tw-bg-gradient-to-b tw-from-black/20 tw-to-transparent md:tw-block" />
 

@@ -34,6 +34,8 @@ import { getWaveCurationsQueryKey } from "@/hooks/waves/useWaveCurations";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { isChainId } from "@/lib/chain-waves/ids";
+import { useWaveCreationOnChain } from "@/hooks/useWavesMovePhase";
 import { useProfileWaveMutation } from "@/hooks/useProfileWaveMutation";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -213,7 +215,7 @@ export default function MyStreamWaveCurationTabMenu({
   canSetAsProfileCuration = false,
   isSetAsProfileCurationPending = false,
   leadingItems = EMPTY_MENU_ITEMS,
-  triggerAriaLabel = "Curation options",
+  triggerAriaLabel,
   triggerVariant = "tabs",
   triggerLabel,
   permissionMode = "standard",
@@ -236,8 +238,12 @@ export default function MyStreamWaveCurationTabMenu({
   const queryClient = useQueryClient();
   const { connectedProfile, requestAuth, setToast } = useAuth();
   const locale = useBrowserLocale();
-  const { updateProfileWave, isPending: isProfileWavePending } =
-    useProfileWaveMutation(connectedProfile);
+  const onChain = useWaveCreationOnChain();
+  const {
+    updateProfileWave,
+    replacementDialog,
+    isPending: isProfileWavePending,
+  } = useProfileWaveMutation(connectedProfile);
   const editPanel = useWaveInformationPanel(
     t(locale, "profileCuration.editor.editTitle"),
     undefined,
@@ -345,7 +351,8 @@ export default function MyStreamWaveCurationTabMenu({
     locale,
     hasProfileActions,
     canChooseAnotherCuration,
-    canSetAsProfileCuration,
+    canSetAsProfileCuration:
+      canSetAsProfileCuration && (!onChain || isChainId(wave.id)),
     isProfileActionPending,
     isSettingProfileCuration,
     onChooseAnotherCuration,
@@ -400,9 +407,9 @@ export default function MyStreamWaveCurationTabMenu({
   const phoneDetails =
     useContext(WaveInformationPanelContext)?.isPhone === true;
   const isConfiguration = triggerVariant === "configuration";
-  const menuAriaLabel = isConfiguration
-    ? triggerAriaLabel
-    : t(locale, "profileCuration.manage.menuAria");
+  const menuAriaLabel =
+    (isConfiguration ? triggerAriaLabel : undefined) ??
+    t(locale, "profileCuration.manage.menuAria");
   const baseTriggerClassName = getTriggerClassName({
     isConfiguration,
     hasTriggerLabel: Boolean(triggerLabel),
@@ -539,6 +546,9 @@ export default function MyStreamWaveCurationTabMenu({
         />
       )}
 
+      {replacementDialog && (
+        <MobileWrapperConfirmationDialog {...replacementDialog} />
+      )}
       <MobileWrapperConfirmationDialog
         titleClassName={dialogTypography?.title}
         messageClassName={dialogTypography?.message}

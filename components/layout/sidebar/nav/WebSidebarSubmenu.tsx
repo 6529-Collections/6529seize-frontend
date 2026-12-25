@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import Link from "next/link";
 import {
   useCallback,
@@ -17,7 +18,6 @@ import type {
   SidebarNavItem,
   SidebarSection,
 } from "@/components/navigation/navTypes";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { isSidebarNavItemActive } from "./sidebarActive";
 
@@ -31,7 +31,7 @@ interface WebSidebarSubmenuProps {
   readonly onPointerEnter?: (() => void) | undefined;
   readonly onPointerLeave?: (() => void) | undefined;
   readonly focusRequest?: number | undefined;
-  readonly leftOffset?: number | undefined;
+  readonly startOffset?: number | undefined;
   readonly anchorTop?: number | undefined;
   readonly anchorHeight?: number | undefined;
   readonly triggerElement?: HTMLElement | null | undefined;
@@ -44,11 +44,12 @@ function WebSidebarSubmenu({
   onPointerEnter,
   onPointerLeave,
   focusRequest = 0,
-  leftOffset,
+  startOffset,
   anchorTop,
   anchorHeight,
   triggerElement,
 }: WebSidebarSubmenuProps) {
+  const locale = useBrowserLocale();
   const containerRef = useRef<HTMLDivElement>(null);
 
   const hasGlobalContext = typeof globalThis !== "undefined";
@@ -246,10 +247,10 @@ function WebSidebarSubmenu({
 
   const portalTarget = browserDocument.body;
 
-  const leftStyle =
-    leftOffset === undefined
+  const startStyle =
+    startOffset === undefined
       ? "calc(var(--layout-margin, 0px) + 80px)"
-      : `${leftOffset}px`;
+      : `${startOffset}px`;
 
   const topStyle = Number.isFinite(computedTop) ? `${computedTop}px` : "16px";
   const renderLink = (item: SidebarNavItem, nested: boolean = false) => {
@@ -283,11 +284,11 @@ function WebSidebarSubmenu({
       data-sidebar-flyout="true"
       className="tailwind-scope tw-fixed tw-z-[95] tw-flex tw-max-h-[65vh] tw-w-64 tw-flex-col tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-shadow-[0_20px_45px_rgba(7,7,11,0.7)] motion-safe:tw-animate-sidebar-flyout-in motion-reduce:tw-animate-none"
       style={{
-        left: leftStyle,
+        insetInlineStart: startStyle,
         top: topStyle,
       }}
       role="navigation"
-      aria-label={t(DEFAULT_LOCALE, "navigation.sidebar.submenuLabel", {
+      aria-label={t(locale, "navigation.sidebar.submenuLabel", {
         section: section.name,
       })}
       onPointerEnter={onPointerEnter}
@@ -307,7 +308,7 @@ function WebSidebarSubmenu({
         {section.subsections?.map((subsection) => {
           return (
             <div
-              key={subsection.name}
+              key={subsection.key ?? subsection.name}
               className={
                 section.items.length > 0 ? "tw-mt-3" : "tw-mt-3 first:tw-mt-0"
               }
@@ -316,7 +317,7 @@ function WebSidebarSubmenu({
                 {subsection.name}
               </div>
 
-              <div className="tw-ml-3 tw-border-0 tw-border-l tw-border-solid tw-border-iron-700 tw-pl-2">
+              <div className="tw-ms-3 tw-border-0 tw-border-l tw-border-solid tw-border-iron-700 tw-pl-2">
                 {subsection.items.map((item) => renderLink(item, true))}
               </div>
             </div>

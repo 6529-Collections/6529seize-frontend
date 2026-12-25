@@ -11,11 +11,11 @@
  * Do not edit the class manually.
  */
 
-import { ApiOwnerBalance } from '../models/ApiOwnerBalance';
+import { ApiOwnerBalanceRow } from '../models/ApiOwnerBalanceRow';
 import { HttpFile } from '../http/http';
 
 export class ApiOwnerBalancePage {
-    'data': Array<ApiOwnerBalance>;
+    'data': Array<ApiOwnerBalanceRow>;
     'count': number;
     'page': number;
     'next': string | null;
@@ -28,7 +28,7 @@ export class ApiOwnerBalancePage {
         {
             "name": "data",
             "baseName": "data",
-            "type": "Array<ApiOwnerBalance>",
+            "type": "Array<ApiOwnerBalanceRow>",
             "format": ""
         },
         {

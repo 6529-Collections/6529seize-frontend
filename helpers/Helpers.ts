@@ -27,6 +27,7 @@ import { VolumeType } from "@/entities/INFT";
 import { CICType } from "@/entities/IProfile";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { formatMintDate } from "@/helpers/mint-date.helpers";
+import { formatDecimalString, formatRelativeTime } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import emojiRegex from "emoji-regex";
 import { goerli, mainnet, sepolia } from "wagmi/chains";
@@ -129,8 +130,14 @@ export function numberWithCommas(x: number | undefined) {
   return isNegative ? `-${formattedInteger}` : formattedInteger;
 }
 
-export function formatNumberWithCommas(x: number) {
+export function formatNumberWithCommas(
+  x: number,
+  locale: SupportedLocale = DEFAULT_LOCALE
+) {
   if (x === null || isNaN(x)) return "-";
+  if (locale !== DEFAULT_LOCALE) {
+    return formatDecimalString(locale, x.toString());
+  }
   const parts = x.toString().split(".");
   let integerPart = parts[0];
   const isNegative = integerPart?.startsWith("-");
@@ -148,27 +155,40 @@ export function formatNumberWithCommas(x: number) {
   return isNegative ? `-${formattedNumber}` : formattedNumber;
 }
 
-export function formatNumberWithCommasOrDash(x: number): string {
+export function formatNumberWithCommasOrDash(
+  x: number,
+  locale: SupportedLocale = DEFAULT_LOCALE
+): string {
   if (x === null || isNaN(x) || x === 0) return "-";
-  return formatNumberWithCommas(x);
+  return formatNumberWithCommas(x, locale);
 }
 
 export function formatStatFloor(
   value: number | null | undefined,
-  decimals = 0
+  decimals = 0,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string {
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return "-";
   }
   const factor = 10 ** decimals;
   const flooredValue = Math.floor(value * factor) / factor;
-  return formatNumberWithCommas(flooredValue);
+  return formatNumberWithCommas(flooredValue, locale);
 }
 
-export function getDateDisplay(date: Date) {
-  const secondsAgo = (new Date().getTime() - date.getTime()) / 1000;
-  if (60 > secondsAgo) {
-    return `${Math.round(secondsAgo)} seconds ago`;
+export function getDateDisplay(
+  date: Date,
+  locale: SupportedLocale = DEFAULT_LOCALE,
+  now = Date.now()
+) {
+  const secondsAgo = (now - date.getTime()) / 1000;
+  if (!Number.isFinite(secondsAgo)) return "-";
+  // Preserve the signed offset for transactions ahead of the viewer's clock.
+  if (secondsAgo < 0) return `${Math.round(secondsAgo)} seconds ago`;
+  if (secondsAgo < 60) {
+    return formatRelativeTime(locale, -Math.round(secondsAgo), "second", {
+      numeric: "always",
+    });
   }
   if (60 * 60 > secondsAgo) {
     const minutes = Math.round(secondsAgo / 60);
@@ -185,7 +205,7 @@ export function getDateDisplay(date: Date) {
   if (2 > days) {
     return `${Math.round(secondsAgo / (60 * 60))} hours ago`;
   }
-  return `${days.toLocaleString()} days ago`;
+  return formatRelativeTime(locale, -days, "day", { numeric: "always" });
 }
 
 export function areEqualAddresses(w1: unknown, w2: unknown): boolean {
@@ -492,7 +512,10 @@ export function createArray(startNum: number, endNum: number) {
   return result;
 }
 
-export function displayDecimal(value: number): string {
+export function displayDecimal(
+  value: number,
+  locale: SupportedLocale = DEFAULT_LOCALE
+): string {
   if (0 >= value) {
     return "-";
   }
@@ -502,17 +525,14 @@ export function displayDecimal(value: number): string {
 
   if (decimalPlaceIndex !== -1 && value < 0.01) {
     const exponent = Math.ceil(-Math.log10(value));
-    return Number(value.toFixed(exponent)).toString();
+    return formatDecimalString(
+      locale,
+      Number(value.toFixed(exponent)).toString()
+    );
   }
 
-  if (value >= 0.01) {
-    return Number(value.toFixed(2)).toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  }
-
-  return value.toLocaleString("en-US", {
+  const rounded = value >= 0.01 ? Number(value.toFixed(2)) : value;
+  return rounded.toLocaleString(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
@@ -625,35 +645,20 @@ export function getRoyaltyImage(royaltiesPercentage: number) {
     : "pepe-smile.png";
 }
 
-export const formatLargeNumber = (num: number): string => {
-  const isNegative = num < 0;
-  const absNum = Math.abs(num);
-
-  const format = (value: number, suffix: string) => {
-    const rounded = Math.round(value * 10) / 10;
-    if (rounded % 1 === 0) {
-      return `${rounded.toLocaleString()}${suffix}`;
-    } else {
-      return `${rounded.toLocaleString(undefined, {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1,
-      })}${suffix}`;
-    }
-  };
-
-  let formattedNum = "";
-
-  if (absNum < 1000) {
-    formattedNum = absNum.toLocaleString();
-  } else if (absNum < 10000) {
-    formattedNum = format(absNum / 1000, "K");
-  } else if (absNum < 1000000) {
-    formattedNum = format(absNum / 1000, "K");
-  } else {
-    formattedNum = format(absNum / 1000000, "M");
+export const formatLargeNumber = (
+  num: number,
+  locale: SupportedLocale = DEFAULT_LOCALE
+): string => {
+  const absolute = Math.abs(num);
+  const sign = num < 0 ? "-" : "";
+  if (absolute < 1000) {
+    return `${sign}${absolute.toLocaleString(locale)}`;
   }
 
-  return isNegative ? "-" + formattedNum : formattedNum;
+  const thousands = absolute < 1_000_000;
+  const scaled = absolute / (thousands ? 1000 : 1_000_000);
+  const rounded = Math.round(scaled * 10) / 10;
+  return `${sign}${rounded.toLocaleString(locale)}${thousands ? "K" : "M"}`;
 };
 
 export const classNames = (...classes: string[]) =>

@@ -1,4 +1,5 @@
 import { AuthContext } from "@/components/auth/Auth";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import { WaveLeaderboardHeader } from "@/components/waves/leaderboard/header/WaveleaderboardHeader";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { WaveDropsLeaderboardSort } from "@/hooks/useWaveDropsLeaderboard";
@@ -188,6 +189,49 @@ it("renders three view toggles and sort for non-meme waves", async () => {
   await user.click(screen.getByTestId("sort"));
   expect(onSortChange).toHaveBeenCalledWith("SORT");
   await user.click(screen.getByRole("tab", { name: "Content only" }));
+  expect(onViewModeChange).toHaveBeenCalledWith("grid_content_only");
+});
+
+it("refreshes sort measurements and view names with the language", async () => {
+  useWave.mockReturnValue({
+    isMemesWave: false,
+    isCurationWave: false,
+    participation: { isEligible: true },
+  });
+  const user = userEvent.setup();
+  const onViewModeChange = jest.fn();
+  const header = (
+    <WaveLeaderboardHeader
+      wave={wave}
+      viewMode="list"
+      onViewModeChange={onViewModeChange}
+      sort={WaveDropsLeaderboardSort.RANK}
+      onSortChange={jest.fn()}
+    />
+  );
+  const { rerender } = render(
+    <RouteLanguageContext.Provider value="en-US">
+      {header}
+    </RouteLanguageContext.Provider>
+  );
+  expect(getLatestSortLabels()).toEqual(["Current Vote", "Hot", "Newest"]);
+  rerender(
+    <RouteLanguageContext.Provider value="fr-FR">
+      {header}
+    </RouteLanguageContext.Provider>
+  );
+
+  expect(getLatestSortLabels()).toEqual(["Vote actuel", "Hot", "Plus récents"]);
+  expect(screen.getAllByText("Vote actuel")).toHaveLength(2);
+  expect(screen.queryByText("Current Vote")).not.toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "Vue en liste" })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  expect(screen.getByRole("tab", { name: "Vue en grille" })).toHaveTextContent(
+    "Vue en grille"
+  );
+  await user.click(screen.getByRole("tab", { name: "Contenu uniquement" }));
   expect(onViewModeChange).toHaveBeenCalledWith("grid_content_only");
 });
 

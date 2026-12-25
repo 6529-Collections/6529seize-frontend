@@ -307,6 +307,20 @@ test.describe("NextGen and collections read-only coverage @surface @medium @larg
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(statusFilter).toBeFocused();
+
+    if ((page.viewportSize()?.width ?? 0) >= 1024) {
+      await statusFilter.press("Enter");
+      await expect(menu).toHaveAccessibleName("Filter collections by status");
+      await expect(rows.first()).toBeFocused();
+      await page.keyboard.press("ArrowUp");
+      await expect(rows.last()).toBeFocused();
+      await page.keyboard.press("Home");
+      await expect(rows.first()).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeHidden();
+      await expect(statusFilter).toBeFocused();
+      await expect(statusFilter).toHaveText("All statuses");
+    }
   });
 
   test("NextGen collection detail tabs remain navigable", async ({ page }) => {
@@ -397,6 +411,30 @@ test.describe("NextGen and collections read-only coverage @surface @medium @larg
     await expect(page).toHaveTitle(/NextGen|Pebbles|#/);
     for (const tab of ["About", "Provenance", "Display Center", "Rarity"]) {
       await expect(detailButton(page, tab)).toBeVisible();
+    }
+
+    for (const view of ["blackbox", "lightbox"]) {
+      const open = page.getByRole("button", {
+        name: `Open ${view}`,
+        exact: true,
+      });
+      await open.click();
+      const dialog = page.getByRole("dialog", {
+        name: new RegExp(` ${view}$`),
+      });
+      await expect(dialog).toBeVisible();
+      expect(await dialog.evaluate((node) => node.matches(":modal"))).toBe(
+        true
+      );
+      const close = dialog.getByRole("button", {
+        name: `Close ${view}`,
+        exact: true,
+      });
+      await expect(close).toBeFocused();
+      if (view === "blackbox") await page.keyboard.press("Escape");
+      else await close.click();
+      await expect(dialog).toHaveCount(0);
+      await expect(open).toBeFocused();
     }
 
     await detailButton(page, "Rarity").click();

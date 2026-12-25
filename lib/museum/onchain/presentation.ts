@@ -151,6 +151,15 @@ export interface Graph {
 
 type Resolve = (ref: unknown) => OnchainMuseumRecord | null;
 
+/**
+ * A withdrawn record stays readable, but the institution no longer stands
+ * by it, so it never drives what a page says: no relation edge, rights line,
+ * decision or event step comes from it.
+ */
+export function isWithdrawn(record: OnchainMuseumRecord): boolean {
+  return record.profile?.status === "withdrawn";
+}
+
 /** A verified relation as an edge at each verified end. */
 function relationEdges(
   record: OnchainMuseumRecord,
@@ -211,6 +220,7 @@ function buildGraph(snapshot: OnchainMuseumSnapshot): Graph {
   for (const record of snapshot.records) {
     if (record.profile === null) continue;
     if (familyOf(record) === "PRV_RELATION") {
+      if (isWithdrawn(record)) continue;
       for (const [subjectId, edge] of relationEdges(record, verified)) {
         push(edges, subjectId, edge);
       }

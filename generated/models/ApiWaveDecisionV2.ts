@@ -27,7 +27,7 @@ export class ApiWaveDecisionV2 {
             "name": "decision_time",
             "baseName": "decision_time",
             "type": "number",
-            "format": "int62"
+            "format": "int64"
         },
         {
             "name": "winners",

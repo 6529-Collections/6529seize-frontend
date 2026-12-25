@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-gallery";
 import {
   NEXTGEN_CHAIN_ID,
   NEXTGEN_CORE,
@@ -23,6 +26,7 @@ interface Props extends CollectionProps {
 }
 
 function NextGenCollectionDetailsOverview(props: Readonly<CollectionProps>) {
+  const locale = useBrowserLocale();
   function getEtherscanLink() {
     let chainName = "";
     if (NEXTGEN_CHAIN_ID === sepolia.id) {
@@ -42,7 +46,7 @@ function NextGenCollectionDetailsOverview(props: Readonly<CollectionProps>) {
           {props.collection.artist_signature && (
             <div className="tw-border-0 tw-border-b tw-border-solid tw-border-white/10 tw-pb-3">
               <h2 className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-300">
-                Artist Signature
+                {t(locale, "nextgenGallery.artistSignatureLabel")}
               </h2>
               <p className="tw-mb-0 tw-mt-3 tw-whitespace-pre-line tw-break-words tw-text-base tw-font-semibold tw-leading-6 tw-text-white">
                 {props.collection.artist_signature}
@@ -52,7 +56,9 @@ function NextGenCollectionDetailsOverview(props: Readonly<CollectionProps>) {
 
           <dl className="tw-m-0 tw-grid tw-gap-3 tw-pt-3 sm:tw-grid-cols-2 lg:tw-grid-cols-1">
             <div>
-              <dt className="tw-sr-only">Allowlist</dt>
+              <dt className="tw-sr-only">
+                {t(locale, "nextgenGallery.details.allowlistHeading")}
+              </dt>
               <dd className="tw-m-0">
                 <DistributionLink
                   collection={props.collection}
@@ -63,7 +69,7 @@ function NextGenCollectionDetailsOverview(props: Readonly<CollectionProps>) {
             <div className="tw-grid tw-grid-cols-2 tw-gap-4">
               <div>
                 <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-300">
-                  License
+                  {t(locale, "nextgenGallery.details.licenseHeading")}
                 </dt>
                 <dd className="tw-m-0 tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-100">
                   {props.collection.licence || "-"}
@@ -71,7 +77,7 @@ function NextGenCollectionDetailsOverview(props: Readonly<CollectionProps>) {
               </div>
               <div>
                 <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-300">
-                  Library
+                  {t(locale, "nextgenGallery.details.libraryHeading")}
                 </dt>
                 <dd className="tw-m-0 tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-100">
                   {props.collection.library || "-"}
@@ -80,7 +86,7 @@ function NextGenCollectionDetailsOverview(props: Readonly<CollectionProps>) {
             </div>
             <div>
               <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-300">
-                Contract
+                {t(locale, "nextgenGallery.contractLabel")}
               </dt>
               <dd className="tw-m-0 tw-mt-1">
                 <Link
@@ -107,7 +113,7 @@ function NextGenCollectionDetailsOverview(props: Readonly<CollectionProps>) {
 
         <article className="tw-relative tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-5 lg:tw-border-0 lg:tw-pl-7 lg:tw-pt-0 lg:before:tw-absolute lg:before:tw-bottom-2 lg:before:tw-left-0 lg:before:tw-top-2 lg:before:tw-w-px lg:before:tw-bg-white/10 lg:before:tw-content-['']">
           <h2 className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-300">
-            Collection Overview
+            {t(locale, "nextgenGallery.details.collectionOverviewHeading")}
           </h2>
           <p className="tw-mb-0 tw-mt-3 tw-whitespace-pre-line tw-text-sm tw-leading-6 tw-text-iron-200">
             {props.collection.description}
@@ -119,118 +125,127 @@ function NextGenCollectionDetailsOverview(props: Readonly<CollectionProps>) {
 }
 
 function NextGenCollectionDetailsAbout() {
+  const locale = useBrowserLocale();
   return (
     <article className="tw-w-full tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-5 tw-shadow-lg sm:tw-p-6 lg:tw-p-8">
       <div className="tw-space-y-8">
         <section>
           <h2 className="tw-m-0 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-white sm:tw-text-2xl">
-            About Pebbles
+            {t(locale, "nextgenGallery.details.aboutPebblesHeading")}
           </h2>
           <p className="tw-mb-0 tw-mt-3 tw-text-base tw-leading-7 tw-text-iron-200">
-            Pebbles aims to explore the order that can emerge from a small set
-            of organically inspired elements of points, lines, textures, and
-            light.
+            {t(locale, "nextgenGallery.details.pebblesAimDescription")}
           </p>
         </section>
 
         <section>
           <h2 className="tw-m-0 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-white sm:tw-text-2xl">
-            History of Technical Innovation
+            {t(
+              locale,
+              "nextgenGallery.details.technicalInnovationHistoryHeading"
+            )}
           </h2>
           <p className="tw-mb-0 tw-mt-3 tw-text-base tw-leading-7 tw-text-iron-200">
-            ZeBlocks prides itself on technical innovation in its generative
-            mints and on-chain work. Most ZeBlocks projects, including Pebbles,
-            are 100% on-chain, and do not use any external libraries.
+            {t(locale, "nextgenGallery.zeBlocksTechnicalInnovationDescription")}
           </p>
           <p className="tw-mb-0 tw-mt-3 tw-text-base tw-leading-7 tw-text-iron-200">
-            Pebbles follows in the tradition of prior ZeBlocks projects:
+            {t(locale, "nextgenGallery.details.pebblesTraditionIntro")}
           </p>
           <ul className="tw-mb-0 tw-mt-3 tw-space-y-2 tw-pl-5 tw-text-base tw-leading-7 tw-text-iron-200">
-            <li>Unigrids: SVG-based generative art & music project</li>
             <li>
-              Beatboxes: First fully immersive VR audiovisual generative art
+              {t(locale, "nextgenGallery.details.unigridsProjectDescription")}
             </li>
-            <li>Sensthesia: Audio-sensitive generative art NFTs</li>
+            <li>
+              {t(locale, "nextgenGallery.details.beatboxesProjectDescription")}
+            </li>
+            <li>
+              {t(locale, "nextgenGallery.sensthesiaAudioSensitiveNftsTitle")}
+            </li>
           </ul>
         </section>
 
         <section>
           <h2 className="tw-m-0 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-white sm:tw-text-2xl">
-            Pebbles: Matched To The Human Eye
+            {t(
+              locale,
+              "nextgenGallery.details.pebblesMatchedToHumanEyeHeading"
+            )}
           </h2>
           <p className="tw-mb-0 tw-mt-3 tw-text-base tw-leading-7 tw-text-iron-200">
-            Pebble is one of the highest-resolution generative collections ever
-            released
+            {t(locale, "nextgenGallery.details.pebbleResolutionDescription")}
           </p>
           <div className="tw-mt-5 tw-space-y-6">
             <div>
               <h3 className="tw-m-0 tw-text-base tw-font-semibold tw-text-white">
-                The Challenge
+                {t(locale, "nextgenGallery.details.challengeHeading")}
               </h3>
               <ul className="tw-mb-0 tw-mt-2 tw-space-y-2 tw-pl-5 tw-text-base tw-leading-7 tw-text-iron-200">
                 <li>
-                  With the exception of SVG-based collections (that typically
-                  have simpler structures), most generative collections do not,
-                  in practice, have unlimited scalability resolution-wise
+                  {t(
+                    locale,
+                    "nextgenGallery.details.generativeCollectionScalabilityNote"
+                  )}
                 </li>
                 <li>
-                  An output can be scaled up and rendered to a higher resolution
-                  but if the underlying data point density does not exist in the
-                  algorithm, render quality will typically start to suffer above
-                  4K
+                  {t(
+                    locale,
+                    "nextgenGallery.renderResolutionDensityDescription"
+                  )}
                 </li>
               </ul>
             </div>
             <div>
               <h3 className="tw-m-0 tw-text-base tw-font-semibold tw-text-white">
-                The Goal
+                {t(locale, "nextgenGallery.details.goalHeading")}
               </h3>
               <ul className="tw-mb-0 tw-mt-2 tw-space-y-2 tw-pl-5 tw-text-base tw-leading-7 tw-text-iron-200">
                 <li>
-                  Pebbles aims to provide sufficient resolution to match or
-                  exceed the acuity of the human eye even in a world of
-                  wall-sized TVs or AR devices
+                  {t(
+                    locale,
+                    "nextgenGallery.details.pebblesResolutionGoalDescription"
+                  )}
                 </li>
                 <li>
-                  Under typical large-screen TV viewing distances, 4K or 8K is
-                  more than sufficient to exceed the acuity of the human eye
+                  {t(
+                    locale,
+                    "nextgenGallery.details.largeScreenViewingResolutionNote"
+                  )}
                 </li>
                 <li>
-                  If wall-size TVs become common in the future, the limit of
-                  human vision to discern differences in resolutions, under
-                  normal conditions, will move up to somewhere between 8K and
-                  16K
+                  {t(
+                    locale,
+                    "nextgenGallery.details.futureWallSizeTvResolutionNote"
+                  )}
                 </li>
                 <li>
-                  Pebbles is designed to have no loss of resolution at all up to
-                  12.5K and continue to provide extraordinary detail at 16K and
-                  beyond
+                  {t(
+                    locale,
+                    "nextgenGallery.details.pebblesResolutionDesignNote"
+                  )}
                 </li>
                 <li>
-                  In practice, and under the large majority of future display
-                  conditions, every Pebble has more resolution than the human
-                  eye can discern
+                  {t(
+                    locale,
+                    "nextgenGallery.details.pebbleDisplayResolutionNote"
+                  )}
                 </li>
               </ul>
             </div>
             <div>
               <h3 className="tw-m-0 tw-text-base tw-font-semibold tw-text-white">
-                The Approach
+                {t(locale, "nextgenGallery.details.approachHeading")}
               </h3>
               <p className="tw-mb-0 tw-mt-2 tw-text-base tw-leading-7 tw-text-iron-200">
-                The Pebble algorithm addresses this issue in two ways:
+                {t(locale, "nextgenGallery.pebbleAlgorithmIssueDescription")}
               </p>
               <ul className="tw-mb-0 tw-mt-2 tw-space-y-2 tw-pl-5 tw-text-base tw-leading-7 tw-text-iron-200">
-                <li>Very dense number of data points</li>
                 <li>
-                  Matches the data points to the exact pixels available at each
-                  render, regardless of resolution
+                  {t(locale, "nextgenGallery.details.veryDenseDataPoints")}
                 </li>
                 <li>
-                  This makes it computationally expensive to render. Pebbles
-                  does not use p5.js or other processing libraries to improve
-                  rendering performance, particularly at large sizes.
+                  {t(locale, "nextgenGallery.details.dataPointsMatchPixels")}
                 </li>
+                <li>{t(locale, "nextgenGallery.collection.renderCost")}</li>
               </ul>
             </div>
           </div>
@@ -241,37 +256,26 @@ function NextGenCollectionDetailsAbout() {
             NextGen x Pebbles
           </h2>
           <p className="tw-mb-0 tw-mt-3 tw-text-base tw-leading-7 tw-text-iron-200">
-            NextGen will take the following approach to support Pebbles’s
-            extraordinary resolution:
+            {t(locale, "nextgenGallery.details.pebblesResolutionApproach")}
           </p>
           <ul className="tw-mb-0 tw-mt-3 tw-space-y-2 tw-pl-5 tw-text-base tw-leading-7 tw-text-iron-200">
             <li>
-              On mint day, NextGen will initially render Pebble mints in 1K (it
-              will still take several minutes per mint given the complexity).
-              This will allow a first look at the outputs.
+              {t(locale, "nextgenGallery.mintDayPebbleRenderingDescription")}
             </li>
             <li>
-              Post mint, the base image will be re-rendered in 2K for online
-              viewing.
+              {t(
+                locale,
+                "nextgenGallery.postMintBaseImageRenderingDescription"
+              )}
             </li>
-            <li>
-              NextGen will also provide 4K, 8K and 16K renders for download and
-              printing. We can’t wait for people to dig into these super high
-              quality renders.
-            </li>
-            <li>
-              Though NextGen can serve collection renders 100% on-chain, the
-              switch to on-chain rendering for the Pebbles Collection will be
-              delayed until GPU improvements allow for reasonable real-time
-              rendering times. This does not impact other NextGen collections
-              which can go fully on-chain independently.
-            </li>
+            <li>{t(locale, "nextgenGallery.details.highResolutionRenders")}</li>
+            <li>{t(locale, "nextgenGallery.collection.onChainDelay")}</li>
           </ul>
         </section>
 
         <section>
           <h2 className="tw-m-0 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-white sm:tw-text-2xl">
-            Key Collection Parameters
+            {t(locale, "nextgenGallery.keyCollectionParametersTitle")}
           </h2>
           <div className="tw-mt-4 tw-overflow-x-auto tw-rounded-lg tw-border tw-border-solid tw-border-white/10">
             <table className="tw-w-full tw-min-w-[560px] tw-border-collapse tw-text-left tw-text-sm">
@@ -281,10 +285,10 @@ function NextGenCollectionDetailsAbout() {
                     scope="row"
                     className="tw-w-1/3 tw-bg-white/[0.03] tw-px-4 tw-py-3 tw-font-medium tw-text-iron-300"
                   >
-                    Collection Size:
+                    {t(locale, "nextgenGallery.details.collectionSizeLabel")}
                   </th>
                   <td className="tw-px-4 tw-py-3 tw-text-iron-100">
-                    1,000 (or fewer, if fewer are minted in 24 hours)
+                    {t(locale, "nextgenGallery.nextGenMintCap")}
                   </td>
                 </tr>
                 <tr className="tw-border-0 tw-border-b tw-border-solid tw-border-white/10">
@@ -292,16 +296,18 @@ function NextGenCollectionDetailsAbout() {
                     scope="row"
                     className="tw-bg-white/[0.03] tw-px-4 tw-py-3 tw-font-medium tw-text-iron-300"
                   >
-                    Orientation:
+                    {t(locale, "nextgenGallery.details.orientationLabel")}
                   </th>
-                  <td className="tw-px-4 tw-py-3 tw-text-iron-100">Vertical</td>
+                  <td className="tw-px-4 tw-py-3 tw-text-iron-100">
+                    {t(locale, "nextgenGallery.details.orientationVertical")}
+                  </td>
                 </tr>
                 <tr className="tw-border-0 tw-border-b tw-border-solid tw-border-white/10">
                   <th
                     scope="row"
                     className="tw-bg-white/[0.03] tw-px-4 tw-py-3 tw-font-medium tw-text-iron-300"
                   >
-                    Aspect Ratio:
+                    {t(locale, "nextgenGallery.details.aspectRatioLabel")}
                   </th>
                   <td className="tw-px-4 tw-py-3 tw-text-iron-100">1:1.294</td>
                 </tr>
@@ -310,7 +316,7 @@ function NextGenCollectionDetailsAbout() {
                     scope="row"
                     className="tw-bg-white/[0.03] tw-px-4 tw-py-3 tw-font-medium tw-text-iron-300"
                   >
-                    Script:
+                    {t(locale, "nextgenGallery.details.scriptLabel")}
                   </th>
                   <td className="tw-px-4 tw-py-3 tw-text-iron-100">
                     Javascript
@@ -321,7 +327,7 @@ function NextGenCollectionDetailsAbout() {
                     scope="row"
                     className="tw-bg-white/[0.03] tw-px-4 tw-py-3 tw-font-medium tw-text-iron-300"
                   >
-                    Script Size:
+                    {t(locale, "nextgenGallery.details.scriptSizeLabel")}
                   </th>
                   <td className="tw-px-4 tw-py-3 tw-text-iron-100">17Kb</td>
                 </tr>
@@ -330,16 +336,21 @@ function NextGenCollectionDetailsAbout() {
                     scope="row"
                     className="tw-bg-white/[0.03] tw-px-4 tw-py-3 tw-font-medium tw-text-iron-300"
                   >
-                    External libraries used:
+                    {t(
+                      locale,
+                      "nextgenGallery.details.externalLibrariesUsedLabel"
+                    )}
                   </th>
-                  <td className="tw-px-4 tw-py-3 tw-text-iron-100">None</td>
+                  <td className="tw-px-4 tw-py-3 tw-text-iron-100">
+                    {t(locale, "nextgenGallery.details.valueNone")}
+                  </td>
                 </tr>
                 <tr className="tw-border-0 tw-border-b tw-border-solid tw-border-white/10">
                   <th
                     scope="row"
                     className="tw-bg-white/[0.03] tw-px-4 tw-py-3 tw-font-medium tw-text-iron-300"
                   >
-                    License:
+                    {t(locale, "nextgenGallery.details.licenseLabel")}
                   </th>
                   <td className="tw-px-4 tw-py-3 tw-text-iron-100">
                     Creative Commons 0 (CC0)
@@ -350,11 +361,13 @@ function NextGenCollectionDetailsAbout() {
                     scope="row"
                     className="tw-bg-white/[0.03] tw-px-4 tw-py-3 tw-font-medium tw-text-iron-300"
                   >
-                    Prints:
+                    {t(locale, "nextgenGallery.details.printsLabel")}
                   </th>
                   <td className="tw-px-4 tw-py-3 tw-text-iron-100">
-                    An official ZeBlocks approved printing process will be
-                    available in a few weeks
+                    {t(
+                      locale,
+                      "nextgenGallery.nextGenZeBlocksPrintingAvailability"
+                    )}
                   </td>
                 </tr>
               </tbody>

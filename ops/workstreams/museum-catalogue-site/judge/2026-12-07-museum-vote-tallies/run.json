@@ -1,0 +1,174 @@
+{
+ "rubric_version": "fe-polish-judge/2.0",
+ "profile": "museum",
+ "run_id": "2026-12-07-museum-vote-tallies",
+ "candidate": {
+  "commit": "39bbb3892e2884569b5ccc4b8bcd5ee59b4e8023",
+  "build": "production"
+ },
+ "scope": {
+  "routes": [
+   "/museum/network/decisions/1336667",
+   "/museum/network/decisions/943899",
+   "/museum/network/decisions/1052714",
+   "/museum/network/decisions/6529nm-ap-01-out-008",
+   "/museum/network/decisions/1052437"
+  ],
+  "templates": {
+   "/museum/network/decisions/1336667": "A decided Museum Wave vote, 25 voters, with votes counted in part under the time lock and a 15 TDH gap between the list and the Wave's stored total (MAX PAIN purchase)",
+   "/museum/network/decisions/943899": "A Main Stage vote with 133 voters: 25 rows shown and 108 behind 'Show 108 more votes'; one vote counted 0",
+   "/museum/network/decisions/1052714": "An undecided vote, read while voting was open, with votes for and against",
+   "/museum/network/decisions/6529nm-ap-01-out-008": "A Keys and Gates selection with 69 voters, 10 of them withdrawn",
+   "/museum/network/decisions/1052437": "A decided vote whose list differs from the Wave's stored total by 3,546,361 TDH, with a vote against"
+  },
+  "audience": "Visitors and community members who want to see how the 6529 Network voted on a Museum decision: who voted, with what weight, in which direction, and when the vote closed",
+  "primary_task": "On a decision page, find when the vote closed and the totals, then find a given voter in the table and read their counted weight and direction",
+  "release_intent": "Add a section 'How the 6529 Network voted' to each Wave-vote decision page, read from the vote tally records of the Museum's registry release 10 (sealed 7 December 2026). The rest of each page is unchanged.",
+  "states": [
+   "default",
+   "expanded"
+  ],
+  "viewports": [
+   "1440x1000",
+   "820x1000",
+   "390x844"
+  ],
+  "locales": [
+   "en-US"
+  ],
+  "cells": [
+   {
+    "route": "/museum/network/decisions/1336667",
+    "state": "default",
+    "viewport": "1440x1000",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/1336667",
+    "state": "default",
+    "viewport": "820x1000",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/1336667",
+    "state": "default",
+    "viewport": "390x844",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/943899",
+    "state": "default",
+    "viewport": "1440x1000",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/943899",
+    "state": "default",
+    "viewport": "820x1000",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/943899",
+    "state": "default",
+    "viewport": "390x844",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/1052714",
+    "state": "default",
+    "viewport": "1440x1000",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/1052714",
+    "state": "default",
+    "viewport": "820x1000",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/1052714",
+    "state": "default",
+    "viewport": "390x844",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+    "state": "default",
+    "viewport": "1440x1000",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+    "state": "default",
+    "viewport": "820x1000",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+    "state": "default",
+    "viewport": "390x844",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/1052437",
+    "state": "default",
+    "viewport": "1440x1000",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/1052437",
+    "state": "default",
+    "viewport": "820x1000",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/1052437",
+    "state": "default",
+    "viewport": "390x844",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/943899",
+    "state": "expanded",
+    "viewport": "1440x1000",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/943899",
+    "state": "expanded",
+    "viewport": "390x844",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+    "state": "expanded",
+    "viewport": "1440x1000",
+    "locale": "en-US"
+   },
+   {
+    "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+    "state": "expanded",
+    "viewport": "390x844",
+    "locale": "en-US"
+   }
+  ]
+ },
+ "not_applicable": {
+  "J13": "No wallet, signature or transaction: the page reads public records"
+ },
+ "references": [
+  "/museum/network/decisions (the list)",
+  "the existing Voting section on the same pages"
+ ],
+ "decisions": [
+  "The gate runs after release 10 on production, as agreed for this change: the section renders only once the registry holds the tally records, and the staging site needs an access code this run cannot use.",
+  "Only the new section is in scope for findings; the rest of each page was accepted in earlier Museum runs and is unchanged.",
+  "The language judge graded the section's strings at 9 or above; the copy lens still reviews them in context.",
+  "Round 01 is captured on staging (production build 576de262f75f04520fa23bd854017efd9d8c816b, read 7 December 2026 17:46 UTC), which carries repair batch 1 to 73d12ae9319. The candidate 5bce2a661 adds only a byte-identical move of the vote section into its own module and a merge of main, so the render is the same.",
+  "Round 02 is captured on staging (production build 4e886d31f5640185eb94dbc5866743f48c6a3dac, deployed 7 December 2026 21:33 UTC), which carries the candidate 107f80a46dd: repair batch 2 (3648222d77c, no empty columns in the votes table) and a merge of the acquisition method and date work (9e17efdf44a), which changes no decision-page code.",
+  "Round 03 is captured on staging (production build 461e542ea2765f5a64ad28e8f5197f66ec28961c, deployed 8 December 2026 16:19 UTC), which carries the candidate 39bbb3892e2: repair batch 3 (15b7b8f2cf1, a counted figure's cast line kept on one line from the sm breakpoint up; da1857fbfe4, a note that says what the cast line is) and a merge of main (6a4979b3c54), which changes shared catalogue code but no file under app/museum/network/decisions."
+ ],
+ "budget": {
+  "repair_batches": 3
+ }
+}

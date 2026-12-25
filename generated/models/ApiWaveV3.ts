@@ -23,6 +23,10 @@ export class ApiWaveV3 {
     */
     'legacy_primary_competition_id'?: string | null;
     'id': string;
+    /**
+    * The object\'s id on the 6529 chain; null while it is not on the chain.
+    */
+    'chain_id': string | null;
     'name': string;
     'picture': string | null;
     'created_at': number;
@@ -49,6 +53,12 @@ export class ApiWaveV3 {
         {
             "name": "id",
             "baseName": "id",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "chain_id",
+            "baseName": "chain_id",
             "type": "string",
             "format": ""
         },

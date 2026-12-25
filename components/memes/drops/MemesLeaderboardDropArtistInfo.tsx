@@ -25,6 +25,7 @@ const MemesLeaderboardDropArtistInfo = ({
   isNativeTouch = false,
 }: MemesLeaderboardDropArtistInfoProps) => {
   const locale = useBrowserLocale();
+  const hasCollaborators = (drop.collaborators?.length ?? 0) > 0;
   const profileLabel = t(locale, "waves.leaderboard.grid.authorProfile", {
     author: drop.author.handle ?? drop.author.primary_address,
   });
@@ -54,7 +55,9 @@ const MemesLeaderboardDropArtistInfo = ({
     authorLink
   );
   return (
-    <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-3">
+    <div
+      className={`tw-flex tw-min-w-0 tw-gap-x-3 ${hasCollaborators ? "tw-items-start" : "tw-items-center"}`}
+    >
       <MemesLeaderboardDropRank rank={drop.rank} />
       <WaveDropAuthorPfp drop={drop} disableNavigation={isNativeTouch} />
       <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1">
@@ -80,9 +83,11 @@ const MemesLeaderboardDropArtistInfo = ({
             <WaveDropTime timestamp={drop.created_at} />
           </WithDropAuthorSignedMarker>
         </span>
-        <div className="tw-w-full">
-          <MemeCollaboratorCredits collaborators={drop.collaborators} />
-        </div>
+        {hasCollaborators && (
+          <div className="tw-w-full tw-pt-1">
+            <MemeCollaboratorCredits collaborators={drop.collaborators} />
+          </div>
+        )}
       </div>
     </div>
   );

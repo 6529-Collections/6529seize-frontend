@@ -111,9 +111,9 @@ describe("The Memes page", () => {
         searchParams: Promise.resolve(searchParams),
       });
 
-      render(page);
+      const { container } = render(page);
 
-      expect(screen.getByRole("main")).toHaveAttribute("lang", lang);
+      expect(container.firstElementChild).toHaveAttribute("lang", lang);
     }
   );
 

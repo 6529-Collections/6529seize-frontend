@@ -1,5 +1,10 @@
 "use client";
+import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import "@/i18n/namespaces/distribution-plan-actions";
+import "@/i18n/namespaces/emma";
 
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type {
   AllowlistOperation,
   CustomTokenPoolParamsToken,
@@ -19,7 +24,7 @@ import { distributionPlanApiPost } from "@/services/distribution-plan-api";
 import { faPlus } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useMutation } from "@tanstack/react-query";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useId, useContext, useEffect, useMemo, useState } from "react";
 import CreateCustomSnapshotFormAddWalletsModal from "./CreateCustomSnapshotFormAddWalletsModal";
 import CreateCustomSnapshotFormTable from "./CreateCustomSnapshotFormTable";
 
@@ -27,6 +32,8 @@ const MAX_CUSTOM_SNAPSHOT_ROWS = 100000;
 const CUSTOM_SNAPSHOT_CHUNK_SIZE = 5000;
 
 export default function CreateCustomSnapshotForm() {
+  const locale = useBrowserLocale();
+  const fieldId = useId();
   const { distributionPlan, setToasts, fetchOperations } = useContext(
     DistributionPlanToolContext
   );
@@ -72,11 +79,25 @@ export default function CreateCustomSnapshotForm() {
     if (!tokenCount) {
       return null;
     }
-    const walletLabel = tokenCount === 1 ? "wallet" : "wallets";
-    const snapshotLabel =
-      chunkCount === 1 ? "custom snapshot" : "custom snapshots";
-    return `We will split ${tokenCount.toLocaleString()} ${walletLabel} into ${chunkCount.toLocaleString()} ${snapshotLabel} (up to ${CUSTOM_SNAPSHOT_CHUNK_SIZE.toLocaleString()} wallets each).`;
-  }, [tokenCount, chunkCount]);
+    const wallets = t(
+      locale,
+      selectPluralCategory(locale, tokenCount) === "one"
+        ? "emma.review.walletsOne"
+        : "emma.review.walletsOther",
+      { count: formatInteger(locale, tokenCount) }
+    );
+    return t(
+      locale,
+      selectPluralCategory(locale, chunkCount) === "one"
+        ? "distributionPlanActions.splitOne"
+        : "distributionPlanActions.splitOther",
+      {
+        wallets,
+        count: formatInteger(locale, chunkCount),
+        limit: formatInteger(locale, CUSTOM_SNAPSHOT_CHUNK_SIZE),
+      }
+    );
+  }, [locale, tokenCount, chunkCount]);
 
   const resolveEnsMutation = useMutation<ResolvedEns[], Error, string[]>({
     mutationFn: async (ensList) => {
@@ -95,7 +116,7 @@ export default function CreateCustomSnapshotForm() {
     },
     onError: () => {
       setToasts({
-        messages: ["Some ENS addresses could not be resolved"],
+        messages: [t(locale, "distributionPlanActions.unresolvedEns")],
         type: "error",
       });
     },
@@ -125,14 +146,14 @@ export default function CreateCustomSnapshotForm() {
         );
         if (ensTokens.length !== resolvedEns.length) {
           setToasts({
-            messages: ["Some ENS addresses could not be resolved"],
+            messages: [t(locale, "distributionPlanActions.unresolvedEns")],
             type: "error",
           });
           throw new Error("ENS resolution count mismatch");
         }
         if (resolvedEns.some((resolved) => !resolved.address)) {
           setToasts({
-            messages: ["Some ENS addresses could not be resolved"],
+            messages: [t(locale, "distributionPlanActions.unresolvedEns")],
             type: "error",
           });
           throw new Error("ENS resolution missing addresses");
@@ -163,7 +184,7 @@ export default function CreateCustomSnapshotForm() {
       const tokenChunks = chunkTokens(tokensWithResolvedEns);
       if (!tokenChunks.length) {
         setToasts({
-          messages: ["No valid wallets were found after resolving ENS."],
+          messages: [t(locale, "distributionPlanActions.noValidWallets")],
           type: "error",
         });
         throw new Error("No valid wallets after resolving ENS");
@@ -193,7 +214,9 @@ export default function CreateCustomSnapshotForm() {
         if (!success) {
           setToasts({
             messages: [
-              `Couldn't create snapshot "${snapshotName}". Please try again.`,
+              t(locale, "distributionPlanActions.snapshotCreateFailure", {
+                name: snapshotName,
+              }),
             ],
             type: "error",
           });
@@ -221,7 +244,13 @@ export default function CreateCustomSnapshotForm() {
       setFileName(null);
       setToasts({
         messages: [
-          `Created ${chunkCount} custom snapshot${chunkCount > 1 ? "s" : ""}.`,
+          t(
+            locale,
+            selectPluralCategory(locale, chunkCount) === "one"
+              ? "distributionPlanActions.createdOne"
+              : "distributionPlanActions.createdOther",
+            { count: formatInteger(locale, chunkCount) }
+          ),
         ],
         type: "success",
       });
@@ -237,13 +266,18 @@ export default function CreateCustomSnapshotForm() {
       return null;
     }
     if (!tokens.length) {
-      setToasts({ messages: ["Add at least one token."], type: "error" });
+      setToasts({
+        messages: [t(locale, "distributionPlanActions.addToken")],
+        type: "error",
+      });
       return null;
     }
     if (tokens.length > MAX_CUSTOM_SNAPSHOT_ROWS) {
       setToasts({
         messages: [
-          `You can upload up to ${MAX_CUSTOM_SNAPSHOT_ROWS.toLocaleString()} wallets per batch`,
+          t(locale, "distributionPlanActions.uploadLimit", {
+            limit: formatInteger(locale, MAX_CUSTOM_SNAPSHOT_ROWS),
+          }),
         ],
         type: "error",
       });
@@ -251,7 +285,10 @@ export default function CreateCustomSnapshotForm() {
     }
     const trimmedName = formValues.name.trim();
     if (!trimmedName) {
-      setToasts({ messages: ["Enter a name."], type: "error" });
+      setToasts({
+        messages: [t(locale, "distributionPlanActions.enterName")],
+        type: "error",
+      });
       return null;
     }
 
@@ -292,7 +329,7 @@ export default function CreateCustomSnapshotForm() {
   const addManualWallet = () => {
     if (!manualWallet?.length || !isCorrectManualWallet) {
       setToasts({
-        messages: ["Enter a valid wallet address."],
+        messages: [t(locale, "distributionPlanActions.validAddress")],
         type: "error",
       });
       return;
@@ -302,7 +339,9 @@ export default function CreateCustomSnapshotForm() {
       if (prev.length >= MAX_CUSTOM_SNAPSHOT_ROWS) {
         setToasts({
           messages: [
-            `You can upload up to ${MAX_CUSTOM_SNAPSHOT_ROWS.toLocaleString()} wallets per batch`,
+            t(locale, "distributionPlanActions.uploadLimit", {
+              limit: formatInteger(locale, MAX_CUSTOM_SNAPSHOT_ROWS),
+            }),
           ],
           type: "error",
         });
@@ -324,7 +363,7 @@ export default function CreateCustomSnapshotForm() {
   ): boolean => {
     if (!uploadedTokens.length) {
       setToasts({
-        messages: ["No wallets were found in the uploaded file."],
+        messages: [t(locale, "distributionPlanActions.noWalletsUploaded")],
         type: "error",
       });
       return false;
@@ -334,7 +373,9 @@ export default function CreateCustomSnapshotForm() {
       if (prev.length + uploadedTokens.length > MAX_CUSTOM_SNAPSHOT_ROWS) {
         setToasts({
           messages: [
-            `You can upload up to ${MAX_CUSTOM_SNAPSHOT_ROWS.toLocaleString()} wallets per batch`,
+            t(locale, "distributionPlanActions.uploadLimit", {
+              limit: formatInteger(locale, MAX_CUSTOM_SNAPSHOT_ROWS),
+            }),
           ],
           type: "error",
         });
@@ -353,11 +394,15 @@ export default function CreateCustomSnapshotForm() {
       <form onSubmit={handleSubmit}>
         <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-[minmax(0,1fr)_auto] sm:tw-items-start md:tw-grid-cols-[minmax(12rem,1fr)_13rem_13rem]">
           <div className="tw-min-w-0">
-            <label className="tw-block tw-text-sm tw-font-normal tw-leading-5 tw-text-iron-100">
-              Name
+            <label
+              htmlFor={fieldId}
+              className="tw-block tw-text-sm tw-font-normal tw-leading-5 tw-text-iron-100"
+            >
+              {t(locale, "emma.snapshots.name")}
             </label>
             <div className="tw-mt-2">
               <input
+                id={fieldId}
                 type="text"
                 name="name"
                 required
@@ -372,23 +417,25 @@ export default function CreateCustomSnapshotForm() {
             <button
               onClick={() => setIsAddWalletsOpen(true)}
               type="button"
-              className="tw-inline-flex tw-w-full tw-cursor-pointer tw-items-center tw-justify-center tw-gap-2 tw-whitespace-nowrap tw-rounded-lg tw-border-2 tw-border-solid tw-border-iron-700 tw-bg-transparent tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-white tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 sm:tw-w-auto md:tw-w-52 desktop-hover:hover:tw-bg-iron-800/80"
+              className="tw-inline-flex tw-w-full tw-cursor-pointer tw-items-center tw-justify-center tw-gap-2 tw-whitespace-nowrap tw-rounded-lg tw-border-2 tw-border-solid tw-border-iron-700 tw-bg-transparent tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-white tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-bg-iron-800/80 sm:tw-w-auto md:tw-w-52"
             >
               <FontAwesomeIcon icon={faPlus} className="tw-size-5" />
-              <span>Add wallets</span>
+              <span>{t(locale, "emma.addWalletsAction")}</span>
             </button>
           </div>
           <div className="tw-w-full tw-min-w-0 sm:tw-col-span-2 sm:tw-w-60 md:tw-col-span-1 md:tw-w-52 md:tw-pt-7">
             <DistributionPlanAddOperationBtn loading={isLoading}>
               {chunkCount > 1
-                ? `Add ${chunkCount.toLocaleString()} custom snapshots`
-                : "Add custom snapshot"}
+                ? t(locale, "distributionPlanActions.addCustomSnapshots", {
+                    count: formatInteger(locale, chunkCount),
+                  })
+                : t(locale, "emma.addCustomSnapshotAction")}
             </DistributionPlanAddOperationBtn>
             <div className="tw-mt-3 tw-space-y-2">
               <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-300">
-                Snapshots are limited to{" "}
-                {CUSTOM_SNAPSHOT_CHUNK_SIZE.toLocaleString()} wallets. We'll
-                split larger uploads automatically.
+                {t(locale, "distributionPlanActions.splitLimit", {
+                  limit: formatInteger(locale, CUSTOM_SNAPSHOT_CHUNK_SIZE),
+                })}
               </p>
               {snapshotSummary && (
                 <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-100">
@@ -412,11 +459,14 @@ export default function CreateCustomSnapshotForm() {
                   </div>
                   <p className="tw-mt-2 tw-text-xs tw-text-iron-200">
                     {uploadState.processed < uploadState.total
-                      ? `Creating snapshot ${Math.min(
-                          uploadState.processed + 1,
-                          uploadState.total
-                        )} of ${uploadState.total.toLocaleString()}...`
-                      : "Finalizing snapshots..."}
+                      ? t(locale, "distributionPlanActions.creationProgress", {
+                          current: formatInteger(
+                            locale,
+                            uploadState.processed + 1
+                          ),
+                          total: formatInteger(locale, uploadState.total),
+                        })
+                      : t(locale, "emma.finalizingSnapshotsStatus")}
                   </p>
                 </div>
               )}
@@ -428,7 +478,7 @@ export default function CreateCustomSnapshotForm() {
         <AllowlistToolCommonModalWrapper
           showModal={isAddWalletsOpen}
           onClose={() => setIsAddWalletsOpen(false)}
-          title={`Add wallets`}
+          title={t(locale, "emma.addWalletsAction")}
           modalSize={AllowlistToolModalSize.X_LARGE}
           showTitle={false}
           showCloseButton

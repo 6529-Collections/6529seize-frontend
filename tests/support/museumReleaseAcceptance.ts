@@ -13,9 +13,10 @@ import { expectMuseumPath } from "./museumNavigation";
  * computed from the verified records of the 6529 Provenance registry and
  * structured by the catalogue model: ten kinds, one page template each.
  *
- * Data-dependent assertions name subjects published in the registry's first
- * two releases. Later releases add works, artists, acquisitions and texts and
- * never remove these, so assertions check presence and structure, not counts.
+ * Data-dependent assertions name subjects the catalog has held since its
+ * first release, all in release 1 of the registry the Museum reads. Later
+ * releases add works, artists, acquisitions and texts and never remove these,
+ * so assertions check presence and structure, not counts.
  */
 
 export const MUSEUM_NAME = "6529 Network Museum";
@@ -48,6 +49,8 @@ export interface MuseumIndexRoute {
   readonly heading: string;
   /** The navigation item the index is, or null for the home page. */
   readonly navLabel: MuseumNavigationLabel | null;
+  /** The document title, when it is not the H1: About opens on its idea. */
+  readonly documentTitle?: string;
 }
 
 export const MUSEUM_INDEX_ROUTES: readonly MuseumIndexRoute[] = [
@@ -69,10 +72,15 @@ export const MUSEUM_INDEX_ROUTES: readonly MuseumIndexRoute[] = [
     navLabel: "Decisions",
   },
   { path: "/museum/network/essays", heading: "Essays", navLabel: "Essays" },
-  { path: "/museum/network/about", heading: "About", navLabel: "About" },
+  {
+    path: "/museum/network/about",
+    heading: "The museum of the network",
+    navLabel: "About",
+    documentTitle: "About",
+  },
 ];
 
-/** Subjects from releases 1 and 2 that every later release keeps. */
+/** Subjects from the catalog's first release that every later release keeps. */
 export const MUSEUM_SUBJECTS = {
   /** A work with a verified image, two artists, a series and an acquisition. */
   molnar: {
@@ -83,8 +91,6 @@ export const MUSEUM_SUBJECTS = {
     imageName: /cobalt blue and warm white/u,
     artistPath: "/museum/network/artists/vera-molnar",
     seriesPath: "/museum/network/series/themes-and-variations",
-    acquisitionPath:
-      "/museum/network/acquisitions/a-gift-of-themes-and-variations-210",
   },
   /** A single-artist work, accession 6529NM.2026.001.01. */
   century: {
@@ -120,8 +126,9 @@ export interface MuseumTemplateRoute {
   /** Kind pages end with the Record block for their subject. */
   readonly endsWithRecord: boolean;
   /**
-   * The page title when it names more than the H1: a decision's title says
-   * what was decided ("Gift vote: …") above a heading that names the subject.
+   * The page title when it names more than the H1: a decision titled after
+   * its acquisition says what was decided ("Gift vote: …") above a heading
+   * that names the subject.
    */
   readonly documentTitle?: string;
 }
@@ -182,12 +189,15 @@ export const MUSEUM_TEMPLATE_ROUTES: readonly MuseumTemplateRoute[] = [
     endsWithRecord: true,
   },
   {
+    // Release 2 titles this decision through its on-chain label, and a title
+    // the record gives itself is the heading and the page title alike, with
+    // no kind in front ("Gift vote" stays the eyebrow).
     template: "decision",
     path: "/museum/network/decisions/1296797",
-    heading: "A Gift of Themes and Variations #210",
+    heading:
+      "Gift of Themes and Variations #210 by Vera Molnár and Martin Grasser",
     navLabel: "Decisions",
     endsWithRecord: true,
-    documentTitle: "Gift vote: A Gift of Themes and Variations #210",
   },
   {
     template: "essay",
@@ -199,7 +209,8 @@ export const MUSEUM_TEMPLATE_ROUTES: readonly MuseumTemplateRoute[] = [
   {
     template: "about",
     path: "/museum/network/about",
-    heading: "About",
+    heading: "The museum of the network",
+    documentTitle: "About",
     navLabel: "About",
     endsWithRecord: false,
   },
@@ -267,18 +278,38 @@ export async function expectMuseumNavigation(
     exact: true,
   });
   await expect(navigation).toBeVisible();
-  await expect(navigation.getByRole("link")).toHaveText([
-    ...MUSEUM_NAVIGATION_LABELS,
-  ]);
-  await expect(
-    page
-      .getByRole("navigation", { name: MUSEUM_NAVIGATION_NAME, exact: true })
-      .locator("a[aria-current]")
-  ).toHaveText(active.label === null ? [] : [active.label]);
-  if (active.label !== null) {
+  // Below lg the row ends with Search, the Museum's one search control there;
+  // on the search page that link is the current one.
+  const width = page.viewportSize()?.width ?? Number.POSITIVE_INFINITY;
+  const narrow = width < MUSEUM_HEADER_SEARCH_OPEN_MIN_WIDTH;
+  await expect(navigation.getByRole("link")).toHaveText(
+    narrow
+      ? [...MUSEUM_NAVIGATION_LABELS, MUSEUM_NAVIGATION_SEARCH]
+      : [...MUSEUM_NAVIGATION_LABELS]
+  );
+  const onSearch = new URL(page.url()).pathname === "/museum/network/search";
+  const current =
+    active.label ?? (narrow && onSearch ? MUSEUM_NAVIGATION_SEARCH : null);
+  // The links the role query reaches are the visible ones (the narrow-only
+  // Search link is hidden from lg up); exactly the current one is marked.
+  await expect
+    .poll(() =>
+      navigation
+        .getByRole("link")
+        .evaluateAll((links) =>
+          links
+            .filter((link) => link.hasAttribute("aria-current"))
+            .map((link) => link.textContent?.trim() ?? "")
+        )
+    )
+    .toEqual(current === null ? [] : [current]);
+  if (current !== null) {
     await expect(
-      navigation.getByRole("link", { name: active.label, exact: true })
-    ).toHaveAttribute("aria-current", active.exact ? "page" : "true");
+      navigation.getByRole("link", { name: current, exact: true })
+    ).toHaveAttribute(
+      "aria-current",
+      active.exact || current === MUSEUM_NAVIGATION_SEARCH ? "page" : "true"
+    );
   }
   await expectMuseumSearch(page);
 }
@@ -288,55 +319,30 @@ const MUSEUM_HEADER_SEARCH_OPEN_MIN_WIDTH = 1024;
 
 const MUSEUM_SEARCH_LABEL = "Search the Museum";
 
+/** The navigation's last link below lg: the Museum's search page. */
+const MUSEUM_NAVIGATION_SEARCH = "Search";
+
 /**
- * The header search. From `lg` up the box is open in the header; below it the
- * header is one compact row (judge finding V-007) and a search button, a
- * `details` summary named "Search the Museum", opens the box under it.
+ * The header search. From `lg` up the box is open in the header. Below it the
+ * header shows no box and no search button of its own (judge finding V-004:
+ * one search control beside the site's); the navigation's last link, Search,
+ * opens the Museum's search page.
  */
 async function expectMuseumSearch(page: Page) {
+  // The header's box is the page's one search landmark.
   const searchBox = page
     .getByRole("search")
-    .getByRole("searchbox", { name: MUSEUM_SEARCH_LABEL, exact: true })
-    .first();
+    .getByRole("searchbox", { name: MUSEUM_SEARCH_LABEL, exact: true });
   const width = page.viewportSize()?.width ?? Number.POSITIVE_INFINITY;
   if (width >= MUSEUM_HEADER_SEARCH_OPEN_MIN_WIDTH) {
-    await expect(searchBox).toBeVisible();
+    await expect(searchBox.first()).toBeVisible();
     return;
   }
-  // A summary has no ARIA role; reach it from its accessible name.
-  const toggle = page
-    .getByText(MUSEUM_SEARCH_LABEL, { exact: true })
-    .locator("xpath=ancestor::summary[1]");
-  await expect(toggle).toHaveCount(1);
-  await expect(toggle).toBeVisible();
   await expect(searchBox).toBeHidden();
-  // The toggle is a plain `details` that needs no JavaScript. A development
-  // server can reload the page while it compiles a route, which would close
-  // it again, so let the page settle before opening it.
-  await page.waitForLoadState("load");
-  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {
-    // Live media can keep the network busy; the load state above suffices.
-  });
-  await toggle.click();
-  // If the page was reset under the click (a development server can reload
-  // a route while it compiles), the details element is closed again: open
-  // it once more. An open details element whose box stays hidden still fails.
-  await expect
-    .poll(
-      async () => {
-        if (await searchBox.isVisible()) return true;
-        const open = await toggle.evaluate(
-          (summary) => (summary.parentElement as HTMLDetailsElement).open
-        );
-        if (!open) await toggle.click();
-        return false;
-      },
-      { timeout: 15_000, message: "The search toggle must open the box" }
-    )
-    .toBe(true);
-  // Close it again so the page is left as it was found.
-  await toggle.click();
-  await expect(searchBox).toBeHidden();
+  const searchLink = page
+    .getByRole("navigation", { name: MUSEUM_NAVIGATION_NAME, exact: true })
+    .getByRole("link", { name: MUSEUM_NAVIGATION_SEARCH, exact: true });
+  await expect(searchLink).toHaveAttribute("href", "/museum/network/search");
 }
 
 /** One H1, naming the page when the records fix its name. */
@@ -484,45 +490,36 @@ async function waitForLazyImageFrame(page: Page) {
   );
 }
 
-async function settleImages(page: Page, selector: string) {
+async function settleImages(
+  page: Page,
+  selector: string,
+  navigationName?: string
+) {
   const images = page.locator(selector);
   const expected = new Map<string, { count: number; label: string }>();
   let stableSince = Date.now();
-  // Track the media identity, not its position: a failed managed image can be
-  // replaced by an alert, shifting every subsequent img in the document.
-  const snapshot = () =>
-    images.evaluateAll((elements) => {
-      const counts = new Map<string, number>();
-      return elements.map((element) => {
-        const image = element as HTMLImageElement;
-        const key = `${image.alt} (${image.getAttribute("src") ?? ""})`;
-        const occurrence = (counts.get(key) ?? 0) + 1;
-        counts.set(key, occurrence);
-        return {
-          key,
-          // Keep the full source only as an internal identity. Assertion text
-          // uses alternative text; sanitized URLs are in Browser media state.
-          label: image.alt || "Unnamed image",
-          occurrence,
-          loaded: image.complete && image.naturalWidth > 0,
-          failed: image.complete && image.naturalWidth === 0,
-        };
+  let geometryIssues: string[] = [];
+
+  // A verified blob can replace a placeholder between any two samples.
+  // Retain each occurrence even if a later render removes or reorders it.
+  const remember = (
+    inventory: ReturnType<typeof sampleMuseumImages>["inventory"]
+  ) => {
+    for (const image of inventory) {
+      if (image.occurrence <= (expected.get(image.key)?.count ?? 0)) continue;
+      expected.set(image.key, {
+        count: image.occurrence,
+        label: image.label,
       });
-    });
+      stableSince = Date.now();
+    }
+  };
 
   await expect
     .poll(
       async () => {
-        const inventory = await snapshot();
-        for (const image of inventory) {
-          if (image.occurrence <= (expected.get(image.key)?.count ?? 0))
-            continue;
-          expected.set(image.key, {
-            count: image.occurrence,
-            label: image.label,
-          });
-          stableSince = Date.now();
-        }
+        const { inventory } = await images.evaluateAll(sampleMuseumImages);
+        remember(inventory);
         // Keep the next unresolved lazy image in view until the browser finishes
         // it. A two-frame visit followed by scrolling to the bottom can leave
         // native lazy loading (or a newly selected responsive source) deferred.
@@ -544,7 +541,17 @@ async function settleImages(page: Page, selector: string) {
           }, pending);
           await waitForLazyImageFrame(page);
         }
-        const current = await snapshot();
+        const readyToMeasure =
+          navigationName === undefined || Date.now() - stableSince >= 500;
+        const { inventory: current, issues } =
+          readyToMeasure && navigationName !== undefined
+            ? await page.evaluate(sampleMuseumImages, {
+                selector,
+                navigationName,
+              })
+            : await images.evaluateAll(sampleMuseumImages);
+        remember(current);
+        geometryIssues = issues;
         const problems: string[] = [];
         for (const [key, { count, label }] of expected) {
           const matches = current.filter((image) => image.key === key);
@@ -556,7 +563,7 @@ async function settleImages(page: Page, selector: string) {
               problems.push(`Image still loading: ${label}`);
           }
         }
-        if (Date.now() - stableSince < 500)
+        if (!readyToMeasure || Date.now() - stableSince < 500)
           problems.push("Media inventory is still settling");
         return problems;
       },
@@ -616,6 +623,7 @@ async function settleImages(page: Page, selector: string) {
         { cause: error }
       );
     });
+  return geometryIssues;
 }
 
 export async function expectNoUnresolvedMuseumMedia(
@@ -673,76 +681,107 @@ export async function expectNoUnresolvedMuseumMedia(
  * width check alone would not see content lost at the right edge.
  */
 export async function expectMuseumGeometryAcceptance(page: Page) {
-  await settleImages(page, "main img");
+  const issues = await settleImages(page, "main img", MUSEUM_NAVIGATION_NAME);
   await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
-  const issues = await page.evaluate((navigationName) => {
-    const navigation = [...document.querySelectorAll("nav")].find(
-      (element) => element.getAttribute("aria-label") === navigationName
-    );
-    const root = navigation?.closest(".tailwind-scope") ?? document.body;
-    const viewportWidth = document.documentElement.clientWidth;
-    const visible = (element: Element) => {
-      const style = getComputedStyle(element);
-      const rect = element.getBoundingClientRect();
-      return (
-        style.display !== "none" &&
-        style.visibility !== "hidden" &&
-        rect.width > 1 &&
-        rect.height > 1
-      );
-    };
-    const insideScroller = (element: Element) => {
-      for (
-        let ancestor = element.parentElement;
-        ancestor !== null && ancestor !== root;
-        ancestor = ancestor.parentElement
-      ) {
-        const overflowX = getComputedStyle(ancestor).overflowX;
-        if (overflowX === "auto" || overflowX === "scroll") return true;
-      }
-      return false;
-    };
-    // A closed disclosure's content is not shown, but Chromium still lays
-    // it out inside the summary's box; only the summary is on screen.
-    const insideClosedDetails = (element: Element) => {
-      const details = element.parentElement?.closest("details:not([open])");
-      if (details === null || details === undefined) return false;
-      const summary = details.querySelector(":scope > summary");
-      return summary === null || !summary.contains(element);
-    };
-    const allIssues: string[] = [];
-
-    for (const element of root.querySelectorAll("*")) {
-      if (!visible(element) || insideScroller(element)) continue;
-      if (insideClosedDetails(element)) continue;
-      if (element.closest("dialog, [role=dialog]") !== null) continue;
-      const rect = element.getBoundingClientRect();
-      if (rect.left < -1 || rect.right > viewportWidth + 1) {
-        allIssues.push(
-          `cut off at the viewport edge: ${element.tagName.toLowerCase()} ${Math.round(rect.left)}..${Math.round(rect.right)}`
-        );
-      }
-    }
-
-    for (const image of root.querySelectorAll("img")) {
-      if (!visible(image) || !(image instanceof HTMLImageElement)) continue;
-      if (!image.complete || image.naturalWidth === 0) {
-        allIssues.push(`unresolved image: ${image.alt || "Unnamed image"}`);
-      }
-      const frame = image.closest("figure, [class*='tw-overflow-hidden']");
-      if (frame === null) continue;
-      const imageRect = image.getBoundingClientRect();
-      const frameRect = frame.getBoundingClientRect();
-      if (
-        imageRect.left < frameRect.left - 1 ||
-        imageRect.right > frameRect.right + 1 ||
-        imageRect.top < frameRect.top - 1 ||
-        imageRect.bottom > frameRect.bottom + 1
-      ) {
-        allIssues.push(`image overflows its frame: ${image.alt}`);
-      }
-    }
-    return [...new Set(allIssues)];
-  }, MUSEUM_NAVIGATION_NAME);
   expect(issues, issues.join("\n")).toEqual([]);
+}
+
+// Playwright can resolve a locator before its callback runs. Query the live
+// collection inside the geometry sample so both checks see the same elements.
+function sampleMuseumImages(
+  input: Element[] | { selector: string; navigationName: string }
+) {
+  const elements = Array.isArray(input)
+    ? input
+    : [...document.querySelectorAll(input.selector)];
+  const counts = new Map<string, number>();
+  const inventory = elements.map((element) => {
+    const image = element as HTMLImageElement;
+    const key = `${image.alt} (${image.getAttribute("src") ?? ""})`;
+    const occurrence = (counts.get(key) ?? 0) + 1;
+    counts.set(key, occurrence);
+    return {
+      key,
+      // Keep the full source only as an internal identity. Assertion text
+      // uses alternative text; sanitized URLs are in Browser media state.
+      label: image.alt || "Unnamed image",
+      occurrence,
+      loaded: image.complete && image.naturalWidth > 0,
+      failed: image.complete && image.naturalWidth === 0,
+    };
+  });
+  const allIssues: string[] = [];
+  if (Array.isArray(input) || inventory.some((image) => !image.loaded)) {
+    return { inventory, issues: allIssues };
+  }
+
+  const navigation = [...document.querySelectorAll("nav")].find(
+    (element) => element.getAttribute("aria-label") === input.navigationName
+  );
+  const root = navigation?.closest(".tailwind-scope") ?? document.body;
+  const viewportWidth = document.documentElement.clientWidth;
+  if (document.documentElement.scrollWidth > viewportWidth + 1) {
+    allIssues.push("The document overflows the viewport horizontally");
+  }
+  const visible = (element: Element) => {
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    return (
+      style.display !== "none" &&
+      style.visibility !== "hidden" &&
+      rect.width > 1 &&
+      rect.height > 1
+    );
+  };
+  const insideScroller = (element: Element) => {
+    for (
+      let ancestor = element.parentElement;
+      ancestor !== null && ancestor !== root;
+      ancestor = ancestor.parentElement
+    ) {
+      const overflowX = getComputedStyle(ancestor).overflowX;
+      if (overflowX === "auto" || overflowX === "scroll") return true;
+    }
+    return false;
+  };
+  // A closed disclosure's content is not shown, but Chromium still lays
+  // it out inside the summary's box; only the summary is on screen.
+  const insideClosedDetails = (element: Element) => {
+    const details = element.parentElement?.closest("details:not([open])");
+    if (details === null || details === undefined) return false;
+    const summary = details.querySelector(":scope > summary");
+    return summary === null || !summary.contains(element);
+  };
+
+  for (const element of root.querySelectorAll("*")) {
+    if (!visible(element) || insideScroller(element)) continue;
+    if (insideClosedDetails(element)) continue;
+    if (element.closest("dialog, [role=dialog]") !== null) continue;
+    const rect = element.getBoundingClientRect();
+    if (rect.left < -1 || rect.right > viewportWidth + 1) {
+      allIssues.push(
+        `cut off at the viewport edge: ${element.tagName.toLowerCase()} ${Math.round(rect.left)}..${Math.round(rect.right)}`
+      );
+    }
+  }
+
+  for (const image of root.querySelectorAll("img")) {
+    if (!visible(image) || !(image instanceof HTMLImageElement)) continue;
+    if (!image.complete || image.naturalWidth === 0) {
+      allIssues.push(`unresolved image: ${image.alt || "Unnamed image"}`);
+    }
+    const frame = image.closest("figure, [class*='tw-overflow-hidden']");
+    if (frame === null) continue;
+    const imageRect = image.getBoundingClientRect();
+    const frameRect = frame.getBoundingClientRect();
+    if (
+      imageRect.left < frameRect.left - 1 ||
+      imageRect.right > frameRect.right + 1 ||
+      imageRect.top < frameRect.top - 1 ||
+      imageRect.bottom > frameRect.bottom + 1
+    ) {
+      allIssues.push(`image overflows its frame: ${image.alt}`);
+    }
+  }
+  return { inventory, issues: [...new Set(allIssues)] };
 }

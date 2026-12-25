@@ -12,6 +12,7 @@ export default function CompetitionDraftEditorFooter({
   index,
   stepCount,
   published,
+  publishDone = false,
   busy,
   conflict,
   validationFeedback,
@@ -25,6 +26,8 @@ export default function CompetitionDraftEditorFooter({
   readonly index: number;
   readonly stepCount: number;
   readonly published: boolean;
+  /** Published elsewhere (the 6529 Network): no Publish button again. */
+  readonly publishDone?: boolean;
   readonly busy: boolean;
   readonly conflict: boolean;
   readonly validationFeedback: ReactElement | false;
@@ -79,7 +82,7 @@ export default function CompetitionDraftEditorFooter({
           {t(locale, "competitions.next")}
         </Button>
       )}
-      {index === stepCount - 1 && !published && (
+      {index === stepCount - 1 && !published && !publishDone && (
         <Button
           type="button"
           variant="action"

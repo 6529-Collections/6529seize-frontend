@@ -17,7 +17,7 @@ export function WaveDropAdditionalInfoVideo({
 }) {
   const locale = useBrowserLocale();
   const poster = useChatVideoPoster(src, true);
-  const { downloadMedia, isDownloading, openMedia, openLabel } =
+  const { downloadMedia, shareMedia, isDownloading, openMedia, openLabel } =
     useMediaActions({
       url: src,
       fallbackFileName: "video",
@@ -40,6 +40,7 @@ export function WaveDropAdditionalInfoVideo({
       align="center"
       locale={locale}
       onDownload={downloadMedia}
+      onShare={shareMedia}
       onOpen={openMedia}
       openLabel={openLabel}
       isDownloading={isDownloading}

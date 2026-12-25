@@ -1,28 +1,23 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/drop-media";
 import { publicEnv } from "@/config/env";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { getFileInfoFromUrl } from "@/helpers/file.helpers";
 import { resolveIpfsUrlSync } from "@/components/ipfs/IPFSContext";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
-import CommonDropdownItemsDefaultWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsDefaultWrapper";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t, type MessageKey } from "@/i18n/messages";
 import type { ApiAttachment } from "@/generated/models/ApiAttachment";
 import { ApiAttachmentSafetyStatus } from "@/generated/models/ApiAttachmentSafetyStatus";
 import { FIRST_PARTY_MEDIA_RESOLVER_HOSTS } from "@/lib/media/decentralized-media";
 import { faShieldHalved } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  ArrowDownTrayIcon,
-  EllipsisHorizontalIcon,
-  LinkIcon,
-  ShieldCheckIcon,
-} from "@heroicons/react/24/outline";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import useIsMobileDevice from "@/hooks/isMobileDevice";
 import clsx from "clsx";
 import { Tooltip } from "react-tooltip";
-import type { ReactNode, RefObject } from "react";
+import type { ReactNode } from "react";
 import { useEffect, useId, useState } from "react";
 
 const SAFE_URL_PROTOCOLS = new Set(["https:", "http:", "blob:"]);
@@ -92,17 +87,14 @@ const TRUSTED_BADGE_ICON_SIZE_CLASS_BY_SIZE = {
   default: "tw-h-2.5 tw-w-2.5",
   compact: "tw-h-[9px] tw-w-[9px]",
 } as const;
-const CSV_PREVIEW_TIMEOUT_MESSAGE =
-  "CSV preview timed out. Please download the file.";
-const CSV_PREVIEW_SIZE_MESSAGE =
-  "CSV preview exceeds the browser size limit. Please download the file.";
-export const ATTACHMENT_LOCALE = DEFAULT_LOCALE;
+const CSV_PREVIEW_LOAD_FAILED = "__CSV_PREVIEW_LOAD_FAILED__";
 
 export function TrustedAttachmentBadge({
   size = "default",
 }: {
   readonly size?: "default" | "compact";
 }) {
+  const locale = useBrowserLocale();
   const isMobile = useIsMobileDevice();
   const { hasTouchScreen } = useDeviceInfo();
   const id = useId();
@@ -113,7 +105,7 @@ export function TrustedAttachmentBadge({
   const describedById = showTooltip && isTooltipOpen ? tooltipId : undefined;
   const buttonSizeClassName = TRUSTED_BADGE_BUTTON_SIZE_CLASS_BY_SIZE[size];
   const iconSizeClassName = TRUSTED_BADGE_ICON_SIZE_CLASS_BY_SIZE[size];
-  const badgeLabel = t(ATTACHMENT_LOCALE, "attachment.safety.badge");
+  const badgeLabel = t(locale, "attachment.safety.badge");
 
   return (
     <>
@@ -122,7 +114,7 @@ export function TrustedAttachmentBadge({
         onMouseEnter={() => setIsTooltipOpen(true)}
         onMouseLeave={() => setIsTooltipOpen(false)}
         className={`${TRUSTED_BADGE_BUTTON_CLASS} ${buttonSizeClassName}`}
-        aria-label={t(ATTACHMENT_LOCALE, "attachment.safety.ariaLabel")}
+        aria-label={t(locale, "attachment.safety.ariaLabel")}
         aria-describedby={describedById}
         {...(dataTooltipId && { "data-tooltip-id": dataTooltipId })}
       >
@@ -291,7 +283,7 @@ async function fetchCsvPreviewText(
 ): Promise<string> {
   const response = await fetch(url, { signal });
   if (!response.ok) {
-    throw new Error("Unable to load CSV preview.");
+    throw new Error(CSV_PREVIEW_LOAD_FAILED);
   }
   return readCsvPreviewText(
     response,
@@ -301,25 +293,32 @@ async function fetchCsvPreviewText(
   );
 }
 
+type CsvPreviewError =
+  | { readonly key: MessageKey }
+  | { readonly detail: string };
+
 function resolveCsvPreviewErrorMessage(
   err: unknown,
   aborted: boolean,
   didTimeout: boolean,
   didExceedSize: boolean
-): string | undefined {
+): CsvPreviewError | undefined {
   if (aborted) {
     if (didTimeout) {
-      return CSV_PREVIEW_TIMEOUT_MESSAGE;
+      return { key: "dropMedia.csv.timeout" };
     }
     if (didExceedSize) {
-      return CSV_PREVIEW_SIZE_MESSAGE;
+      return { key: "dropMedia.csv.sizeExceeded" };
     }
     return undefined;
   }
   if (err instanceof Error && err.message === CSV_PREVIEW_SIZE_EXCEEDED) {
-    return CSV_PREVIEW_SIZE_MESSAGE;
+    return { key: "dropMedia.csv.sizeExceeded" };
   }
-  return err instanceof Error ? err.message : "Unable to load CSV.";
+  if (!(err instanceof Error)) return { key: "dropMedia.csv.loadFailed" };
+  if (err.message === CSV_PREVIEW_LOAD_FAILED)
+    return { key: "dropMedia.csv.previewFailed" };
+  return err.message ? { detail: err.message } : undefined;
 }
 
 export const ATTACHMENT_DOWNLOAD_FETCH_TIMEOUT_MS = 120_000;
@@ -370,10 +369,13 @@ export function getAttachmentRenderType(
   return "unknown";
 }
 
-export function getAttachmentLabel(renderType: AttachmentRenderType): string {
+export function getAttachmentLabel(
+  renderType: AttachmentRenderType,
+  locale: SupportedLocale
+): string {
   if (renderType === "pdf") return "PDF";
   if (renderType === "csv") return "CSV";
-  return "File";
+  return t(locale, "dropMedia.attachmentPreview.file");
 }
 
 export function getFallbackExtension(renderType: AttachmentRenderType): string {
@@ -499,8 +501,9 @@ function parseCsvPreview(text: string): string[][] {
 }
 
 export function CsvAttachmentPreview({ url }: { readonly url: string }) {
+  const locale = useBrowserLocale();
   const [rows, setRows] = useState<string[][] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<CsvPreviewError | null>(null);
 
   useEffect(() => {
     setRows(null);
@@ -557,7 +560,7 @@ export function CsvAttachmentPreview({ url }: { readonly url: string }) {
   if (error) {
     return (
       <div className="tw-rounded-b-lg tw-border tw-border-t-0 tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-4 tw-text-sm tw-text-iron-300">
-        {error}
+        {"key" in error ? t(locale, error.key) : error.detail}
       </div>
     );
   }
@@ -565,7 +568,7 @@ export function CsvAttachmentPreview({ url }: { readonly url: string }) {
   if (!rows) {
     return (
       <div className="tw-rounded-b-lg tw-border tw-border-t-0 tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-4 tw-text-sm tw-text-iron-400">
-        Loading CSV...
+        {t(locale, "dropMedia.csv.loading")}
       </div>
     );
   }
@@ -573,7 +576,7 @@ export function CsvAttachmentPreview({ url }: { readonly url: string }) {
   if (!rows.length) {
     return (
       <div className="tw-rounded-b-lg tw-border tw-border-t-0 tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-4 tw-text-sm tw-text-iron-400">
-        Empty CSV
+        {t(locale, "dropMedia.csv.empty")}
       </div>
     );
   }
@@ -668,116 +671,5 @@ export function AnimatedAttachmentPanel({
         </div>
       </div>
     </div>
-  );
-}
-
-export function AttachmentMoreMenu({
-  isOpen,
-  hasDetails,
-  isDetailsOpen,
-  viewDetailsLabel,
-  hideDetailsLabel,
-  copiedLink,
-  isDownloading,
-  downloadLabel,
-  buttonRef,
-  onToggle,
-  onToggleDetails,
-  onCopyLink,
-  onDownload,
-}: {
-  readonly isOpen: boolean;
-  readonly hasDetails: boolean;
-  readonly isDetailsOpen: boolean;
-  readonly viewDetailsLabel: string;
-  readonly hideDetailsLabel: string;
-  readonly copiedLink: boolean;
-  readonly isDownloading: boolean;
-  readonly downloadLabel: string;
-  readonly buttonRef: RefObject<HTMLButtonElement | null>;
-  readonly onToggle: () => void;
-  readonly onToggleDetails: () => void;
-  readonly onCopyLink: () => void;
-  readonly onDownload: () => void;
-}) {
-  const getMenuItemClassName = (active = false) =>
-    clsx(
-      "tw-flex tw-w-full tw-cursor-pointer tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-3 tw-py-2 tw-text-left tw-transition-colors tw-duration-200 desktop-hover:hover:tw-bg-iron-800",
-      active
-        ? "tw-text-primary-300 desktop-hover:hover:tw-text-primary-300"
-        : "tw-text-iron-300 desktop-hover:hover:tw-text-iron-300"
-    );
-
-  return (
-    <>
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={onToggle}
-        aria-label="Attachment options"
-        title="More"
-        className="tw-inline-flex tw-size-8 tw-items-center tw-justify-center tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-text-iron-100 tw-transition desktop-hover:hover:tw-bg-iron-700"
-      >
-        <EllipsisHorizontalIcon className="tw-size-4" aria-hidden="true" />
-      </button>
-      <CommonDropdownItemsDefaultWrapper
-        isOpen={isOpen}
-        setOpen={(open) => {
-          if (!open && isOpen) {
-            onToggle();
-          }
-        }}
-        buttonRef={buttonRef}
-      >
-        <li className="tw-list-none">
-          <div className="tw-flex tw-flex-col tw-gap-y-1 tw-py-1">
-            {hasDetails && (
-              <button
-                type="button"
-                onClick={onToggleDetails}
-                className={getMenuItemClassName()}
-              >
-                <ShieldCheckIcon
-                  className="tw-size-4 tw-flex-shrink-0"
-                  aria-hidden="true"
-                />
-                <span className="tw-text-sm tw-font-medium">
-                  {isDetailsOpen ? hideDetailsLabel : viewDetailsLabel}
-                </span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onCopyLink}
-              className={getMenuItemClassName(copiedLink)}
-            >
-              <LinkIcon
-                className="tw-size-4 tw-flex-shrink-0"
-                aria-hidden="true"
-              />
-              <span className="tw-text-sm tw-font-medium">
-                {copiedLink ? "Copied" : "Copy link"}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={onDownload}
-              disabled={isDownloading}
-              className={getMenuItemClassName()}
-            >
-              <ArrowDownTrayIcon
-                className="tw-size-4 tw-flex-shrink-0"
-                aria-hidden="true"
-              />
-              <span className="tw-text-sm tw-font-medium">
-                {isDownloading
-                  ? t(ATTACHMENT_LOCALE, "media.downloading")
-                  : downloadLabel}
-              </span>
-            </button>
-          </div>
-        </li>
-      </CommonDropdownItemsDefaultWrapper>
-    </>
   );
 }

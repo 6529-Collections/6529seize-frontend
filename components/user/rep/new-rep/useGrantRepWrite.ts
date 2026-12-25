@@ -5,17 +5,27 @@ import {
   chainRatingBlockedText,
   chainRatingFailureText,
 } from "@/components/chain-identity/chainErrorMessage";
-import { useChainRatingWriter } from "@/components/chain-identity/useChainRatingWriter";
-import { getToastErrorDetails } from "@/helpers/toast.helpers";
+import {
+  ratingSavedToast,
+  refreshRatings,
+  useChainRatingWriter,
+} from "@/components/chain-identity/useChainRatingWriter";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import { commonApiPost } from "@/services/api/common-api";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  commonApiPost,
+  getStructuredApiErrorBody,
+  getStructuredApiErrorStatus,
+} from "@/services/api/common-api";
+import { localizeSanitizedError } from "@/i18n/localizeSanitizedError";
+import { sanitizeErrorForUser } from "@/utils/error-sanitizer";
 
 /**
  * How the Grant Rep form saves a REP rating: on the 6529 Network once its
  * flows are on and the switch-on has passed, where the rating carries its
  * own signature, else through 6529.io's API after the site's sign-in. Also
- * the failure toast's text for each way, and the text for a rating the
+ * the failure text for each way, and the text for a rating the
  * 6529 Network won't take.
  */
 export function useGrantRepWrite(profile: ApiIdentity) {
@@ -36,18 +46,47 @@ export function useGrantRepWrite(profile: ApiIdentity) {
         : await commonApiPost<{ amount: number; category: string }, void>({
             endpoint: `profiles/${profile.query ?? ""}/rep/rating`,
             body: { amount, category },
+            errorMode: "structured",
           }),
     // On the 6529 Network the rating carries its own signature.
     signIn: async (): Promise<{ success: boolean }> =>
       chainWrite ? { success: true } : await requestAuth(),
-    failureToast: (error: unknown, siteMessage: string) =>
-      chainWrite
-        ? { description: chainRatingFailureText(locale, error) }
-        : {
-            description: t(locale, "rep.categories.grant.toast.tryAgain"),
-            details: getToastErrorDetails(error, siteMessage),
-          },
+    failureDescription: (error: unknown, surface: "inline" | "toast") => {
+      // The signer check runs before submission. Only the open dialog can
+      // promise that the current draft is still available.
+      if (
+        chainWrite &&
+        surface === "inline" &&
+        error instanceof ChainOperationError &&
+        error.reason === "signer_mismatch" &&
+        error.resultName === "NO_WALLET"
+      ) {
+        return t(locale, "rep.categories.grant.errors.connectWallet");
+      }
+      if (chainWrite) return chainRatingFailureText(locale, error);
+      const status = getStructuredApiErrorStatus(error);
+      if (status === 401)
+        return t(locale, "rep.categories.grant.toast.loginRequired");
+      if (status === 403)
+        return t(locale, "rep.categories.grant.errors.forbidden");
+      if (status === 429)
+        return t(locale, "rep.categories.grant.errors.rateLimited");
+      if (status === 400) {
+        const body = getStructuredApiErrorBody(error);
+        const message = body?.["error"] ?? body?.["message"];
+        if (typeof message === "string" && message.trim()) {
+          return localizeSanitizedError(locale, sanitizeErrorForUser(message));
+        }
+      }
+      return t(locale, "rep.categories.grant.errors.unconfirmed");
+    },
     blockedText: (chainError: unknown) =>
       chainRatingBlockedText(locale, chainError),
+    // On the 6529 Network: final in a few minutes, and 6529.io's REP
+    // refreshes once the rating's block is final.
+    savedToast: (title: string) =>
+      ratingSavedToast(locale, title, chainWrite !== null),
+    refresh: (refresh: () => Promise<unknown>) =>
+      refreshRatings(chainWrite !== null, refresh),
   };
 }

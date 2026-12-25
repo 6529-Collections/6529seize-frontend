@@ -6,9 +6,10 @@ import { canonicalJson } from "@/lib/device-signing/canonical-json";
 /**
  * Off-chain documents rule version 7 points at (P40 5.2, P37): wave
  * metadata (class 3) and decision metadata (class 10) by CID; group
- * definitions (6), outcome templates (7) and entry manifests (8) by
- * commitment. Each is canonical JSON and a newline, as the waves import
- * writes its documents, kept in the gateway's document store by its CID.
+ * definitions (6), outcome templates (7), entry manifests (8) and poll
+ * documents (11) by commitment. Each is canonical JSON and a newline, as
+ * the waves import writes its documents, kept in the gateway's document
+ * store by its CID.
  */
 
 export const DocClass = {
@@ -18,6 +19,7 @@ export const DocClass = {
   OUTCOME_TEMPLATE: 7,
   ENTRY_MANIFEST: 8,
   DECISION: 10,
+  POLL: 11,
 } as const;
 
 const CID_PREFIX = "01551220";

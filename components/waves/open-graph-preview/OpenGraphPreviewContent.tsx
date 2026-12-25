@@ -1,8 +1,9 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { ReactElement } from "react";
 
 import Link from "next/link";
 
-import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { GithubPreviewResponse } from "@/services/api/github-preview-api";
 import type {
@@ -273,6 +274,7 @@ function renderSpecializedOpenGraphPreview({
           domain={domain}
           description={description}
           kind={firstPartyKind}
+          locale={locale}
         />
       </LinkPreviewCardLayout>
     );
@@ -399,7 +401,7 @@ export default function OpenGraphPreview({
   const isExternalLink = !relativeHref;
   const linkTarget = isExternalLink ? "_blank" : undefined;
   const linkRel = isExternalLink ? "noopener noreferrer" : undefined;
-  const locale = DEFAULT_LOCALE;
+  const locale = useBrowserLocale();
   const commonProps = {
     href,
     effectiveHref,

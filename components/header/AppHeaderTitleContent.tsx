@@ -74,7 +74,9 @@ export default function HeaderTitleContent({
       {directMessageProfileLink !== null ? (
         <Link
           href={directMessageProfileLink}
-          aria-label={`View ${displayWave.name}'s profile`}
+          aria-label={t(locale, "followers.profile.linkAriaLabel", {
+            handle: displayWave.name,
+          })}
           className="tw-flex tw-min-w-0 tw-items-center tw-gap-2 tw-text-iron-50 tw-no-underline tw-transition-colors desktop-hover:hover:tw-text-white"
         >
           {wavePicture}

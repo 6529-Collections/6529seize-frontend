@@ -1,14 +1,14 @@
 "use client";
+import "@/i18n/namespaces/network-browse";
 
-import { useTitle } from "@/contexts/TitleContext";
 import type { Gas } from "@/entities/IGas";
-import { capitalizeEveryWord, displayDecimal } from "@/helpers/Helpers";
+import { displayDecimal } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useLatestRequestSignal } from "@/hooks/useLatestRequestSignal";
 import { t } from "@/i18n/messages";
 import { fetchUrl } from "@/services/6529api";
 import { GasRoyaltiesCollectionFocus } from "@/types/enums";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCollectionReportFocus } from "./useCollectionReportFocus";
 import { useEffect, useState } from "react";
 import {
   GAS_ROYALTIES_PAGE_CONTAINER_CLASS_NAME,
@@ -18,32 +18,10 @@ import {
   GAS_ROYALTIES_TABLE_ROW_CLASS_NAME,
   GasRoyaltiesHeader,
   GasRoyaltiesTokenImage,
-  useSharedState,
 } from "./GasRoyalties";
 
 export default function GasComponent() {
   const locale = useBrowserLocale();
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const { setTitle } = useTitle();
-
-  useEffect(() => {
-    const routerFocus = searchParams?.get("focus") as string;
-    const resolvedFocus = Object.values(GasRoyaltiesCollectionFocus).find(
-      (sd) => sd === routerFocus
-    );
-    if (resolvedFocus) {
-      setCollectionFocus(resolvedFocus);
-      const title = `Meme Gas - ${capitalizeEveryWord(
-        resolvedFocus.replace("-", " ")
-      )}`;
-      setTitle(title);
-    } else {
-      router.push(`${pathname}?focus=${GasRoyaltiesCollectionFocus.MEMES}`);
-    }
-  }, [searchParams]);
-
   const [gas, setGas] = useState<Gas[]>([]);
   const [sumGas, setSumGas] = useState(0);
   const [fetchError, setFetchError] = useState(false);
@@ -60,14 +38,13 @@ export default function GasComponent() {
     setIsCustomBlocks,
     selectedArtist,
     collectionFocus,
-    setCollectionFocus,
     fetching,
     setFetching,
     getUrl,
     getSharedProps,
     fromBlock,
     toBlock,
-  } = useSharedState();
+  } = useCollectionReportFocus(locale, "memeData.heading.gas");
 
   function getUrlWithParams() {
     return getUrl("gas");
@@ -131,7 +108,7 @@ export default function GasComponent() {
   return (
     <>
       <GasRoyaltiesHeader
-        title="Gas"
+        title={t(locale, "networkBrowse.gasLabel")}
         results_count={gas.length}
         focus={collectionFocus}
         setDateSelection={(date_selection) => {
@@ -201,7 +178,7 @@ export default function GasComponent() {
                     <td
                       className={`${GAS_ROYALTIES_TABLE_CELL_CLASS_NAME} tw-text-right tw-tabular-nums`}
                     >
-                      {displayDecimal(g.gas)}
+                      {displayDecimal(g.gas, locale)}
                     </td>
                   </tr>
                 ))}
@@ -218,7 +195,7 @@ export default function GasComponent() {
                   <td
                     className={`${GAS_ROYALTIES_TABLE_CELL_CLASS_NAME} tw-text-right tw-font-semibold tw-tabular-nums`}
                   >
-                    {displayDecimal(sumGas)}
+                    {displayDecimal(sumGas, locale)}
                   </td>
                 </tr>
               </tbody>

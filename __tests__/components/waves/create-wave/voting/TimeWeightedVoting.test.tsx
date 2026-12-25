@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { t } from "@/i18n/messages";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import TimeWeightedVoting from "@/components/waves/create-wave/voting/TimeWeightedVoting";
 
@@ -199,6 +201,56 @@ describe("TimeWeightedVoting", () => {
     expect(screen.getByTestId("averaging-interval-input")).toBeInTheDocument();
     expect(screen.getByTestId("time-weighted-voting")).not.toHaveClass(
       "tw-border-t"
+    );
+  });
+
+  it.each([
+    { minutes: 4, key: "waveCreationSettings.voting.averagingMinimum" },
+    { minutes: 1441, key: "waveCreationSettings.voting.averagingMaximum" },
+  ] as const)(
+    "exposes the localized error for $minutes minutes on the input and unit",
+    ({ minutes, key }) => {
+      const change = jest.fn();
+      const view = renderComponent(
+        { ...baseConfig, averagingInterval: minutes },
+        change
+      );
+      try {
+        act(() => saveLanguagePreference("fr-FR"));
+        const limits = { minMinutes: "5", maxHours: "24" };
+        const error = t("fr-FR", key, limits);
+        const help = t(
+          "fr-FR",
+          "waves.create.voting.averaging.description",
+          limits
+        );
+        const input = screen.getByTestId("averaging-interval-input");
+        const units = screen.getByLabelText(
+          t("fr-FR", "waves.create.voting.averaging.unitAriaLabel")
+        );
+        expect(input).toHaveValue(String(minutes));
+        const current = t("fr-FR", "waves.create.dropdown.currentValue", {
+          value: t("fr-FR", "waves.create.voting.timeUnit.minutes"),
+        });
+        expect(input).toHaveAttribute("aria-invalid", "true");
+        expect(input).toHaveAccessibleDescription(`${error} ${help}`);
+        expect(units).toHaveAttribute("aria-invalid", "true");
+        expect(units).toHaveAccessibleDescription(
+          `${current} ${error} ${help}`
+        );
+        expect(change).not.toHaveBeenCalled();
+      } finally {
+        view.unmount();
+        saveLanguagePreference(null);
+      }
+    }
+  );
+
+  it.each([5, 1440])("accepts the exact boundary of %i minutes", (minutes) => {
+    renderComponent({ ...baseConfig, averagingInterval: minutes });
+    expect(screen.getByTestId("averaging-interval-input")).toHaveAttribute(
+      "aria-invalid",
+      "false"
     );
   });
 

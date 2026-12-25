@@ -17,6 +17,8 @@ export default async function SafeCollectingPage({
 }) {
   const query = await searchParams;
   const address = typeof query["address"] === "string" ? query["address"] : "";
+  // nftdelegation.com and its sister domains redirect here with this marker.
+  const fromNftDelegation = query["from"] === "nftdelegation";
   const { collectionQuery, useCaseQuery } = parseDelegationFormPresets({
     collection: query["collection"],
     use_case: query["use_case"],
@@ -28,6 +30,7 @@ export default async function SafeCollectingPage({
       addressQuery={address}
       collectionQuery={collectionQuery}
       useCaseQuery={useCaseQuery}
+      fromNftDelegation={fromNftDelegation}
     />
   );
 }

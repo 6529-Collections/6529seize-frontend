@@ -1,0 +1,421 @@
+{
+  "rubric_version": "fe-polish-judge/2.0",
+  "candidate": "107f80a46dda609d7185f3348be2e27facdee3b7",
+  "lens": "visual",
+  "round": 2,
+  "coverage": [
+    {
+      "route": "/museum/network/decisions/1336667",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-1336667-default-1440x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/1336667",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-1336667-default-820x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/1336667",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-1336667-default-390x844-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/943899",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-943899-default-1440x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/943899",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-943899-default-820x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/943899",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-943899-default-390x844-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/1052714",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-1052714-default-1440x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/1052714",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-1052714-default-820x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/1052714",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-1052714-default-390x844-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-6529nm-ap-01-out-008-default-1440x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-6529nm-ap-01-out-008-default-820x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-6529nm-ap-01-out-008-default-390x844-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/1052437",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-1052437-default-1440x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/1052437",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-1052437-default-820x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/1052437",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-1052437-default-390x844-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/943899",
+      "state": "expanded",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-943899-expanded-1440x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/943899",
+      "state": "expanded",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-943899-expanded-390x844-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+      "state": "expanded",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png"
+    },
+    {
+      "route": "/museum/network/decisions/6529nm-ap-01-out-008",
+      "state": "expanded",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/round-02/decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png"
+    }
+  ],
+  "dimensions": {
+    "J02": {
+      "score": 8.5,
+      "evidence": [
+        "evidence/round-02/decisions-1052437-default-1440x1000-en-US.png"
+      ],
+      "findings": [],
+      "note": "Order unchanged and sound: facts, rule, notes, table, disclosure, name provenance. Batch 2 changed only the table's columns. Carried forward."
+    },
+    "J03": {
+      "score": 8.5,
+      "evidence": [
+        "evidence/round-02/decisions-1052437-default-1440x1000-en-US.png",
+        "evidence/round-02/decisions-1052714-default-390x844-en-US.png"
+      ],
+      "findings": [],
+      "note": "Decided date and For/Against totals still lead the block; it is 28 px at 1440 and 60 px at 390 (92 on 1052437), as in round 01. Carried forward."
+    },
+    "J04": {
+      "score": 8.5,
+      "evidence": [
+        "evidence/round-02/decisions-1052437-default-1440x1000-en-US.png"
+      ],
+      "findings": [],
+      "note": "Still text and table only, with tabular numerals, TDH units and UTC times, native to the Voting section above it. Carried forward."
+    },
+    "J05": {
+      "score": 8.5,
+      "evidence": [
+        "evidence/round-02/decisions-943899-default-1440x1000-en-US.png",
+        "evidence/round-02/decisions-1336667-default-1440x1000-en-US.png"
+      ],
+      "findings": [],
+      "note": "The empty leading column is gone. The voter column starts at the table's left edge and takes the free width, and desktop rows stay on one line except rows with a cast figure. V-006 resolved."
+    },
+    "J06": {
+      "score": 8.0,
+      "evidence": [
+        "evidence/round-02/decisions-943899-default-1440x1000-en-US.png",
+        "evidence/round-02/decisions-943899-default-820x1000-en-US.png",
+        "evidence/round-02/decisions-1052714-default-390x844-en-US.png"
+      ],
+      "findings": [
+        "V-008"
+      ],
+      "note": "Handles are whole, and at 390 the figures share one right edge (V-006 and V-007 resolved). The narrower TDH column now splits an eight-digit cast line ('cast' / '15,498,990') at 1440 and 820."
+    },
+    "J08": {
+      "score": 8.5,
+      "evidence": [
+        "evidence/round-02/decisions-943899-expanded-1440x1000-en-US.png",
+        "evidence/round-02/decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png",
+        "evidence/round-02/automated-checks.json"
+      ],
+      "findings": [],
+      "note": "On both long votes at 1440 and 390, the disclosure opens by keyboard with a visible focus ring, and its label becomes 'Show fewer votes' with a rotated chevron. Carried forward."
+    },
+    "J09": {
+      "score": 8.0,
+      "evidence": [
+        "evidence/round-02/decisions-1052714-default-1440x1000-en-US.png",
+        "evidence/round-02/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png"
+      ],
+      "findings": [],
+      "note": "The open vote (TDH header, read-date note), withdrawn rows at 0, and the 0 TDH and stored-total notes render as in round 01. Batch 2 could not affect this dimension. Carried forward."
+    },
+    "J10": {
+      "score": 8.5,
+      "evidence": [
+        "evidence/round-02/decisions-1052714-default-390x844-en-US.png",
+        "evidence/round-02/decisions-943899-default-390x844-en-US.png",
+        "evidence/round-02/decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png"
+      ],
+      "findings": [],
+      "note": "At 390 there is no sideways scroll, handles are whole, and counted and cast figures share one right edge. Some last-vote stamps break after the comma (P3, V-009). V-006 and V-007 resolved."
+    },
+    "J11": {
+      "score": 8.5,
+      "evidence": [
+        "evidence/round-02/automated-checks.json"
+      ],
+      "findings": [],
+      "note": "No page or table overflow in any of the 19 captures, and the disclosure opens below row 25 without moving content above it. Every capture has the same single 404 console error as in round 01, not raised by the section. Carried forward."
+    }
+  },
+  "checks": {},
+  "findings": [
+    {
+      "id": "V-001",
+      "targets": [
+        "J10",
+        "J06",
+        "J03"
+      ],
+      "severity": "P1",
+      "status": "resolved",
+      "where": "all five decisions with a tally, default and expanded, 390x844 (worst on 6529nm-ap-01-out-008 and 943899)",
+      "evidence": "evidence/decisions-6529nm-ap-01-out-008-expanded-390x844-en-US.png",
+      "observation": "The votes table is wider than the 390 px column and scrolls inside its own box. Only Voter, Vote and part of TDH counted show; the 'TDH cast, if different' header is cut mid-word and 'Last vote (UTC)' is out of sight. Nothing signals that the table scrolls. On 1052714 the Last vote column is missing entirely from view.",
+      "consequence": "A phone reader cannot see when anyone voted or what a voter cast, and has no cue that more columns exist; the section's second job (read each voter's date and cast weight) fails on mobile.",
+      "change": "At 390 px keep every column reachable without a hidden scroll: either stack each row into a two-line entry (voter and vote on line one, counted TDH right-aligned; 'Last vote' and 'cast' as small secondary text on line two), or keep the table scrollable with a pinned Voter column, an edge fade or shadow cue, and unclipped headers. Show cast only on rows where it differs.",
+      "acceptance_check": "At 390x844 on 6529nm-ap-01-out-008 and 1052714 every voter's counted TDH, direction and last-vote date can be read without guessing at hidden content; no header is cut mid-word; any horizontal scroll has a visible cue.",
+      "admission": "baseline",
+      "reopen_reason": null,
+      "resolution": "At 390 the row stacks last-vote date under the voter, vote and counted TDH sit in columns, no header is cut, vote_table_overflow false in all captures. Remaining mobile wrapping filed as V-006 and V-007."
+    },
+    {
+      "id": "V-002",
+      "targets": [
+        "J08",
+        "J02"
+      ],
+      "severity": "P2",
+      "status": "resolved",
+      "where": "/museum/network/decisions/943899 and 6529nm-ap-01-out-008, expanded, 1440x1000 and 390x844",
+      "evidence": "evidence/decisions-943899-expanded-1440x1000-en-US.png",
+      "observation": "The disclosure is a full-width outlined strip with blue text and a tiny triangle at the right. After opening, it still reads 'Show 44 more votes'. The neighboring 'Show' control in 'In museum standards' is a bordered button with a chevron, so the two disclosures look unrelated.",
+      "consequence": "The label contradicts the state, and the control looks like an alert strip rather than the page's usual button, so readers may not know they can close it or find it again.",
+      "change": "Switch the label to 'Hide 44 votes' (or 'Show fewer votes') when open, and style the summary like the existing Show button with the same chevron that rotates.",
+      "acceptance_check": "Open state changes the label; the control matches the Show button's border, radius and chevron; focus ring remains visible at both widths.",
+      "admission": "baseline",
+      "reopen_reason": null,
+      "resolution": "Label becomes \"Show fewer votes\" when open, control is a bordered button with chevron, focus ring visible at 1440 and 390 (automated-checks.json)."
+    },
+    {
+      "id": "V-003",
+      "targets": [
+        "J06",
+        "J05"
+      ],
+      "severity": "P2",
+      "status": "resolved",
+      "where": "/museum/network/decisions/943899 and 6529nm-ap-01-out-008, expanded, 1440x1000",
+      "evidence": "evidence/decisions-6529nm-ap-01-out-008-expanded-1440x1000-en-US.png",
+      "observation": "The revealed votes render as a second table with its own header row. Its columns do not line up with the first: Vote starts about 18 px further right and the TDH counted figures end about 45 px further right than in the rows above.",
+      "consequence": "The list looks like two different tables, the repeated header interrupts the ranking, and a voter's weight cannot be compared down the column across the break.",
+      "change": "Render one table whose later rows sit in a second tbody revealed by the disclosure, or give both tables the same fixed column widths (table-layout fixed with a shared colgroup), and drop the repeated header.",
+      "acceptance_check": "In the expanded state the column edges of rows 25 and 26 coincide at 1440 px and there is one header row.",
+      "admission": "baseline",
+      "reopen_reason": null,
+      "resolution": "Expanded state is one table with one header and unbroken column edges at 1440 (decisions-943899-expanded-1440x1000)."
+    },
+    {
+      "id": "V-004",
+      "targets": [
+        "J03",
+        "J05"
+      ],
+      "severity": "P2",
+      "status": "resolved",
+      "where": "all five decisions, default, 1440x1000 and 390x844",
+      "evidence": "evidence/decisions-1052714-default-1440x1000-en-US.png",
+      "observation": "Proposed, Decided, Voters, For and Against are one list of small identical rows with grey labels and values about 2 px off the label baseline. For and Against, the outcome, look like Proposed. At 390 px the pairs stack, taking about 300 px before any table, and the close date is not set apart.",
+      "consequence": "The two facts the primary task asks for, when the vote closed and the totals, are not what the eye lands on first, and phones scroll through filler.",
+      "change": "Give the totals a stronger line (For and Against values at the body's primary weight and size, side by side), keep dates as secondary text, align label and value baselines, and on mobile use a two-column grid so the block is about half as tall.",
+      "acceptance_check": "Close date and both totals are the most prominent items in the block at both widths; the block is under 200 px tall at 390 px; labels and values share a baseline.",
+      "admission": "baseline",
+      "reopen_reason": null,
+      "resolution": "For and Against now carry larger bold values beside a bold Decided date; block is 28 px at 1440 and 60 px at 390 (92 on 1052437, which has the extra row)."
+    },
+    {
+      "id": "V-005",
+      "targets": [
+        "J05"
+      ],
+      "severity": "P3",
+      "status": "resolved",
+      "where": "/museum/network/decisions/1052437, default, 820x1000",
+      "evidence": "evidence/decisions-1052437-default-820x1000-en-US.png",
+      "observation": "The 'TDH cast, if different' column is blank for most rows and takes about a fifth of the table width.",
+      "consequence": "Wide gap between the weight and the date; minor.",
+      "change": "Narrow the column or fold the cast figure under the counted figure on the rows where it applies.",
+      "acceptance_check": "Blank cells no longer open a large gap on desktop.",
+      "admission": "baseline",
+      "reopen_reason": null,
+      "resolution": "Cast figure sits as small text under the counted figure only on rows where it differs; the blank column is gone."
+    },
+    {
+      "id": "V-006",
+      "targets": [
+        "J06",
+        "J05",
+        "J10"
+      ],
+      "severity": "P1",
+      "status": "resolved",
+      "where": "all five decisions, default and expanded, 1440x1000 (820 not inspected in crop) and 390x844",
+      "evidence": "evidence/round-01/decisions-943899-expanded-1440x1000-en-US.png",
+      "observation": "The votes table has an empty leading column: about 130 px of blank at 1440 and 55 px at 390. The Voter column is squeezed to about 70 px, so handles break mid-word: blocknoo/b, johndoe8/891, GhostPep/per, RegularD/ad, SatishAch/arya, Ingexposur/e. The same names sat unbroken on one line in round 00.",
+      "consequence": "Finding a given voter, the section's primary task, means reading split handles, and they are hard to match to a profile name. The table also looks off-centre, with its content starting a third of the way in while the width is there to avoid it.",
+      "change": "Remove the empty leading cell or give its column zero width, give the Voter column the freed width with overflow-wrap: anywhere only as a last resort, and set explicit column widths (colgroup) so Voter takes about 30 percent at 1440. At 390 let the handle use the full first column width.",
+      "acceptance_check": "At 1440 and 390, on 943899 and 1052437, no handle in the first 25 rows breaks mid-word except any longer than the column; the first table column starts at the table's left edge.",
+      "admission": "regression",
+      "reopen_reason": null,
+      "resolution": "Round 02: at 1440 and 390 on 943899 and 1052437, every handle in the first 25 rows sits whole on one line, the longest included, and the voter column starts at the table's left edge, with the handle one cell padding inside the row rule. The same holds at 820 and on 1052714, 1336667 and 6529nm-ap-01-out-008, expanded rows included. Evidence: evidence/round-02/decisions-943899-default-1440x1000-en-US.png, evidence/round-02/decisions-943899-default-390x844-en-US.png, evidence/round-02/decisions-1052437-default-1440x1000-en-US.png, evidence/round-02/decisions-1052437-default-390x844-en-US.png."
+    },
+    {
+      "id": "V-007",
+      "targets": [
+        "J06"
+      ],
+      "severity": "P2",
+      "status": "resolved",
+      "where": "1052714 and 943899, default and expanded, 390x844",
+      "evidence": "evidence/round-01/decisions-1052714-default-390x844-en-US.png",
+      "observation": "At 390 the TDH counted figures are not aligned to a common edge: 9,029,197 and 1,176,709 start about 288 px, while 69, 2 and 1 sit about 12 to 23 px further right, and 'cast 15,498,990' is indented below its figure. At 1440 the same column is correctly right-aligned.",
+      "consequence": "Weights cannot be compared by digit position down the column on a phone, where alignment is the only cue to magnitude.",
+      "change": "Right-align the TDH counted cell at 390 as at 1440 (tabular numerals, text-align right) and right-align the cast line under it.",
+      "acceptance_check": "At 390 on 1052714 the last digit of every counted figure shares one right edge, and cast lines share it.",
+      "admission": "regression",
+      "reopen_reason": null,
+      "resolution": "Round 02: at 390 on 1052714 every figure from 9,029,197 down to 69, 2 and 1 ends on one right edge. That vote is open and has no cast lines. On 943899 and 1052437 at 390, cast lines ('cast 15,498,990', 'cast 3,758,541', 'cast 420,000') end on the same edge as the counted figures above them. Evidence: evidence/round-02/decisions-1052714-default-390x844-en-US.png, evidence/round-02/decisions-943899-default-390x844-en-US.png, evidence/round-02/decisions-1052437-default-390x844-en-US.png."
+    },
+    {
+      "id": "V-008",
+      "targets": [
+        "J06"
+      ],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network/decisions/943899 · default and expanded · 1440x1000 and 820x1000 · en-US",
+      "evidence": "evidence/round-02/decisions-943899-default-1440x1000-en-US.png",
+      "observation": "In the first row of the votes table (counted 12,688,542), the cast line breaks in two: 'cast' on one line, '15,498,990' on the next, so the row is three lines tall. At these widths the TDH counted column is about 120 px with 12 px padding on each side, which leaves about 96 px, and an eight-digit cast line needs about 100. Seven-digit cast lines (cast 6,988,442, cast 5,731,160, cast 6,006,529) hold one line. In round 01 the same cast line sat on one line at 1440 and 820 (evidence/round-01/decisions-943899-default-1440x1000-en-US.png). At 390, where the padding is 8 px, it still holds one line (evidence/round-02/decisions-943899-default-390x844-en-US.png). The break appears in evidence/round-02/decisions-943899-default-820x1000-en-US.png and evidence/round-02/decisions-943899-expanded-1440x1000-en-US.png too.",
+      "consequence": "At the top of the largest table the cast figure separates from its label, and the same element is set two ways down one column. Any vote cast at 10,000,000 TDH or more will break the same way on tablet and desktop.",
+      "change": "Keep the cast line on one line at every width. From the sm breakpoint, widen the TDH column (for example from 7.5rem to 8.5rem, taking the width from the voter column) or reduce that cell's side padding. Then mark the cast line whitespace-nowrap so it never splits between word and figure. Keep it right-aligned under the counted figure.",
+      "acceptance_check": "At 1440x1000 and 820x1000 on 943899, default and expanded, 'cast 15,498,990' sits on one line, right-aligned under 12,688,542, and the row is two lines tall like the other cast rows. No counted or cast figure in any capture wraps or overflows its column, and the 390 layout is unchanged.",
+      "admission": "regression",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-009",
+      "targets": [
+        "J10"
+      ],
+      "severity": "P3",
+      "status": "open",
+      "where": "/museum/network/decisions/1336667 and 1052714 · default · 390x844 · en-US",
+      "evidence": "evidence/round-02/decisions-1336667-default-390x844-en-US.png",
+      "observation": "Under each voter, the last-vote stamp breaks after the comma on rows with a longer date ('24 August 2026, / 14:40', '6 December 2026, / 00:07'), while rows such as '26 August 2026, 08:11' hold one line. Row heights therefore alternate between two and three lines: about half the rows on 1336667, and four rows on 1052714 (evidence/round-02/decisions-1052714-default-390x844-en-US.png). In round 01 every stamp broke, so this has improved with the wider voter column and is not a regression.",
+      "consequence": "The uneven rhythm makes the phone list a little slower to scan. Every value is still readable.",
+      "change": "Optional: below sm, give the voter column the 10 to 15 px it needs (for example, narrow the Vote column, which holds at most 'Withdrawn', and trim the cell padding), then keep the stamp on one line with whitespace-nowrap.",
+      "acceptance_check": "At 390x844 on 1336667 and 1052714 every last-vote stamp sits on one line under its voter, with no overflow.",
+      "admission": null,
+      "reopen_reason": null
+    }
+  ],
+  "preserve": [
+    "Plain, ordered text and table with no cards, charts or decoration, native to the neighboring Voting section",
+    "Right-aligned tabular numerals with TDH units and UTC timestamps",
+    "Voter names as links in the existing link color, hairline row rules only",
+    "Explanatory lines above the table for time lock, undecided, 0 TDH and stored-total gaps",
+    "The provenance note under the table",
+    "Keyboard-operable disclosure with visible focus ring",
+    "No page-level horizontal overflow at 1440, 820 or 390",
+    "Single continuous table with the disclosure as a bordered button, chevron and 'Show fewer votes' label",
+    "Stronger For and Against figures and bold Decided date in the facts block",
+    "Cast figure folded under counted TDH only where it differs",
+    "Stacked mobile row with no sideways scroll and no header clipping",
+    "Voter column starting at the table's left edge, with handles whole on one line at every width",
+    "One right edge for counted and cast figures at 390, and column edges unbroken across the disclosure at 1440 and 390"
+  ]
+}

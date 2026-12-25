@@ -528,7 +528,7 @@ export default function ContentModerationDropGate({
   });
   const profileLabel = drop.author.handle
     ? `@${drop.author.handle}`
-    : "Blocked author";
+    : t(locale, "contentModeration.blockedAuthor");
   const revealedPersonalModeration = useRevealedPersonalModeration({
     hideAgain,
     isRevealed,

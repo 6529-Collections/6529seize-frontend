@@ -19,6 +19,7 @@ export function useCreateDropMetadataErrors({
     () => ({
       ...getMetadataNameErrors(metadata, locale),
       ...getIdentitySubmissionMetadataErrors({
+        locale,
         isIdentitySubmissionExperience:
           isIdentitySubmissionExperience && isDropMode,
         metadata,

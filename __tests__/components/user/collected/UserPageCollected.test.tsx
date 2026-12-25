@@ -1,3 +1,6 @@
+import { buildCollectedCardHref } from "@/helpers/profile-collected-navigation";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { t } from "@/i18n/messages";
 import { TransferProvider } from "@/components/nft-transfer/TransferState";
 import UserPageCollected from "@/components/user/collected/UserPageCollected";
 import { CollectedCollectionType, CollectionSort } from "@/entities/IProfile";
@@ -76,7 +79,16 @@ const mockUserPageCollectedCards = jest.fn((props: any) => (
   >
     <ul aria-label="Collected cards" tabIndex={-1}>
       <li>
-        <a href="/the-memes/1">Artwork</a>
+        <a
+          href={buildCollectedCardHref({
+            tokenPath: "/the-memes/1",
+            tokenId: 1,
+            collection: CollectedCollectionType.MEMES,
+            returnTo: props.returnTo,
+          })}
+        >
+          Artwork
+        </a>
       </li>
     </ul>
   </div>
@@ -301,16 +313,19 @@ describe("UserPageCollected", () => {
       });
       renderWithTransferProvider(<UserPageCollected profile={mockProfile} />);
       expect(screen.getByRole("status")).toHaveTextContent(
-        "No artwork matches these filters."
+        t("fr-FR", "user.collected.empty.filtered")
       );
       await userEvent.click(
-        screen.getByRole("button", { name: "Clear filters" })
+        screen.getByRole("button", {
+          name: t("fr-FR", "user.collected.empty.clearFilters"),
+        })
       );
       const query = getLastPushParams();
       expect(query.get("collection")).toBe(network ? "network" : null);
       for (const key of ["address", "subcollection", "szn", "seized", "page"])
         expect(query.has(key)).toBe(false);
-      expect(query.get("sort-direction")).toBe("asc");
+      // Network has no sort options, so its canonical URL drops sort params.
+      expect(query.get("sort-direction")).toBe(network ? null : "asc");
       expect(query.get("details")).toBe("open");
       expect(query.get("activity")).toBe("distributions");
       expect(query.get("distribution-page")).toBe("2");
@@ -422,6 +437,28 @@ describe("UserPageCollected", () => {
       ).toHaveAttribute("lang", lang);
     }
   );
+
+  it("keeps saved language choices out of card links", () => {
+    setLanguagePreference("fr-FR");
+    try {
+      renderWithTransferProvider(<UserPageCollected profile={mockProfile} />);
+      const link = screen.getByRole("link", { name: "Artwork" });
+      const params = new URLSearchParams({
+        returnTo: "/testuser/collected#collected-card-memes-1",
+      });
+      expect(link.closest("[lang]")).toHaveAttribute("lang", "fr-FR");
+      expect(link).toHaveAttribute("href", `/the-memes/1?${params.toString()}`);
+
+      act(() => setLanguagePreference("ja-JP"));
+      expect(screen.getByTestId("cards")).toHaveAttribute(
+        "data-locale",
+        "ja-JP"
+      );
+      expect(link).toHaveAttribute("href", `/the-memes/1?${params.toString()}`);
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
+  });
 
   it("shows loading state initially", () => {
     useQueryMock.mockReturnValue({
@@ -784,7 +821,7 @@ describe("UserPageCollected", () => {
     });
   });
 
-  it("uses network as a standalone canonical url without explicit default sort params", () => {
+  it("loads network tokens without a sort", () => {
     mockSearchParams.get.mockImplementation((key: string) => {
       if (key === "collection") return "network";
       return null;
@@ -795,16 +832,28 @@ describe("UserPageCollected", () => {
 
     expect(useQueryMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        queryKey: expect.arrayContaining([
-          "XTDH_TOKENS",
-          "testuser",
-          1,
-          24,
-          "XTDH",
-          "DESC",
-        ]),
+        queryKey: ["XTDH_TOKENS", "testuser", 1, 24, null],
       })
     );
+  });
+
+  it("drops legacy xTDH sort params from network urls", async () => {
+    const user = userEvent.setup();
+    useSearchParamsMock.mockReturnValue(
+      new URLSearchParams(
+        "collection=network&sort-by=xtdh_day&sort-direction=asc&page=2"
+      )
+    );
+
+    renderWithTransferProvider(<UserPageCollected profile={mockProfile} />);
+    routerPush.mockClear();
+
+    await user.click(screen.getByTestId("filters-set-szn"));
+
+    const params = getLastPushParams();
+    expect(params.get("collection")).toBe("network");
+    expect(params.get("sort-by")).toBeNull();
+    expect(params.get("sort-direction")).toBeNull();
   });
 
   it("passes normalized locale search params to network cards", () => {

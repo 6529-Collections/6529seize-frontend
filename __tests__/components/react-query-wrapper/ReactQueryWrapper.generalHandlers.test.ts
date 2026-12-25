@@ -19,7 +19,7 @@ it("cancels inactive wave prefetches before auth invalidation", async () => {
       return previousViewer.promise;
     },
   });
-  client.setQueryData([QueryKey.GLOBAL_TDH_STATS], { total: 1 });
+  client.setQueryData([QueryKey.TDH_RULES], { total: 1 });
 
   invalidateAuthSensitiveQueries();
   const wasAborted = requestSignal?.aborted;
@@ -28,7 +28,7 @@ it("cancels inactive wave prefetches before auth invalidation", async () => {
 
   expect(wasAborted).toBe(true);
   expect(client.getQueryData(waveKey)).toBeUndefined();
-  expect(client.getQueryData([QueryKey.GLOBAL_TDH_STATS])).toEqual({
+  expect(client.getQueryData([QueryKey.TDH_RULES])).toEqual({
     total: 1,
   });
 

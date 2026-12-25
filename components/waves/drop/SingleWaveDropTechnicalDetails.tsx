@@ -1,5 +1,10 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
+import { t } from "@/i18n/messages";
+import { formatNumber } from "@/i18n/format";
+import "@/i18n/namespaces/wave-drop-controls";
 import { useAuth } from "@/components/auth/Auth";
 import CopyIcon from "@/components/utils/icons/CopyIcon";
 import EnsAddressDisplay from "@/components/utils/input/ens-address/EnsAddressDisplay";
@@ -153,6 +158,7 @@ export const SingleWaveDropTechnicalDetails = ({
   drop,
   emphasizeControls = false,
 }: SingleWaveDropTechnicalDetailsProps) => {
+  const locale = useBrowserLocale();
   const [isOpen, setIsOpen] = useState(false);
   const shouldReduceMotion = useReducedMotion() ?? false;
   const { setToast } = useAuth();
@@ -165,7 +171,7 @@ export const SingleWaveDropTechnicalDetails = ({
       const writeText = navigator?.clipboard?.writeText;
       if (!writeText) {
         setToast({
-          message: "Unable to copy to clipboard.",
+          message: t(locale, "waves.dropControls.technical.copyFailed"),
           type: "error",
         });
         return;
@@ -174,18 +180,18 @@ export const SingleWaveDropTechnicalDetails = ({
         .call(navigator.clipboard, value)
         .then(() => {
           setToast({
-            message: "Copied to clipboard.",
+            message: t(locale, "waves.dropControls.technical.copySuccess"),
             type: "success",
           });
         })
         .catch(() => {
           setToast({
-            message: "Unable to copy to clipboard.",
+            message: t(locale, "waves.dropControls.technical.copyFailed"),
             type: "error",
           });
         });
     },
-    [setToast]
+    [locale, setToast]
   );
 
   const { paymentDetails, airdropEntries, allowlistBatches } = useMemo(() => {
@@ -238,7 +244,7 @@ export const SingleWaveDropTechnicalDetails = ({
                 : "tw-text-iron-400"
             }`}
           >
-            Technical details
+            {t(locale, "waves.dropControls.technical.detailsLabel")}
           </span>
           <m.div
             animate={{ rotate: isOpen ? 180 : 0 }}
@@ -268,10 +274,10 @@ export const SingleWaveDropTechnicalDetails = ({
                 {paymentDetails.address && (
                   <div className="tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900/40 tw-p-4">
                     <div className="tw-mb-3 tw-text-[10px] tw-uppercase tw-tracking-wide tw-text-iron-500">
-                      Payment Address
+                      {t(locale, "waveStreamControls.actions.paymentAddress")}
                       {paymentDetails.designatedPayeeName && (
                         <span className="tw-ml-1 tw-text-white">
-                          &ndash; Designated Payee:{" "}
+                          {t(locale, "waveDropControls.designatedPayeeLabel")}{" "}
                           <span className="tw-normal-case">
                             {paymentDetails.designatedPayeeName}
                           </span>
@@ -286,9 +292,9 @@ export const SingleWaveDropTechnicalDetails = ({
                         type="button"
                         onClick={() => copyToClipboard(paymentDetails.address)}
                         className="tw-flex tw-shrink-0 tw-items-center tw-justify-center tw-rounded tw-border-0 tw-bg-transparent tw-p-1.5 tw-text-iron-400 tw-transition-colors desktop-hover:hover:tw-bg-iron-800/60 desktop-hover:hover:tw-text-iron-200 motion-reduce:tw-transition-none"
-                        title="Copy address"
+                        title={t(locale, "waveDropControls.copyAddressAction")}
                         data-tooltip-id={tooltipId}
-                        data-tooltip-content="Copy"
+                        data-tooltip-content={t(locale, "common.copy")}
                       >
                         <span className="tw-inline-flex tw-scale-75">
                           <CopyIcon />
@@ -301,7 +307,7 @@ export const SingleWaveDropTechnicalDetails = ({
                 {airdropEntries.length > 0 && (
                   <div className="tw-rounded-lg tw-border tw-border-solid tw-border-iron-900 tw-bg-iron-900/40 tw-p-4">
                     <div className="tw-mb-3 tw-text-[10px] tw-uppercase tw-tracking-wide tw-text-iron-500">
-                      Airdrop
+                      {t(locale, "waves.dropControls.technical.airdropLabel")}
                     </div>
                     <div className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-iron-800 tw-rounded-lg tw-border tw-border-solid tw-border-iron-900 tw-bg-iron-900">
                       {airdropEntries.map((entry) => (
@@ -314,15 +320,21 @@ export const SingleWaveDropTechnicalDetails = ({
                           </div>
                           <div className="tw-flex tw-shrink-0 tw-items-center tw-gap-2">
                             <div className="tw-font-medium tw-text-iron-400">
-                              ×{entry.count}
+                              ×
+                              {formatNumber(locale, entry.count, {
+                                maximumFractionDigits: 20,
+                              })}
                             </div>
                             <button
                               type="button"
                               onClick={() => copyToClipboard(entry.address)}
                               className="tw-flex tw-shrink-0 tw-items-center tw-justify-center tw-rounded tw-border-0 tw-bg-transparent tw-p-1.5 tw-text-iron-400 tw-transition-colors desktop-hover:hover:tw-bg-iron-800/60 desktop-hover:hover:tw-text-iron-200 motion-reduce:tw-transition-none"
-                              title="Copy address"
+                              title={t(
+                                locale,
+                                "waveDropControls.copyAddressAction"
+                              )}
                               data-tooltip-id={tooltipId}
-                              data-tooltip-content="Copy"
+                              data-tooltip-content={t(locale, "common.copy")}
                             >
                               <span className="tw-inline-flex tw-scale-75">
                                 <CopyIcon />
@@ -338,7 +350,7 @@ export const SingleWaveDropTechnicalDetails = ({
                 {allowlistBatches.length > 0 && (
                   <div className="tw-border tw-border-solid tw-border-iron-900 tw-bg-iron-900/40 tw-p-4">
                     <div className="tw-mb-3 tw-text-[10px] tw-uppercase tw-tracking-wide tw-text-iron-500">
-                      Allowlist
+                      {t(locale, "waves.dropControls.technical.allowlistLabel")}
                     </div>
                     <div className="tw-space-y-3">
                       {allowlistBatches.map((batch) => (
@@ -348,7 +360,10 @@ export const SingleWaveDropTechnicalDetails = ({
                         >
                           <div>
                             <div className="tw-text-[10px] tw-text-iron-500">
-                              Contract Address
+                              {t(
+                                locale,
+                                "waveDropControls.contractAddressLabel"
+                              )}
                             </div>
                             <div className="tw-flex tw-items-center tw-justify-between tw-gap-2">
                               <div className="tw-line-clamp-1 tw-break-all tw-font-mono tw-text-xs tw-font-medium tw-text-iron-200">
@@ -358,9 +373,12 @@ export const SingleWaveDropTechnicalDetails = ({
                                 type="button"
                                 onClick={() => copyToClipboard(batch.contract)}
                                 className="tw-flex tw-shrink-0 tw-items-center tw-justify-center tw-rounded tw-border-0 tw-bg-transparent tw-p-1.5 tw-text-iron-400 tw-transition-colors desktop-hover:hover:tw-bg-iron-800/60 desktop-hover:hover:tw-text-iron-200 motion-reduce:tw-transition-none"
-                                title="Copy address"
+                                title={t(
+                                  locale,
+                                  "waveDropControls.copyAddressAction"
+                                )}
                                 data-tooltip-id={tooltipId}
-                                data-tooltip-content="Copy"
+                                data-tooltip-content={t(locale, "common.copy")}
                               >
                                 <span className="tw-inline-flex tw-scale-75">
                                   <CopyIcon />
@@ -371,7 +389,10 @@ export const SingleWaveDropTechnicalDetails = ({
                           {batch.tokenIds && (
                             <div className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-2">
                               <div className="tw-mb-2 tw-text-[10px] tw-text-iron-500">
-                                Token IDs
+                                {t(
+                                  locale,
+                                  "waves.dropControls.technical.tokenIdsLabel"
+                                )}
                               </div>
                               <div className="tw-font-mono tw-text-xs tw-font-medium tw-text-iron-200">
                                 {batch.tokenIds}

@@ -63,6 +63,70 @@ function select(
   });
   return outputs;
 }
+it.each([
+  { files: 99, namespace: false, required: true, shards: 1 },
+  { files: 100, namespace: false, required: true, shards: 4 },
+  { files: 100, namespace: false, required: false, shards: 1 },
+  { files: 0, namespace: true, required: true, shards: 4 },
+  { files: 0, namespace: true, required: false, shards: 1 },
+])(
+  "selects related Jest shards for $files UI files, namespace=$namespace, required=$required",
+  ({ files, namespace, required, shards }) => {
+    const changedFiles = Array.from(
+      { length: files },
+      (_, index) => `components/Card${index}.tsx`
+    );
+    if (namespace) {
+      changedFiles.push("i18n/namespaces/subscription-rollover.ts");
+    }
+    const outputs = select(changedFiles, { jest_changed: { required } });
+    const { include } = JSON.parse(outputs["app_check_matrix"]!);
+    expect(include).toEqual([
+      expect.objectContaining({ lane: "quality", relatedShards: shards }),
+      ...Array.from({ length: shards === 1 ? 0 : shards }, (_, index) =>
+        expect.objectContaining({
+          lane: `jest-related-${index + 1}`,
+          shard: index + 1,
+          relatedShards: shards,
+        })
+      ),
+    ]);
+    const steps = workflow.jobs["app-checks"]!.steps;
+    const jestStep = steps.find(
+      (step) => step.name === "Run related Jest tests"
+    );
+    expect(jestStep?.if).toContain("startsWith(matrix.lane, 'jest-related-')");
+    expect(jestStep?.if).toContain("matrix.lane == 'quality'");
+    expect(jestStep?.env).toEqual({
+      JEST_SHARDS: "${{ matrix.relatedShards }}",
+      JEST_SHARD: "${{ matrix.shard || 0 }}",
+    });
+  }
+);
+
+it.each([
+  { file: "i18n/locales.ts", required: true, shards: 4 },
+  { file: "i18n/localeDictionaries.ts", required: true, shards: 4 },
+  { file: "i18n/localeDictionaries.ts", required: false, shards: 1 },
+  { file: "i18n/messages/fr-FR.ts", required: true, shards: 1 },
+])(
+  "keeps all related checks for $file (required=$required)",
+  ({ file, required, shards }) => {
+    const outputs = select([file], { jest_changed: { required } });
+    const { include } = JSON.parse(outputs["app_check_matrix"]!);
+    expect(include).toEqual([
+      expect.objectContaining({ lane: "quality", relatedShards: shards }),
+      ...Array.from({ length: shards === 1 ? 0 : shards }, (_, index) =>
+        expect.objectContaining({
+          lane: `jest-related-${index + 1}`,
+          shard: index + 1,
+          relatedShards: shards,
+        })
+      ),
+    ]);
+  }
+);
+
 const NATIVE_COMPETITION_SHARDS = [1, 2, 3, 4].map((shard) => ({
   lane: "playwright-native-competition",
   label: `Native competitions shard ${shard}/4`,
@@ -179,6 +243,30 @@ it("selects every core browser lane when their shared workflow changes", () => {
     ],
   });
 });
+it("runs every smoke shard with a separate report and retains any failure", () => {
+  const job = workflow.jobs["core-playwright-checks"]!;
+  const step = job.steps.find(
+    (item) => item.name === "Run small Playwright smoke pack"
+  )!;
+  expect(step.if).toBe("matrix.lane == 'playwright-smoke'");
+  expect(step.env?.["PLAYWRIGHT_READONLY"]).toBe("1");
+  expect(step).not.toHaveProperty("continue-on-error");
+  expect(
+    step.run
+      ?.trim()
+      .split("\n")
+      .map((line) => line.trim())
+  ).toEqual([
+    "failed=0",
+    "for shard in 1 2 3 4; do",
+    'export PLAYWRIGHT_OUTPUT_DIR="test-results/playwright/smoke-$shard"',
+    'export PLAYWRIGHT_HTML_REPORT_DIR="playwright-report/smoke-$shard"',
+    './bin/6529 run test:e2e:smoke --shard="$shard/4" || failed=1',
+    "done",
+    'exit "$failed"',
+  ]);
+});
+
 it("runs the isolated Collect and market specs on both supported browser viewports", () => {
   const job = workflow.jobs["core-playwright-checks"]!;
   const step = job.steps.find(
@@ -212,9 +300,26 @@ it("partitions the full native competition pack across four uniquely identified 
   const step = job.steps.find(
     (item) => item.name === "Run native competition browser regression pack"
   )!;
-  expect(step.run).toBe(
-    './bin/6529 run test:e2e:native-competition-sandbox --shard="$NATIVE_COMPETITION_SHARD" --grep-invert="$NATIVE_SHARED_POST_CASE"'
-  );
+  expect(step.env?.["NATIVE_COMPETITION_JOB"]).toBe("${{ matrix.shard }}");
+  expect(step).not.toHaveProperty("continue-on-error");
+  expect(
+    step.run
+      ?.trim()
+      .split("\n")
+      .map((line) => line.trim())
+  ).toEqual([
+    "last=$((2 * NATIVE_COMPETITION_JOB))",
+    "first_failure=0",
+    'for shard in "$((last - 1))" "$last"; do',
+    'PLAYWRIGHT_OUTPUT_DIR="$PLAYWRIGHT_OUTPUT_DIR/$shard" \\',
+    'PLAYWRIGHT_HTML_REPORT_DIR="$PLAYWRIGHT_HTML_REPORT_DIR/$shard" \\',
+    `./bin/6529 run test:e2e:native-competition-sandbox --shard="$shard/${2 * NATIVE_COMPETITION_SHARDS.length}" --grep-invert="$NATIVE_SHARED_POST_CASE|$NATIVE_INTERACTION_SPECS" || {`,
+    "status=$?",
+    "if (( first_failure == 0 )); then first_failure=$status; fi",
+    "}",
+    "done",
+    'exit "$first_failure"',
+  ]);
   const sharedPost = job.steps.find(
     (item) =>
       item.name === "Run shared-post history with a fresh fixture server"
@@ -232,10 +337,6 @@ it("partitions the full native competition pack across four uniquely identified 
   expect(job.steps.indexOf(sharedPost)).toBeGreaterThan(
     job.steps.indexOf(step)
   );
-  // The shard total must match the number of matrix jobs, or tests are lost.
-  expect(step.env?.["NATIVE_COMPETITION_SHARD"]).toBe(
-    `\${{ matrix.shard }}/${NATIVE_COMPETITION_SHARDS.length}`
-  );
   // Fresh CI checkouts never reuse Turbopack's dev filesystem cache; its
   // restore can panic and stop the dev server mid-pack.
   expect(step.env?.["NEXT_DEV_TURBOPACK_FS_CACHE"]).toBe("0");
@@ -245,6 +346,31 @@ it("partitions the full native competition pack across four uniquely identified 
   expect(upload).toHaveProperty(
     "with.name",
     "app-pr-ci-results-${{ matrix.lane }}${{ matrix.shard && format('-{0}', matrix.shard) || '' }}-${{ github.event.pull_request.number || github.run_id }}"
+  );
+});
+
+it("runs both halves of the excluded interaction specs with independent reports even after a competition failure", () => {
+  const job = workflow.jobs["core-playwright-checks"]!;
+  const main = job.steps.find((step) => step.id === "native_competition")!;
+  const interactions = job.steps.find(
+    (step) => step.env?.["NATIVE_INTERACTION_SHARD"]
+  )!;
+  expect(job.env?.["NATIVE_INTERACTION_SPECS"]).toBe(
+    "(android-back|chat-render-budget|mobile-gestures)-sandbox\\.spec\\.ts"
+  );
+  expect(job.steps.indexOf(interactions)).toBeGreaterThan(
+    job.steps.indexOf(main)
+  );
+  expect(interactions.if).toBe(
+    "matrix.lane == 'playwright-native-competition' && (matrix.shard == '1' || matrix.shard == '2') && (success() || steps.native_competition.outcome == 'failure')"
+  );
+  expect(interactions.env).toMatchObject({
+    NATIVE_INTERACTION_SHARD: "${{ matrix.shard }}/2",
+    PLAYWRIGHT_OUTPUT_DIR: "test-results/playwright/native-interactions",
+    PLAYWRIGHT_HTML_REPORT_DIR: "playwright-report/native-interactions",
+  });
+  expect(interactions.run).toBe(
+    './bin/6529 run test:e2e:native-competition-sandbox --shard="$NATIVE_INTERACTION_SHARD" --grep="$NATIVE_INTERACTION_SPECS" --grep-invert="$NATIVE_SHARED_POST_CASE"'
   );
 });
 
@@ -259,18 +385,12 @@ it("shards the critical-shell profile pages pack beside the route-shell job", ()
         label: "Playwright critical shell",
         runner: "ubuntu-latest",
       },
-      {
+      ...[1, 2, 3, 4].map((shard) => ({
         lane: "playwright-critical-shell-profile",
-        label: "Critical shell profile pages shard 1/2",
+        label: `Critical shell profile pages shard ${shard}/4`,
         runner: "ubuntu-latest",
-        shard: 1,
-      },
-      {
-        lane: "playwright-critical-shell-profile",
-        label: "Critical shell profile pages shard 2/2",
-        runner: "ubuntu-latest",
-        shard: 2,
-      },
+        shard,
+      })),
     ],
   });
   const job = workflow.jobs["core-playwright-checks"]!;
@@ -290,12 +410,31 @@ it("shards the critical-shell profile pages pack beside the route-shell job", ()
     (item) => item.name === "Run own-profile Following browser regression pack"
   )!;
   expect(profile.if).toBe("matrix.lane == 'playwright-critical-shell-profile'");
-  expect(profile.run).toBe(
-    './bin/6529 run test:e2e:profile-following-sandbox --shard="$PROFILE_FOLLOWING_SHARD"'
-  );
-  expect(profile.env?.["PROFILE_FOLLOWING_SHARD"]).toBe(
-    "${{ matrix.shard }}/2"
-  );
+  expect(profile).not.toHaveProperty("continue-on-error");
+  expect(profile.env).toMatchObject({
+    PROFILE_FOLLOWING_JOB: "${{ matrix.shard }}",
+    PLAYWRIGHT_OUTPUT_DIR: "test-results/playwright/profile-following",
+    PLAYWRIGHT_HTML_REPORT_DIR: "playwright-report/profile-following",
+  });
+  expect(
+    profile.run
+      ?.trim()
+      .split("\n")
+      .map((line) => line.trim())
+  ).toEqual([
+    "last=$((3 * PROFILE_FOLLOWING_JOB))",
+    "first_failure=0",
+    'for shard in "$((last - 2))" "$((last - 1))" "$last"; do',
+    'PLAYWRIGHT_OUTPUT_DIR="$PLAYWRIGHT_OUTPUT_DIR/$shard" \\',
+    'PLAYWRIGHT_HTML_REPORT_DIR="$PLAYWRIGHT_HTML_REPORT_DIR/$shard" \\',
+    './bin/6529 run test:e2e:profile-following-sandbox --shard="$shard/12" || {',
+    "status=$?",
+    "if (( first_failure == 0 )); then first_failure=$status; fi",
+    "}",
+    "done",
+    'exit "$first_failure"',
+  ]);
+  expect(profile.env?.["NODE_OPTIONS"]).toBe("--max-old-space-size=4096");
 });
 
 it.each([

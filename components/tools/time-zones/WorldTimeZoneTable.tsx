@@ -1,5 +1,7 @@
 "use client";
+import "@/i18n/namespaces/world-time-zones";
 
+import { selectCountKey } from "@/i18n/count-key";
 import clsx from "clsx";
 import {
   useDeferredValue,
@@ -10,7 +12,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
@@ -66,10 +68,11 @@ function getResultCountText(
       total: formatInteger(locale, count),
     });
   }
-  const key =
-    selectPluralCategory(locale, count) === "one"
-      ? "tools.timeZones.table.resultCount.one"
-      : "tools.timeZones.table.resultCount.other";
+  const key = selectCountKey(locale, count, {
+    one: "tools.timeZones.table.resultCount.one",
+    other: "tools.timeZones.table.resultCount.other",
+    few: "tools.timeZones.table.resultCount.few",
+  });
   return t(locale, key, { count: formatInteger(locale, count) });
 }
 
@@ -303,10 +306,11 @@ export default function WorldTimeZoneTable({
     }));
   };
 
-  const unsupportedKey =
-    selectPluralCategory(locale, unsupportedCount) === "one"
-      ? "tools.timeZones.table.unsupported.one"
-      : "tools.timeZones.table.unsupported.other";
+  const unsupportedKey = selectCountKey(locale, unsupportedCount, {
+    one: "tools.timeZones.table.unsupported.one",
+    other: "tools.timeZones.table.unsupported.other",
+    few: "tools.timeZones.table.unsupported.few",
+  });
 
   return (
     <section
@@ -364,7 +368,12 @@ export default function WorldTimeZoneTable({
           })}
         </p>
       ) : null}
-      <div className="tw-mt-4 tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950">
+      <div
+        role="group"
+        aria-labelledby="world-time-zones-table-heading"
+        tabIndex={0}
+        className="tw-mt-4 tw-overflow-x-auto tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+      >
         <table className="tw-w-full tw-border-collapse">
           <caption className="tw-sr-only">
             {t(locale, "tools.timeZones.table.caption")}

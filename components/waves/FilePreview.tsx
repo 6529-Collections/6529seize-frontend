@@ -1,3 +1,4 @@
+import { formatPercent } from "@/i18n/format";
 import { getPreparedDropImagePreview } from "@/services/uploads/prepareDropImage";
 import { getContentType } from "@/services/uploads/mediaUploadMimeType";
 import React from "react";
@@ -69,11 +70,14 @@ const getFileIcon = (file: File) => {
   return faFile;
 };
 
-const FileTypePreview: React.FC<{ file: File }> = ({ file }) => (
+const FileTypePreview: React.FC<{ file: File; label: string }> = ({
+  file,
+  label,
+}) => (
   <div
     role="img"
     className="tw-relative tw-flex tw-h-full tw-w-full tw-items-center tw-justify-center tw-px-3 tw-text-iron-300"
-    aria-label={`${getFileExtension(file, "FILE")} file: ${file.name}`}
+    aria-label={label}
   >
     <FontAwesomeIcon icon={getFileIcon(file)} className="tw-size-7" />
     <div
@@ -134,7 +138,13 @@ const FilePreview: React.FC<FilePreviewProps> = ({
                 // Mount after preparation so the memoized preview reads the completed URL.
                 !isPreparingAvif && <ImageFilePreview file={file.file} />
               ) : (
-                <FileTypePreview file={file.file} />
+                <FileTypePreview
+                  file={file.file}
+                  label={t(locale, "drop.upload.fileLabel", {
+                    extension: getFileExtension(file.file, "FILE"),
+                    name: file.file.name,
+                  })}
+                />
               )}
               {isUploading && (
                 <>
@@ -155,7 +165,7 @@ const FilePreview: React.FC<FilePreviewProps> = ({
                     >
                       {isProcessingImage
                         ? t(locale, "drop.media.processing")
-                        : `${Math.round(progress)}%`}
+                        : formatPercent(locale, Math.round(progress) / 100, 0)}
                     </output>
                   </div>
                 </>

@@ -89,6 +89,7 @@ describe("network pages render", () => {
     expect(
       screen.getByText("Additional complete sets and boost precision")
     ).toBeInTheDocument();
+    expect(screen.getByRole("article")).not.toHaveTextContent(/xTDH/i);
   });
 
   it("renders Definitions page", () => {

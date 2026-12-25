@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { t } from "@/i18n/messages";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ApiWaveRepSummary } from "@/generated/models/ApiWaveRepSummary";
 import type { ApiWaveScore } from "@/generated/models/ApiWaveScore";
 import { WaveTrustSignals } from "@/components/waves/WaveTrustSignals";
@@ -24,6 +26,38 @@ describe("WaveTrustSignals", () => {
     expect(screen.getByText("83")).toBeInTheDocument();
     expect(screen.getByText("92")).toBeInTheDocument();
     expect(screen.getByLabelText(/Wave REP positive/)).toBeInTheDocument();
+  });
+
+  it("switches the accessible summary and hover card together", () => {
+    render(
+      <WaveTrustSignals
+        waveRep={waveRep}
+        waveScore={waveScore}
+        variant="header-inline"
+        mode="summary"
+        learnMoreHref="/network/wave-score"
+      />
+    );
+    const button = screen.getByRole("button", { name: /^Wave score 83\./ });
+    try {
+      act(() => setLanguagePreference("fr-FR"));
+      expect(button.getAttribute("aria-label")).toContain(
+        t("fr-FR", "waves.score.summary.scoreAria", { visibilityScore: "83" })
+      );
+      fireEvent.click(button);
+      expect(
+        screen.getByRole("dialog", {
+          name: t("fr-FR", "waves.score.summary.detailsAriaLabel"),
+        })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", {
+          name: t("fr-FR", "waves.score.summary.learnMore"),
+        })
+      ).toHaveAttribute("href", "/network/wave-score");
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("renders one combined score badge in summary mode", () => {
@@ -113,6 +147,7 @@ describe("WaveTrustSignals", () => {
 
     expect(summaryBadge).not.toBeNull();
     expect(screen.queryByText("Score")).not.toBeInTheDocument();
+    expect(summaryBadge).toHaveClass("tw-min-h-6", "tw-min-w-[2.35rem]");
     expect(summaryBadge).not.toHaveAttribute("data-tooltip-content");
     expect(summaryBadge).not.toHaveAttribute("data-tooltip-id");
     expect(summaryBadge).not.toHaveAttribute("title");

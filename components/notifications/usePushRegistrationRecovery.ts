@@ -1,5 +1,6 @@
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { flushPendingPushLogouts } from "@/services/notifications/push-installation";
+import { PushNotifications } from "@capacitor/push-notifications";
 import { useEffect, useRef, type RefObject } from "react";
 
 export function usePushRegistrationRecovery({
@@ -8,6 +9,7 @@ export function usePushRegistrationRecovery({
   initializeNotifications,
   profileRef,
   retryPendingRef,
+  iosPermissionDeniedRef,
   inFlightRef,
   onError,
 }: {
@@ -16,6 +18,7 @@ export function usePushRegistrationRecovery({
   initializeNotifications: (profile?: ApiIdentity) => Promise<void>;
   profileRef: RefObject<ApiIdentity | null>;
   retryPendingRef: RefObject<boolean>;
+  iosPermissionDeniedRef: RefObject<boolean>;
   inFlightRef: RefObject<Promise<void> | null>;
   onError: (error: unknown) => void;
 }): void {
@@ -24,12 +27,21 @@ export function usePushRegistrationRecovery({
     const becameActive = isActive && !wasActiveRef.current;
     wasActiveRef.current = isActive;
     let current = true;
-    const flush = (retryRegistration: boolean) => {
+    const flush = (retryRegistration: boolean, checkIosPermission = false) => {
       void (async () => {
         const reconciled = await flushPendingPushLogouts();
-        const registrationFailed = retryRegistration && retryPendingRef.current;
+        const needsRegistration =
+          reconciled || (retryRegistration && retryPendingRef.current);
+        const permissionRestored =
+          !needsRegistration &&
+          current &&
+          isCapacitor &&
+          checkIosPermission &&
+          iosPermissionDeniedRef.current &&
+          (await PushNotifications.checkPermissions()).receive === "granted";
         if (
-          (reconciled || registrationFailed) &&
+          (needsRegistration ||
+            (permissionRestored && iosPermissionDeniedRef.current)) &&
           !inFlightRef.current &&
           current &&
           isCapacitor &&
@@ -40,7 +52,7 @@ export function usePushRegistrationRecovery({
       })().catch(onError);
     };
     // Callback/auth changes already have their own initialization path.
-    if (isActive) flush(becameActive);
+    if (isActive) flush(becameActive, becameActive);
     const onOnline = () => flush(true);
     globalThis.addEventListener("online", onOnline);
     return () => {
@@ -53,6 +65,7 @@ export function usePushRegistrationRecovery({
     initializeNotifications,
     profileRef,
     retryPendingRef,
+    iosPermissionDeniedRef,
     inFlightRef,
     onError,
   ]);

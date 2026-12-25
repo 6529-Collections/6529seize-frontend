@@ -16,5 +16,14 @@ export const LIST_LINK = `tw-break-words tw-text-primary-300 tw-no-underline hov
 export const PAGE_COLUMN =
   "tw-mx-auto tw-w-full tw-min-w-0 tw-max-w-[1324px] tw-px-4 sm:tw-px-6 lg:tw-px-8";
 
+/**
+ * The bar of a box that scrolls on its own (a signed statement, a
+ * standard's document, a wide table or block of code in a text): thin, an
+ * iron thumb on a clear track and no arrow buttons, brighter under a
+ * pointer. The box stays focusable so a keyboard can scroll it.
+ */
+export const SCROLL_AREA =
+  "tw-scrollbar-thin tw-scrollbar-track-transparent tw-scrollbar-thumb-iron-700 tw-scrollbar-thumb-rounded-full desktop-hover:hover:tw-scrollbar-thumb-iron-500";
+
 /** Quiet outlined control, at least 44 px tall on touch. */
 export const QUIET_BUTTON = `tw-inline-flex tw-min-h-11 tw-items-center tw-justify-center tw-gap-2 tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-black/60 tw-px-3 tw-text-sm tw-font-medium tw-text-iron-100 hover:tw-border-iron-400 hover:tw-text-white disabled:tw-cursor-not-allowed disabled:tw-opacity-40 ${FOCUS_RING}`;

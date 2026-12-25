@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/group-criteria";
 import {
   GROUP_CREATE_PANEL_STYLES,
   GROUP_CREATE_TITLE_STYLES,
@@ -17,6 +20,7 @@ import RepCategorySearch, {
 import { ApiGroupFilterDirection } from "@/generated/models/ApiGroupFilterDirection";
 import { useState } from "react";
 import PositiveOnlyToggle from "./rep/PositiveOnlyToggle";
+import { useNetworkGroup } from "@/components/groups/assignment/networkGroupContext";
 
 export default function GroupCreateRep({
   rep,
@@ -25,16 +29,25 @@ export default function GroupCreateRep({
   readonly rep: ApiCreateGroupDescription["rep"];
   readonly setRep: (rep: ApiCreateGroupDescription["rep"]) => void;
 }) {
+  const locale = useBrowserLocale();
   const [positiveOnly, setPositiveOnly] = useState(false);
+  // A group on the 6529 Network counts REP received, so the giver stays
+  // the giver: no choice of direction. REP given, loaded from 6529.io,
+  // keeps the choice shown so it can be changed.
+  const networkGroup = useNetworkGroup();
+  const givenSet =
+    Boolean(rep.user_identity) &&
+    rep.direction === ApiGroupFilterDirection.Sent;
+  const showDirection = !networkGroup || givenSet;
 
   const IDENTITY_LABEL: Record<ApiGroupFilterDirection, string> = {
-    [ApiGroupFilterDirection.Received]: "From Identity",
-    [ApiGroupFilterDirection.Sent]: "To Identity",
+    [ApiGroupFilterDirection.Received]: t(locale, "groupCriteria.fromIdentity"),
+    [ApiGroupFilterDirection.Sent]: t(locale, "groupCriteria.toIdentity"),
   };
 
   const identityLabel = rep.direction
     ? IDENTITY_LABEL[rep.direction]
-    : "Identity";
+    : t(locale, "user.profile.tabs.identity");
   return (
     <div className={GROUP_CREATE_PANEL_STYLES}>
       <div className="tw-flex tw-flex-col tw-space-y-4">
@@ -43,7 +56,7 @@ export default function GroupCreateRep({
             <div>
               <p className={GROUP_CREATE_TITLE_STYLES}>Rep</p>
               <p className={GROUP_CREATE_DESCRIPTION_STYLES}>
-                Set the giver, rep category, and minimum rep.
+                {t(locale, "groupCriteria.rep.setDetails")}
               </p>
             </div>
             <PositiveOnlyToggle
@@ -51,7 +64,16 @@ export default function GroupCreateRep({
               setPositiveOnly={setPositiveOnly}
             />
           </div>
-          {rep.user_identity && rep.direction && (
+          {networkGroup && givenSet && (
+            <p className={`tw-mb-4 ${GROUP_CREATE_DESCRIPTION_STYLES}`}>
+              {t(locale, "groupCriteria.rep.receivedOnly", {
+                direction: t(locale, "groupCriteria.direction.from", {
+                  metric: "Rep",
+                }),
+              })}
+            </p>
+          )}
+          {showDirection && rep.user_identity && rep.direction !== null && (
             <div className="tw-mb-4">
               <GroupCreateDirection
                 direction={rep.direction}
@@ -66,7 +88,13 @@ export default function GroupCreateRep({
               identity={rep.user_identity}
               label={identityLabel}
               setIdentity={(identity) =>
-                setRep({ ...rep, user_identity: identity })
+                setRep({
+                  ...rep,
+                  user_identity: identity,
+                  ...(networkGroup
+                    ? { direction: ApiGroupFilterDirection.Received }
+                    : {}),
+                })
               }
             />
             <RepCategorySearch
@@ -78,7 +106,7 @@ export default function GroupCreateRep({
           <div className="tw-mt-4 lg:tw-mt-5">
             <GroupCreateNumericValue
               value={rep.min}
-              label="Rep at least"
+              label={t(locale, "groupCriteria.rep.minimumLabel")}
               labelId="floating_rep"
               setValue={(value) => setRep({ ...rep, min: value })}
             />

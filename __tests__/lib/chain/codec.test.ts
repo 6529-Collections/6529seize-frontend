@@ -3,7 +3,7 @@
  */
 import { createHash } from "node:crypto";
 
-import { hashTypedData, keccak256, stringToBytes, type Hex, type TypedDataDefinition } from "viem";
+import { hashTypedData, type Hex, type TypedDataDefinition } from "viem";
 
 import { decodeCe, encodeCe, hexBytes, sortSetEntries, toHex } from "@/lib/chain/codec/ce";
 import {
@@ -39,9 +39,11 @@ import {
   tag,
 } from "@/lib/chain/codec/ids";
 import { EXAMPLE_DEVNET } from "@/lib/chain/codec/network";
+import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import {
   CAPABILITY_GRANT,
-  COMPETITION_CREATE,
+  DECISION_CONFIG,
+  DECISION_CREATE,
   IDENTITY_CREATE,
   OPERATIONS,
   RATING_SET,
@@ -49,7 +51,6 @@ import {
   VOTE_SET,
   WAVE_CREATE,
   type CapabilityGrantBody,
-  type CompetitionCreateBody,
   type IdentityCreateBody,
   type OperationSchema,
   type RatingSetBody,
@@ -80,6 +81,7 @@ import {
   u8,
 } from "@/lib/chain/codec/schema";
 
+import { decisionBody, groupNone, kc, MAX_VOTE_ABS, ZERO32 } from "./fixtures/decision-create";
 import {
   DAY_MS,
   DERIVED,
@@ -98,7 +100,6 @@ import {
   type WorkedExample,
 } from "./fixtures/design-vectors";
 
-const ZERO32: Hex = `0x${"00".repeat(32)}`;
 const SECP256K1_N: bigint = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
 /** A uint256 as 64 hex digits, so every signature vector has a fixed width. */
 const hex32 = (value: bigint): string => value.toString(16).padStart(64, "0");
@@ -106,7 +107,6 @@ const N_HEX = hex32(SECP256K1_N);
 const N_MINUS_1_HEX = hex32(SECP256K1_N - 1n);
 const HALF_N_HEX = hex32(SECP256K1_N >> 1n);
 const HALF_N_PLUS_1_HEX = hex32((SECP256K1_N >> 1n) + 1n);
-const kc =(text: string): Hex => keccak256(stringToBytes(text));
 const cidRaw = (text: string): Hex =>
   `0x01551220${createHash("sha256").update(text).digest("hex")}`;
 
@@ -219,8 +219,6 @@ const WORKED: readonly Case[] = [
 
 // ------------------------------------------------- bodies without vectors
 
-const groupNone = { groupId: ZERO32, version: 0 };
-
 const waveBody: WaveCreateBody = {
   waveType: 1,
   controller: ZERO32,
@@ -237,47 +235,13 @@ const submissionBody: SubmissionCreateBody = {
   contentCid: cidRaw("example package"),
 };
 
-const MAX_VOTE_ABS = 2n ** 53n - 1n;
-
-/** Main Stage's live template as P40 §8.7 describes it. */
-const competitionBody: CompetitionCreateBody = {
-  waveId: kc("example wave"),
-  expectedVersion: 1,
-  submitGroup: groupNone,
-  voteGroup: groupNone,
-  metadataCid: "0x",
-  competition: {
-    kind: 1,
-    creditSource: 1,
-    creditParam: ZERO32,
-    creditor: ZERO32,
-    creditScope: 1,
-    creditMode: 1,
-    minVote: -MAX_VOTE_ABS,
-    maxVote: MAX_VOTE_ABS,
-    perEntryCap: 0n,
-    participationStart: 0n,
-    participationEnd: 0n,
-    votingStart: 0n,
-    votingEnd: 0n,
-    firstDecision: DERIVED.decisionTimeMs,
-    gaps: [2n * DAY_MS, 2n * DAY_MS, 3n * DAY_MS],
-    rolling: true,
-    scheduleEnd: 0n,
-    timeLock: DAY_MS,
-    winnersPerDecision: 1,
-    maxEntriesPerAuthor: 3,
-    outcomeTemplateHash: ZERO32,
-  },
-};
-
 const ALL_BODIES: readonly (readonly [OperationSchema, unknown])[] = [
   [IDENTITY_CREATE, e1Body],
   [CAPABILITY_GRANT, e2Body],
   [WAVE_CREATE, waveBody],
   [SUBMISSION_CREATE, submissionBody],
   [VOTE_SET, e3Body],
-  [COMPETITION_CREATE, competitionBody],
+  [DECISION_CREATE, decisionBody],
   [RATING_SET, e4Body],
 ];
 
@@ -394,6 +358,46 @@ describe("P40 §3.2 type strings and type hashes", () => {
     expect(expected).toBeDefined();
     expect(encodeType(op.body)).toBe(expected?.bodyType);
     expect(typeHash(primaryStruct(op))).toBe(expected?.typeHash);
+  });
+});
+
+describe("DECISION_CREATE agrees with the typed data this site signs", () => {
+  it("has the body type of the pinned DecisionCreate", () => {
+    const types = pinnedTypes("DecisionCreate");
+    const struct = (name: string) =>
+      `${name}(${(types?.[name] ?? []).map((field) => `${field.type} ${field.name}`).join(",")})`;
+    expect(types).not.toBeNull();
+    expect(encodeType(DECISION_CREATE.body)).toBe(
+      struct("DecisionCreateBody") + struct("DecisionConfig") + struct("GroupRef")
+    );
+  });
+
+  it("gives the transaction id viem gives over the pinned types", () => {
+    const definition = {
+      domain: { name: "6529 Network", version: "1", salt: EXAMPLE_DEVNET.networkId },
+      types: pinnedTypes("DecisionCreate"),
+      primaryType: "DecisionCreate",
+      message: { header: e3Header, body: decisionBody },
+    } as unknown as TypedDataDefinition;
+    expect(txDigests(EXAMPLE_DEVNET.networkId, e3Header, DECISION_CREATE, decisionBody).txId).toBe(
+      hashTypedData(definition)
+    );
+  });
+
+  it("lays out DecisionConfig as the chain does: an absent creditor is one byte", () => {
+    // chain-tx schema.rs `embedded_structs`: kind, creditSource, creditParam,
+    // creditor (absent), creditScope, creditMode, three 8-byte values, five
+    // 8-byte times and the gaps' 4-byte count come before `rolling`.
+    const rollingAt = 1 + 1 + 32 + 1 + 1 + 1 + 8 + 8 + 8 + 8 * 5 + 4;
+    const tail = 8 + 8 + 1 + 1 + 32 + 1 + 8 + 8 + 4;
+    const config = { ...decisionBody.decision, gaps: [], rolling: true, creditor: ZERO32 };
+    const bytes = encodeCe(DECISION_CONFIG, config);
+    expect(bytes[34]).toBe(0);
+    expect(bytes[rollingAt]).toBe(1);
+    expect(bytes.length).toBe(rollingAt + 1 + tail);
+    const withCreditor = encodeCe(DECISION_CONFIG, { ...config, creditor: `0x${"aa".repeat(32)}` });
+    expect(withCreditor[34]).toBe(1);
+    expect(withCreditor.length).toBe(bytes.length + 32);
   });
 });
 
@@ -713,6 +717,10 @@ describe("P40 schema rules", () => {
     expect(isRepCategoryName("trail ")).toBe(false);
     expect(isPhase1Cid(e1Body.profileDocCid)).toBe(true);
     expect(isPhase1Cid(`0x0155122000`)).toBe(false);
+    // A two-byte codec varint: 0x80 0x01 is minimal, 0x80 0x00 is not.
+    const digest = "ab".repeat(32);
+    expect(isPhase1Cid(`0x018001${"1220"}${digest}`)).toBe(true);
+    expect(isPhase1Cid(`0x018000${"1220"}${digest}`)).toBe(false);
   });
 
   it("reads REP category names as the network does", () => {
@@ -759,16 +767,6 @@ describe("P40 schema rules", () => {
     expect(rating({ target: principal })?.code).toBe(ChainResultCode.FIELD_RULE);
     expect(rating({ categoryName: "Other Category" })?.code).toBe(ChainResultCode.FIELD_RULE);
     expect(rating({ matter: 2 })?.code).toBe(ChainResultCode.FIELD_RULE);
-
-    const competition = (patch: Partial<CompetitionCreateBody["competition"]>) =>
-      checkBodyRules(
-        COMPETITION_CREATE,
-        { ...competitionBody, competition: { ...competitionBody.competition, ...patch } },
-        ctx
-      );
-    expect(competition({ kind: 2 })?.detail).toBe(((6 << 16) | 1) >>> 0);
-    expect(competition({ gaps: [] })?.code).toBe(ChainResultCode.FIELD_RULE);
-    expect(competition({ winnersPerDecision: 17 })?.code).toBe(ChainResultCode.FIELD_BOUND);
 
     expect(checkBodyRules(SUBMISSION_CREATE, { ...submissionBody, contentCid: "0x" }, ctx)?.code).toBe(
       ChainResultCode.BAD_CID

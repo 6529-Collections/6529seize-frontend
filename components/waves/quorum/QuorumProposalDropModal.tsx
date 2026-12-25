@@ -1,9 +1,10 @@
 "use client";
 
+import "@/i18n/namespaces/wave-composition";
 import { getDropdownTriggerClasses } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { presentationCompetition } from "@/helpers/competition-presentation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 
 import { AuthContext } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -16,11 +17,12 @@ import type { DropMutationBody } from "@/components/waves/create-drop-content/dr
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { ProcessIncomingDropType } from "@/contexts/wave/hooks/useWaveRealtimeUpdater";
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
-import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useDropSignature } from "@/hooks/drops/useDropSignature";
+import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
+import { useEntryRequestSigner } from "@/components/waves/create-drop-content/signEntryRequest";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
@@ -71,8 +73,8 @@ interface QuorumProposalDropModalProps {
 }
 
 interface QuorumProposalStep {
-  readonly title: string;
-  readonly description: string;
+  readonly titleKey: MessageKey;
+  readonly descriptionKey: MessageKey;
   readonly fields: readonly QuorumProposalField[];
 }
 
@@ -80,137 +82,148 @@ type QuorumProposalField =
   | {
       readonly type: "textarea";
       readonly name: keyof Omit<QuorumProposalFormValues, "urgency">;
-      readonly label: string;
-      readonly placeholder: string;
+      readonly labelKey: MessageKey;
+      readonly placeholderKey: MessageKey;
       readonly rows?: number | undefined;
     }
   | {
       readonly type: "urgency";
       readonly name: "urgency";
-      readonly label: string;
+      readonly labelKey: MessageKey;
     };
 
 const QUORUM_PROPOSAL_STEPS: readonly QuorumProposalStep[] = [
   {
-    title: "Title & Summary",
-    description: "Set the proposal name and the shortest useful explanation.",
+    titleKey: "waves.composition.quorumProposal.step.summary.title",
+    descriptionKey: "waves.composition.quorumProposal.step.summary.description",
     fields: [
       {
         type: "textarea",
         name: "title",
-        label: "Title",
-        placeholder: "QUORUM Proposal Template (Governance)",
+        labelKey: "waves.composition.quorumProposal.title.label",
+        placeholderKey: "waves.composition.quorumProposal.title.placeholder",
         rows: 2,
       },
       {
         type: "textarea",
         name: "summary",
-        label: "Summary",
-        placeholder: "What is being proposed and why it matters.",
+        labelKey: "waves.proposalCard.summaryLabel",
+        placeholderKey: "waves.composition.quorumProposal.summary.placeholder",
         rows: 4,
       },
     ],
   },
   {
-    title: "Problem & Solution",
-    description: "Make the need and the proposed change easy to compare.",
+    titleKey: "waves.composition.quorumProposal.step.problem.title",
+    descriptionKey: "waves.composition.quorumProposal.step.problem.description",
     fields: [
       {
         type: "textarea",
         name: "problemStatement",
-        label: "Problem Statement",
-        placeholder: "What problem are we solving?",
+        labelKey: "waves.composition.quorumProposal.problemStatement.label",
+        placeholderKey:
+          "waves.composition.quorumProposal.problemStatement.placeholder",
         rows: 5,
       },
       {
         type: "textarea",
         name: "proposedSolution",
-        label: "Proposed Solution",
-        placeholder: "What changes if this is implemented?",
+        labelKey: "waves.composition.quorumProposal.proposedSolution.label",
+        placeholderKey:
+          "waves.composition.quorumProposal.proposedSolution.placeholder",
         rows: 5,
       },
     ],
   },
   {
-    title: "Working Spec",
-    description: "Describe what needs to be built in practical terms.",
+    titleKey: "waves.composition.quorumProposal.step.spec.title",
+    descriptionKey: "waves.composition.quorumProposal.step.spec.description",
     fields: [
       {
         type: "textarea",
         name: "coreFeatures",
-        label: "Core features",
-        placeholder: "Feature 1, feature 2, feature 3...",
+        labelKey: "waves.composition.quorumProposal.coreFeatures.label",
+        placeholderKey:
+          "waves.composition.quorumProposal.coreFeatures.placeholder",
       },
       {
         type: "textarea",
         name: "userFlow",
-        label: "User flow",
-        placeholder: "Step-by-step user path.",
+        labelKey: "waves.composition.quorumProposal.userFlow.label",
+        placeholderKey: "waves.composition.quorumProposal.userFlow.placeholder",
       },
       {
         type: "textarea",
         name: "edgeCases",
-        label: "Edge cases",
-        placeholder: "What if...",
+        labelKey: "waves.composition.quorumProposal.edgeCases.label",
+        placeholderKey:
+          "waves.composition.quorumProposal.edgeCases.placeholder",
       },
       {
         type: "textarea",
         name: "scopeBoundaries",
-        label: "What is NOT included",
-        placeholder: "Scope boundaries.",
+        labelKey: "waves.composition.quorumProposal.scopeBoundaries.label",
+        placeholderKey:
+          "waves.composition.quorumProposal.scopeBoundaries.placeholder",
       },
     ],
   },
   {
-    title: "Path & Priority",
-    description: "State the implementation path and priority signal.",
+    titleKey: "waves.composition.quorumProposal.step.path.title",
+    descriptionKey: "waves.composition.quorumProposal.step.path.description",
     fields: [
       {
         type: "textarea",
         name: "implementationPath",
-        label: "Implementation Path",
-        placeholder: "Step 1, step 2, step 3.",
+        labelKey: "waves.composition.quorumProposal.implementationPath.label",
+        placeholderKey:
+          "waves.composition.quorumProposal.implementationPath.placeholder",
       },
       {
         type: "textarea",
         name: "whoBenefits",
-        label: "Who benefits",
-        placeholder: "Primary beneficiaries.",
+        labelKey: "waves.composition.quorumProposal.whoBenefits.label",
+        placeholderKey:
+          "waves.composition.quorumProposal.whoBenefits.placeholder",
       },
       {
         type: "textarea",
         name: "whatImproves",
-        label: "What improves",
-        placeholder: "Outcome or operational improvement.",
+        labelKey: "waves.composition.quorumProposal.whatImproves.label",
+        placeholderKey:
+          "waves.composition.quorumProposal.whatImproves.placeholder",
       },
       {
         type: "urgency",
         name: "urgency",
-        label: "Urgency level",
+        labelKey: "waves.composition.quorumProposal.urgency.label",
       },
     ],
   },
   {
-    title: "Success & Risks",
-    description: "Define what success looks like and what could go wrong.",
+    titleKey: "waves.composition.quorumProposal.step.success.title",
+    descriptionKey: "waves.composition.quorumProposal.step.success.description",
     fields: [
       {
         type: "textarea",
         name: "observableOutcome",
-        label: "Observable outcome",
-        placeholder: "What visible result confirms this worked?",
+        labelKey: "waves.composition.quorumProposal.observableOutcome.label",
+        placeholderKey:
+          "waves.composition.quorumProposal.observableOutcome.placeholder",
       },
       {
         type: "textarea",
         name: "measurableSignal",
-        label: "Measurable signal",
-        placeholder: "Metric or signal, if possible.",
+        labelKey: "waves.composition.quorumProposal.measurableSignal.label",
+        placeholderKey:
+          "waves.composition.quorumProposal.measurableSignal.placeholder",
       },
       {
         type: "textarea",
         name: "risksTradeoffs",
-        label: "Risks & Trade-offs",
-        placeholder: "Technical, UX, governance, or priority risks.",
+        labelKey: "waves.composition.quorumProposal.risksTradeoffs.label",
+        placeholderKey:
+          "waves.composition.quorumProposal.risksTradeoffs.placeholder",
         rows: 5,
       },
     ],
@@ -244,6 +257,7 @@ export default function QuorumProposalDropModal({
   const { addOptimisticDrop } = useContext(ReactQueryWrapperContext);
   const { processIncomingDrop } = useMyStreamActions();
   const { signDrop } = useDropSignature();
+  const chainWaves = useChainWavesActive();
   const [values, setValues] = useState<QuorumProposalFormValues>(
     EMPTY_QUORUM_PROPOSAL_FORM_VALUES
   );
@@ -279,68 +293,14 @@ export default function QuorumProposalDropModal({
     []
   );
 
-  const getUpdatedDropRequest = useCallback(
-    async (
-      requestBody: ApiCreateDropRequest
-    ): Promise<ApiCreateDropRequest | null> => {
-      if (nativeCompetition || !wave.participation.signature_required) {
-        return requestBody;
-      }
-
-      if (!wave.participation.terms) {
-        const { success, signature, signatureMessage } = await signDrop({
-          drop: requestBody,
-          termsOfService: null,
-        });
-
-        if (!success || !signature) {
-          return null;
-        }
-
-        return {
-          ...requestBody,
-          signature,
-          ...(signatureMessage ? { signature_message: signatureMessage } : {}),
-        };
-      }
-
-      return new Promise<ApiCreateDropRequest | null>((resolve) => {
-        const handleSigningComplete = (result: {
-          success: boolean;
-          signature?: string | undefined;
-          signatureMessage?: string | undefined;
-        }) => {
-          if (!result.success || !result.signature) {
-            resolve(null);
-            return;
-          }
-
-          resolve({
-            ...requestBody,
-            signature: result.signature,
-            ...(result.signatureMessage
-              ? { signature_message: result.signatureMessage }
-              : {}),
-          });
-        };
-
-        const event = new CustomEvent("showTermsModal", {
-          detail: {
-            drop: requestBody,
-            termsOfService: wave.participation.terms,
-            onComplete: handleSigningComplete,
-          },
-        });
-        document.dispatchEvent(event);
-      });
-    },
-    [
-      nativeCompetition,
-      wave.participation.signature_required,
-      wave.participation.terms,
-      signDrop,
-    ]
-  );
+  const getUpdatedDropRequest = useEntryRequestSigner({
+    participation: wave.participation,
+    unsigned: nativeCompetition !== null,
+    signDrop,
+    toChain: chainWaves,
+    locale,
+    setToast,
+  });
 
   const hideMobileKeyboard = useCallback(() => {
     if (!isApp) {
@@ -464,8 +424,8 @@ export default function QuorumProposalDropModal({
     } catch (error) {
       setToast({
         type: "error",
-        title: "Couldn't submit this proposal.",
-        description: "Please try again.",
+        title: t(locale, "waves.quorumProposal.submitFailedTitle"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     } finally {
@@ -474,6 +434,7 @@ export default function QuorumProposalDropModal({
       }
     }
   }, [
+    locale,
     submitting,
     termsAccepted,
     hasProposalContent,
@@ -529,7 +490,7 @@ export default function QuorumProposalDropModal({
       return (
         <label key={field.name} className="tw-block">
           <span className="tw-mb-2 tw-block tw-text-sm tw-font-semibold tw-text-iron-100">
-            {field.label}
+            {t(locale, field.labelKey)}
           </span>
           <select
             value={values.urgency}
@@ -541,10 +502,18 @@ export default function QuorumProposalDropModal({
             }
             className={`${getDropdownTriggerClasses({ variant: "regular", metrics: { height: 44, x: 12, text: "sm" } })} tw-form-select tw-block tw-w-full`}
           >
-            <option value="">Select urgency</option>
-            <option value="Low">Low</option>
-            <option value="Medium">Medium</option>
-            <option value="High">High</option>
+            <option value="">
+              {t(locale, "waves.composition.quorumProposal.urgency.select")}
+            </option>
+            <option value="Low">
+              {t(locale, "waves.composition.quorumProposal.urgency.low")}
+            </option>
+            <option value="Medium">
+              {t(locale, "waves.composition.quorumProposal.urgency.medium")}
+            </option>
+            <option value="High">
+              {t(locale, "waves.composition.quorumProposal.urgency.high")}
+            </option>
           </select>
         </label>
       );
@@ -553,13 +522,13 @@ export default function QuorumProposalDropModal({
     return (
       <label key={field.name} className="tw-block">
         <span className="tw-mb-2 tw-block tw-text-sm tw-font-semibold tw-text-iron-100">
-          {field.label}
+          {t(locale, field.labelKey)}
         </span>
         <textarea
           value={values[field.name]}
           onChange={(event) => updateField(field.name, event.target.value)}
           rows={field.rows ?? 4}
-          placeholder={field.placeholder}
+          placeholder={t(locale, field.placeholderKey)}
           className="tw-form-textarea tw-block tw-w-full tw-resize-y tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-3 tw-py-2.5 tw-text-sm tw-leading-6 tw-text-iron-50 tw-ring-1 tw-ring-inset tw-ring-iron-700 placeholder:tw-text-iron-500 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 touch-only:tw-resize-none max-md:tw-resize-none"
         />
       </label>
@@ -578,12 +547,12 @@ export default function QuorumProposalDropModal({
     <>
       <MobileWrapperDialog
         isOpen
-        title="Create Proposal"
+        title={t(locale, "waves.submissionButtonLabel.defaultCreateProposal")}
         eyebrow="QUORUM"
         onClose={requestClose}
         onBeforeDragClose={canClose}
         busy={submitting}
-        closeLabel="Close modal"
+        closeLabel={t(locale, "common.closeModal")}
         closeOnBackdropClick
         preserveFocusOnEscape
         tall
@@ -606,7 +575,7 @@ export default function QuorumProposalDropModal({
                 size="md"
               >
                 <ArrowLeftIcon aria-hidden="true" className="tw-size-4" />
-                Back
+                {t(locale, "common.back")}
               </Button>
             )}
             {isLastStep ? (
@@ -618,7 +587,9 @@ export default function QuorumProposalDropModal({
                 size="md"
                 className="tw-ml-auto"
               >
-                <span>Submit Proposal</span>
+                <span>
+                  {t(locale, "waves.composition.quorumProposal.submitProposal")}
+                </span>
               </Button>
             ) : (
               <Button
@@ -628,7 +599,7 @@ export default function QuorumProposalDropModal({
                 size="md"
                 className="tw-ml-auto"
               >
-                <span>Next</span>
+                <span>{t(locale, "common.nextStep")}</span>
               </Button>
             )}
           </div>
@@ -641,7 +612,7 @@ export default function QuorumProposalDropModal({
               tabIndex={-1}
               className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-50"
             >
-              {currentStep.title}
+              {t(locale, currentStep.titleKey)}
             </h3>
             <span className="tw-shrink-0 tw-text-xs tw-font-medium tw-text-iron-400">
               {stepPositionText}
@@ -661,7 +632,7 @@ export default function QuorumProposalDropModal({
           className="tw-min-h-0 tw-flex-1 tw-scroll-py-4 tw-overflow-y-auto tw-overscroll-contain tw-px-4 tw-py-4 tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 md:tw-px-6"
         >
           <p className="tw-mb-4 tw-mt-0 tw-text-sm tw-text-iron-400">
-            {currentStep.description}
+            {t(locale, currentStep.descriptionKey)}
           </p>
           <CreateDropReplyingWrapper
             activeDrop={activeDrop}
@@ -672,9 +643,10 @@ export default function QuorumProposalDropModal({
 
           {currentStepIndex === 0 && (
             <p className="tw-mb-5 tw-mt-0 tw-rounded-xl tw-bg-white/[0.035] tw-px-3.5 tw-py-3 tw-text-[13px]/5 tw-text-iron-400">
-              QUORUM validates proposals that are ready for implementation. Once
-              a proposal reaches the required votes, it can move into production
-              planning without a second vote.
+              {t(
+                locale,
+                "waves.composition.quorumProposal.quorumValidationExplanation"
+              )}
             </p>
           )}
 
@@ -717,7 +689,7 @@ export default function QuorumProposalDropModal({
           )}
           {showValidation && !hasProposalContent && (
             <p className="tw-mb-0 tw-mt-4 tw-text-sm tw-font-medium tw-text-error">
-              Add at least one proposal field before submitting.
+              {t(locale, "waves.composition.quorumProposal.addProposalField")}
             </p>
           )}
         </div>

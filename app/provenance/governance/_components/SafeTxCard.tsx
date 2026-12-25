@@ -1,6 +1,9 @@
 "use client";
 
 import "@/i18n/namespaces/provenance-governance";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import { useId, useMemo, useState } from "react";
 import { useAccount } from "wagmi";
 import type { Address, Hex, PublicClient } from "viem";
@@ -10,6 +13,7 @@ import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import { provenanceRegistryAbi } from "@/lib/provenance-core/abi/provenanceRegistry";
 import type { Action } from "@/lib/provenance-core/actions";
 import { defaultTxServices } from "@/lib/provenance-core/config/chains";
+import { presetFor } from "@/lib/provenance-site/networks";
 import type { RegistryPin } from "@/lib/provenance-core/config/registries";
 import {
   checkBeforeSigning,
@@ -33,17 +37,7 @@ import {
   isUserRejection,
   signWithWallet,
 } from "@/lib/provenance-governance/wallet";
-import {
-  CARD,
-  ERROR_TEXT,
-  HINT,
-  INPUT,
-  LABEL,
-  locale,
-  MONO,
-  PRIMARY,
-  tr,
-} from "./ui";
+import { CARD, ERROR_TEXT, HINT, INPUT, LABEL, MONO, PRIMARY } from "./ui";
 
 export type SimResult = {
   ok: boolean;
@@ -62,18 +56,21 @@ const WARNING_KEYS: Partial<Record<Action["kind"], MessageKey>> = {
   setPublisher: "provenance.governance.warning.setPublisher",
 };
 
-function simMessage(sim: SimResult): string {
+function simMessage(locale: SupportedLocale, sim: SimResult): string {
   if (sim.ok)
-    return tr("provenance.governance.simulate.ok", {
+    return t(locale, "provenance.governance.simulate.ok", {
       gas: formatInteger(locale, Number(sim.gas)),
     });
-  return tr("provenance.governance.simulate.fail", {
+  return t(locale, "provenance.governance.simulate.fail", {
     reason: sim.reason ?? "",
   });
 }
 
-function problemText({ key, ...values }: SigningProblem): string {
-  return tr(key, values);
+function problemText(
+  locale: SupportedLocale,
+  { key, ...values }: SigningProblem
+): string {
+  return t(locale, key, values);
 }
 
 function argNames(functionName: string): string[] {
@@ -122,9 +119,12 @@ function ProposePanel({
   signer: Address;
   signature: Hex;
 }) {
+  const locale = useBrowserLocale();
   const id = useId();
   const [serviceUrl, setServiceUrl] = useState(
-    defaultTxServices[11155111] ?? ""
+    defaultTxServices[pin.chainId as keyof typeof defaultTxServices] ??
+      presetFor(pin.chainId)?.safeTxService ??
+      ""
   );
   const [apiKey, setApiKey] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -155,11 +155,11 @@ function ProposePanel({
   return (
     <div className="tw-flex tw-flex-col tw-gap-3">
       <h4 className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-50">
-        {tr("provenance.governance.post.heading")}
+        {t(locale, "provenance.governance.post.heading")}
       </h4>
       <div className="tw-flex tw-flex-col tw-gap-1">
         <label htmlFor={`${id}-svc`} className={LABEL}>
-          {tr("provenance.governance.post.serviceUrl")}
+          {t(locale, "provenance.governance.post.serviceUrl")}
         </label>
         <input
           id={`${id}-svc`}
@@ -171,7 +171,7 @@ function ProposePanel({
       </div>
       <div className="tw-flex tw-flex-col tw-gap-1">
         <label htmlFor={`${id}-key`} className={LABEL}>
-          {tr("provenance.governance.post.apiKey")}
+          {t(locale, "provenance.governance.post.apiKey")}
         </label>
         <input
           id={`${id}-key`}
@@ -183,7 +183,7 @@ function ProposePanel({
           aria-describedby={`${id}-key-hint`}
         />
         <p id={`${id}-key-hint`} className={`${HINT} tw-m-0`}>
-          {tr("provenance.governance.post.apiKeyHint")}
+          {t(locale, "provenance.governance.post.apiKeyHint")}
         </p>
       </div>
       <label className="tw-flex tw-items-start tw-gap-2 tw-text-sm tw-text-iron-100">
@@ -193,7 +193,7 @@ function ProposePanel({
           checked={confirmed}
           onChange={(e) => setConfirmed(e.target.checked)}
         />
-        {tr("provenance.governance.post.confirm", { url: serviceUrl })}
+        {t(locale, "provenance.governance.post.confirm", { url: serviceUrl })}
       </label>
       <div>
         <button
@@ -202,7 +202,8 @@ function ProposePanel({
           onClick={propose}
           disabled={!confirmed || post.busy === true || post.done === true}
         >
-          {tr(
+          {t(
+            locale,
             post.busy === true
               ? "provenance.governance.post.running"
               : "provenance.governance.post.button"
@@ -211,14 +212,16 @@ function ProposePanel({
       </div>
       {post.done === true ? (
         <p className="tw-m-0 tw-text-sm tw-text-success">
-          {tr("provenance.governance.post.done", {
+          {t(locale, "provenance.governance.post.done", {
             nonce: g.tx.nonce.toString(),
           })}
         </p>
       ) : null}
       {post.error === undefined ? null : (
         <p role="alert" className={ERROR_TEXT}>
-          {tr("provenance.governance.post.error", { reason: post.error })}
+          {t(locale, "provenance.governance.post.error", {
+            reason: post.error,
+          })}
         </p>
       )}
     </div>
@@ -238,6 +241,7 @@ function SignPanel({
   check: GovernanceCheck | undefined;
   setCheck: (check: GovernanceCheck) => void;
 }) {
+  const locale = useBrowserLocale();
   const { connector } = useAccount();
   const { address, seizeConnect } = useSeizeConnectContext();
   // The signature and the copy of the SafeTx it signs, as signCheckedSafeTx returned them.
@@ -264,7 +268,9 @@ function SignPanel({
           | Eip1193Provider
           | undefined;
         if (provider === undefined)
-          throw new Error(tr("provenance.governance.wallet.unavailable"));
+          throw new Error(
+            t(locale, "provenance.governance.wallet.unavailable")
+          );
         const result = await signWithWallet(client, provider, signer, pin, g);
         setCheck(result.check);
         setSigned({
@@ -276,13 +282,17 @@ function SignPanel({
       if (e instanceof GovernanceCheckError) setCheck(e.check);
       else if (e instanceof SafeTxSignatureError)
         setError(
-          tr("provenance.governance.sign.badSignature", { reason: e.message })
+          t(locale, "provenance.governance.sign.badSignature", {
+            reason: e.message,
+          })
         );
       else
         setError(
           isUserRejection(e)
-            ? tr("provenance.governance.sign.rejected")
-            : tr("provenance.governance.sign.error", { reason: errorText(e) })
+            ? t(locale, "provenance.governance.sign.rejected")
+            : t(locale, "provenance.governance.sign.error", {
+                reason: errorText(e),
+              })
         );
     } finally {
       setBusy(false);
@@ -298,13 +308,15 @@ function SignPanel({
       {signer === undefined ? (
         <div>
           <button type="button" className={PRIMARY} onClick={seizeConnect}>
-            {tr("provenance.governance.wallet.connect")}
+            {t(locale, "provenance.governance.wallet.connect")}
           </button>
         </div>
       ) : (
         <>
           <p className="tw-m-0 tw-text-xs tw-text-iron-300">
-            {tr("provenance.governance.wallet.signer", { address: signer })}
+            {t(locale, "provenance.governance.wallet.signer", {
+              address: signer,
+            })}
           </p>
           <div>
             <button
@@ -313,7 +325,8 @@ function SignPanel({
               onClick={sign}
               disabled={busy}
             >
-              {tr(
+              {t(
+                locale,
                 busy
                   ? "provenance.governance.sign.running"
                   : "provenance.governance.sign.button"
@@ -324,17 +337,19 @@ function SignPanel({
       )}
       {problems.length > 0 ? (
         <div role="alert" className="tw-text-sm tw-text-error">
-          <p className="tw-m-0">{tr("provenance.governance.sign.blocked")}</p>
+          <p className="tw-m-0">
+            {t(locale, "provenance.governance.sign.blocked")}
+          </p>
           <ul className="tw-m-0 tw-pl-5">
             {problems.map((p, i) => (
-              <li key={`${p.key}-${i}`}>{problemText(p)}</li>
+              <li key={`${p.key}-${i}`}>{problemText(locale, p)}</li>
             ))}
           </ul>
         </div>
       ) : null}
       {check?.nonce === "queued" ? (
         <p className="tw-m-0 tw-text-xs tw-text-iron-300">
-          {tr("provenance.governance.sign.queued", {
+          {t(locale, "provenance.governance.sign.queued", {
             nonce: g.tx.nonce.toString(),
             current: check.safeNonce.toString(),
           })}
@@ -348,7 +363,7 @@ function SignPanel({
       {signed === undefined ? null : (
         <>
           <p className="tw-m-0 tw-text-sm tw-text-success">
-            {tr("provenance.governance.sign.done", {
+            {t(locale, "provenance.governance.sign.done", {
               hash: signed.checked.safeTxHash,
             })}
           </p>
@@ -393,6 +408,7 @@ export default function SafeTxCard({
   client: PublicClient;
   sim?: SimResult | undefined;
 }) {
+  const locale = useBrowserLocale();
   const id = useId();
   // The latest check. Once there is one, the calls and hash shown are the ones it checked.
   const [check, setCheck] = useState<GovernanceCheck>();
@@ -412,7 +428,7 @@ export default function SafeTxCard({
         .filter((k): k is MessageKey => k !== undefined)
     ),
   ];
-  const simText = sim === undefined ? undefined : simMessage(sim);
+  const simText = sim === undefined ? undefined : simMessage(locale, sim);
 
   return (
     <article
@@ -425,7 +441,7 @@ export default function SafeTxCard({
           id={`${id}-heading`}
           className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-50"
         >
-          {tr("provenance.governance.safeTx.heading", {
+          {t(locale, "provenance.governance.safeTx.heading", {
             index: index + 1,
             count,
           })}
@@ -433,14 +449,15 @@ export default function SafeTxCard({
         <span
           className={`tw-rounded-full tw-border tw-border-solid tw-px-2 tw-py-0.5 tw-text-xs tw-font-semibold ${high ? "tw-border-error tw-text-error" : "tw-border-iron-600 tw-text-iron-300"}`}
         >
-          {tr(
+          {t(
+            locale,
             high
               ? "provenance.governance.safeTx.high"
               : "provenance.governance.safeTx.normal"
           )}
         </span>
         <span className="tw-text-xs tw-text-iron-400">
-          {tr("provenance.governance.safeTx.nonce", {
+          {t(locale, "provenance.governance.safeTx.nonce", {
             nonce: g.tx.nonce.toString(),
           })}
         </span>
@@ -451,34 +468,34 @@ export default function SafeTxCard({
           role="note"
           className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-error/50 tw-bg-error/10 tw-p-3 tw-text-sm tw-text-iron-50"
         >
-          {tr(warning)}
+          {t(locale, warning)}
         </p>
       ))}
       {decoding.error === undefined ? (
         <>
           <p className="tw-m-0 tw-text-sm tw-text-iron-300">
             {g.tx.operation === 1
-              ? tr("provenance.governance.safeTx.batch", {
+              ? t(locale, "provenance.governance.safeTx.batch", {
                   count: decoded.length,
                 })
-              : tr("provenance.governance.safeTx.direct")}
+              : t(locale, "provenance.governance.safeTx.direct")}
           </p>
           <DecodedCalls calls={check?.decoded ?? decoded} />
         </>
       ) : (
         <p role="alert" className={ERROR_TEXT}>
-          {tr("provenance.governance.safeTx.undecodable", {
+          {t(locale, "provenance.governance.safeTx.undecodable", {
             reason: decoding.error,
           })}
         </p>
       )}
       <div className="tw-flex tw-flex-col tw-gap-1">
         <span className="tw-text-xs tw-font-semibold tw-text-iron-400">
-          {tr("provenance.governance.safeTx.hash")}
+          {t(locale, "provenance.governance.safeTx.hash")}
         </span>
         <span className={MONO}>{check?.checked.safeTxHash ?? g.hash}</span>
         <span className={HINT}>
-          {tr("provenance.governance.safeTx.hashHint")}
+          {t(locale, "provenance.governance.safeTx.hashHint")}
         </span>
       </div>
       {simText === undefined ? null : (

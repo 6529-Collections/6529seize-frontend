@@ -1,3 +1,7 @@
+import "@/i18n/namespaces/wave-stream-controls";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-art-submission";
 import React from "react";
 import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
@@ -10,6 +14,14 @@ import Button from "@/components/utils/button/Button";
 import { ProposalCardPreview } from "../../submission/components/ProposalCardPreview";
 
 // Dynamically import GLB viewer to avoid SSR issues
+function LoadingModel() {
+  const locale = useBrowserLocale();
+  return (
+    <span role="status">
+      {t(locale, "waveStreamControls.remaining.loadingModel")}
+    </span>
+  );
+}
 const MediaDisplayGLB = dynamic(
   () => import("../../../../drops/view/item/content/media/MediaDisplayGLB"),
   {
@@ -21,7 +33,7 @@ const MediaDisplayGLB = dynamic(
             icon={faCube}
             className="tw-h-8 tw-w-8 tw-flex-shrink-0"
           />
-          <span>Loading 3D model...</span>
+          <LoadingModel />
         </div>
       </div>
     ),
@@ -47,6 +59,7 @@ const FilePreview: React.FC<FilePreviewProps> = ({
   videoCompatibility,
   isCheckingCompatibility,
 }) => {
+  const locale = useBrowserLocale();
   const effectiveMimeType = file?.type ?? mimeType ?? "";
 
   // Determine file type
@@ -66,7 +79,7 @@ const FilePreview: React.FC<FilePreviewProps> = ({
   const renderImagePreview = () => (
     <img
       src={url}
-      alt="Artwork preview"
+      alt={t(locale, "waves.artSubmission.artworkUpload.previewAlt")}
       className="tw-h-full tw-w-full tw-object-contain tw-shadow-lg"
     />
   );
@@ -89,10 +102,10 @@ const FilePreview: React.FC<FilePreviewProps> = ({
   const renderHtmlPreview = () => (
     <div className="tw-flex tw-h-full tw-w-full tw-flex-col tw-items-center tw-justify-center tw-p-6 tw-text-center">
       <span className="tw-mb-2 tw-text-sm tw-font-semibold tw-text-iron-200">
-        Interactive artwork ready
+        {t(locale, "waves.artSubmission.interactive.artworkReadyStatus")}
       </span>
       <span className="tw-max-w-sm tw-text-xs tw-font-medium tw-text-iron-500">
-        The existing interactive media will be reused unless you change it.
+        {t(locale, "waves.artSubmission.interactive.mediaReuseNotice")}
       </span>
     </div>
   );
@@ -174,7 +187,7 @@ const FilePreview: React.FC<FilePreviewProps> = ({
           <div className="tw-flex tw-flex-col tw-items-center tw-gap-3">
             <div className="tw-h-10 tw-w-10 tw-animate-spin tw-rounded-full tw-border-b-2 tw-border-t-2 tw-border-primary-500" />
             <span className="tw-text-iron-300">
-              Checking video compatibility...
+              {t(locale, "waves.artSubmission.compatibility.checkingVideo")}
             </span>
           </div>
         </div>
@@ -194,7 +207,7 @@ const FilePreview: React.FC<FilePreviewProps> = ({
           onClick={onRemove}
           variant="tertiary"
           size="xs"
-          aria-label="Change uploaded file"
+          aria-label={t(locale, "waves.artSubmission.upload.changeFileLabel")}
           tabIndex={0}
           data-testid="artwork-replace-button"
         >
@@ -202,7 +215,7 @@ const FilePreview: React.FC<FilePreviewProps> = ({
             icon={faArrowsRotate}
             className="tw-h-3.5 tw-w-3.5 tw-flex-shrink-0"
           />
-          Change
+          {t(locale, "waves.artSubmission.upload.change")}
         </Button>
       </div>
     </motion.div>

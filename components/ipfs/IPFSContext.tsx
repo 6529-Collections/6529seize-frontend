@@ -1,19 +1,10 @@
 "use client";
 
-import { publicEnv } from "@/config/env";
-import {
-  parseDecentralizedMediaRef,
-  to6529ResolverUrl,
-} from "@/lib/media/decentralized-media";
+import { toLoadableImageUrl } from "@/lib/media/loadable-image-url";
 
 export const resolveIpfsUrlSync = (url: string) => {
   try {
-    const parsed = parseDecentralizedMediaRef(url);
-    if (!parsed) {
-      return url;
-    }
-
-    return to6529ResolverUrl(parsed, publicEnv.MEDIA_RESOLVER_ENDPOINT);
+    return toLoadableImageUrl(url) ?? url;
   } catch (error) {
     console.error("Error resolving IPFS URL", error);
     return url;

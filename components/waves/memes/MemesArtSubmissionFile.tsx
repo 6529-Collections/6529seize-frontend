@@ -1,5 +1,9 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-art-submission";
 import React, {
   useCallback,
   useContext,
@@ -81,6 +85,7 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
   onExternalMimeTypeChange,
   onClearExternalMedia,
 }) => {
+  const locale = useBrowserLocale();
   const { setToast } = useContext(AuthContext);
 
   // Check for browser support
@@ -160,12 +165,12 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
   const tabOptions = [
     {
       key: "upload",
-      label: "Upload File",
+      label: t(locale, "mappingTools.uploadFile"),
       panelId: "memes-art-submission-upload-panel",
     },
     {
       key: "url",
-      label: "Interactive HTML",
+      label: t(locale, "waveStreamControls.remaining.interactiveHtml"),
       panelId: "memes-art-submission-interactive-panel",
     },
   ] as const;
@@ -210,12 +215,12 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
 
   // Check browser compatibility on mount
   useEffect(() => {
-    const support = isBrowserSupported();
+    const support = isBrowserSupported(locale);
     setBrowserSupport(support);
     if (!support.supported && support.reason) {
       setToast({ type: "warning", message: support.reason });
     }
-  }, [setToast]);
+  }, [locale, setToast]);
 
   // Destructure from our uploader state
   const {
@@ -270,30 +275,32 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
   const previewFallback = useMemo(() => {
     if (externalValidationStatus === "pending") {
       return renderPreviewMessage(
-        "Validating preview...",
-        "We're verifying the gateway serves an HTML document."
+        t(locale, "waveStreamControls.remaining.validatingPreview"),
+        t(locale, "waveStreamControls.remaining.verifyingGateway")
       );
     }
 
     if (externalValidationStatus === "invalid" && externalError) {
       return renderPreviewMessage(
         externalError,
-        "Only approved IPFS or Arweave gateway HTML documents can be embedded."
+        t(locale, "waveStreamControls.remaining.approvedOnly")
       );
     }
 
     return renderPreviewMessage(
-      "Provide a valid hash or CID to enable the preview.",
-      "The final artwork is rendered securely inside a sandboxed iframe."
+      t(locale, "waveStreamControls.remaining.provideHash"),
+      t(locale, "waveStreamControls.remaining.sandboxed")
     );
-  }, [externalValidationStatus, externalError]);
+  }, [externalValidationStatus, externalError, locale]);
 
   const mediaTypeLabel = useMemo(() => {
     const match = ALLOWED_INTERACTIVE_MEDIA_MIME_TYPES.find(
       (type) => type.value === externalMimeType
     );
-    return match?.label ?? externalMimeType;
-  }, [externalMimeType]);
+    if (!match) return externalMimeType;
+    const label = t(locale, match.labelKey);
+    return match.format ? `${label} (${match.format})` : label;
+  }, [externalMimeType, locale]);
 
   return (
     <div className="tw-flex tw-min-h-0 tw-flex-col lg:tw-h-full">
@@ -338,7 +345,10 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
             onClick={!artworkUploaded ? handleAreaClick : undefined}
             role={artworkUploaded ? undefined : "button"}
             tabIndex={artworkUploaded ? -1 : 0}
-            aria-label="Upload artwork"
+            aria-label={t(
+              locale,
+              "waves.artSubmission.artworkUpload.uploadArtworkLabel"
+            )}
             onKeyDown={handleKeyDown}
             aria-describedby={
               displayUploadError ? "file-upload-error" : undefined
@@ -390,7 +400,7 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
           >
             <div className="tw-flex tw-flex-col tw-gap-2">
               <span className="tw-text-sm tw-font-medium tw-text-iron-200">
-                Hosting Network
+                {t(locale, "waves.artSubmission.hostingNetwork.label")}
               </span>
               <div className="tw-w-fit tw-max-w-full">
                 <CommonTabs
@@ -398,7 +408,10 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
                   connectedSize="sm"
                   items={providerOptions}
                   activeItem={externalProvider}
-                  filterLabel="Select hosting network"
+                  filterLabel={t(
+                    locale,
+                    "waveArtSubmission.selectHostingNetwork"
+                  )}
                   setSelected={handleProviderSelect}
                   size="sm"
                   fill={false}
@@ -413,7 +426,7 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
                   displayExternalError ? "tw-text-red" : "tw-text-iron-200"
                 }`}
               >
-                Content Hash or Path
+                {t(locale, "waves.artSubmission.hash.contentHashOrPathLabel")}
               </label>
               <input
                 id="memes-interactive-media-hash"
@@ -446,7 +459,7 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
               )}
               {externalConstructedUrl && !externalError && (
                 <p className="tw-text-xs tw-text-iron-400">
-                  Resulting URL{" "}
+                  {t(locale, "waveStreamControls.remaining.resultingUrl")}{" "}
                   <span className="tw-text-iron-100">
                     {externalConstructedUrl}
                   </span>
@@ -457,12 +470,12 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
             <div className="tw-flex tw-flex-col tw-gap-y-4">
               <div className="tw-flex tw-flex-col tw-gap-2">
                 <span className="tw-text-sm tw-font-medium tw-text-iron-200">
-                  Media Type
+                  {t(locale, "waves.artSubmission.mediaType.label")}
                 </span>
                 <div className="tw-flex tw-w-full tw-items-center tw-justify-between tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-700 tw-py-2 tw-text-sm tw-text-iron-200">
                   <span>{mediaTypeLabel}</span>
                   <span className="tw-text-xs tw-font-medium tw-text-iron-500">
-                    Fixed to interactive HTML (text/html)
+                    {t(locale, "waveArtSubmission.interactiveHtmlFixed")}
                   </span>
                 </div>
               </div>
@@ -475,7 +488,7 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
                   variant="tertiary"
                   size="xs"
                 >
-                  Clear Hash
+                  {t(locale, "waves.artSubmission.hash.actionClearHash")}
                 </Button>
               </div>
 
@@ -492,13 +505,19 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
                   <SandboxedExternalIframe
                     key={externalPreviewUrl}
                     src={externalPreviewUrl}
-                    title="Interactive artwork preview"
+                    title={t(
+                      locale,
+                      "waves.artSubmission.preview.interactiveTitle"
+                    )}
                     className="tw-bg-transparent"
                     containerClassName="tw-flex-1 tw-flex tw-flex-col"
                     showFullscreenControl
                     fallback={renderPreviewMessage(
-                      "Preview unavailable for unapproved domains or file types.",
-                      "Only approved IPFS or Arweave gateway HTML documents can be embedded."
+                      t(
+                        locale,
+                        "waveStreamControls.remaining.unavailablePreview"
+                      ),
+                      t(locale, "waveStreamControls.remaining.approvedOnly")
                     )}
                   />
                 )}

@@ -22,7 +22,10 @@ export default function UserPageTabTransition({
           : ""}
       </output>
       <div
-        className="tw-relative"
+        className={clsx(
+          "tw-relative",
+          isPending && "tw-grid tw-grid-cols-1 tw-items-start"
+        )}
         aria-busy={isPending}
         data-profile-tab-content
       >
@@ -32,8 +35,9 @@ export default function UserPageTabTransition({
           style={{ visibility: isPending ? "hidden" : undefined }}
           className={clsx(
             "motion-safe:tw-animate-in motion-safe:tw-fade-in motion-safe:tw-slide-in-from-right-1 tw-transform-gpu motion-safe:tw-duration-150 motion-safe:tw-ease-out motion-reduce:tw-animate-none",
-            // Hide transitioning descendants immediately without collapsing scroll height.
-            isPending && "tw-opacity-0 tw-transition-none"
+            // Sharing a grid cell reserves space for the taller of the tab and its skeleton.
+            isPending &&
+              "tw-col-start-1 tw-row-start-1 tw-opacity-0 tw-transition-none"
           )}
         >
           {children}
@@ -42,7 +46,7 @@ export default function UserPageTabTransition({
           // Next.js recommends a 100 ms indicator delay for fast navigation:
           // https://nextjs.org/docs/app/api-reference/functions/use-link-status#gracefully-handling-fast-navigation
           // Zero duration preserves the delay without motion or delaying content.
-          <div className="tw-absolute tw-inset-x-0 tw-top-0 tw-animate-[fadeIn_0s_linear_100ms_both]">
+          <div className="tw-col-start-1 tw-row-start-1 tw-animate-[fadeIn_0s_linear_100ms_both]">
             <div
               aria-hidden="true"
               className="tw-space-y-4 motion-safe:tw-animate-pulse"

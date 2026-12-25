@@ -3,7 +3,9 @@
 import dynamic from "next/dynamic";
 import { ReadonlyURLSearchParams, useSearchParams } from "next/navigation";
 import {
+  Suspense,
   useCallback,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -11,12 +13,12 @@ import {
   type ReactNode,
 } from "react";
 import { useLayout } from "@/components/brain/my-stream/layout/LayoutContext";
+import SkipToMain from "@/components/layout/SkipToMain";
 import PhoneListLayoutProvider from "./PhoneListLayoutProvider";
 import BottomNavigation from "@/components/navigation/BottomNavigation";
 import HeaderPlaceholder from "@/components/header/HeaderPlaceholder";
 import PullToRefresh from "@/components/providers/PullToRefresh";
 import { PhoneNavigationScreenContext } from "@/contexts/PhoneNavigationScreenContext";
-import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
 import {
   isPhoneDetailScreen,
   phoneScreenDepth,
@@ -43,24 +45,12 @@ const MessagesLayout = dynamic(
 const WavesLayout = dynamic(
   () => import("@/components/waves/layout/WavesLayout")
 );
-const EncryptedMessages = dynamic(() =>
-  import("@/components/e2ee/list/E2eeConversationListPage").then(
-    (module) => module.E2eeConversationListPage
-  )
-);
-
 function getListPathname(screen: ListScreen) {
-  if (screen === "encrypted") return getEncryptedMessagesRoute();
   return screen === "messages" ? "/messages" : "/waves";
 }
 
 function ListContent({ screen }: { readonly screen: ListScreen }) {
-  if (screen === "messages" || screen === "encrypted")
-    return (
-      <MessagesLayout>
-        {screen === "encrypted" ? <EncryptedMessages /> : null}
-      </MessagesLayout>
-    );
+  if (screen === "messages") return <MessagesLayout>{null}</MessagesLayout>;
   return <WavesLayout>{null}</WavesLayout>;
 }
 
@@ -72,6 +62,7 @@ function ListPage({
   readonly active: boolean;
 }) {
   const { registerRef } = useLayout();
+  const mainId = useId();
   const header = useRef<HTMLDivElement | null>(null);
   const content = useRef<HTMLDivElement | null>(null);
   const currentSearchParams = useSearchParams();
@@ -97,6 +88,7 @@ function ListPage({
   );
   return (
     <PhoneNavigationScreenContext.Provider value={route}>
+      {active && <SkipToMain targetId={mainId} />}
       {active && <PullToRefresh contentRef={content} triggerZoneRef={header} />}
       <div
         ref={content}
@@ -109,8 +101,13 @@ function ListPage({
         >
           <AppHeader />
         </div>
-        <main>
-          <ListContent screen={screen} />
+        <main id={mainId} tabIndex={-1}>
+          {/* The list layouts load lazily with no loading state of their own.
+              Hold only this screen while one loads, so a slow chunk never
+              suspends the app layout and remounts the page on top of it. */}
+          <Suspense fallback={null}>
+            <ListContent screen={screen} />
+          </Suspense>
         </main>
       </div>
       <BottomNavigation
@@ -130,11 +127,9 @@ function ListPage({
 export default function PhoneNavigationStack({
   route,
   children,
-  waitForChatHeader = false,
 }: {
   readonly route: PhoneNavigationRoute;
   readonly children: ReactNode;
-  readonly waitForChatHeader?: boolean;
 }) {
   const elements = useRef(new Map<Screen, HTMLDivElement>());
   const current = useRef(route);
@@ -172,12 +167,11 @@ export default function PhoneNavigationStack({
     if (previous.current !== route.screen) {
       motion.current?.commit(
         previous.current !== null &&
-          phoneScreenDepth(route.screen) > phoneScreenDepth(previous.current),
-        waitForChatHeader ? "[data-encrypted-phone-header]" : undefined
+          phoneScreenDepth(route.screen) > phoneScreenDepth(previous.current)
       );
       previous.current = route.screen;
     }
-  }, [route, waitForChatHeader]);
+  }, [route]);
 
   return (
     <div
@@ -196,7 +190,9 @@ export default function PhoneNavigationStack({
             data-phone-navigation-screen={screen}
             aria-hidden={!active}
             inert={!active}
-            className={`${active ? "tw-relative" : "tw-invisible tw-absolute tw-inset-0 tw-opacity-0"} tw-bg-[#0d0d0e]`}
+            // The moving list contains its fixed dock. Keep it viewport-sized
+            // even when the incoming page adds safe-area padding.
+            className={`${active ? "tw-relative" : "tw-invisible tw-absolute tw-inset-x-0 tw-top-0 tw-h-[var(--layout-viewport-height,100dvh)] tw-overflow-clip tw-opacity-0"} tw-bg-[#0d0d0e]`}
           >
             <PhoneListLayoutProvider active={active}>
               <ListPage screen={screen} active={active} />

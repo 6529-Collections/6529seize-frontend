@@ -1,5 +1,11 @@
 "use client";
 
+import "@/i18n/namespaces/controls-feedback";
+import type { MessageLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/nextgen-gallery";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { getMessageLocale, t } from "@/i18n/messages";
+import { formatActivityTime } from "@/components/latest-activity/formatActivityTime";
 import LatestActivityRow, {
   printGas,
   printRoyalties,
@@ -17,7 +23,6 @@ import type { Transaction } from "@/entities/ITransaction";
 import {
   areEqualAddresses,
   formatAddress,
-  getDateDisplay,
   getTransactionLink,
 } from "@/helpers/Helpers";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -51,7 +56,10 @@ function normalizeLogText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function getCollectionLogSummary(log: CollectionProvenanceLog): string {
+function getCollectionLogSummary(
+  log: CollectionProvenanceLog,
+  locale: MessageLocale
+): string {
   const heading = normalizeLogText(log.heading);
   if (heading) {
     return heading;
@@ -60,11 +68,13 @@ function getCollectionLogSummary(log: CollectionProvenanceLog): string {
   const logText = normalizeLogText(log.log);
   const scriptUpdateMatch = SCRIPT_UPDATE_PATTERN.exec(logText);
   if (scriptUpdateMatch?.[1]) {
-    return `Script at index ${scriptUpdateMatch[1]} Updated`;
+    return t(locale, "controlsFeedback.collection.script", {
+      index: scriptUpdateMatch[1],
+    });
   }
 
   if (logText.length <= MAX_FALLBACK_SUMMARY_LENGTH) {
-    return logText || "Collection updated";
+    return logText || t(locale, "controlsFeedback.collection.updated");
   }
 
   return `${logText.slice(0, MAX_FALLBACK_SUMMARY_LENGTH - 1).trimEnd()}…`;
@@ -112,6 +122,7 @@ function getActivityTransaction(log: NextGenLog): Transaction | undefined {
 }
 
 export default function NextGenCollectionProvenance(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const scrollTarget = useRef<HTMLDivElement>(null);
   const [logs, setLogs] = useState<NextGenLog[]>([]);
   const [logsLoaded, setLogsLoaded] = useState(false);
@@ -159,7 +170,10 @@ export default function NextGenCollectionProvenance(props: Readonly<Props>) {
                   colSpan={4}
                   className="tw-border-0 tw-p-6 tw-text-center tw-text-base tw-text-iron-300"
                 >
-                  Loading provenance…
+                  {t(
+                    locale,
+                    "nextgenGallery.provenance.loadingProvenanceStatus"
+                  )}
                 </td>
               </tr>
             )}
@@ -170,7 +184,12 @@ export default function NextGenCollectionProvenance(props: Readonly<Props>) {
                     role="alert"
                     className="tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-3 tw-text-base tw-text-error"
                   >
-                    <span>Unable to load collection provenance.</span>
+                    <span>
+                      {t(
+                        locale,
+                        "nextgenGallery.provenance.provenanceLoadError"
+                      )}
+                    </span>
                     <button
                       type="button"
                       className="tw-rounded-lg tw-border tw-border-solid tw-border-iron-500 tw-bg-iron-800 tw-px-3 tw-py-2 tw-text-sm tw-font-semibold tw-text-white tw-transition-colors hover:tw-bg-iron-700 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
@@ -178,7 +197,7 @@ export default function NextGenCollectionProvenance(props: Readonly<Props>) {
                         setRequestVersion((version) => version + 1)
                       }
                     >
-                      Retry
+                      {t(locale, "common.retry")}
                     </button>
                   </div>
                 </td>
@@ -190,7 +209,10 @@ export default function NextGenCollectionProvenance(props: Readonly<Props>) {
                   colSpan={4}
                   className="tw-border-0 tw-p-6 tw-text-center tw-text-base tw-text-iron-300"
                 >
-                  No collection provenance entries found.
+                  {t(
+                    locale,
+                    "nextgenGallery.provenance.noProvenanceEntriesFound"
+                  )}
                 </td>
               </tr>
             )}
@@ -239,6 +261,8 @@ export function NextGenCollectionProvenanceRow(
     odd?: boolean | undefined;
   }>
 ) {
+  const uiLocale = useBrowserLocale();
+
   const log = props.log;
   const transactionFields = "from_address" in log ? log : undefined;
   const escapedCollectionName = props.collection.name.replace(
@@ -254,13 +278,26 @@ export function NextGenCollectionProvenanceRow(
     typeof transactionMatch.index === "number"
   );
 
-  const printAddress = (address: string, display: string | null) => (
-    <Link
-      href={`/${address}`}
-      className="tw-font-semibold tw-text-white tw-underline tw-underline-offset-2 hover:tw-text-white hover:tw-opacity-80"
-    >
-      {display ?? formatAddress(address)}
-    </Link>
+  const printAddress = (
+    label:
+      | "delegation.collection.walletChecker.columns.from"
+      | "delegation.collection.walletChecker.columns.to",
+    address: string,
+    display: string | null
+  ) => (
+    <dl className="tw-m-0 tw-flex tw-items-center tw-gap-1">
+      <dt className="tw-font-medium" lang={getMessageLocale(uiLocale, label)}>
+        {t(uiLocale, label)}
+      </dt>
+      <dd className="tw-m-0">
+        <Link
+          href={`/${address}`}
+          className="tw-font-semibold tw-text-white tw-underline tw-underline-offset-2 hover:tw-text-white hover:tw-opacity-80"
+        >
+          {display?.trim() ? display.trim() : formatAddress(address)}
+        </Link>
+      </dd>
+    </dl>
   );
 
   const printParsedLog = () => {
@@ -294,7 +331,7 @@ export function NextGenCollectionProvenanceRow(
     );
 
     return (
-      <span className="tw-flex tw-items-center tw-gap-1 tw-whitespace-nowrap">
+      <div className="tw-flex tw-items-center tw-gap-1 tw-whitespace-nowrap">
         {beforeMatch && <span>{beforeMatch}</span>}
         {props.disable_link ? (
           tokenContent
@@ -310,26 +347,21 @@ export function NextGenCollectionProvenanceRow(
         {afterMatch && <span>{afterMatch}</span>}
         {transactionFields?.from_address &&
           (areEqualAddresses(transactionFields.from_address, NULL_ADDRESS) ? (
-            <span>Minted </span>
+            <span>{t(uiLocale, "nextgenGallery.minted")}</span>
           ) : (
-            <>
-              <span>from </span>
-              {printAddress(
-                transactionFields.from_address,
-                transactionFields.from_display
-              )}
-            </>
+            printAddress(
+              "delegation.collection.walletChecker.columns.from",
+              transactionFields.from_address,
+              transactionFields.from_display
+            )
           ))}
-        {transactionFields?.to_address && (
-          <>
-            <span>to </span>
-            {printAddress(
-              transactionFields.to_address,
-              transactionFields.to_display
-            )}
-          </>
-        )}
-      </span>
+        {transactionFields?.to_address &&
+          printAddress(
+            "delegation.collection.walletChecker.columns.to",
+            transactionFields.to_address,
+            transactionFields.to_display
+          )}
+      </div>
     );
   };
 
@@ -355,7 +387,10 @@ export function NextGenCollectionProvenanceRow(
         href={getTransactionLink(NEXTGEN_CHAIN_ID, log.transaction)}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="View transaction on Etherscan"
+        aria-label={t(
+          uiLocale,
+          "nextgenGallery.actionViewTransactionOnEtherscan"
+        )}
         className="tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-md tw-text-iron-400 hover:tw-bg-white/5 hover:tw-text-white focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
         onClick={(event) => event.stopPropagation()}
       >
@@ -367,9 +402,12 @@ export function NextGenCollectionProvenanceRow(
     </span>
   );
 
-  const summary = getCollectionLogSummary(log);
-  const details = getCollectionLogDetails(log, summary);
-  const isScriptUpdate = SCRIPT_UPDATE_PATTERN.test(summary);
+  // Disclosure and script recognition depend on the original event, regardless
+  // of where this language puts the script number.
+  const original = getCollectionLogSummary(log, "en-US");
+  const details = getCollectionLogDetails(log, original);
+  const isScriptUpdate = SCRIPT_UPDATE_PATTERN.test(original);
+  const summary = getCollectionLogSummary(log, uiLocale);
 
   const printCollectionEvent = () => {
     if (isTransaction) {
@@ -395,8 +433,7 @@ export function NextGenCollectionProvenanceRow(
         <div className="tw-ml-5 tw-mt-2 tw-rounded-lg tw-bg-black/20 tw-p-3 tw-text-sm tw-font-normal tw-leading-6 tw-text-iron-300">
           {isScriptUpdate && (
             <p className="tw-mb-2 tw-mt-0 tw-text-xs tw-leading-5 tw-text-iron-400">
-              The script is split into chunks because of Ethereum
-              transaction-size limits.
+              {t(uiLocale, "nextgenGallery.nextGenScriptChunkingNote")}
             </p>
           )}
           <p className="tw-m-0 tw-max-h-48 tw-overflow-auto tw-whitespace-pre-wrap tw-break-all tw-pr-2 tw-scrollbar-thin tw-scrollbar-track-transparent tw-scrollbar-thumb-iron-700">
@@ -412,7 +449,11 @@ export function NextGenCollectionProvenanceRow(
       <td
         className={`${CELL_CLASSES} tw-w-px tw-whitespace-nowrap tw-text-iron-300`}
       >
-        {getDateDisplay(new Date(log.block_timestamp * 1000))}
+        {formatActivityTime(
+          uiLocale,
+          log.block_timestamp * 1000,
+          "transaction"
+        )}
       </td>
       <td colSpan={3} className={`${CELL_CLASSES} tw-text-white`}>
         <div className="tw-flex tw-items-center tw-justify-between tw-gap-2">

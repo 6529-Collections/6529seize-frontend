@@ -19,12 +19,19 @@ const API_ENDPOINTS = "__tests__/contracts/api-endpoint-boundary.test.ts";
 
 const PUBLIC_PATHS = "__tests__/lib/proxy/publicPaths.test.ts";
 const SERVER_CLIENTS = "__tests__/lib/ethereum/serverPublicClient.test.ts";
+const TRANSLATIONS = "__tests__/i18n/translationPin.test.ts";
 const NAMESPACES = "__tests__/i18n/messageNamespaces.test.ts";
 const PAGE_CACHE = "__tests__/ops/cloudfrontPageCacheContract.test.ts";
 const BROWSER_CI = "__tests__/scripts/collect-browser-ci.test.ts";
+const DEVICE_RUNNER = "__tests__/scripts/device-farm-runner.test.ts";
 
 describe("filesystem contract selection", () => {
   it.each([
+    ["i18n/catalogs/sitewide/fr-FR.json", TRANSLATIONS],
+    ["i18n/messages/en-GB.ts", TRANSLATIONS],
+    ["scripts/translations/sync.cjs", TRANSLATIONS],
+    ["scripts/translations/ui-copy.cjs", "__tests__/i18n/uiCopy.test.ts"],
+    ["scripts/translations/check-ui-copy.cjs", "__tests__/i18n/uiCopy.test.ts"],
     ["app/api/og-metadata/nfts/[contract]/[id]/route.ts", PAGE_CACHE],
     ["services/auth/wallet-auth-cookie.ts", PAGE_CACHE],
     ["proxy.ts", PAGE_CACHE],
@@ -39,6 +46,9 @@ describe("filesystem contract selection", () => {
     ["app/.well-known/example/route.ts", PUBLIC_PATHS],
     ["lib/proxy/publicPaths.ts", PUBLIC_PATHS],
     [".github/workflows/app-pr-ci.yml", BROWSER_CI],
+    ["tests/device-farm/lib/device-suite.cjs", DEVICE_RUNNER],
+    ["tests/device-farm/specs/web.smoke.spec.cjs", DEVICE_RUNNER],
+    ["tests/device-farm/fixtures/legacy-browser-gate.json", DEVICE_RUNNER],
     ["lib/museum/onchain/registry.ts", SERVER_CLIENTS],
     ["lib/provenance-core/client.ts", SERVER_CLIENTS],
     ["components/example/Client.tsx", SERVER_CLIENTS],

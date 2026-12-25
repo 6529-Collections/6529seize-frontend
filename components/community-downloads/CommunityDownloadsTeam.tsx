@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/network-browse";
 import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -36,7 +37,7 @@ export default function CommunityDownloadsTeam() {
   ];
 
   return (
-    <DownloadsLayout title="Team">
+    <DownloadsLayout title={t(locale, "networkBrowse.downloads.teamLabel")}>
       <DownloadsTable
         data={downloads}
         columns={[

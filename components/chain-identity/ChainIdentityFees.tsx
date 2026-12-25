@@ -22,6 +22,7 @@ import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
   CHAIN_LABEL_CLASS,
+  WALLET_TOOL_BUTTON_CLASS,
   ChainSection,
 } from "./chainIdentityUi";
 import { useChainAction, type ChainActionState } from "./useChainAction";
@@ -51,6 +52,7 @@ export default function ChainIdentityFees({
   currencyAsset,
   walletBalance,
   identityBalance,
+  walletTools = false,
   ruleVersion,
   onChanged,
 }: {
@@ -60,6 +62,7 @@ export default function ChainIdentityFees({
   readonly currencyAsset: Hex | null;
   readonly walletBalance: bigint | null;
   readonly identityBalance: bigint | null;
+  readonly walletTools?: boolean;
   /** The chain's rule version; null while unknown hides the move. */
   readonly ruleVersion: number | null;
   readonly onChanged: () => void;
@@ -72,10 +75,13 @@ export default function ChainIdentityFees({
   const [dripping, setDripping] = useState(false);
   const [dripMessage, setDripMessage] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
-  const move = useChainAction(() => {
-    setAmount("");
-    onChanged();
-  });
+  const move = useChainAction(
+    () => {
+      setAmount("");
+      onChanged();
+    },
+    { onMove: onChanged, wallet }
+  );
   const parsed = parseFake6529(amount);
   const moveOffered = holdsMoney === true && principalId !== null;
   // If the rules change mid-way, a move already sent keeps its outcome in
@@ -153,12 +159,21 @@ export default function ChainIdentityFees({
     });
   };
 
-  return (
-    <ChainSection
-      id="chain-identity-fees"
-      heading={t(locale, "chainIdentity.fees.heading")}
-      body={t(locale, "chainIdentity.fees.body")}
+  const heading = t(locale, "chainIdentity.fees.heading");
+  const body = t(locale, "chainIdentity.fees.body");
+  const dripButton = (
+    <Button
+      variant="secondary"
+      size={walletTools ? "sm" : "md"}
+      className={walletTools ? WALLET_TOOL_BUTTON_CLASS : undefined}
+      disabled={dripping}
+      onClick={() => void drip()}
     >
+      {t(locale, "chainIdentity.fees.drip")}
+    </Button>
+  );
+  const content = (
+    <>
       {holdsMoney === true &&
         principalId !== null &&
         identityBalance === 0n && (
@@ -171,14 +186,25 @@ export default function ChainIdentityFees({
           {t(locale, "chainIdentity.fees.emptyWallet")}
         </p>
       )}
-      <Button
-        variant="secondary"
-        size="md"
-        disabled={dripping}
-        onClick={() => void drip()}
-      >
-        {t(locale, "chainIdentity.fees.drip")}
-      </Button>
+      {walletTools ? (
+        <div className="tw-grid tw-grid-cols-1 tw-gap-3 @lg/tools:tw-grid-cols-[minmax(0,1fr)_auto] @lg/tools:tw-items-center @lg/tools:tw-gap-x-8">
+          <div className="tw-min-w-0">
+            <h3
+              id="chain-identity-fees-heading"
+              tabIndex={-1}
+              className="tw-m-0 tw-text-sm tw-font-medium tw-text-iron-100"
+            >
+              {heading}
+            </h3>
+            <p className="tw-mb-0 tw-mt-0.5 tw-max-w-[72ch] tw-text-pretty tw-text-xxs tw-text-iron-400">
+              {body}
+            </p>
+          </div>
+          {dripButton}
+        </div>
+      ) : (
+        dripButton
+      )}
       {dripMessage && (
         <p
           role="status"
@@ -248,6 +274,19 @@ export default function ChainIdentityFees({
           />
         </div>
       )}
+    </>
+  );
+  return walletTools ? (
+    <section
+      id="chain-identity-fees"
+      aria-labelledby="chain-identity-fees-heading"
+      className="tw-scroll-mt-24 tw-border-0 tw-py-4"
+    >
+      {content}
+    </section>
+  ) : (
+    <ChainSection id="chain-identity-fees" heading={heading} body={body}>
+      {content}
     </ChainSection>
   );
 }

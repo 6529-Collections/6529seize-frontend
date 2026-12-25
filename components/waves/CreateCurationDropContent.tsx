@@ -1,16 +1,17 @@
 "use client";
 
+import "@/i18n/namespaces/wave-composition";
 import { presentationCompetition } from "@/helpers/competition-presentation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
-import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useDropSignature } from "@/hooks/drops/useDropSignature";
+import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { useEditingDrop } from "@/contexts/EditingDropContext";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
 import { ActiveDropAction } from "@/types/dropInteractionTypes";
@@ -32,6 +33,7 @@ import { ProcessIncomingDropType } from "@/contexts/wave/hooks/useWaveRealtimeUp
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
 import type { DropMutationBody } from "./create-drop-content/drop-submission.types";
 import CreateDropReplyingWrapper from "./CreateDropReplyingWrapper";
+import { useEntryRequestSigner } from "./create-drop-content/signEntryRequest";
 import { CreateDropSubmit } from "./CreateDropSubmit";
 import CreateCurationDropUrlInput from "./CreateCurationDropUrlInput";
 import Button from "../utils/button/Button";
@@ -62,9 +64,6 @@ interface CreateCurationDropContentProps {
   readonly termsSignatureFlowEnabled?: boolean | undefined;
 }
 
-const DEFAULT_HELPER_TEXT =
-  "Use one supported HTTPS URL only, without extra text.";
-
 const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
   activeDrop,
   onCancelReplyQuote,
@@ -79,6 +78,7 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
   const { isApp } = useDeviceInfo();
   const locale = useBrowserLocale();
   const termsId = useId();
+  const examplesId = useId();
   const nativeCompetition = presentationCompetition(wave);
   const termsKey = nativeCompetition
     ? JSON.stringify([
@@ -110,6 +110,7 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
   const { addOptimisticDrop } = useContext(ReactQueryWrapperContext);
   const { processIncomingDrop } = useMyStreamActions();
   const { signDrop } = useDropSignature();
+  const chainWaves = useChainWavesActive();
 
   const [urlInput, setUrlInput] = useState(() => ({
     initialUrl,
@@ -139,8 +140,8 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
   }, []);
 
   const curationValidation = useMemo(() => {
-    return validateCurationDropInput(urlValue);
-  }, [urlValue]);
+    return validateCurationDropInput(urlValue, locale);
+  }, [urlValue, locale]);
 
   const normalizedCurationUrl = useMemo(() => {
     return normalizeCurationDropInput(urlValue);
@@ -148,77 +149,18 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
 
   const canSubmit = !!normalizedCurationUrl && !submitting && termsAccepted;
   const isInvalid = showLiveValidation && !!curationValidation;
-  const invalidHelperText =
-    curationValidation?.helperText ?? DEFAULT_HELPER_TEXT;
-  const helperText = isInvalid ? invalidHelperText : DEFAULT_HELPER_TEXT;
+  const helperText = isInvalid
+    ? curationValidation.helperText
+    : t(locale, "waveComposition.curation.urlHint");
 
-  const getUpdatedDropRequest = useCallback(
-    async (
-      requestBody: ApiCreateDropRequest
-    ): Promise<ApiCreateDropRequest | null> => {
-      if (requestBody.drop_type === ApiDropType.Chat) {
-        return requestBody;
-      }
-      if (nativeCompetition || !wave.participation.signature_required) {
-        return requestBody;
-      }
-
-      // Use direct signature if there are no terms to display
-      if (!wave.participation.terms) {
-        const { success, signature, signatureMessage } = await signDrop({
-          drop: requestBody,
-          termsOfService: null,
-        });
-
-        if (!success || !signature) {
-          return null;
-        }
-
-        return {
-          ...requestBody,
-          signature,
-          ...(signatureMessage ? { signature_message: signatureMessage } : {}),
-        };
-      }
-
-      // For terms that need to be displayed, use the terms flow
-      return new Promise<ApiCreateDropRequest | null>((resolve) => {
-        const handleSigningComplete = (result: {
-          success: boolean;
-          signature?: string | undefined;
-          signatureMessage?: string | undefined;
-        }) => {
-          if (!result.success || !result.signature) {
-            resolve(null);
-            return;
-          }
-
-          resolve({
-            ...requestBody,
-            signature: result.signature,
-            ...(result.signatureMessage
-              ? { signature_message: result.signatureMessage }
-              : {}),
-          });
-        };
-
-        const event = new CustomEvent("showTermsModal", {
-          detail: {
-            drop: requestBody,
-            termsOfService: wave.participation.terms,
-            onComplete: handleSigningComplete,
-          },
-        });
-        document.dispatchEvent(event);
-      });
-    },
-    [
-      nativeCompetition,
-      wave.participation.signature_required,
-      wave.participation.terms,
-      signDrop,
-    ]
-  );
+  const getUpdatedDropRequest = useEntryRequestSigner({
+    participation: wave.participation,
+    unsigned: nativeCompetition !== null,
+    signDrop,
+    toChain: chainWaves,
+    locale,
+    setToast,
+  });
 
   const submitCurationDrop = useCallback(async () => {
     if (submitting) {
@@ -334,14 +276,15 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
     } catch (error) {
       setToast({
         type: "error",
-        title: "Couldn't submit this curation drop.",
-        description: "Please try again.",
+        title: t(locale, "waves.curation.submitFailedTitle"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     } finally {
       setSubmitting(false);
     }
   }, [
+    locale,
     submitting,
     termsAccepted,
     termsKey,
@@ -398,14 +341,17 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
 
   if (isChatClosed) {
     return (
-      <div className="tw-w-full tw-flex-grow tw-rounded-lg tw-bg-iron-900 tw-p-4 tw-text-center tw-text-sm tw-font-medium tw-text-iron-500">
-        Wave is closed
+      <div className="tw-w-full tw-flex-grow tw-rounded-lg tw-bg-iron-900 tw-p-4 tw-text-center tw-text-sm tw-font-medium tw-text-iron-400">
+        {t(locale, "waves.composition.curatedSubmission.waveClosed")}
       </div>
     );
   }
 
   return (
-    <div className="tw-flex-grow">
+    <div
+      lang={locale}
+      className="tw-[overflow-wrap:anywhere] tw-min-w-0 tw-flex-grow"
+    >
       <CreateDropReplyingWrapper
         activeDrop={activeDrop}
         submitting={submitting}
@@ -462,32 +408,43 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
               type="button"
               onClick={() => setIsSupportedUrlsExpanded((current) => !current)}
               aria-expanded={isSupportedUrlsExpanded}
-              aria-controls="leaderboard-supported-urls-panel"
-              className="desktop-hover:hover:tw-text-primary-200 tw-self-start tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-font-semibold tw-text-primary-300 tw-transition"
+              aria-controls={isSupportedUrlsExpanded ? examplesId : undefined}
+              className="tw-min-h-6 tw-self-start tw-rounded tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-font-semibold tw-text-primary-300 tw-transition focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-text-white motion-reduce:tw-transition-none"
             >
               {isSupportedUrlsExpanded
-                ? "Hide Supported URLs"
-                : "View Supported URLs"}
+                ? t(
+                    locale,
+                    "waves.composition.curatedSubmission.hideSupportedUrls"
+                  )
+                : t(
+                    locale,
+                    "waves.composition.curatedSubmission.viewSupportedUrls"
+                  )}
             </button>
             {isSupportedUrlsExpanded && (
               <div
-                id="leaderboard-supported-urls-panel"
+                id={examplesId}
                 className="tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900/60 tw-p-3"
               >
                 <p className="tw-mb-3 tw-text-sm tw-text-iron-300">
-                  Submit one URL only. It must match one of these formats:
+                  {t(
+                    locale,
+                    "waves.composition.curatedSubmission.singleUrlInstruction"
+                  )}
                 </p>
                 <ul className="tw-m-0 tw-list-none tw-space-y-2 tw-p-0">
-                  {SUPPORTED_CURATION_URL_EXAMPLES.map(({ label, example }) => (
-                    <li key={`${label}-${example}`} className="tw-space-y-1">
-                      <p className="tw-mb-0 tw-text-xs tw-font-semibold tw-text-iron-100">
-                        {label}
-                      </p>
-                      <code className="tw-block tw-overflow-x-auto tw-rounded-md tw-bg-iron-950 tw-px-2 tw-py-1 tw-text-[11px] tw-text-iron-300">
-                        {example}
-                      </code>
-                    </li>
-                  ))}
+                  {SUPPORTED_CURATION_URL_EXAMPLES.map(
+                    ({ labelKey, example }) => (
+                      <li key={example} className="tw-space-y-1">
+                        <p className="tw-mb-0 tw-text-xs tw-font-semibold tw-text-iron-100">
+                          {t(locale, labelKey)}
+                        </p>
+                        <code className="tw-[overflow-wrap:anywhere] tw-block tw-whitespace-normal tw-rounded-md tw-bg-iron-950 tw-px-2 tw-py-1 tw-text-[11px] tw-text-iron-300">
+                          {example}
+                        </code>
+                      </li>
+                    )
+                  )}
                 </ul>
               </div>
             )}
@@ -497,19 +454,33 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
             loading={submitting}
             disabled={!canSubmit}
             aria-label={
-              submitting ? "Submitting to curation" : "Submit to Curation"
+              submitting
+                ? t(
+                    locale,
+                    "waves.composition.curatedSubmission.submittingToCuration"
+                  )
+                : t(
+                    locale,
+                    "waves.composition.curatedSubmission.submitToCuration"
+                  )
             }
             variant="primary"
             size="md"
             fullWidth
+            className="!tw-whitespace-normal"
           >
-            <span>Submit to Curation</span>
+            <span>
+              {t(
+                locale,
+                "waves.composition.curatedSubmission.submitToCuration"
+              )}
+            </span>
           </Button>
         </div>
       ) : (
         <div className="tw-flex tw-w-full tw-items-start">
-          <div className="tw-flex tw-w-full tw-items-center tw-gap-x-2 lg:tw-gap-x-3">
-            <div className="tw-w-full tw-flex-grow">
+          <div className="tw-flex tw-w-full tw-min-w-0 tw-items-center tw-gap-x-2 lg:tw-gap-x-3">
+            <div className="tw-w-full tw-min-w-0 tw-flex-grow">
               <CreateCurationDropUrlInput
                 ref={inputRef}
                 value={urlValue}

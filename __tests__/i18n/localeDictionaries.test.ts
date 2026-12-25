@@ -1,7 +1,15 @@
 import path from "node:path";
+import { preferenceDictionaries } from "@/i18n/browserPreferenceDictionaries.server";
 import { waitFor } from "@testing-library/react";
 import type { PublicEnv } from "@/config/env.schema";
 import { sharedConfig } from "@/config/nextConfig";
+import {
+  getBrowserLocale,
+  isSupportedLocale,
+  resolveExplicitLocale,
+  MESSAGE_LOCALES,
+  type MessageLocale,
+} from "@/i18n/locales";
 import * as serverDictionaries from "@/i18n/localeDictionaries";
 import * as browserDictionaries from "@/i18n/localeDictionaries.browser";
 
@@ -79,6 +87,42 @@ describe("server locale dictionaries", () => {
     expect(serverDictionaries.getPendingRouteLocaleLoad()).toBeNull();
   });
 
+  it("keeps every explicit route dictionary without bundling browser preferences on the server", async () => {
+    const alias = sharedConfig(publicEnv, "").turbopack?.resolveAlias?.[
+      "@/i18n/browserPreferenceDictionaries"
+    ];
+    expect(alias).toBe("./i18n/browserPreferenceDictionaries.server.ts");
+    expect(Object.keys(preferenceDictionaries)).toEqual([]);
+    await jest.isolateModulesAsync(async () => {
+      jest.doMock("@/i18n/browserPreferenceDictionaries", () => ({
+        preferenceDictionaries,
+      }));
+      try {
+        const runtime = jest.requireActual<LocaleDictionariesModule>(
+          "@/i18n/localeDictionaries"
+        );
+        for (const locale of MESSAGE_LOCALES) {
+          if (locale === "en-US") continue;
+          if (isSupportedLocale(locale)) {
+            expect(runtime.getLocaleDictionary(locale)).toEqual(
+              serverDictionaries.getLocaleDictionary(locale)
+            );
+          } else {
+            expect(runtime.getLocaleDictionary(locale)).toBeUndefined();
+          }
+        }
+        await expect(
+          runtime.loadLocaleDictionary("ja-JP")
+        ).resolves.toBeUndefined();
+        await expect(runtime.loadLocaleDictionary("de-DE")).resolves.toBe(
+          runtime.getLocaleDictionary("de-DE")
+        );
+      } finally {
+        jest.dontMock("@/i18n/browserPreferenceDictionaries");
+      }
+    });
+  });
+
   it("is replaced by the browser module only in Turbopack browser bundles", () => {
     const browserAlias = sharedConfig(publicEnv, "").turbopack?.resolveAlias?.[
       "@/i18n/localeDictionaries"
@@ -97,6 +141,91 @@ describe("server locale dictionaries", () => {
 });
 
 describe("browser locale dictionaries", () => {
+  it.each([
+    ["fa-Arab-IR", "fa-IR"],
+    ["ar-EG", "ar"],
+    ["ar-SA", "ar"],
+    ["ar-Arab-MA", "ar"],
+    ["he-Hebr", "he-IL"],
+    ["iw-IL", "he-IL"],
+    ["ur", "ur-PK"],
+    ["ur-IN", "ur-PK"],
+  ])("matches %s as a browser preference only", (preference, locale) => {
+    setBrowserLanguages([preference, "en-US"]);
+    expect(getBrowserLocale()).toBe(locale);
+    expect(isSupportedLocale(locale)).toBe(false);
+    expect(
+      resolveExplicitLocale(new URLSearchParams({ locale }))
+    ).toBeUndefined();
+  });
+
+  it.each([
+    "pa-PK",
+    "pa-Arab",
+    "az-IR",
+    "uz-Arab",
+    "kk-Latn",
+    "fa-Latn",
+    "ar-Latn",
+    "he-Latn",
+    "ur-Latn",
+  ])(
+    "continues to the next browser preference for an unavailable script in %s",
+    (language) => {
+      setBrowserLanguages([language, "fr-CA"]);
+      expect(getBrowserLocale()).toBe("fr-FR");
+    }
+  );
+
+  it.each(
+    MESSAGE_LOCALES.filter(
+      (locale): locale is Exclude<MessageLocale, "en-US"> =>
+        locale !== "en-US" && !isSupportedLocale(locale)
+    )
+  )(
+    "loads only the preferred %s dictionary without blocking route hydration",
+    async (locale) => {
+      globalThis.history.replaceState(null, "", `/the-memes?locale=${locale}`);
+      setBrowserLanguages([locale, "es-MX"]);
+      const { dictionaries, messages } = loadBrowserModules();
+
+      expect(dictionaries.getPendingRouteLocaleLoad()).toBeNull();
+      expect(messages.t(locale, "headerSearch.clear")).toBe("Clear search");
+
+      expect(messages.hasLocaleMessages(locale)).toBe(false);
+
+      expect(messages.t(locale, "artworkShare.title")).toBe("Share artwork");
+      expect(messages.getMessageLocale(locale, "artworkShare.title")).toBe(
+        "en-US"
+      );
+      await waitFor(() =>
+        expect(messages.hasLocaleMessages(locale)).toBe(true)
+      );
+      expect(messages.hasLocaleMessages("es-ES")).toBe(false);
+      expect(messages.getMessageLocale(locale, "artworkShare.title")).toBe(
+        locale
+      );
+      const dictionary = serverDictionaries.getLocaleDictionary(locale);
+      expect(dictionaries.getLocaleDictionary(locale)).toEqual(dictionary);
+      expect(messages.t(locale, "artworkShare.title")).toBe(
+        dictionary?.["artworkShare.title"]
+      );
+      expect(messages.t(locale, "headerSearch.clear")).toBe(
+        dictionary?.["headerSearch.clear"]
+      );
+      expect(messages.t(locale, "navigation.skipToMain")).toBe(
+        dictionary?.["navigation.skipToMain"]
+      );
+      expect(messages.t(locale, "headerSearch.clear")).not.toBe("Clear search");
+      expect(messages.t(locale, "artworkShare.ready")).toBe(
+        dictionary?.["artworkShare.ready"]
+      );
+      expect(messages.t(locale, "saveToDevice.denied")).toBe(
+        dictionary?.["saveToDevice.denied"]
+      );
+    }
+  );
+
   it("renders en-US copy until a non-default dictionary loads", async () => {
     const { messages } = loadBrowserModules();
 
@@ -186,6 +315,25 @@ describe("browser locale dictionaries", () => {
       expect(dictionaries.getPendingRouteLocaleLoad()).toBeNull();
     }
   );
+
+  it("preloads both saved and explicit languages", async () => {
+    globalThis.history.replaceState(null, "", "/the-memes?locale=de-DE");
+    setBrowserLanguages(["es-ES"]);
+    localStorage.setItem("6529-language-preference", "pt-BR");
+    try {
+      const { dictionaries, messages } = loadBrowserModules();
+      const pending = dictionaries.getPendingRouteLocaleLoad();
+      expect(pending).not.toBeNull();
+      await pending;
+      expect(messages.hasLocaleMessages("de-DE")).toBe(true);
+      await waitFor(() =>
+        expect(messages.hasLocaleMessages("pt-BR")).toBe(true)
+      );
+      expect(messages.hasLocaleMessages("es-ES")).toBe(false);
+    } finally {
+      localStorage.removeItem("6529-language-preference");
+    }
+  });
 
   it("preloads the browser's preferred locale at page load", async () => {
     setBrowserLanguages(["es-ES", "en-US"]);

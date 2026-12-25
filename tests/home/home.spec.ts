@@ -1,11 +1,14 @@
+import jaShare from "../../i18n/catalogs/page-share/ja-JP.json";
 import {
   expect,
+  expectAxeClean,
   expectNoHorizontalOverflow,
   test,
   waitForRouteReady,
 } from "../testHelpers";
 import { devices, type Page, type Route } from "@playwright/test";
 import { buildSync } from "esbuild";
+import path from "node:path";
 import {
   getAppEnvironment,
   isLocalAppEnvironment,
@@ -28,6 +31,8 @@ import {
   installCompletedMintStatus,
   loadingTestArtwork,
 } from "./homeDropFixtures";
+
+test.use({ devRoutes: ["/"] });
 
 test("homepage fixture isolates only the artwork document, not other frames @smoke @medium @large", async ({
   page,
@@ -217,6 +222,47 @@ test.describe("Coming up local decision time", () => {
   });
 });
 
+// Use the website's browser dictionary boundary in these standalone fixtures.
+// Sending every locale in one inline script exceeds Chromium's message limit.
+async function loadLayoutFixture(page: Page, contents: string) {
+  const { outputFiles } = buildSync({
+    stdin: { resolveDir: process.cwd(), contents },
+    alias: {
+      "@/i18n/localeDictionaries": "./i18n/localeDictionaries.browser.ts",
+    },
+    outdir: "home-layout",
+    entryNames: "layout",
+    bundle: true,
+    splitting: true,
+    format: "esm",
+    jsx: "automatic",
+    define: { "process.env.NODE_ENV": '"production"', "process.env": "{}" },
+    write: false,
+  });
+  const assets = new Map(
+    outputFiles.map((file) => [path.basename(file.path), file])
+  );
+  const base = new URL("/__home-layout/", page.url());
+  await page.route(base.href + "*", (route) => {
+    const name = new URL(route.request().url()).pathname.slice(
+      base.pathname.length
+    );
+    const file = assets.get(name);
+    if (!file) return route.abort();
+    return route.fulfill({
+      contentType: name.endsWith(".css") ? "text/css" : "text/javascript",
+      body: Buffer.from(file.contents),
+    });
+  });
+  if (assets.has("layout.css")) {
+    await page.addStyleTag({ url: new URL("layout.css", base).href });
+  }
+  await page.addScriptTag({
+    type: "module",
+    url: new URL("layout.js", base).href,
+  });
+}
+
 test("Subscription Minting stays readable with the reference layout @smoke @medium @large", async ({
   page,
 }, testInfo) => {
@@ -239,10 +285,9 @@ test("Subscription Minting stays readable with the reference layout @smoke @medi
     })
   );
   await page.goto(fixtureUrl);
-  const script = buildSync({
-    stdin: {
-      resolveDir: process.cwd(),
-      contents: `
+  await loadLayoutFixture(
+    page,
+    `
         import { createElement } from 'react';
         import { createRoot } from 'react-dom/client';
         import Row from './components/home/now-minting/MemeSubscriptionAwarenessRow';
@@ -250,6 +295,7 @@ test("Subscription Minting stays readable with the reference layout @smoke @medi
           { subscribed: false, subscriptionsCount: 564, profileCoverageSummary: 'Not configured · 0 ETH' },
           { subscribed: true, subscribedCount: 12, subscriptionsCount: 123456789, profileCoverageSummary: 'Ready · 12 mints · 0.78348 ETH' },
           { subscribed: false, subscriptionsCountLoading: true },
+          { subscribed: true, subscribedCount: 7, requestLabel: 'Requested 7 · Eligible 5', subscriptionsCount: 5 },
           { subscribed: true, subscribedCount: 2, subscriptionsCount: 564, profileSubscriptionsActionLabel: 'Choose drops', profileCoverageSummary: 'Manual · 0.18 ETH · 4 drops funded' }
         ];
         createRoot(document.getElementById('subscription-fixture')).render(
@@ -258,23 +304,14 @@ test("Subscription Minting stays readable with the reference layout @smoke @medi
               createElement(Row, { ...props, tooltipLabel: 'Subscription status', profileSubscriptionsHref: '/fixture/subscriptions' })
             )
           ))
-        );`,
-    },
-    outfile: "subscription-layout-fixture.js",
-    bundle: true,
-    format: "iife",
-    jsx: "automatic",
-    define: { "process.env.NODE_ENV": '\"production\"', "process.env": "{}" },
-    write: false,
-  });
-  for (const file of script.outputFiles) {
-    if (file.path.endsWith(".css"))
-      await page.addStyleTag({ content: file.text });
-    else await page.addScriptTag({ content: file.text });
-  }
+        );`
+  );
   await expect(
     page.getByText("Subscription Minting", { exact: true })
-  ).toHaveCount(4);
+  ).toHaveCount(5);
+  await expect(
+    page.getByText("Requested 7 · Eligible 5", { exact: true })
+  ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   for (const width of [320, 360, 375, 390, 430, 640, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -658,6 +695,10 @@ test("Coming Up keeps collaborator credits compact and accessible @smoke @medium
       stackRight: stack.getBoundingClientRect().right,
       namesLeft: names.getBoundingClientRect().left,
       overflow: credit.scrollWidth > credit.clientWidth,
+      targets: Array.from(names.querySelectorAll("a"), (target) => {
+        const { width, height } = target.getBoundingClientRect();
+        return { width, height };
+      }),
       firstZ: getComputedStyle(stack.firstElementChild!).zIndex,
       secondZ: getComputedStyle(stack.children[1]!).zIndex,
       nameStyles: Array.from(names.querySelectorAll("a[title]")).map(
@@ -675,6 +716,11 @@ test("Coming Up keeps collaborator credits compact and accessible @smoke @medium
   expect(Number(layout.firstZ)).toBeGreaterThan(Number(layout.secondZ));
   expect(layout.namesLeft).toBeGreaterThan(layout.stackRight);
   expect(layout.overflow).toBe(false);
+  expect(layout.targets).toHaveLength(4);
+  for (const target of layout.targets) {
+    expect(target.width).toBeGreaterThanOrEqual(24);
+    expect(target.height).toBeGreaterThanOrEqual(24);
+  }
   for (const styles of layout.nameStyles) {
     expect(styles).toEqual({ ellipsis: "ellipsis", whiteSpace: "nowrap" });
   }
@@ -879,6 +925,30 @@ test("Discover controls fade offscreen options and hide the scrollbar @smoke @me
   await page.setViewportSize({ width: 390, height: 1000 });
   await page.goto("/discover", { waitUntil: "domcontentloaded" });
   const controls = page.getByRole("group", { name: "Discovery controls" });
+  const sortSheet = page.getByRole("dialog", { name: "Wave discovery sort" });
+  const phoneSort = page.getByRole("button", {
+    name: "Wave discovery sort: Balanced",
+  });
+  await expect(
+    page.getByRole("tab", { name: "Worth Checking Out" })
+  ).toBeVisible();
+  await expect(controls).not.toBeAttached();
+  await phoneSort.click();
+  await expect(sortSheet.getByRole("radio")).toHaveCount(4);
+  await expect(
+    sortSheet.getByRole("radio", { name: "REP 60+" })
+  ).toBeInViewport({ ratio: 1 });
+  await expectNoHorizontalOverflow(page);
+  await page.keyboard.press("Escape");
+  await expect(sortSheet).not.toBeVisible();
+  await expect(phoneSort).toBeFocused();
+
+  // Phones use the sheet. Exercise overflow in the inline row with enlarged text.
+  await page.setViewportSize({ width: 640, height: 1000 });
+  await page.addStyleTag({
+    content:
+      "@media (max-width: 767px) { html { font-size: 150% !important; } }",
+  });
   const scroller = page
     .getByRole("group", { name: "Discovery controls" })
     .locator("[data-discovery-controls-scroll]");
@@ -924,7 +994,6 @@ test("Discover controls fade offscreen options and hide the scrollbar @smoke @me
   await controls
     .getByRole("button", { name: "Wave discovery sort: Balanced" })
     .click();
-  const sortSheet = page.getByRole("dialog", { name: "Wave discovery sort" });
   await sortSheet.getByRole("button", { name: "Quality", exact: true }).click();
   await expect(sortSheet).not.toBeVisible();
   await expect(page).toHaveURL(/sort=QUALITY/);
@@ -943,7 +1012,10 @@ test("Discover controls fade offscreen options and hide the scrollbar @smoke @me
   ).toBeInViewport({ ratio: 1 });
   await expectNoHorizontalOverflow(page);
 
-  await leftArrow.focus();
+  // Home can bring the start fully into view on a touch layout.
+  const visibleArrow = leftArrow.or(rightArrow).first();
+  await visibleArrow.focus();
+  await expect(visibleArrow).toBeFocused();
   await page.setViewportSize({ width: 1440, height: 1000 });
   await expect(leftFade).toHaveCSS("opacity", "0");
   await expect(rightFade).toHaveCSS("opacity", "0");
@@ -1099,6 +1171,84 @@ test("Active Votes keeps full-height artwork and every metric visible at respons
   );
 });
 
+test.describe("Localized Wave cards", () => {
+  test.use({ locale: "de-DE" });
+
+  test("keeps all scores visible at 320px with 200% text @smoke @medium @large", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await installComingUpFixture(page);
+    await installCompletedMintStatus(page);
+    const data = [
+      { name: "Atlas", rep: 2_100_001 },
+      { name: "Orion", rep: 273_456 },
+    ].map(({ name, rep }) => ({
+      id: `wave-scores-${name}`,
+      name,
+      description_drop: { contents: name, media: [] },
+      last_drop_time: Date.now(),
+      total_drops_count: 104472,
+      wave_score: { visibility_score: 97, hotness_score: 99 },
+      wave_rep: { total_rep: rep },
+    }));
+    await page.route("**/api/v2/waves?*", (route) =>
+      route.fulfill({
+        json: { count: data.length, page: 1, next: false, data },
+      })
+    );
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const atlas = page.getByRole("link", {
+      name: /^Wave Atlas ansehen\..*Wave-REP positiv 2\.100\.001$/,
+    });
+    const orion = page.getByRole("link", {
+      name: /^Wave Orion ansehen\..*Wave-REP positiv 273\.456$/,
+    });
+    await expect(atlas).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(atlas.getByText("+2,1 Mio.", { exact: true })).toBeVisible();
+    await expect(orion.getByText("+273.456", { exact: true })).toBeVisible();
+    await expect(orion.getByText("+273.456", { exact: true })).toHaveCSS(
+      "overflow-wrap",
+      "anywhere"
+    );
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = "200%";
+      await document.fonts.ready;
+    });
+    for (const card of [atlas, orion]) {
+      const metrics = await card.evaluate((link) => {
+        const bounds = link.getBoundingClientRect();
+        return Array.from(
+          link.querySelectorAll(".explore-wave-card-metrics [aria-label]"),
+          (metric) => {
+            const range = document.createRange();
+            range.selectNodeContents(metric);
+            const rect = range.getBoundingClientRect();
+            return {
+              name: metric.getAttribute("aria-label"),
+              width: rect.width,
+              clearance: Math.min(
+                rect.left - bounds.left,
+                bounds.right - rect.right,
+                rect.top - bounds.top,
+                bounds.bottom - rect.bottom
+              ),
+            };
+          }
+        );
+      });
+      expect(metrics).toHaveLength(3);
+      for (const metric of metrics) {
+        expect(metric.width).toBeGreaterThan(0);
+        expect(
+          metric.clearance,
+          metric.name ?? "Wave score"
+        ).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+});
+
 test.describe("Home Page @smoke @medium @large", () => {
   test.beforeEach(async ({ page }) => {
     // Layout and hover assertions must not depend on a live voting round.
@@ -1161,6 +1311,30 @@ test.describe("Home Page @smoke @medium @large", () => {
       await expect(actions.first()).toHaveCSS("transition-property", "none");
       await hero.screenshot({ path: testInfo.outputPath(`hero-${width}.png`) });
       await expectNoHorizontalOverflow(page);
+    }
+
+    if (isDesktopWebProject(testInfo.project.name)) {
+      const language = page
+        .getByRole("group", { name: "Primary sidebar" })
+        .getByRole("button", { name: /^Language\b/ });
+      const choices = page.getByRole("listbox");
+      await language.click();
+      await choices
+        .getByRole("option", { name: "English (UK)", exact: true })
+        .click();
+      await expect(heading).toHaveText(
+        "A peer-to-peer protocol for network organisations",
+        { timeout: RESPONSE_TIMEOUT_MS }
+      );
+      await expect(language).toHaveAccessibleName("Language English (UK) Beta");
+      await language.click();
+      await choices
+        .getByRole("option", { name: "English (US)", exact: true })
+        .click();
+      await expect(heading).toHaveText(
+        "A peer-to-peer protocol for network organizations"
+      );
+      await expect(language).toHaveAccessibleName("Language English (US) Beta");
     }
   });
 
@@ -1388,19 +1562,66 @@ test.describe("Home Page @smoke @medium @large", () => {
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="blue"/></svg>',
       })
     );
+    await page.setViewportSize({ width: 768, height: 1000 });
     await page.goto("/discover", { waitUntil: "domcontentloaded" });
     await waitForRouteReady(page);
-    const cards = page.getByRole("link", { name: /^View wave / });
-    const firstCard = cards.first();
+    const panel = page.getByRole("tabpanel");
+    const waveLink = { name: /^(?:View|Open) wave / };
+    const firstCard = panel.getByRole("link", waveLink).first();
     await expect(firstCard).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     const originalName = await firstCard.getAttribute("aria-label");
     const originalHref = await firstCard.getAttribute("href");
-    for (const width of [320, 390, 768, 1440]) {
+    const coverAlt = await firstCard
+      .getByRole("img")
+      .first()
+      .getAttribute("alt");
+    const description = panel
+      .getByRole("link", waveLink)
+      .first()
+      .locator(".tw-line-clamp-2");
+    const originalDescription = await description.innerText();
+    if (!originalName || !originalHref || !coverAlt || !originalDescription)
+      throw new Error("Missing first discovery card details");
+    for (const width of [320, 390, 639]) {
       await page.setViewportSize({ width, height: 1000 });
+      await expect(firstCard).toHaveAccessibleName(/^Open wave .+/);
+      await expect(firstCard).toHaveAttribute("href", originalHref);
+      await expect(
+        firstCard.getByText("Open wave", { exact: true })
+      ).toBeVisible();
+      await expect(description).toHaveText(originalDescription);
+      await expect(description).toHaveCSS("-webkit-line-clamp", "2");
+      const cover = panel.getByAltText(coverAlt, { exact: true }).first();
+      await expect(cover).toBeVisible();
+      await expect(cover).toHaveCSS("object-fit", "cover");
+      const artwork = await cover.boundingBox();
+      const bounds = await firstCard.boundingBox();
+      if (!artwork || !bounds)
+        throw new Error("Missing featured artwork or link");
+      expect(artwork.width).toBeCloseTo(bounds.width, 0);
+      expect(artwork.height).toBeGreaterThan(0);
+      expect(artwork.y).toBeCloseTo(bounds.y, 0);
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+      await expect(
+        panel
+          .getByRole("link", { name: /^Open wave / })
+          .locator(":scope > span")
+          .first()
+      ).toHaveCSS("background-image", /linear-gradient/);
+      await expectNoHorizontalOverflow(page);
+      if (width === 390)
+        await page.screenshot({
+          path: testInfo.outputPath("discover-cards-390.png"),
+        });
+    }
+    for (const width of [640, 768, 1440]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await expect(firstCard).toHaveAttribute("aria-label", originalName);
+      await expect(description).toHaveText(originalDescription);
       await firstCard.scrollIntoViewIfNeeded();
       await expectNoHorizontalOverflow(page);
-      await expect(firstCard).toHaveAttribute("aria-label", originalName!);
-      await expect(firstCard).toHaveAttribute("href", originalHref!);
+      await expect(firstCard).toHaveAttribute("href", originalHref);
       await expect
         .poll(() =>
           firstCard.evaluate((card) =>
@@ -1435,7 +1656,7 @@ test.describe("Home Page @smoke @medium @large", () => {
       expect(layout.details.top).toBeGreaterThan(layout.card.top);
       expect(layout.metrics.bottom).toBeLessThan(layout.card.bottom);
       expect(layout.gradient).toContain("rgb(19, 19, 58) calc(100% - 60px)");
-      if (width === 390 || width === 1440) {
+      if (width === 1440) {
         await page.screenshot({
           path: testInfo.outputPath(`discover-cards-${width}.png`),
         });
@@ -1449,7 +1670,7 @@ test.describe("Home Page @smoke @medium @large", () => {
       await firstCard.evaluate((card) => getComputedStyle(card).transform)
     ).toBe("none");
     await Promise.all([
-      page.waitForURL(new RegExp(originalHref!.replaceAll("/", "\\/")), {
+      page.waitForURL(new RegExp(originalHref.replaceAll("/", "\\/")), {
         waitUntil: "domcontentloaded",
       }),
       firstCard.press("Enter"),
@@ -1659,10 +1880,9 @@ test.describe("Home Page @smoke @medium @large", () => {
       })
     );
     await page.goto(fixtureUrl);
-    const script = buildSync({
-      stdin: {
-        resolveDir: process.cwd(),
-        contents: `
+    await loadLayoutFixture(
+      page,
+      `
           import { createElement } from 'react';
           import { createRoot } from 'react-dom/client';
           import Countdown from './components/home/now-minting/NowMintingCountdownActive';
@@ -1676,15 +1896,8 @@ test.describe("Home Page @smoke @medium @large", () => {
           };
           root.render(createElement(Countdown, { countdown }));
           globalThis.addEventListener('show-home-countdown', () => root.render(createElement(Countdown, { countdown, variant: 'home' })));
-        `,
-      },
-      bundle: true,
-      format: "iife",
-      jsx: "automatic",
-      define: { "process.env.NODE_ENV": '"production"', "process.env": "{}" },
-      write: false,
-    });
-    await page.addScriptTag({ content: script.outputFiles[0]!.text });
+        `
+    );
     const timer = page.getByRole("timer");
     await expect(timer).toHaveText(/^12d : 23h : 59m : \d{2}s$/);
     await expect(timer).toHaveCSS(
@@ -2272,6 +2485,16 @@ test("collapsed sidebar fits full rows when a desktop update appears @smoke @med
       .getByLabel("Primary sidebar", { exact: true })
       .locator("[data-sidebar-account]");
     await expect(share).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    const language = sidebar.getByRole("button", { name: /^Language\b/ });
+    await expect(language).toBeInViewport({ ratio: 1 });
+    // The footer picker still consumes one adaptive row above the profile.
+    // Update should still reduce the row height from 46px.
+    const transactionsRows = await navigation
+      .getByRole("link", { name: "Transactions", exact: true })
+      .count();
+    const fullRowsHeight = 600 + 46 * (1 + transactionsRows);
+    const shortHeight = 460 + 42 * transactionsRows;
+    await page.setViewportSize({ width: 1440, height: fullRowsHeight });
     await expect(account).toHaveAttribute("data-sidebar-account", "signed-out");
     await expect(
       page
@@ -2303,8 +2526,9 @@ test("collapsed sidebar fits full rows when a desktop update appears @smoke @med
     );
     expect(await account.boundingBox()).toEqual(accountBeforeUpdate);
 
-    await page.setViewportSize({ width: 1440, height: 460 });
+    await page.setViewportSize({ width: 1440, height: shortHeight });
     await expect(about).toHaveCSS("height", "42px");
+    await expect(language).toBeInViewport({ ratio: 1 });
     await expect(update).toBeInViewport({ ratio: 1 });
     await expect(
       account.getByRole("button", { name: "Connect Wallet", exact: true })
@@ -2312,7 +2536,7 @@ test("collapsed sidebar fits full rows when a desktop update appears @smoke @med
     await about.focus();
     await expect(about).toBeInViewport({ ratio: 1 });
 
-    await page.setViewportSize({ width: 1440, height: 600 });
+    await page.setViewportSize({ width: 1440, height: fullRowsHeight });
     // A full document navigation restarts the provider. SSR sidebar visibility
     // is not evidence that its new version poll has completed.
     const nextVersionResponse = page.waitForResponse("**/api/version", {
@@ -2408,11 +2632,13 @@ test("desktop account updates do not move utilities, including in short expanded
 
     await page.setViewportSize({ width: 1440, height: 460 });
     const sidebarToggle = sidebar.getByRole("button", {
-      name: "Toggle right sidebar",
+      name: "Primary navigation",
+      exact: true,
     });
     const logo = sidebar.getByRole("img", { name: "6529Seize" });
     await search.blur();
     await page.mouse.move(1000, 400);
+    await expect(sidebarToggle).toHaveAttribute("aria-expanded", "false");
     await expect(sidebarToggle).toHaveCSS("opacity", "0");
     // Hovering a distant menu control reveals the header toggle too.
     await search.hover();
@@ -2601,8 +2827,464 @@ for (const { width, stored, expectedWidth } of [
       `${expectedWidth}px`
     );
     await expect(
-      sidebar.getByRole("button", { name: "Toggle right sidebar" })
+      sidebar.getByRole("button", { name: "Primary navigation", exact: true })
     ).toBeVisible();
     await expectNoHorizontalOverflow(page);
   });
 }
+
+test.describe("Sidebar language preference", () => {
+  test.use({ locale: "en-US" });
+
+  test("persists a language across reloads and restores browser language @smoke @medium", async ({
+    page,
+  }, testInfo) => {
+    const mobile = isMobileWebProject(testInfo.project.name);
+    test.skip(
+      !mobile && !isDesktopWebProject(testInfo.project.name),
+      "Small-screen and desktop web navigation"
+    );
+    await page.setViewportSize(
+      mobile ? { width: 320, height: 640 } : { width: 1440, height: 900 }
+    );
+    await page.goto("/about", { waitUntil: "domcontentloaded" });
+
+    const english = page.getByRole("group", { name: "Primary sidebar" });
+    const french = page.getByRole("group", {
+      name: "Barre latérale principale",
+    });
+    const englishTrigger = english.getByRole("button", {
+      name: /^Language\b/,
+    });
+    const frenchTrigger = french.getByRole("button", { name: /^Langue\b/ });
+    const choices = page.getByRole("listbox");
+    const automatic = choices.getByRole("option", {
+      name: "Automatic (browser language)",
+      selected: true,
+    });
+    const frenchHeading = page.getByRole("heading", {
+      level: 1,
+      name: "À propos de 6529",
+    });
+    if (mobile) {
+      await page
+        .getByRole("button", { name: "Open menu", exact: true })
+        .click();
+    }
+    await expect(englishTrigger).toBeEnabled();
+    await expect(englishTrigger).toBeInViewport({ ratio: 1 });
+    await expect(
+      english.getByRole("button", { name: "Connect Wallet", exact: true })
+    ).toBeInViewport({ ratio: 1 });
+    await expect(englishTrigger).toHaveAccessibleName(
+      "Language English (US) Beta"
+    );
+    const beta = englishTrigger.getByText("Beta", { exact: true });
+    await expect(beta).toBeVisible();
+    const flag = english
+      .getByRole("button", { name: /^Language\b/ })
+      .locator("svg")
+      .first();
+    await expect(flag).toHaveCSS("width", "18px");
+    await expect(flag).toHaveCSS("height", "12px");
+    const profile = english.getByRole("button", {
+      name: "Connect Wallet",
+      exact: true,
+    });
+    const profileArea = await profile.boundingBox();
+    const hitArea = await englishTrigger.boundingBox();
+    expect(
+      hitArea && profileArea && hitArea.y + hitArea.height <= profileArea.y + 1
+    ).toBe(true);
+    expect(hitArea?.height).toBeGreaterThanOrEqual(44);
+    expect(hitArea?.width).toBeGreaterThanOrEqual(44);
+    await englishTrigger.focus();
+    await page.keyboard.press("Enter");
+    await expect(automatic).toBeVisible();
+    await expect(choices.getByRole("option")).toHaveCount(75);
+    const rtlLanguages = [
+      ["العربية", "ar", "اللغة العربية تجريبي", "عن 6529"],
+      ["עברית", "he-IL", "שפה עברית בטא", "אודות 6529"],
+      ["اردو", "ur-PK", "زبان اردو بیٹا", "6529 کے بارے میں"],
+    ] as const;
+    for (const [name, locale] of rtlLanguages) {
+      const option = choices.getByRole("option", { name, exact: true });
+      await expect(option).toHaveAttribute("lang", locale);
+      await expect(
+        choices.getByRole("option", { name, exact: true }).locator("bdi")
+      ).toHaveAttribute("dir", "rtl");
+    }
+    await expect(
+      choices.getByRole("option", { name: "हिन्दी", exact: true })
+    ).toHaveAttribute("lang", "hi-IN");
+    const options = choices.getByRole("option");
+    await expect(options.first()).toHaveAccessibleName(
+      "Automatic (browser language)"
+    );
+    await expect(options.nth(1)).toHaveAccessibleName("Afrikaans");
+    await expect(options.nth(3)).toHaveAccessibleName("Bahasa Indonesia");
+    await expect(options.nth(9)).toHaveAccessibleName("Cymraeg");
+    await expect(options.nth(13)).toHaveAccessibleName("English (UK)");
+    await expect(options.nth(14)).toHaveAccessibleName("English (US)");
+    const greek = choices.getByRole("option", {
+      name: "Ελληνικά",
+      exact: true,
+    });
+    const divider = await greek.evaluate((row) => {
+      const rule = row.querySelector("[data-language-divider]");
+      if (!rule) throw new Error("Expected a divider before Greek");
+      const bounds = rule.getBoundingClientRect();
+      const previous = row.previousElementSibling;
+      if (!previous) throw new Error("Expected a language before Greek");
+      return {
+        height: bounds.height,
+        width: bounds.width,
+        color: getComputedStyle(rule).backgroundColor,
+        hidden: rule.getAttribute("aria-hidden"),
+        gap:
+          row.getBoundingClientRect().top -
+          previous.getBoundingClientRect().bottom,
+      };
+    });
+    expect(divider.hidden).toBe("true");
+    expect(divider.height).toBe(1);
+    expect(divider.width).toBeGreaterThan(0);
+    expect(divider.color).not.toBe("rgba(0, 0, 0, 0)");
+    expect(divider.gap).toBeGreaterThan(1);
+    await page.keyboard.press("End");
+    await expect(options.last()).toHaveAccessibleName("繁體中文");
+    await expect(options.last()).toBeInViewport({ ratio: 1 });
+    const uzbek = choices.getByRole("option", {
+      name: "Oʻzbekcha",
+      exact: true,
+    });
+    await expect
+      .poll(async () => {
+        const [button, menu] = await Promise.all([
+          englishTrigger.boundingBox(),
+          choices.boundingBox(),
+        ]);
+        return !!button && !!menu && menu.y + menu.height <= button.y;
+      })
+      .toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(choices).toBeHidden();
+    await expect(englishTrigger).toBeFocused();
+    await expect(englishTrigger).toHaveAccessibleDescription(
+      "Automatic (browser language)"
+    );
+
+    await englishTrigger.click();
+    // Uzbek moved into the Latin alphabet. Reach it by keyboard typeahead.
+    await page.keyboard.press("o");
+    await expect(uzbek).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Enter");
+    const uzbekTrigger = page.getByRole("button", {
+      name: "Til Oʻzbekcha Beta",
+      exact: true,
+    });
+    await expect(uzbekTrigger).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(
+      page.getByRole("heading", { level: 1, name: "6529 haqida" })
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await uzbekTrigger.click();
+    await expect(choices).toHaveAttribute("dir", "ltr");
+    await expect(choices).toHaveAttribute("lang", "uz-Latn-UZ");
+    await expect(uzbek).toHaveAttribute("aria-selected", "true");
+    await expect(options.nth(29)).toHaveAccessibleName("Oʻzbekcha");
+
+    const persian = choices.getByRole("option", { name: "فارسی", exact: true });
+    await expect(persian).toHaveAttribute("lang", "fa-IR");
+    await expect(
+      choices.getByRole("option", { name: "فارسی", exact: true }).locator("bdi")
+    ).toHaveAttribute("dir", "rtl");
+    await persian.click();
+    const persianTrigger = page.getByRole("button", {
+      name: "زبان فارسی آزمایشی",
+      exact: true,
+    });
+    await expect(persianTrigger).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(persianTrigger).toHaveAttribute("dir", "rtl");
+    await expect(page.locator("html")).toHaveAttribute("lang", "fa-IR");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    const sidebar = page.getByRole("group", {
+      name: "نوار کناری اصلی",
+      exact: true,
+    });
+    await expect(sidebar).toBeInViewport();
+    const railToggle = sidebar.getByRole("button", {
+      name: "ناوبری اصلی",
+      exact: true,
+    });
+    await expect(railToggle).toBeInViewport();
+    await expect
+      .poll(() =>
+        railToggle.evaluate((button) => {
+          const rail = button.closest('[role="group"]');
+          if (!rail) return false;
+          const bounds = rail.getBoundingClientRect();
+          return (
+            button.getBoundingClientRect().right <=
+            bounds.left + bounds.width / 2
+          );
+        })
+      )
+      .toBe(true);
+    await expect
+      .poll(() =>
+        sidebar.evaluate((node) => {
+          const bounds = node.getBoundingClientRect();
+          return (
+            bounds.right > document.documentElement.clientWidth / 2 &&
+            bounds.left >= -1 &&
+            bounds.right <= document.documentElement.clientWidth + 1
+          );
+        })
+      )
+      .toBe(true);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "درباره 6529" })
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await persianTrigger.click();
+    await expect(choices).toHaveAttribute("dir", "rtl");
+    await expect(choices).toHaveAttribute("lang", "fa-IR");
+    await expect(persian).toHaveAttribute("aria-selected", "true");
+
+    // A new dictionary must render even when the direction stays the same.
+    for (const [name, locale, label, title] of rtlLanguages) {
+      const option = choices.getByRole("option", { name, exact: true });
+      await option.click();
+      const trigger = page.getByRole("button", { name: label, exact: true });
+      await expect(trigger).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+      await expect(trigger).toHaveAttribute("dir", "rtl");
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+      await expect(
+        page.getByRole("heading", { level: 1, name: title, exact: true })
+      ).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await trigger.click();
+      await expect(choices).toHaveAttribute("dir", "rtl");
+      await expect(choices).toHaveAttribute("lang", locale);
+      await expect(option).toHaveAttribute("aria-selected", "true");
+    }
+    await expect(
+      choices
+        .getByRole("option", { name: "Français", exact: true })
+        .locator("bdi")
+    ).toHaveAttribute("dir", "ltr");
+    await choices
+      .getByRole("option", { name: "Français", exact: true })
+      .click();
+    await expect(frenchTrigger).toHaveAccessibleName("Langue Français Bêta");
+    await expect(frenchHeading).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(frenchHeading).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    const notice = page.getByRole("button", {
+      name: "Traductions en version bêta",
+      exact: true,
+    });
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    await notice.press("Enter");
+    const warning = page.getByRole("dialog", {
+      name: "Traductions en version bêta",
+    });
+    await expect(warning).toBeVisible();
+    await expect(
+      warning.getByRole("button", { name: "Passer à l’anglais (États-Unis)" })
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(warning).toBeHidden();
+    await expect(notice).toBeFocused();
+    if (mobile) {
+      const opener = page.getByRole("button", {
+        name: "Ouvrir le menu",
+        exact: true,
+      });
+      await opener.press("Enter");
+    }
+    await expect(frenchTrigger).toHaveAccessibleName("Langue Français Bêta");
+    await frenchTrigger.focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      choices.getByRole("option", { name: "Français", selected: true })
+    ).toBeVisible();
+    await expect(
+      choices.getByRole("option", {
+        name: "Automatique (langue du navigateur)",
+      })
+    ).toBeVisible();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Enter");
+    await expect(englishTrigger).toBeFocused();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "About 6529" })
+    ).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(automatic).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(englishTrigger).toBeFocused();
+    await expectNoHorizontalOverflow(page);
+    if (mobile) {
+      await page.keyboard.press("Escape");
+      await expect(english).toBeHidden();
+      const opener = page.getByRole("button", {
+        name: "Open menu",
+        exact: true,
+      });
+      await expect(opener).toBeFocused();
+      await expect(opener).toHaveAttribute("aria-expanded", "false");
+    }
+  });
+});
+
+test.describe("header share accessibility (ja-JP)", () => {
+  test.use({ locale: "ja-JP" });
+
+  test("localized share dialog keyboard flow @medium", async ({
+    page,
+  }, testInfo) => {
+    test.skip(!isDesktopWebProject(testInfo.project.name), "Desktop web only");
+
+    await page.goto("/about", { waitUntil: "domcontentloaded" });
+
+    const trigger = page.getByRole("button", {
+      name: jaShare["headerShare.trigger.ariaLabel"],
+      exact: true,
+    });
+    await expect(trigger).toHaveAttribute("lang", "ja-JP", {
+      timeout: RESPONSE_TIMEOUT_MS,
+    });
+
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+
+    const dialog = page.getByRole("dialog", {
+      name: jaShare["headerShare.shareModal.title"],
+      exact: true,
+    });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute("lang", "ja-JP");
+
+    const closeButton = dialog.getByRole("button", {
+      name: jaShare["headerShare.shareModal.closeAriaLabel"],
+      exact: true,
+    });
+    await expect(closeButton).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    const farcaster = dialog.getByRole("link", {
+      name: jaShare["headerShare.social.farcaster"],
+      exact: true,
+    });
+    const systemShare = dialog.getByRole("button", {
+      name: `${jaShare["headerShare.social.more"]} — ${jaShare["headerShare.social.systemShare"]}`,
+      exact: true,
+    });
+    // The native share action, when available, follows Farcaster.
+    await expect(farcaster.or(systemShare).last()).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(closeButton).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    const browserItem = dialog.getByRole("button", {
+      name: jaShare["headerShare.menu.browser"],
+      exact: true,
+    });
+    await expect(browserItem).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    const appItem = dialog.getByRole("button", {
+      name: jaShare["headerShare.menu.app"],
+      exact: true,
+    });
+    await expect(appItem).toBeFocused();
+
+    await page.keyboard.press("Space");
+    await expect(appItem).toHaveAttribute("aria-pressed", "true");
+
+    await expectAxeClean(page, { include: ["dialog[open]"] });
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    await expect(trigger).toBeFocused();
+  });
+
+  test("localized page sharing at 320px @medium", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      !isMobileWebProject(testInfo.project.name),
+      "Small-screen web header"
+    );
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/about", { waitUntil: "domcontentloaded" });
+    const trigger = page.getByRole("button", {
+      name: jaShare["headerPageShare.trigger.ariaLabel"],
+      exact: true,
+    });
+    await expect(trigger).toHaveAttribute("lang", "ja-JP", {
+      timeout: RESPONSE_TIMEOUT_MS,
+    });
+    await expect(trigger).toBeInViewport();
+    await expectNoHorizontalOverflow(page);
+
+    const header = page.getByRole("banner").filter({ has: trigger });
+    const home = header.getByRole("link", { name: "6529Seize", exact: true });
+    for (const width of [320, 390]) {
+      await test.step(`Mobile header at ${width}px with 200% text`, async () => {
+        await page.setViewportSize({
+          width,
+          height: width === 320 ? 640 : 844,
+        });
+        await page.evaluate(async () => {
+          document.documentElement.style.fontSize = "200%";
+          await document.fonts.ready;
+        });
+        const buttons = header.getByRole("button");
+        const notice = header.getByRole("button", {
+          name: "翻訳はベータ版です",
+          exact: true,
+        });
+        await expect(notice).toHaveAttribute("aria-expanded", "false");
+        await expect(buttons).toHaveCount(4);
+        const controls = [home, ...(await buttons.all())];
+        for (const target of controls) {
+          await expect(target).toBeInViewport({ ratio: 1 });
+          await target.click({ trial: true });
+          expect(
+            await target.evaluate((element) => {
+              const rect = element.getBoundingClientRect();
+              const hit = element.ownerDocument.elementFromPoint(
+                rect.left + rect.width / 2,
+                rect.top + rect.height / 2
+              );
+              return {
+                clear: element.contains(hit),
+                largeEnough: rect.width >= 36 && rect.height >= 36,
+              };
+            })
+          ).toEqual({ clear: true, largeEnough: true });
+        }
+        expect(
+          await header.evaluate(
+            (element) => element.scrollWidth <= element.clientWidth
+          )
+        ).toBe(true);
+        await home.focus();
+        await page.keyboard.press("Tab");
+        await expect(trigger).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(notice).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
+        await expect(trigger).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
+        await expect(home).toBeFocused();
+      });
+    }
+  });
+});

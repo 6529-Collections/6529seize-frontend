@@ -2,6 +2,7 @@ import ClaimTransactionModal from "@/components/drop-forge/launch/ClaimTransacti
 import { render, screen } from "@testing-library/react";
 import { sepolia } from "viem/chains";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { formatDecimalString, formatInteger } from "@/i18n/format";
 
@@ -12,6 +13,28 @@ const useBrowserLocaleMock = jest.mocked(useBrowserLocale);
 describe("ClaimTransactionModal", () => {
   beforeEach(() => {
     useBrowserLocaleMock.mockReturnValue("en-US");
+  });
+
+  it("localizes the payment dialog while keeping the manual action intact", () => {
+    useBrowserLocaleMock.mockReturnValue("de-DE");
+    const state = {
+      status: "confirm_wallet",
+      actionLabel: "Pay Artist",
+    } as const;
+    render(
+      <ClaimTransactionModal
+        state={state}
+        chain={sepolia}
+        onClose={jest.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole("dialog", {
+        name: t("de-DE", "dropForge.payArtistAction"),
+      })
+    ).toBeInTheDocument();
+    expect(state.actionLabel).toBe("Pay Artist");
   });
 
   it.each([
@@ -83,7 +106,10 @@ describe("ClaimTransactionModal", () => {
       />
     );
     expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
-      `Copies: ${formatDecimalString(locale, quantity)} · Recipient wallets: ${formatInteger(locale, 1234)}`
+      t(locale, "dropForge.airdrop.summary", {
+        quantity: formatDecimalString(locale, quantity),
+        wallets: formatInteger(locale, 1234),
+      })
     );
   });
 
@@ -130,7 +156,7 @@ describe("ClaimTransactionModal", () => {
         onClose={onClose}
       />
     );
-    expect(screen.getByText("Transaction Successful!")).toBeInTheDocument();
+    expect(screen.getByText("Transaction successful")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Close modal" })
     ).toBeInTheDocument();

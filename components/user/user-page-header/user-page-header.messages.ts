@@ -1,7 +1,8 @@
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { formatDate } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { formatDate, formatUtcDate, selectPluralCategory } from "@/i18n/format";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/identity-page";
 
 type UserProfileHeaderMessageKey = Extract<
   MessageKey,
@@ -10,8 +11,17 @@ type UserProfileHeaderMessageKey = Extract<
 
 type MessageParams = Record<string, string | number>;
 
+export function levelPoints(
+  locale: MessageLocale,
+  amount: number,
+  count: string
+) {
+  const form = selectPluralCategory(locale, amount);
+  return t(locale, `identityPage.scale.points.${form}`, { count });
+}
+
 const MONTH_YEAR_FORMAT = {
-  month: "long",
+  month: "short",
   year: "numeric",
 } satisfies Intl.DateTimeFormatOptions;
 
@@ -26,6 +36,21 @@ export function formatUserProfileHeaderMonthYear(
   value: Date | string | number | null | undefined
 ): string {
   return formatDate(DEFAULT_LOCALE, value, MONTH_YEAR_FORMAT);
+}
+
+// The header's dates, "Validator since" and the 6529 Network date: a UTC day
+// in the locale's medium style, "Sep 30, 2026" in en-US. The short month keeps
+// each line on one line on a 320px phone.
+const HEADER_DAY_FORMAT = {
+  dateStyle: "medium",
+} satisfies Intl.DateTimeFormatOptions;
+
+// Formats in the same locale as getUserProfileHeaderMessage, so the date and
+// the sentence around it never come from two languages.
+export function formatUserProfileHeaderValidatorSince(
+  validatorSince: number
+): string {
+  return formatUtcDate(DEFAULT_LOCALE, validatorSince, HEADER_DAY_FORMAT);
 }
 
 export function getUserProfileHeaderDisplayName(

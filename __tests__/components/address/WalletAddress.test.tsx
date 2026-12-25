@@ -1,5 +1,6 @@
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import React from "react";
 import { WalletAddress } from "@/components/address/WalletAddress";
 
@@ -7,11 +8,17 @@ jest.mock("next/link", () => ({
   __esModule: true,
   default: ({
     href,
+    dir,
     children,
   }: {
     href: string;
+    dir?: string;
     children: React.ReactNode;
-  }) => <a href={href}>{children}</a>,
+  }) => (
+    <a href={href} dir={dir}>
+      {children}
+    </a>
+  ),
 }));
 
 const formatAddress = jest.fn((v: string) => `fmt-${v}`);
@@ -70,12 +77,44 @@ describe("WalletAddress", () => {
     const link = screen.getByRole("link");
     expect(link).toHaveAttribute("href", "/display");
     expect(link).toHaveTextContent("fmt-display");
+    expect(link).toHaveAttribute("dir", "auto");
+  });
+
+  it("keeps the raw wallet in left-to-right order in a right-to-left page", () => {
+    render(
+      <div dir="rtl">
+        <WalletAddress wallet="0xabc" display={undefined} hideCopy />
+      </div>
+    );
+    expect(screen.getByRole("link")).toHaveAttribute("dir", "ltr");
+    expect(screen.getByRole("link")).toHaveTextContent("fmt-0xabc");
   });
 
   it("renders link with query when requested", () => {
     render(<WalletAddress wallet="0xabc" display="Bob" setLinkQueryAddress />);
     const link = screen.getByRole("link");
     expect(link).toHaveAttribute("href", "/Bob?address=0xabc");
+  });
+
+  it("localizes wallet copy actions without changing the copied address", async () => {
+    await loadLocaleMessages("es-ES");
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["es-ES"]);
+    try {
+      render(<WalletAddress wallet="0xabc" display="Bob" />);
+      const label = t("es-ES", "walletAddress.copy.walletAriaLabel");
+      expect(label).not.toBe(COPY_WALLET_LABEL);
+      fireEvent.click(screen.getByRole("button", { name: label }));
+      await flushAsyncClipboard();
+      expect(writeTextMock).toHaveBeenCalledWith("0xabc");
+      expect(screen.getByRole("status")).toHaveTextContent(
+        t("es-ES", "walletAddress.copy.copiedTooltip")
+      );
+      flushCopiedResetTimer();
+    } finally {
+      languages.mockRestore();
+    }
   });
 
   it("copies wallet address on click with userEvent", async () => {

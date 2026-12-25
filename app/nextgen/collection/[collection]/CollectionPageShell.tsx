@@ -18,9 +18,9 @@ export default function CollectionPageShell({
   useShallowRedirect(collection.name);
 
   return (
-    <main className={NEXTGEN_PAGE_FRAME_CLASSNAME}>
+    <div className={NEXTGEN_PAGE_FRAME_CLASSNAME}>
       {withNav && <NextGenNavigationHeader />}
       {children}
-    </main>
+    </div>
   );
 }

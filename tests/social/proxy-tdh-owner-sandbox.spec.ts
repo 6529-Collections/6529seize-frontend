@@ -1,0 +1,295 @@
+import type { Page } from "@playwright/test";
+import type { PtdhHolder } from "../../lib/chain-ptdh/gateway";
+import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
+import { TX_NETWORK } from "../support/transactionsGateway";
+import { useLocalSandboxMutationGuard } from "../support/localSandbox";
+
+useLocalSandboxMutationGuard(
+  test,
+  "PLAYWRIGHT_AUTH_SANDBOX",
+  "This check uses only local fixtures."
+);
+test.skip(
+  process.env["PLAYWRIGHT_TRANSACTIONS_SANDBOX"] !== "1",
+  "Needs the local identity signing build."
+);
+
+test.use({ devRoutes: ["/playwright/proxy"] });
+
+const gateway = "http://localhost:4397";
+const wallet = (
+  process.env["DEV_MODE_WALLET_ADDRESS"] ??
+  "0x0000000000000000000000000000000000000529"
+).toLowerCase();
+const me = `0x${"52".repeat(32)}` as const;
+const giver = "0x" + "a7".repeat(32);
+const grant = {
+  grantId: "0x" + "0a".repeat(32),
+  index: 1,
+  grantor: giver,
+  grantee: { kind: "identity", principalId: me, wallet: null },
+  status: "active",
+  amount: "500",
+  held: "0",
+  used: { rep: "0", nic: "0", waveRep: "0" },
+  endDay: 20827,
+  settleDay: 20800,
+  cutDay: 0,
+  votesEnded: false,
+  scope: {
+    scopeId: "0x" + "5c".repeat(32),
+    flags: 0,
+    unlimited: false,
+    nic: true,
+    repAnyCategory: false,
+    repCategories: [],
+    waveRepAnyWave: false,
+    waveRepWaves: [],
+    allDecisions: false,
+    waves: [],
+    decisions: [],
+    families: { rep: false, nic: true, waveRep: false, decisions: false },
+  },
+};
+
+test("a holder can shorten a grant or check a rating at phone width @auth @local-only", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  let root = "aa";
+  let endDay = grant.endDay;
+  const writes: string[] = [];
+  await page.route(gateway + "/**", (route) => {
+    const request = route.request();
+    if (!["OPTIONS", "GET"].includes(request.method()))
+      writes.push(request.method());
+    const path = new URL(request.url()).pathname;
+    const headers = { "access-control-allow-origin": "*" };
+    const answer = (data: unknown) =>
+      route.fulfill({ headers, json: { data } });
+    if (path === "/v1/status")
+      return answer({
+        ready: true,
+        head: {
+          network: TX_NETWORK,
+          height: 2411,
+          root: "0x" + root.repeat(32),
+        },
+        finalized: { height: 2408 },
+      });
+    if (path.startsWith("/v1/identities/")) {
+      const other = path.endsWith(giver);
+      const address = other ? "0x" + "0a".repeat(20) : wallet;
+      return answer({
+        kind: "person",
+        status: "active",
+        principalId: other ? giver : me,
+        handle: other ? "simo" : "playwright",
+        primary: address,
+        anchor: address,
+        wallets: [address],
+        profile: null,
+        level: { tdh: "1000", tdhDay: 20800, level: 1 },
+      });
+    }
+    if (path.startsWith("/v1/ptdh/grants/"))
+      return answer(
+        path === "/v1/ptdh/grants/by-grantee/" + me
+          ? [{ ...grant, endDay }]
+          : []
+      );
+    return route.fulfill({ status: 503, headers, json: {} });
+  });
+  await page.goto("/playwright/proxy");
+  await expect(
+    page.getByRole("button", { name: "Grant proxy TDH" })
+  ).toBeVisible();
+  const held = page.getByTestId("proxy-tdh-holds");
+  const change = held.getByRole("button", { name: /Change when a proxy ends/ });
+  await change.click();
+  await expect(change).toHaveAttribute("aria-expanded", "true");
+  const date = held.getByLabel("Ends on", { exact: true });
+  await expect(date).toHaveAttribute(
+    "max",
+    new Date((grant.endDay - 1) * 86400000).toISOString().slice(0, 10)
+  );
+  const submit = held.getByRole("button", { name: "Set this end date" });
+  await expect(submit).toBeDisabled();
+  // Replacing the head can change the limit, never the draft or consent.
+  for (const [stamp, day] of [
+    ["bb", grant.endDay - 1],
+    ["cc", grant.endDay],
+  ] as const) {
+    root = stamp;
+    endDay = day;
+    await expect(date).toHaveAttribute(
+      "max",
+      new Date((day - 1) * 86400000).toISOString().slice(0, 10),
+      { timeout: 10000 }
+    );
+    await expect(date).toHaveValue(
+      new Date(grant.endDay * 86400000).toISOString().slice(0, 10)
+    );
+    await expect(submit).toBeDisabled();
+    expect(writes).toEqual([]);
+  }
+  await date.fill(
+    new Date((grant.endDay - 2) * 86400000).toISOString().slice(0, 10)
+  );
+  await expect(submit).toBeEnabled();
+  const rate = held.getByRole("button", { name: /Rate on behalf of/ });
+  await rate.click();
+  await expect(rate).toHaveAttribute("aria-expanded", "true");
+  await expect(change).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    held.getByRole("group", { name: /Rate on behalf of/ })
+  ).toBeVisible();
+  await expect(date).toHaveCount(0);
+  await held.getByLabel("Identity handle or wallet address").fill("alice");
+  await expect(
+    held.getByRole("button", { name: "Check rating" })
+  ).toBeEnabled();
+  await expectNoHorizontalOverflow(page);
+  expect(writes).toEqual([]);
+});
+
+async function answerGrantReads(page: Page, writes: string[]) {
+  const recipient = "0x" + "0a".repeat(20);
+  await page.route(gateway + "/**", (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const headers = { "access-control-allow-origin": "*" };
+    const answer = (data: unknown) =>
+      route.fulfill({ headers, json: { data } });
+    if (!["OPTIONS", "GET"].includes(request.method())) {
+      writes.push(request.method());
+      return route.abort();
+    }
+    if (path.startsWith("/v1/identities/")) {
+      const other = [giver, "proxyguest", recipient].includes(
+        path.split("/").at(-1) ?? ""
+      );
+      const address = other ? recipient : wallet;
+      return answer({
+        kind: "person",
+        status: "active",
+        principalId: other ? giver : me,
+        handle: other ? "proxyguest" : "playwright",
+        primary: address,
+        anchor: address,
+        wallets: [address],
+        profile: null,
+        level: { tdh: "1000", tdhDay: 20800, level: 1 },
+      });
+    }
+    if (path.startsWith("/v1/ptdh/grants/")) return answer([]);
+    if (path === "/v1/ptdh/holders/" + me)
+      return answer({
+        holder: { kind: "identity", principalId: me, wallet: null },
+        gave: {
+          grants: 0,
+          unlimited: "0",
+          unlimitedHeld: "0",
+          allDecisions: "0",
+          allDecisionsHeld: "0",
+          decisionPeak: "0",
+          rep: "0",
+          nic: "0",
+          waveRep: "0",
+          used: { rep: "0", nic: "0", waveRep: "0" },
+          narrowKeys: 0,
+        },
+        holds: {
+          unlimited: "0",
+          allDecisions: "0",
+          inKeys: 0,
+          receivingMask: 0,
+        },
+        checkedDay: 20800,
+      } satisfies PtdhHolder);
+    if (path.startsWith("/v1/state/"))
+      return answer({ valueFields: { spent: "0" } });
+    if (path === "/v1/status") return answer({ ready: true, ruleVersion: 17 });
+    if (path === "/v1/policy/" + me)
+      return answer({ account: me, policy: null });
+    return route.fulfill({ status: 404, headers, json: {} });
+  });
+}
+
+for (const width of [390, 1440]) {
+  test(
+    "a visited Proxy tab keeps the sender and every scope clear at " +
+      width +
+      " @auth @local-only",
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const writes: string[] = [];
+      await answerGrantReads(page, writes);
+      await page.goto("/proxyguest/proxy");
+      const tab = page.getByTestId("proxy-tdh-tab");
+      await expect(
+        tab.getByText(/from playwright to proxyguest/)
+      ).toBeVisible();
+      await expect(
+        tab.getByRole("link", { name: /Manage grants/ })
+      ).toHaveAttribute("href", "/playwright/proxy");
+      await expect(
+        tab.getByRole("button", { name: /End a proxy/ })
+      ).toHaveCount(0);
+      const trigger = tab.getByRole("button", { name: "Grant proxy TDH" });
+      await trigger.focus();
+      await trigger.press("Enter");
+      const form = tab.getByTestId("proxy-tdh-grant-form");
+      const to = form.getByLabel("To", { exact: true });
+      await expect(to).toHaveValue("proxyguest");
+      await expect(to).not.toBeEditable();
+      const scopes = form.getByRole("radiogroup", { name: "For", exact: true });
+      await expect(scopes.getByRole("radio")).toHaveCount(7);
+      await expect(scopes.getByRole("radio", { checked: true })).toHaveCount(0);
+      const all = scopes.getByRole("radio", { name: "Everything" });
+      await expect(all).toBeVisible();
+      await all.focus();
+      await all.press("Space");
+      await expect(all).toBeChecked();
+      await all.press("ArrowRight");
+      await expect(all).not.toBeChecked();
+      await page.keyboard.press("ArrowLeft");
+      await expect(all).toBeChecked();
+      await expect(all).toBeFocused();
+      await expect(all).toHaveAccessibleDescription(
+        /Everything covers every use/
+      );
+      await expect(form.getByRole("note")).toContainText(
+        "Everything covers every use"
+      );
+      await expectNoHorizontalOverflow(page);
+      const close = form.getByRole("button", { name: "Close" });
+      await expect(close).toHaveAttribute("title", "Close");
+      await expect(close).toHaveText("");
+      await close.click();
+      await expect(trigger).toBeFocused();
+      expect(writes).toEqual([]);
+    }
+  );
+}
+
+test("the network page keeps its own grant entry and returns focus on close @auth @local-only", async ({
+  page,
+}) => {
+  const writes: string[] = [];
+  await answerGrantReads(page, writes);
+  await page.goto("/network/proxy-tdh");
+  const trigger = page.getByRole("button", {
+    name: "Grant proxy TDH",
+    exact: true,
+  });
+  await trigger.click();
+  const form = page.getByTestId("proxy-tdh-grant-form");
+  await expect(
+    form.getByRole("heading", { name: "Grant proxy TDH" })
+  ).toBeFocused();
+  await expect(form.getByLabel("To", { exact: true })).toBeEditable();
+  await form.getByRole("button", { name: "Close" }).click();
+  await expect(trigger).toBeFocused();
+  expect(writes).toEqual([]);
+});

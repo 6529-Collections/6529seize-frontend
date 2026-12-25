@@ -73,7 +73,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -198,7 +198,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -290,7 +290,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -407,7 +407,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -669,7 +669,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -787,7 +787,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -896,7 +896,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -1022,7 +1022,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -1148,7 +1148,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -1275,7 +1275,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -1404,7 +1404,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -1533,7 +1533,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -1660,7 +1660,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -1788,7 +1788,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -1916,7 +1916,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -2043,7 +2043,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -2163,7 +2163,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -2290,7 +2290,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -2375,7 +2375,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -2504,7 +2504,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -2623,7 +2623,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -2709,7 +2709,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -2836,7 +2836,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -2963,7 +2963,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -3091,7 +3091,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -3219,7 +3219,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -3346,7 +3346,7 @@
     "name": "OpenMDW License Agreement 1.1",
     "spdx": null,
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -3473,7 +3473,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -3609,7 +3609,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -3705,7 +3705,7 @@
     "name": "OpenMDW License Agreement 1.1",
     "spdx": null,
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -3833,7 +3833,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -4193,7 +4193,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -4320,7 +4320,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -4447,7 +4447,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -4637,7 +4637,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -4909,7 +4909,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -5136,7 +5136,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -5419,7 +5419,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -5512,7 +5512,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -5598,7 +5598,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -5709,7 +5709,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -5793,7 +5793,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -5887,7 +5887,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -5998,7 +5998,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -6225,7 +6225,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -6312,7 +6312,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -6409,7 +6409,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -6539,7 +6539,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -6668,7 +6668,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -6754,7 +6754,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -6842,7 +6842,7 @@
     "name": "NVIDIA Open Model Agreement",
     "spdx": null,
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-agreement/"
    },
    "source": {
@@ -6970,7 +6970,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -7089,7 +7089,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -7240,7 +7240,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -7335,7 +7335,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -7513,7 +7513,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -7599,7 +7599,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -7694,7 +7694,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -7859,7 +7859,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -7940,7 +7940,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -8334,7 +8334,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -8430,7 +8430,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -8557,7 +8557,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -8666,7 +8666,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -8734,7 +8734,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -8803,7 +8803,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -8873,7 +8873,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -8952,7 +8952,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -9068,7 +9068,7 @@
     "name": "OpenMDW License Agreement 1.1",
     "spdx": null,
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -9175,7 +9175,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -9254,7 +9254,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -9598,7 +9598,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -9768,7 +9768,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -9906,7 +9906,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -10053,7 +10053,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -10168,7 +10168,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -10284,7 +10284,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -10623,7 +10623,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -10780,7 +10780,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -10927,7 +10927,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -11049,7 +11049,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -11161,7 +11161,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -11340,7 +11340,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -11495,7 +11495,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -11650,7 +11650,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -11804,7 +11804,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -11893,7 +11893,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -12217,7 +12217,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -12309,7 +12309,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -12424,7 +12424,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -12521,7 +12521,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -12617,7 +12617,7 @@
     "name": "CC-BY-4.0",
     "spdx": "CC-BY-4.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -12744,7 +12744,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -12872,7 +12872,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -13000,7 +13000,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -13106,7 +13106,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -13210,7 +13210,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -13319,7 +13319,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -13409,7 +13409,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -13523,7 +13523,7 @@
     "name": "OpenMDW License Agreement 1.1",
     "spdx": null,
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -13629,7 +13629,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -13730,7 +13730,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -13804,7 +13804,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -13884,7 +13884,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -13968,7 +13968,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -14080,7 +14080,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -14197,7 +14197,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -14308,7 +14308,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -14403,7 +14403,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -14522,7 +14522,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -14595,7 +14595,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -14668,7 +14668,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -14882,7 +14882,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -14958,7 +14958,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -15038,7 +15038,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -15159,7 +15159,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -15239,7 +15239,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -15360,7 +15360,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -15457,7 +15457,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -15537,7 +15537,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -15658,7 +15658,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -15738,7 +15738,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -15813,7 +15813,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -15894,7 +15894,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -16070,7 +16070,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -16149,7 +16149,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -16330,7 +16330,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -16455,7 +16455,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -16605,7 +16605,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -16759,7 +16759,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -16868,7 +16868,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -17014,7 +17014,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -17253,7 +17253,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -17349,7 +17349,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -17434,7 +17434,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -17593,7 +17593,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -17714,7 +17714,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -17813,7 +17813,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -17943,7 +17943,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -18114,7 +18114,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -18234,7 +18234,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -18400,7 +18400,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -18536,7 +18536,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -18630,7 +18630,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -18774,7 +18774,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -18918,7 +18918,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -18991,7 +18991,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -19064,7 +19064,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -19137,7 +19137,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -19261,7 +19261,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -19380,7 +19380,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -19449,7 +19449,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -19528,7 +19528,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -19695,7 +19695,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -19856,7 +19856,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -20034,7 +20034,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -20150,7 +20150,7 @@
     "name": "BSD-3-Clause",
     "spdx": "BSD-3-Clause",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -20227,7 +20227,7 @@
     "name": "BSD-3-Clause",
     "spdx": "BSD-3-Clause",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -20301,7 +20301,7 @@
     "name": "CC-BY-4.0",
     "spdx": "CC-BY-4.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -20375,7 +20375,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -20448,7 +20448,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -20516,7 +20516,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -20593,7 +20593,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -20661,7 +20661,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -20729,7 +20729,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -20797,7 +20797,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -20865,7 +20865,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -20933,7 +20933,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -21001,7 +21001,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -21070,7 +21070,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -21139,7 +21139,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -21216,7 +21216,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -21284,7 +21284,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -21363,7 +21363,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -21474,7 +21474,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -21544,7 +21544,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -21614,7 +21614,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -21683,7 +21683,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -21751,7 +21751,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -21824,7 +21824,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -21892,7 +21892,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -21965,7 +21965,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -22038,7 +22038,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -22158,7 +22158,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -22321,7 +22321,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -22442,7 +22442,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -22845,7 +22845,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -22964,7 +22964,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -23090,7 +23090,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -23176,7 +23176,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -23297,7 +23297,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -23430,7 +23430,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -23532,7 +23532,7 @@
     "name": "CC-BY-4.0",
     "spdx": "CC-BY-4.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -23622,7 +23622,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -23727,7 +23727,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -23826,7 +23826,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {
@@ -23945,7 +23945,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -24047,7 +24047,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -24119,7 +24119,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -24191,7 +24191,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -24268,7 +24268,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -24393,7 +24393,7 @@
     "name": "MIT",
     "spdx": "MIT",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": null
    },
    "source": {
@@ -24462,7 +24462,7 @@
     "name": "Apache-2.0",
     "spdx": "Apache-2.0",
     "class": "permissive",
-    "summary": "Every copy carries the license or a notice file.",
+    "summary": "Every copy carries the license and the model's notices.",
     "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
    },
    "source": {

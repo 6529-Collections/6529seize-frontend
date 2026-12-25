@@ -37,6 +37,12 @@ function loadSandbox(apiOnly?: string) {
         "utf8"
       )
     ),
+    "./identityPageFixture.json": JSON.parse(
+      fs.readFileSync(
+        path.join(path.dirname(serverPath), "identityPageFixture.json"),
+        "utf8"
+      )
+    ),
   };
   const requireFixture = Object.assign(
     (name: string) => {
@@ -158,6 +164,26 @@ it.each([
   }
 );
 
+it.each([
+  { search: "sandbox", handles: ["sandbox-recipient"] },
+  { search: "sa", handles: [] },
+])(
+  "answers the identity search for the DM recipient ($search)",
+  async ({ search, handles }) => {
+    const { readApi } = loadSandbox("1");
+    const res = { writeHead: jest.fn(), end: jest.fn() };
+    await readApi(`/api/identities?search=${search}&limit=10`, res);
+    const identities = JSON.parse(res.end.mock.calls[0][0]) as {
+      handle: string;
+      primary_wallet: string;
+    }[];
+    expect(identities.map((identity) => identity.handle)).toEqual(handles);
+    for (const identity of identities) {
+      expect(identity.primary_wallet).toMatch(/^0x[0-9a-fA-F]{40}$/);
+    }
+  }
+);
+
 it("returns the requested Network profile without a default-profile redirect", () => {
   const { readFixture } = loadSandbox("1");
   expect(readFixture("/api/identities/collector-63")).toMatchObject({
@@ -214,6 +240,17 @@ it("seeds shared-link history consistently and clears it between scenarios", asy
     content: "Shared link fixture post 151",
   });
   expect(feed.drops.at(-1)).toMatchObject({ serial_no: 101 });
+  expect(feed.drops[0].created_at - feed.drops[1].created_at).toBe(60000);
+
+  await readApi(
+    "/__composer-sandbox/shared-posts?spacingMs=3600000",
+    res,
+    "POST"
+  );
+  res.end.mockClear();
+  await readApi(feedPath, res);
+  const hourly = JSON.parse(res.end.mock.calls[0][0]);
+  expect(hourly.drops[0].created_at - hourly.drops[1].created_at).toBe(3600000);
 
   await readApi("/__composer-sandbox/reset", res, "POST");
   res.end.mockClear();

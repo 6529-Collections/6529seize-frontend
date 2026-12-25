@@ -19,6 +19,10 @@ export class ApiIdentityOverviewBadges {
     'profile_wave_id'?: string;
     'profile_wave_name'?: string;
     'profile_wave_pfp'?: string | null;
+    /**
+    * Start of the UTC day the identity\'s validator keys were named on the 6529 Network, in milliseconds since the epoch: the earliest such day among its own account and the wallets the chain binds to it. Present only while the identity is a validator.
+    */
+    'validator_since'?: number;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -54,6 +58,12 @@ export class ApiIdentityOverviewBadges {
             "baseName": "profile_wave_pfp",
             "type": "string",
             "format": ""
+        },
+        {
+            "name": "validator_since",
+            "baseName": "validator_since",
+            "type": "number",
+            "format": "int64"
         }    ];
 
     static getAttributeTypeMap() {

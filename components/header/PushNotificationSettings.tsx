@@ -1,33 +1,45 @@
 "use client";
 
 import { useAuth } from "@/components/auth/Auth";
+import IosPushPermissionNotice from "@/components/notifications/IosPushPermissionNotice";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { getStableDeviceId } from "@/components/notifications/stable-device-id";
 import Button from "@/components/utils/button/Button";
+import { getBrowserAppEnvironment } from "@/config/appEnvironment";
 import type { ApiPushNotificationSettings } from "@/generated/models/ApiPushNotificationSettings";
+import { useAppStorefront } from "@/hooks/useAppStorefront";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useCapacitor from "@/hooks/useCapacitor";
+import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
+import { t, type MessageKey } from "@/i18n/messages";
 import { commonApiFetch, commonApiPut } from "@/services/api/common-api";
 import { useMutation } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import Toggle from "react-toggle";
-import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 
 interface PushNotificationSettingsProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
 }
 
-const SETTINGS_LABELS: Record<keyof ApiPushNotificationSettings, string> = {
-  identity_rep: "Identity - REP",
-  identity_nic: "Identity - NIC",
-  identity_subscribed: "New Follows",
-  identity_mentioned: "Mentions",
-  drop_quoted: "Drops - Quoted",
-  drop_replied: "Drops - Replied",
-  drop_voted: "Drops - Voted",
-  drop_reacted: "Drops - Reacted",
-  drop_boosted: "Drops - Boosted",
-  wave_created: "Wave Invites",
-  subscription_coverage: "Subscription Coverage",
+const SETTINGS_LABELS: Record<keyof ApiPushNotificationSettings, MessageKey> = {
+  identity_rep: "interface.pushIdentityRep",
+  identity_nic: "interface.pushIdentityNic",
+  identity_subscribed: "interface.pushNewFollows",
+  identity_mentioned: "notifications.filter.option.mentions",
+  drop_quoted: "interface.pushQuoted",
+  drop_replied: "interface.pushReplied",
+  drop_voted: "interface.pushVoted",
+  drop_reacted: "interface.pushReacted",
+  drop_boosted: "interface.pushBoosted",
+  wave_created: "interface.pushWaveInvites",
+  subscription_coverage: "interface.pushSubscriptionCoverage",
 };
 
 const DEFAULT_SETTINGS: ApiPushNotificationSettings = {
@@ -44,11 +56,35 @@ const DEFAULT_SETTINGS: ApiPushNotificationSettings = {
   subscription_coverage: true,
 };
 
+function AppStorefrontReadout() {
+  const locale = useBrowserLocale();
+  const { countryCode, status } = useAppStorefront();
+  let label = t(locale, "appSidebar.storefrontUnavailable");
+  if (countryCode) {
+    label = t(locale, "appSidebar.storefrontCountryCode", { countryCode });
+  } else if (status === "loading") {
+    label = t(locale, "appSidebar.storefrontLoading");
+  }
+
+  return (
+    <output className="tw-block tw-shrink-0 tw-px-4 tw-pt-4 tw-text-sm tw-text-iron-400 sm:tw-px-6">
+      {label}
+    </output>
+  );
+}
+
 export default function PushNotificationSettings({
   isOpen,
   onClose,
 }: PushNotificationSettingsProps) {
+  const locale = useBrowserLocale();
   const { setToast } = useAuth();
+  const { isCapacitor, isIos, isActive } = useCapacitor();
+  const showStorefront =
+    isOpen &&
+    isCapacitor &&
+    isIos &&
+    getBrowserAppEnvironment().hostname === "staging.6529.io";
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const [deviceId, setDeviceId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -80,6 +116,13 @@ export default function PushNotificationSettings({
     };
   }, [currentSettings]);
 
+  const showLoadFailure = useEffectEvent(() => {
+    setToast({
+      title: t(locale, "interface.pushLoadFailed"),
+      type: "error",
+    });
+  });
+
   // Get device ID and fetch settings when opened
   useEffect(() => {
     if (!isOpen) return;
@@ -105,10 +148,7 @@ export default function PushNotificationSettings({
             setCurrentSettings(DEFAULT_SETTINGS);
           } else {
             console.error("Error fetching push notification settings:", error);
-            setToast({
-              message: "Couldn't load notification settings. Please try again.",
-              type: "error",
-            });
+            showLoadFailure();
           }
         }
       } catch (error) {
@@ -152,7 +192,7 @@ export default function PushNotificationSettings({
     onSuccess: () => {
       setOriginalSettings(currentSettings);
       setToast({
-        message: "Notification settings saved.",
+        message: t(locale, "interface.pushSaved"),
         type: "success",
       });
       onClose();
@@ -160,7 +200,7 @@ export default function PushNotificationSettings({
     onError: (error: unknown) => {
       console.error("Error saving push notification settings:", error);
       setToast({
-        message: "Couldn't save notification settings. Please try again.",
+        title: t(locale, "interface.pushSaveFailed"),
         type: "error",
       });
     },
@@ -173,37 +213,48 @@ export default function PushNotificationSettings({
   const settingKeys = Object.keys(SETTINGS_LABELS) as Array<
     keyof ApiPushNotificationSettings
   >;
-  let saveButtonLabel = "No Changes";
+  let saveButtonLabel = t(locale, "interface.pushNoChanges");
   if (isSaving) {
-    saveButtonLabel = "Saving...";
+    saveButtonLabel = t(locale, "common.saving");
   } else if (hasChanges) {
-    saveButtonLabel = "Save Changes";
+    saveButtonLabel = t(locale, "interface.pushSaveChanges");
   }
 
   return (
     <MobileWrapperDialog
-      title="Push Notifications"
+      title={t(locale, "appSidebar.pushNotifications")}
       isOpen={isOpen}
       onClose={onClose}
       fixedHeight
     >
       <div className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-overflow-hidden">
+        {showStorefront && <AppStorefrontReadout />}
+        {isOpen && isCapacitor && isIos && (
+          <IosPushPermissionNotice isActive={isActive} />
+        )}
         {isLoading && (
-          <div className="tw-flex tw-flex-1 tw-items-center tw-justify-center tw-py-12">
-            <div className="tw-size-6 tw-animate-spin tw-rounded-full tw-border-2 tw-border-iron-600 tw-border-t-primary-400" />
-          </div>
+          <output className="tw-flex tw-flex-1 tw-items-center tw-justify-center tw-py-12">
+            <span className="tw-sr-only">{t(locale, "common.loading")}</span>
+            <span
+              aria-hidden="true"
+              className="tw-size-6 tw-rounded-full tw-border-2 tw-border-iron-600 tw-border-t-primary-400 motion-safe:tw-animate-spin"
+            />
+          </output>
         )}
         {!isLoading && !currentSettings && (
           <div className="tw-flex-1 tw-py-8 tw-text-center">
             <p className="tw-text-sm tw-text-iron-400">
-              Unable to load notification settings.
+              {t(locale, "navigation.controls.notificationSettingsLoadError")}
             </p>
           </div>
         )}
         {!isLoading && currentSettings && (
           <>
             <p className="tw-flex-shrink-0 tw-px-4 tw-pt-4 tw-text-sm tw-text-iron-400 sm:tw-px-6">
-              Choose which notifications you want to receive on this device.
+              {t(
+                locale,
+                "navigation.controls.notificationSettingsInstructions"
+              )}
             </p>
 
             <div className="tw-relative tw-flex-1 tw-overflow-hidden">
@@ -229,7 +280,7 @@ export default function PushNotificationSettings({
                           htmlFor={`toggle-${key}`}
                           className="tw-text-sm tw-text-iron-300"
                         >
-                          {SETTINGS_LABELS[key]}
+                          {t(locale, SETTINGS_LABELS[key])}
                         </label>
                         <Toggle
                           id={`toggle-${key}`}
@@ -249,7 +300,7 @@ export default function PushNotificationSettings({
             <div className="tw-flex-shrink-0 tw-border-t tw-border-iron-800 tw-bg-iron-950 tw-px-4 tw-py-4 sm:tw-px-6">
               {hasChanges && (
                 <p className="tw-mb-2 tw-text-center tw-text-xs tw-text-amber-400">
-                  Tap below to save your changes
+                  {t(locale, "navigation.controls.tapToSaveChangesPrompt")}
                 </p>
               )}
               <Button

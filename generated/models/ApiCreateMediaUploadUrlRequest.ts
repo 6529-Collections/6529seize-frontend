@@ -17,6 +17,9 @@ import { HttpFile } from '../http/http';
 
 export class ApiCreateMediaUploadUrlRequest {
     'content_type': ApiMediaUploadMimeType;
+    /**
+    * Must end in an extension that matches content_type, such as .png for image/png or .jpg for image/jpeg.
+    */
     'file_name': string;
     'purpose'?: ApiMediaUploadPurpose;
 

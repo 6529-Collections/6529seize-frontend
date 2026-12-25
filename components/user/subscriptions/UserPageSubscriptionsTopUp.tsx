@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/controls-feedback";
+import type { MessageLocale } from "@/i18n/locales";
+import { selectCountKey } from "@/i18n/count-key";
 import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
 import {
   useCallback,
@@ -17,6 +20,7 @@ import {
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { BoltIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import CardCountOption from "./SubscriptionTopUpOption";
+import CoverageTopUpOptions from "./CoverageTopUpOptions";
 import { formatEther, parseEther } from "viem";
 import { useSendTransaction, useWaitForTransactionReceipt } from "wagmi";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -91,15 +95,19 @@ function isTopUpAmountConsistent(amountEth: string, count: number): boolean {
 }
 
 function getTopUpTransactionErrorMessage(
+  locale: MessageLocale,
   transactionError: Error | null | undefined
 ): string {
   const message = transactionError?.message
     .split("Request Arguments")[0]
     ?.trim();
-  return message ? `Error - ${message}` : "Transaction failed";
+  return message
+    ? t(locale, "controlsFeedback.subscription.transactionError", { message })
+    : t(locale, "interface.txFailed");
 }
 
 interface TopUpTransactionModalInput {
+  readonly locale: MessageLocale;
   readonly localError: string;
   readonly sendIsPending: boolean;
   readonly sendErrorMessage: string | undefined;
@@ -138,7 +146,7 @@ function getTopUpTransactionModalMessage(
   input: TopUpTransactionModalInput
 ): string | undefined {
   if (status === "success") {
-    return "Top Up Successful!";
+    return t(input.locale, "controlsFeedback.subscription.success");
   }
   if (status !== "error") {
     return undefined;
@@ -246,81 +254,6 @@ function getTopUpSelection({
   return count === undefined || count < 1
     ? null
     : { amountEth: getEthForCards(count), count };
-}
-
-function getCoverageTopUpDescription(
-  locale: ReturnType<typeof useBrowserLocale>,
-  fundedDrops: number,
-  tokenId: number
-): string {
-  const messageKey =
-    fundedDrops === 1
-      ? "subscriptions.topUp.coversDrops.one"
-      : "subscriptions.topUp.coversDrops.many";
-  return t(locale, messageKey, {
-    count: formatInteger(locale, fundedDrops),
-    token: formatInteger(locale, tokenId),
-  });
-}
-
-function CoverageTopUpOptions({
-  coverage,
-  onSelect,
-  selectedOption,
-}: Readonly<{
-  coverage: ApiSubscriptionCoverage | undefined;
-  onSelect: (option: "minimum" | "recommended") => void;
-  selectedOption: string | null;
-}>) {
-  const locale = useBrowserLocale();
-  const recommendedTopUp = coverage?.recommended_top_up ?? null;
-  const minimumTopUp = coverage?.minimum_top_up ?? null;
-  const showMinimumTopUp =
-    minimumTopUp !== null &&
-    minimumTopUp.amount_eth !== recommendedTopUp?.amount_eth;
-
-  if (recommendedTopUp === null && !showMinimumTopUp) {
-    return null;
-  }
-
-  return (
-    <>
-      {recommendedTopUp !== null ? (
-        <CardCountOption
-          id="subscription-top-up-recommended"
-          count={recommendedTopUp.additional_mints}
-          amountEth={recommendedTopUp.amount_eth}
-          badge={t(locale, "subscriptions.topUp.recommended")}
-          description={getCoverageTopUpDescription(
-            locale,
-            recommendedTopUp.target_fully_funded_drops,
-            recommendedTopUp.projected_through.token_id
-          )}
-          selected={selectedOption === "recommended"}
-          onSelect={() => {
-            onSelect("recommended");
-          }}
-        />
-      ) : null}
-      {showMinimumTopUp ? (
-        <CardCountOption
-          id="subscription-top-up-minimum"
-          count={minimumTopUp.additional_mints}
-          amountEth={minimumTopUp.amount_eth}
-          badge={t(locale, "subscriptions.topUp.minimum")}
-          description={getCoverageTopUpDescription(
-            locale,
-            minimumTopUp.resulting_fully_funded_drops,
-            minimumTopUp.projected_through.token_id
-          )}
-          selected={selectedOption === "minimum"}
-          onSelect={() => {
-            onSelect("minimum");
-          }}
-        />
-      ) : null}
-    </>
-  );
 }
 
 type TopUpProps = Readonly<{
@@ -506,12 +439,13 @@ function SubscriptionTopUpForm({
   }
 
   const sendTransactionErrorMessage = sendTransaction.error
-    ? getTopUpTransactionErrorMessage(sendTransaction.error)
+    ? getTopUpTransactionErrorMessage(locale, sendTransaction.error)
     : undefined;
   const receiptErrorMessage = waitSendTransaction.error
-    ? getTopUpTransactionErrorMessage(waitSendTransaction.error)
+    ? getTopUpTransactionErrorMessage(locale, waitSendTransaction.error)
     : undefined;
   const transactionModal = getTopUpTransactionModalState({
+    locale,
     localError: error,
     sendIsPending: sendTransaction.isPending,
     sendErrorMessage: sendTransactionErrorMessage,
@@ -535,10 +469,10 @@ function SubscriptionTopUpForm({
 
   let modalSubtitle: string | undefined;
   if (topUpAmount !== null && topUpCardCount !== null) {
-    const modalSubtitleKey =
-      topUpCardCount === 1
-        ? "subscriptions.topUp.modalSubtitle.one"
-        : "subscriptions.topUp.modalSubtitle.many";
+    const modalSubtitleKey = selectCountKey(locale, topUpCardCount, {
+      one: "subscriptions.topUp.modalSubtitle.one",
+      other: "subscriptions.topUp.modalSubtitle.many",
+    });
     modalSubtitle = t(locale, modalSubtitleKey, {
       amount: formatSubscriptionEth(locale, topUpAmount),
       count: formatInteger(locale, topUpCardCount),

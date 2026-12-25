@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/wave-results-panel";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import React from "react";
 import { AnonymousAuthorName } from "@/components/waves/drops/AnonymousDropAuthor";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -5,7 +8,8 @@ import Link from "next/link";
 import Image from "next/image";
 import type { DropContentPresentation } from "@/components/waves/drops/dropContentPresentation";
 import { CICType } from "@/entities/IProfile";
-import { cicToType, formatNumberWithCommas } from "@/helpers/Helpers";
+import { cicToType } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { WaveSmallLeaderboardItemContent } from "./WaveSmallLeaderboardItemContent";
@@ -38,6 +42,7 @@ export const WaveSmallLeaderboardDefaultDrop: React.FC<
   isVotingControlsLocked = false,
   outcomesVisible = true,
 }) => {
+  const locale = useBrowserLocale();
   const authorLabel = drop.author.handle ?? drop.author.primary_address;
   const isVotingActionLocked = isVotingClosed || isVotingControlsLocked;
   const isApprovedDrop = isApproveWave && isOfficiallyApprovedDrop(drop);
@@ -124,7 +129,13 @@ export const WaveSmallLeaderboardDefaultDrop: React.FC<
                           drop.author.pfp,
                           ImageScale.W_AUTO_H_50
                         )}
-                        alt={`${authorLabel}'s profile picture`}
+                        alt={
+                          drop.author.handle
+                            ? ""
+                            : t(locale, "common.profilePicture", {
+                                name: authorLabel,
+                              })
+                        }
                         width={24}
                         height={24}
                         unoptimized
@@ -143,7 +154,9 @@ export const WaveSmallLeaderboardDefaultDrop: React.FC<
                       </span>
                     </UserProfileTooltipWrapper>
                     <div className="tw-relative">
-                      <div className="tw-flex tw-size-4 tw-items-center tw-justify-center tw-rounded-full tw-bg-gradient-to-br tw-from-iron-800 tw-to-iron-900 tw-font-bold tw-leading-3 tw-ring-1 tw-ring-inset tw-ring-iron-700">
+                      <div
+                        className={`tw-flex tw-h-4 ${drop.author.level >= 100 ? "tw-min-w-4 tw-px-[3px]" : "tw-w-4"} tw-items-center tw-justify-center tw-rounded-full tw-bg-gradient-to-br tw-from-iron-800 tw-to-iron-900 tw-font-bold tw-leading-3 tw-ring-1 tw-ring-inset tw-ring-iron-700`}
+                      >
                         <span className="tw-text-[9px] tw-text-iron-200">
                           {drop.author.level}
                         </span>
@@ -172,7 +185,7 @@ export const WaveSmallLeaderboardDefaultDrop: React.FC<
                   ></path>
                 </svg>
                 <span className="tw-text-xs tw-font-medium tw-text-iron-400">
-                  {formatNumberWithCommas(drop.rating)}
+                  {formatVoteNumber(locale, drop.rating)}
                 </span>
                 <DropVoteProgressing
                   current={drop.rating}
@@ -181,7 +194,11 @@ export const WaveSmallLeaderboardDefaultDrop: React.FC<
                       ? drop.realtime_rating
                       : drop.rating_prediction
                   }
-                  tooltipLabel={isApproveWave ? "Votes given now" : undefined}
+                  tooltipLabel={
+                    isApproveWave
+                      ? t(locale, "waveResultsPanel.votesGivenNow")
+                      : undefined
+                  }
                 />
               </div>
               <div className="tw-mt-3">

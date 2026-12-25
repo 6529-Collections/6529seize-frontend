@@ -154,6 +154,99 @@ describe("server source messages", () => {
 });
 
 describe("browser source messages", () => {
+  it("loads wallet and browser signing instructions only with the identity tools", () => {
+    jest.isolateModules(() => {
+      jest.requireActual(BROWSER_MODULE);
+      jest.requireActual("@/i18n/namespaces/chain-identity");
+      const registry = jest.requireActual<RegistryModule>(
+        "@/i18n/messageRegistry"
+      );
+      const keys = [
+        "chainIdentity.session.onBody",
+        "chainIdentity.session.offLead",
+        "chainIdentity.wallets.addBody",
+        "chainIdentity.wallets.addWarning",
+      ] as const;
+      for (const key of keys) {
+        expect(registry.getSourceMessage(key)).toBeUndefined();
+      }
+      jest.requireActual("@/i18n/namespaces/identity-signing");
+      for (const key of keys) {
+        expect(registry.getSourceMessage(key)).toBe(EN_US_MESSAGES[key]);
+      }
+    });
+  });
+
+  it("loads the wallet rows and identity statement labels with their feature", () => {
+    jest.isolateModules(() => {
+      jest.requireActual(BROWSER_MODULE);
+      const registry = jest.requireActual<RegistryModule>(
+        "@/i18n/messageRegistry"
+      );
+      const keys = [
+        "user.profile.identity.statements.walletChecker",
+        "user.profile.identity.statements.expandAddress",
+        "user.profile.identity.statements.add.triggerLabel",
+      ] as const;
+      for (const key of keys) {
+        expect(registry.getSourceMessage(key)).toBeUndefined();
+      }
+      jest.requireActual("@/i18n/namespaces/profile-identity-statements");
+      for (const key of keys) {
+        expect(registry.getSourceMessage(key)).toBe(EN_US_MESSAGES[key]);
+      }
+    });
+  });
+
+  it("loads the avatar backup row immediately and device settings with their feature", () => {
+    jest.isolateModules(() => {
+      jest.requireActual(BROWSER_MODULE);
+      const registry = jest.requireActual<RegistryModule>(
+        "@/i18n/messageRegistry"
+      );
+      const key = "devicesSecurity.device.rename";
+      expect(registry.getSourceMessage("e2ee.backupLine.label")).toBe(
+        EN_US_MESSAGES["e2ee.backupLine.label"]
+      );
+      expect(registry.getSourceMessage("e2ee.deviceStatus.checking")).toBe(
+        EN_US_MESSAGES["e2ee.deviceStatus.checking"]
+      );
+      expect(registry.getSourceMessage(key)).toBeUndefined();
+
+      jest.requireActual("@/i18n/namespaces/devices-security");
+      expect(registry.getSourceMessage(key)).toBe(EN_US_MESSAGES[key]);
+    });
+  });
+
+  it("loads delegation and CMS copy only with their features", () => {
+    jest.isolateModules(() => {
+      jest.requireActual(BROWSER_MODULE);
+      const registry = jest.requireActual<RegistryModule>(
+        "@/i18n/messageRegistry"
+      );
+      const keys = [
+        "safeCollecting.pageTitle",
+        "delegation.tapGuide.navLabel",
+        "profileCms.agent.title",
+        "profileCms.studio.templateDescription.personal-v2",
+        "profileCmsStudioUpload.title",
+        "profileCms.studio.wallet.title",
+        "delegation.consolidationBuilder.policy.loading",
+      ] as const;
+      for (const key of keys) {
+        expect(registry.getSourceMessage(key)).toBeUndefined();
+      }
+
+      jest.requireActual("@/i18n/namespaces/safe-collecting-network");
+      jest.requireActual("@/i18n/namespaces/profile-cms-builder");
+      jest.requireActual("@/i18n/namespaces/delegation-consolidation-builder");
+
+      for (const key of keys) {
+        expect(registry.getSourceMessage(key)).toBe(EN_US_MESSAGES[key]);
+      }
+    });
+  });
+
   it("renders root copy and locale fallbacks from the root dictionary", () => {
     const { messages } = loadBrowserModules();
 

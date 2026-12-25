@@ -13,13 +13,10 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useStartEncryptedChatFromDm } from "../plaintext/PlaintextDmEncryptionNotice";
 import { E2eeBanner } from "../ui/E2eeBanner";
-import { useE2eeNow } from "../useE2eeNow";
 import { LegacyDmExportDialog } from "./LegacyDmExportDialog";
 import { LegacyDmImportDialog } from "./LegacyDmImportDialog";
-import {
-  formatLegacyDmDeletionDate,
-  isLegacyDmClosed,
-} from "./legacyDmRetention";
+import { formatLegacyDmDeletionDate } from "./legacyDmRetention";
+import { useLegacyDmClosed } from "./useLegacyDmClosed";
 import { useEncryptedEquivalent } from "./useEncryptedEquivalent";
 
 const ACTION_CLASS =
@@ -44,13 +41,12 @@ export function LegacyDmComposerGate({
   readonly children: ReactNode;
 }) {
   const active = enabled && isE2eeEnabled();
-  const now = useE2eeNow();
+  // Unknown before the first client tick counts as closed (no composer).
+  const closed = useLegacyDmClosed(active);
   const equivalent = useEncryptedEquivalent(wave, active);
   if (!active) {
     return <>{children}</>;
   }
-  // Before the first client tick `now` is 0: never treat that as closed.
-  const closed = now > 0 && isLegacyDmClosed(now);
   const readOnly = closed || equivalent !== null;
   return (
     <>
@@ -85,9 +81,14 @@ function LegacyDmBanner({
 
   if (closed) {
     return (
-      <E2eeBanner tone="warning" live={false} className="tw-mx-2 tw-mb-2">
-        {t(locale, "e2ee.legacy.banner.closed", { date })}
-      </E2eeBanner>
+      <section
+        aria-label={t(locale, "e2ee.legacy.region")}
+        className="tw-mx-2 tw-mb-2"
+      >
+        <E2eeBanner tone="warning" live={false}>
+          {t(locale, "e2ee.legacy.banner.closed", { date })}
+        </E2eeBanner>
+      </section>
     );
   }
 

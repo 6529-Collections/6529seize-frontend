@@ -171,6 +171,8 @@ const ABOUT_TEXT_CLASSES: ReadonlyMap<string, AboutTextClass> = new Map([
   ["founding_note", "foundingNote"],
   ["institutional_statement", "institutionalStatement"],
   ["museum_standard", "museumStandard"],
+  ["adopted_standard", "adoptedStandard"],
+  ["report", "report"],
 ]);
 
 /** A text's class under About; one that names no class it knows is a standard. */

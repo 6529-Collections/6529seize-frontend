@@ -56,23 +56,62 @@ are configured separately in [decision setup](../competitions/feature-manage-com
   `Only me` for administration.
 - A new subwave starts with the parent wave's exact access group and admin
   group. Chat starts with that same access group. A public parent's subwaves start with `Everyone`.
-- The inherited subwave groups are editable. Subwave access does not have to
-  match the parent's group.
+- You can edit the inherited groups. For a Network subwave, the access
+  rule below applies even if you choose to continue after a warning.
 - Before creating a subwave, the app checks whether its access group includes
   anyone outside the parent's audience. If it does, a warning explains that
-  those members cannot open the subwave. `Continue anyway` creates it with the
-  chosen group; `Go back` keeps the draft open. A different group whose members
+  those members cannot open the subwave. `Continue anyway` keeps the
+  chosen group and proceeds to the remaining checks. `Go back` keeps the draft open. A different group whose members
   can all access the parent needs no warning, nor does a public parent.
 - Members need access to both the subwave and its parent. Making a subwave
   public does not bypass a restricted parent.
 
+## Access on the 6529 Network
+
+- In Optional settings or Access, select `Choose group` under `Who can access this wave`.
+  Search for a public Network group. Check its rules before selecting it.
+  A group that lets everyone in does not restrict access. If the search
+  cannot load, close it and try again. The current selection stays in place.
+  A restricted group limits who can open the wave on 6529.io.
+- To create a subwave under a restricted Network parent, use the same
+  access group as the parent. Both waves must follow its current rules.
+  You cannot use a parent with a fixed group version or unconfirmed access.
+- For every Network wave, the app checks each selected access, chat and
+  admin group before upload and again before asking you to sign. If a
+  group changes or can no longer be verified, refresh it and review its
+  rules before trying again.
+- The Network stores the parent link as metadata. If the site cannot attach
+  the subwave to its parent, the subwave's own group controls access.
+  Changes to the shared group's rules affect both waves. If the parent
+  switches to another group later, review the subwave separately.
+- To let everyone read a top-level wave but limit who can start posts,
+  leave access at `Everyone` and select a group under `Customize other permissions`
+  → `Who can chat`. Readers still need to meet the chat rules to start posts.
+- Joining adds the wave to your Joined list. It grants no group permissions.
+  Leaving does not remove group eligibility. Access follows the group's current
+  rules and can change when membership changes.
+- Holder-only access is unavailable for new Network waves. The four
+  collections in scope are The Memes, Gradients, Meme Lab and NextGen.
+  Other collections are unsupported. A preview can include current holders
+  and extra identities. A saved list cannot track a transfer. Keep the draft
+  restricted until the Network can verify ownership. Choosing Everyone or
+  limiting only chat would let other people read a top-level wave.
+- With chat enabled, removing the admin group on a new top-level Network
+  wave leaves only the creator in charge. On a Network subwave, select a
+  replacement instead. Clearing the field would restore the parent’s admins.
+- The Network publishes the name, description, media and group rules.
+  Group restrictions do not encrypt messages. Keep confidential material out.
+- Creation uses saved Network groups. You cannot select a hidden, private,
+  direct-message or site-only group here. If a saved group can no longer be
+  verified, choose another or try again later. Existing site-only waves stay
+  on 6529.io.
+
 ## Editing Criteria
 
-- Every wave access row offers one `Edit` action with a pencil icon. Wave access
-  editors do not offer `Choose group`.
+- When the form supports creating groups inline, each access row offers one
+  `Edit` action with a pencil icon.
 - On desktop, `Edit` opens the full criteria builder on `Identities`, with
-  `Level`, `TDH`, `NIC`, `Rep`, `Required NFTs`, `Collection Access`, and
-  `xTDH Grant` in a left-side list beside the fields.
+  `Level`, `TDH`, `NIC`, `Rep`, `Required NFTs`, and `Collection Access` in a left-side list beside the fields.
 - On smaller screens and touch devices, `Edit` opens a vertical category list.
   Select a category to open its fields. The shared `Back` button returns to the
   list without discarding the draft and restores focus to the category you left.
@@ -82,9 +121,10 @@ are configured separately in [decision setup](../competitions/feature-manage-com
   Scrolling over an inline access editor scrolls the surrounding Create Wave form.
   Screen readers receive the configured state in the button name and the
   open state as current.
-- In `xTDH Grant`, `Clear filters` appears only when a collection name or grantor
-  is set. It clears those search fields and keeps the active status tab; changing
-  status tabs alone does not show the action.
+- New groups can require a minimum TDH. You cannot add an xTDH limit or grant
+  rule. Opening a saved group leaves its members and rules intact. To save
+  changes, choose `Count TDH alone` for any old xTDH limit and
+  `Remove grant rule` for any grant requirement. Review membership afterward.
 - The editor uses the same concise copy as Network Filter. It omits the
   `Before editing` and `After editing` captions, and hides the default `Everyone`
   summary while editing. A selected saved group keeps its applied audience details.
@@ -162,12 +202,13 @@ are configured separately in [decision setup](../competitions/feature-manage-com
   Level is still `0`. Other configured criteria still apply. A maximum Level of
   `0` allows only Level `0` profiles.
 - Level bounds include the named Levels. For example, maximum Level `1` includes
-  Level `1` and stops before Level `2`; Level `100` is the highest Level.
+  Level `1` and stops before Level `2`. There is no top level, so a Level
+  bound can be above `100`.
 - REP and NIC bounds include both endpoints. Missing rating totals count as
   zero. If a rating rule selects an identity or REP category, or uses ratings
   sent, without either bound, the matching total must be nonzero. Ratings that
   cancel each other to zero do not satisfy that unbounded filtered rule.
-- Fractional xTDH rounds down before comparison, including when it contributes
+- For existing groups, fractional xTDH rounds down before comparison, including when it contributes
   to a combined TDH and xTDH criterion. For example, `12.9` xTDH contributes
   `12` to the eligibility calculation.
 - `View members` on a draft applies the same membership rules as saved member
@@ -179,7 +220,10 @@ are configured separately in [decision setup](../competitions/feature-manage-com
 ## Permission Shortcuts
 
 - A restricted `Who can access this wave` row offers `Make wave public`.
-- At the moment it is selected, the access row changes to `Everyone`. Chat,
+- When choosing saved groups for a Network wave, `Make wave public` changes
+  only the access row. Chat and admin groups stay in place. Restore a missing
+  or unavailable group before changing its restriction.
+- In the inline group editor, the access row changes to `Everyone`. Chat,
   submission, and voting also change to `Everyone` only when each one still
   matches the access group at that moment. Independently customized rows remain
   unchanged. Admins is never changed.

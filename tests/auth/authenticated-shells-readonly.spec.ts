@@ -107,7 +107,7 @@ async function expectAnyVisible(
 
 async function expectProfileShell(page: Page, activeTab: string | RegExp) {
   const profileSections = page.getByRole("navigation", {
-    name: "Profile sections",
+    name: "Identity sections",
   });
 
   await expect(profileSections).toBeVisible();
@@ -260,7 +260,7 @@ test.describe("Authenticated read-only route shells @auth @medium @readonly", ()
 
     const walletChecker = page.getByRole("link", { name: "Wallet Checker" });
     await expect(walletChecker).toBeVisible();
-    await expect(page.getByText(/^\d of 4 addresses$/).first()).toBeVisible();
+    await expect(page.getByText(/^\d+ wallets?$/).first()).toBeVisible();
     const addWallet = page.getByRole("link", {
       name: "Add another wallet",
       exact: true,
@@ -1824,6 +1824,9 @@ test.describe("Authenticated read-only route shells @auth @medium @readonly", ()
           pfp: null,
         };
         const startTime = Date.now() - 86400000;
+        // A wave-drop rating proxy, which the list keeps both before and
+        // from the identity freeze. This spec runs only in builds with no
+        // freeze, since it opens Assign Proxy, which the freeze hides.
         const fixtures = [
           { id: "proxy-layout-received", created_by: peer, granted_to: owner },
           { id: "proxy-layout-granted", created_by: owner, granted_to: peer },
@@ -1834,9 +1837,7 @@ test.describe("Authenticated read-only route shells @auth @medium @readonly", ()
             {
               id: `${proxy.id}-action`,
               proxy_id: proxy.id,
-              action_type: "ALLOCATE_REP",
-              credit_amount: 123456789,
-              credit_spent: 12345678,
+              action_type: "RATE_WAVE_DROP",
               start_time: startTime,
               end_time: startTime + 2592000000,
               created_at: startTime,

@@ -1,8 +1,13 @@
 "use client";
 
+import "@/i18n/namespaces/controls-feedback";
+import type { MessageLocale } from "@/i18n/locales";
 import { useCallback, useMemo } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/Auth";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import type { ApiWaveCuration } from "@/generated/models/ApiWaveCuration";
 import type { ApiWaveCurationRequest } from "@/generated/models/ApiWaveCurationRequest";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
@@ -77,7 +82,9 @@ const getMovedCurations = ({
   }));
 };
 
-const getErrorMessage = (error: unknown): string => {
+const AUTH_CANCELLED = "Authentication was cancelled.";
+
+const getErrorMessage = (error: unknown, locale: MessageLocale): string => {
   if (typeof error === "string" && error.trim().length > 0) {
     return error;
   }
@@ -86,7 +93,7 @@ const getErrorMessage = (error: unknown): string => {
     return error.message;
   }
 
-  return "Failed to update curation order.";
+  return t(locale, "controlsFeedback.wave.curation");
 };
 
 export function useWaveCurationReorderMutation({
@@ -96,6 +103,7 @@ export function useWaveCurationReorderMutation({
 }) {
   const queryClient = useQueryClient();
   const { requestAuth, setToast } = useAuth();
+  const locale = useBrowserLocale();
   const queryKey = useMemo(() => getWaveCurationsQueryKey(waveId), [waveId]);
 
   const mutation = useMutation<
@@ -107,7 +115,7 @@ export function useWaveCurationReorderMutation({
     mutationFn: async ({ curation, targetPriorityOrder }) => {
       const auth = await requestAuth();
       if (!auth.success) {
-        throw new Error("Authentication was cancelled.");
+        throw new Error(AUTH_CANCELLED);
       }
 
       const body: ApiWaveCurationRequest = {
@@ -155,7 +163,7 @@ export function useWaveCurationReorderMutation({
 
       setToast({
         type: "success",
-        message: "Curation order updated.",
+        title: t(locale, "waves.streamControls.reorder.saved"),
       });
     },
     onError: (error, _variables, context) => {
@@ -163,11 +171,18 @@ export function useWaveCurationReorderMutation({
         queryClient.setQueryData(queryKey, context.previousCurations);
       }
 
+      const details = getToastErrorDetails(
+        error,
+        getErrorMessage(error, locale)
+      );
       setToast({
         type: "error",
-        title: "Couldn't update the curation order.",
-        description: "Please try again.",
-        details: getToastErrorDetails(error, getErrorMessage(error)),
+        title: t(locale, "waves.streamControls.reorder.saveFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
+        details:
+          details === AUTH_CANCELLED
+            ? t(locale, "profileCuration.order.authCancelled")
+            : details,
       });
     },
     onSettled: async () => {

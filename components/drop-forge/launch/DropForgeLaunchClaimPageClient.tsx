@@ -1,7 +1,11 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import { getMemesMintingClaimActions } from "@/services/api/memes-minting-claims-api";
 import { useDropForgeManualWrite } from "@/hooks/useDropForgeManualWrite";
+import { withLocalManualSubmission } from "./DropForgeInlineStatus";
 import DropForgeAutomationStatus from "@/components/drop-forge/launch/DropForgeAutomationStatus";
 import { useCallback, useState } from "react";
 import {
@@ -33,13 +37,13 @@ interface DropForgeLaunchClaimPageClientProps {
   claimId: number;
 }
 
-const TRANSACTION_DETAILS_CHANGED_MESSAGE =
-  "Transaction details changed while connecting. Review and try again.";
-
 export default function DropForgeLaunchClaimPageClient({
   claimId,
 }: Readonly<DropForgeLaunchClaimPageClientProps>) {
-  const pageTitle = `Launch Claim #${claimId}`;
+  const locale = useBrowserLocale();
+  const pageTitle = t(locale, "dropForge.feedback.launchClaim", {
+    id: claimId,
+  });
   const { requestAuth, setToast } = useAuth();
   const { contract: forgeMintingContract, chain: forgeMintingChain } =
     useDropForgeMintingConfig();
@@ -222,7 +226,11 @@ export default function DropForgeLaunchClaimPageClient({
     payArtistAddressValid,
   ]);
   const coordinateWrites = coordinateManualWrites || automaticLaunchEnabled;
-  const executeManual = useDropForgeManualWrite(
+  const {
+    execute: executeManual,
+    submitted: manualSubmission,
+    recording,
+  } = useDropForgeManualWrite(
     forgeMintingContract,
     claimId,
     claimWrite.data,
@@ -232,22 +240,23 @@ export default function DropForgeLaunchClaimPageClient({
       coordinate: coordinateWrites,
     }
   );
-  const executePayment = useDropForgeManualWrite(
-    forgeMintingContract,
-    claimId,
-    payArtistWrite.data,
-    payArtistWrite.error,
-    {
-      fingerprint: connectedActionContextFingerprint,
-      storageSuffix: "payment",
-      coordinate: coordinateWrites,
-    }
-  );
+  const { execute: executePayment, recording: paymentRecording } =
+    useDropForgeManualWrite(
+      forgeMintingContract,
+      claimId,
+      payArtistWrite.data,
+      payArtistWrite.error,
+      {
+        fingerprint: connectedActionContextFingerprint,
+        storageSuffix: "payment",
+        coordinate: coordinateWrites,
+      }
+    );
   const runConnectedAction = useConnectedAction({
     contextFingerprint: connectedActionContextFingerprint,
     onContextChanged: () =>
       setToast({
-        message: TRANSACTION_DETAILS_CHANGED_MESSAGE,
+        message: t(locale, "dropForge.feedback.transactionChanged"),
         type: "error",
       }),
     switchToConnectedAccount: true,
@@ -347,10 +356,18 @@ export default function DropForgeLaunchClaimPageClient({
               key={claimId}
               claimId={claimId}
               onConfirmedWork={refreshManualView}
+              recording={
+                [recording, paymentRecording].find((item) => item?.failed) ??
+                recording ??
+                paymentRecording
+              }
             />
           ) : null
         }
-        automationLaunch={automationLaunch}
+        automationLaunch={withLocalManualSubmission(
+          automationLaunch,
+          manualSubmission
+        )}
         loading={loading}
         error={error}
         rootsError={rootsError}

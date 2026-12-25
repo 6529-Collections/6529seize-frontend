@@ -1,0 +1,46 @@
+/* The bar under the stage that fills while autoplay waits on a station. */
+@keyframes progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.progress {
+  animation-name: progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress {
+    animation: none;
+  }
+}
+
+/*
+ * The work's image in the tour. Below the wide layout it takes its own
+ * proportions, up to a share of the screen's height; on wide screens it
+ * fills the stage's fixed frame instead. `always` keeps the proportions at
+ * every width (the Held station's frame hugs the image); on wide screens it
+ * leaves the Held station room for the Safe's signers below the work.
+ */
+.ratio,
+.ratioAlways {
+  width: 100%;
+  aspect-ratio: var(--tour-image-ratio, 1.5);
+  max-height: var(--tour-image-max, 60svh);
+}
+
+@media (min-width: 1024px) {
+  .ratio {
+    aspect-ratio: auto;
+    max-height: none;
+  }
+
+  .ratioAlways {
+    max-height: 18rem;
+  }
+}

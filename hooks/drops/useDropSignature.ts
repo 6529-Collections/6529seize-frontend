@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-drop-controls";
 
 import { useState, useContext } from "react";
 import { useSignMessage, useSignTypedData } from "wagmi";
@@ -19,14 +22,13 @@ import {
   type MemesSubmissionTypedData,
 } from "@/services/wallet-signatures/memes-submission-signature";
 
-const DROP_SIGNATURE_FAILED_MESSAGE =
-  "Signature failed. Make sure your wallet is connected and unlocked, and that you are using the wallet linked to your 6529 account. If it still fails, log out of 6529 and log back in, then try again.";
-
 /**
  * Hook for hashing drop data and requesting user signature
  * @returns Object with signDrop function and loading state
  */
 export const useDropSignature = () => {
+  const locale = useBrowserLocale();
+
   const [isLoading, setIsLoading] = useState(false);
   const signMessage = useSignMessage();
   const signTypedData = useSignTypedData();
@@ -60,7 +62,7 @@ export const useDropSignature = () => {
       });
       if (isStructuredSignaturesEnabled() && !drop.signer_address) {
         setToast({
-          message: DROP_SIGNATURE_FAILED_MESSAGE,
+          message: t(locale, "waveDropControls.signatureFailed"),
           type: "error",
         });
         return { success: false };
@@ -94,7 +96,7 @@ export const useDropSignature = () => {
 
       if (clientSignature.userRejected) {
         setToast({
-          message: "Signature request was canceled in your wallet.",
+          message: t(locale, "waveDropControls.signatureRequestCanceled"),
           type: "error",
         });
         return { success: false };
@@ -102,7 +104,7 @@ export const useDropSignature = () => {
 
       if (!clientSignature.signature) {
         setToast({
-          message: DROP_SIGNATURE_FAILED_MESSAGE,
+          message: t(locale, "waveDropControls.signatureFailed"),
           type: "error",
         });
         return { success: false };
@@ -116,8 +118,8 @@ export const useDropSignature = () => {
     } catch (error) {
       setToast({
         type: "error",
-        title: "Couldn't sign this drop.",
-        description: "Check your wallet and try again.",
+        title: t(locale, "waveDropControls.errorSignDrop"),
+        description: t(locale, "waveDropControls.walletCheckTryAgain"),
         details: getToastErrorDetails(error),
       });
       return { success: false };

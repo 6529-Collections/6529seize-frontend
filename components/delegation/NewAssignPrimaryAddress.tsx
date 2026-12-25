@@ -1,5 +1,9 @@
 "use client";
+import "@/i18n/namespaces/profile-display";
 
+import "@/i18n/namespaces/delegation-forms";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import AuthLoadingPlaceholder from "@/components/auth/AuthLoadingPlaceholder";
 import { useContext, useEffect, useState } from "react";
 
@@ -48,6 +52,7 @@ interface Props {
 }
 
 export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const {
     address,
     subdelegation,
@@ -57,6 +62,9 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
     setNewPrimaryAddressQuery,
     onSetToast,
   } = props;
+  const addressLabel = subdelegation
+    ? t(locale, "delegation.register.manager.label")
+    : t(locale, "delegation.register.delegator.label");
   const { connectedProfile, fetchingProfile } = useContext(AuthContext);
 
   const [selectedToAddress, setSelectedToAddress] = useState<string>("");
@@ -105,7 +113,7 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
   function validate() {
     const newErrors: string[] = [];
     if (!selectedToAddress || !isValidEthAddress(selectedToAddress)) {
-      newErrors.push("Missing or invalid Address");
+      newErrors.push(t(locale, "delegation.register.error.address"));
     } else if (
       (subdelegation &&
         areEqualAddresses(
@@ -114,7 +122,7 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
         )) ||
       (!subdelegation && areEqualAddresses(selectedToAddress, address))
     ) {
-      newErrors.push("Invalid Address - cannot delegate to your own wallet");
+      newErrors.push(t(locale, "delegation.register.error.ownWallet"));
     }
 
     return newErrors;
@@ -177,28 +185,31 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
         )}
         <DelegationFormRow>
           <DelegationFormLabel
-            title={subdelegation ? `Delegation Manager` : `Delegator`}
-            tooltip={`Address ${
-              subdelegation ? `executing` : `registering`
-            } the Primary Address assignment`}
+            title={addressLabel}
+            tooltip={t(
+              locale,
+              subdelegation
+                ? "delegationForms.primary.execute"
+                : "delegationForms.primary.register"
+            )}
           />
           <DelegationFormField>
             <DelegationAddressDisabledInput
               address={address}
               ens={ens}
-              label={subdelegation ? "Delegation Manager" : "Delegator"}
+              label={addressLabel}
             />
           </DelegationFormField>
         </DelegationFormRow>
         <DelegationFormOptionsFormGroup
-          title={"Primary Address"}
-          tooltip="Address to be assigned as Primary"
+          title={t(locale, "profileDisplay.primaryAddress")}
+          tooltip={t(locale, "delegationForms.primary.tooltip")}
           options={addressOptions}
           selected={selectedToAddress}
           setSelected={setSelectedToAddress}
         />
         <DelegationSubmitGroups
-          title={"Registering Primary Address"}
+          title={t(locale, "delegationForms.primary.progress")}
           writeParams={contractWriteDelegationConfigParams}
           showCancel={true}
           gasError={gasError}
@@ -206,7 +217,10 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
           validate={validate}
           onHide={onHide}
           onSetToast={onSetToast}
-          submitBtnLabel="Assign Primary Address"
+          submitBtnLabel={t(
+            locale,
+            "delegation.collection.incoming.assignPrimary"
+          )}
         />
       </form>
     );
@@ -228,7 +242,7 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
     } else if (!isValidConsolidation()) {
       return (
         <div className="tw-rounded-lg tw-border tw-border-solid tw-border-amber-400/40 tw-bg-amber-400/10 tw-p-4 tw-text-base tw-font-semibold tw-text-amber-200">
-          You must have a consolidation to assign a Primary Address
+          {t(locale, "delegationForms.primary.required")}
         </div>
       );
     } else {
@@ -238,11 +252,14 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
 
   return (
     <DelegationFormShell
-      title={`Assign Primary Address${
-        subdelegation ? " as Delegation Manager" : ""
-      }`}
-      description="Choose the primary wallet used for TDH within an existing consolidation."
-      closeTitle="Primary Address"
+      title={t(
+        locale,
+        subdelegation
+          ? "delegationForms.primary.asManager"
+          : "delegation.collection.incoming.assignPrimary"
+      )}
+      description={t(locale, "profileDisplay.helpChoosePrimaryWallet")}
+      closeTitle={t(locale, "profileDisplay.primaryAddress")}
       onHide={onHide}
     >
       {fetchingProfile ? (
@@ -250,7 +267,7 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
       ) : (
         !connectedProfile && (
           <div className="tw-rounded-lg tw-bg-iron-950 tw-p-4 tw-text-base tw-font-semibold tw-text-white">
-            Connect Wallet to continue
+            {t(locale, "profileDisplay.actionConnectWalletToContinue")}
           </div>
         )
       )}

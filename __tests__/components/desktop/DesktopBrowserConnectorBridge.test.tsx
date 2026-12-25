@@ -11,6 +11,7 @@ import {
 import {
   __resetBrowserConnectorForTests,
   cancelBrowserConnectorSignIn,
+  getBrowserConnectorLink,
   getBrowserConnectorStatus,
   startBrowserConnectorSignIn,
 } from "@/services/desktop/browserConnectorSignIn";
@@ -172,6 +173,16 @@ describe("browser connector sign-in in 6529 Desktop", () => {
     expect(url.searchParams.get("scheme")).toBe("localcore6529");
     expect(requestId).toMatch(/^[A-Za-z0-9_-]{32}$/);
     expect(getBrowserConnectorStatus()).toBe("waiting");
+  });
+
+  it("gives the link it opened, only while the request waits", async () => {
+    installDesktopShell();
+    expect(getBrowserConnectorLink()).toBeUndefined();
+    await startBrowserConnectorSignIn();
+    expect(getBrowserConnectorLink()).toBe(api.openExternal.mock.calls[0]?.[0]);
+
+    cancelBrowserConnectorSignIn();
+    expect(getBrowserConnectorLink()).toBeUndefined();
   });
 
   it("does not leave a request waiting when the browser cannot be opened", async () => {

@@ -14,7 +14,13 @@
 import { HttpFile } from '../http/http';
 
 export class ApiCreateMentionedWave {
+    /**
+    * The wave\'s name as the content writes it, in `#[name]`.
+    */
     'wave_name_in_content': string;
+    /**
+    * The linked wave. It must exist and be one the author can read, or the drop returns 404. In a request, also takes the chain id (0x + 64 hex digits) of the wave.
+    */
     'wave_id': string;
 
     static readonly discriminator: string | undefined = undefined;

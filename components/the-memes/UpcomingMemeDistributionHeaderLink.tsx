@@ -1,3 +1,4 @@
+import { usePageLinkOptions } from "@/components/i18n/LocalizedRoute";
 import { getDistributionDetailHref } from "@/components/distribution/distributionRouteParams";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -11,12 +12,13 @@ export default function UpcomingMemeDistributionHeaderLink({
   readonly id: number;
   readonly locale: SupportedLocale;
 }) {
+  const linkOptions = usePageLinkOptions(locale);
   return (
     <ButtonLink
       href={getDistributionDetailHref({
         basePath: "/the-memes",
         id,
-        locale,
+        ...linkOptions,
       })}
       variant="tertiary"
       size="xs"

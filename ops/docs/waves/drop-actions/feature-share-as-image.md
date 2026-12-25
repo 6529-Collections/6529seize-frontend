@@ -1,68 +1,74 @@
-# Share Posts as Image
+# Share posts as an image
 
-## Overview
+Use `Share as image` to save up to 20 posts from a Wave or direct message as
+one PNG. You can return to the conversation from the preview, adjust the
+selection and keep the first post you chose.
 
-`Share as image` turns a run of posts from a wave or direct message into a PNG
-for sharing elsewhere. Unlike a screenshot, it leaves out the phone status
-bar, unread line, badges, profile button and message box. Times are in UTC by
-default, so the image does not show the viewer's time zone unless they choose
-their own zone (the dialog warns when they do). It is made on the device;
-nothing is uploaded.
+Your device creates the PNG. The preview can fetch pictures over the
+network. Creating the image does not send the finished PNG to 6529.
+If you share it, the app you choose receives the file.
 
-## Location in the Site
+## Choose the posts
 
-- Desktop: a post's `More actions` menu (`⋮`) > `Share as image`. Signed-out
-  visitors, whose hover toolbar has no `⋮` menu, use the image button beside
-  `Copy link`.
-- Touch: long-press a post > `Share as image`.
-- Available in wave and direct-message conversations (`/waves/{waveId}`,
-  `/messages/{waveId}`). Not offered in the single-post overlay.
+Open the conversation at `/waves/{waveId}` or `/messages/{waveId}`. If you have
+a single post open in an overlay, close it first.
 
-## User Journey
+1. On a touch screen, [press and hold the first post](feature-touch-drop-menu.md)
+   and choose `Share as image`. On desktop, open the post's `More actions`
+   menu and choose `Share as image`. If you're signed out on desktop, use the
+   image button beside `Copy link`.
+2. Select the last post. The image includes the loaded posts between the two.
+   To share only the first post, select it again.
+3. If the selection bar reports missing posts, scroll through the range to
+   load them. If you select more than 20 posts, choose a closer last post to
+   enable `Next`.
+4. Select `Next` to preview the image. To stop before the preview, select
+   `Cancel` or press `Escape`.
 
-1. Open `Share as image` from a post. That post is the first post.
-2. Select another post to set the last one; every loaded post between them is
-   included. Selecting the first post again keeps only it. One image holds up
-   to 20 posts; a longer range shows a message and disables `Next`.
-3. Select `Next` to open the options and preview, or `Cancel` (or press
-   `Escape`) to stop.
-4. Choose how times appear:
-   - `UTC` (default): the same for everyone, labelled `UTC`.
-   - `Time since first post`: `+0 min`, `+2 min`, and so on.
-   - `Hide times`: the date stays in the header.
-   - `Another time zone`: any IANA zone, including the device's own zone,
-     which shows a warning that the image would reveal it.
-5. Choose whether to include the wave name and date, and reactions.
-6. `Copy image` (where the browser supports it), `Download image`, or
-   `Share…` (system share sheet on phones). The app shows one `Save or share`
-   button instead, which opens the system share sheet to save or share the
-   image. `Copy text` copies the posts as text with the same times as the
-   image.
+In the preview, choose `Back to choosing posts` or press Back in the Android
+app to return with your selection intact. Choose `Close` to clear the selection.
 
-## What the Image Contains
+## Check the preview
 
-- Wave picture, name and the date in the chosen zone (optional).
-- Each post's author picture, handle, level, time label, text, first image
-  and reaction counts (optional), with custom 6529 emoji drawn as images.
-  Videos and files show a "not shown" note.
-- Never: the viewer's reaction highlight, unread line, badges, profile button,
-  message box, drafts or phone status bar.
+The PNG is 1080 pixels wide. The preview scales it to fit your screen. Each
+post shows the author's picture, handle and level, the text, custom emoji
+and the first image. Videos and files get a `Video or file not shown` label.
+You can turn off `Wave name and date` and `Reactions` separately.
 
-The preview scales the card to fit the dialog, so it never scrolls sideways;
-the PNG is always 1080 pixels wide. The file name uses the wave name and the UTC date
-of the first post; for direct messages and private waves it is
-`6529-posts-{date}.png`. Private conversations show a reminder before sharing.
+Readers can see reaction counts if you include them. They cannot tell which
+reactions are yours. The image leaves out your unread line, badges, profile
+button, message box, drafts and phone status bar.
 
-## Edge Cases and Recovery
+Under `Times`, choose how readers see when each post appeared.
 
-- Images the browser cannot read show as dark placeholders, with a warning.
-- If the image cannot be made, nothing is shared and the action can be tried
-  again.
-- Browsers that cannot copy images do not show `Copy image`; use
-  `Download image` or `Copy text`.
+- `UTC` is the default, regardless of your [display time zone](../header/feature-display-time-zone.md).
+- `Time since first post` shows elapsed time, such as `+0 min` and `+2 min`.
+- `Hide times` removes post times. The date stays if you keep the header.
+- `Another time zone` lets you choose a zone. If you pick your device's zone,
+  the preview warns that readers can work out your local time zone.
 
-## Related
+## Save or share the image
 
-- [Display Time Zone](../header/feature-display-time-zone.md)
-- [Wave Drop Selection Copy](feature-selection-copy.md)
-- [Wave Drop Touch Menu](feature-touch-drop-menu.md)
+For direct messages and Waves visible only to a group, the dialog reminds
+you to check the audience before sharing. The file name omits the conversation
+name and uses `6529-posts-{date}.png`. Check the preview carefully. The image
+can still show the conversation name and the authors.
+
+Public Wave files use the Wave name when available.
+The date in the file name is the first post's UTC date.
+
+- In a browser, choose `Download image`. Some browsers also offer
+  `Copy image` for the clipboard and `Share…` for the system share sheet.
+- In the app, choose `Save or share` to open the system share sheet. If you see
+  separate buttons, use `Download image` to save to your device or `Share…` to
+  choose another app. On Android, `Download image` saves to the gallery.
+- `Copy text` copies the posts with the same times as the preview. To copy
+  only part of a post, [select the text in the conversation](feature-selection-copy.md).
+
+## If an image is missing
+
+A warning tells you how many pictures the browser couldn't read. Dark
+placeholders mark those pictures in the PNG.
+
+If you see `Couldn't make the image. Nothing was shared. Try again.`, repeat
+the action from the preview. You can still use `Copy text` to share the words.

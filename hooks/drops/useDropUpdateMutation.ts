@@ -5,6 +5,7 @@ import { getStructuredApiErrorCode } from "@/services/api/common-api";
 import { postDropUpdate } from "@/services/api/signed-drop-writes";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import type { ApiUpdateDropRequest } from "@/generated/models/ApiUpdateDropRequest";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -38,7 +39,7 @@ export const useDropUpdateMutation = () => {
       }),
     onSuccess: (updatedDrop, { dropId }) => {
       setToast({
-        message: "Drop updated.",
+        title: t(locale, "waves.dropControls.dropActions.updated"),
         type: "success",
       });
 
@@ -73,13 +74,12 @@ export const useDropUpdateMutation = () => {
         error instanceof Error ? error.message : String(error);
       if (errorMessage.includes("can't be edited after")) {
         setToast({
-          message:
-            "This drop can no longer be edited. Drops can only be edited within 5 minutes of creation.",
+          message: t(locale, "waveDropControls.update.expired"),
           type: "error",
         });
       } else {
         setToast({
-          message: "Couldn't update this drop. Please try again.",
+          message: t(locale, "waveDropControls.update.failed"),
           type: "error",
         });
       }

@@ -62,6 +62,10 @@ Use this page for visibility rules, state switches, and route targets.
      grace period after its scheduled end, or when no next winner is available.
    - `Next Drop` when the current mint is complete, its grace period has
      elapsed, and a next winner exists.
+
+     A placeholder fills the artwork frame until a still or resized animation
+     of the uploaded GIF loads. The still stays visible if the animation is
+     unavailable or reduced motion is enabled. `View original` loads the full GIF.
 4. `Latest Drop` groups its details beside the artwork: title and artist;
    stats with `Edition Details` directly below; `Your allowance` when a wallet is
    connected; subscription awareness; then the countdown and mint action.
@@ -195,12 +199,17 @@ provides another future result. It describes the voting result, not minting.
   subscription awareness widget followed by the next-mint calendar panel.
 - Awareness-only rows do not embed the profile subscription editor. They show a
   blue read-only `Subscription Minting` box, a non-mutating on/off toggle,
-  optional `xN` user subscribed count when already subscribed, an
-  `xN subscribers` total, a contextual profile-subscriptions action, and a
+  personal count when subscribed, an `xN subscriptions` total,
+  a link to your subscription settings and a
   question-mark info link. The toggle stays beside the title and the contextual
   profile action is aligned at the far right. Counts, coverage, and the info
   link use the full width below. Labels can wrap; the narrowest cards place the
   action below the details, still aligned right, to avoid squeezing controls.
+- If you request 7 editions and qualify for 5, the row and its tooltip
+  show `Requested 7 · Eligible 5`. You can still see this on mint day
+  while the row shows your request. The total counts up to 5 editions
+  for you, depending on your balance. When the row shows your final
+  allocation, `xN` is the number of editions assigned to you.
 - For a connected non-proxy profile, the awareness row can also show the
   compact runway summary, for example
   `Automatic · 0.18 ETH · 4 drops funded`. Its action follows the coverage
@@ -225,8 +234,15 @@ provides another future result. It describes the voting result, not minting.
   `Connect to Subscribe`; it opens wallet connection and
   then routes to profile subscriptions once connected.
 - In countdown error state, the `Next drop ...` status strip is not shown.
-- On touch devices, interactive HTML media can require `Tap to load` before
-  playback.
+- In the 6529 Desktop app, Latest Drop shows a still preview of interactive
+  HTML artwork. Select `Play artwork` in the lower right to start it. Use
+  `Stop artwork` in the same corner to return to the preview. You can use
+  Enter or Space when the control has keyboard focus.
+- Playing artwork can continue using power when you scroll away. Stop it
+  when you finish viewing. A different Latest Drop starts with its own
+  preview.
+- On touch devices outside the Desktop app, interactive HTML media can
+  require `Tap to load` before playback.
 - Until app settings include `memes_wave_id`, `Coming up` stays hidden.
 
 ## Failure and Recovery
@@ -278,30 +294,16 @@ provides another future result. It describes the voting result, not minting.
 - `NEXT MINT` timestamps are displayed in the viewer's local timezone/locale.
 - No auth or wallet gate is required to view these sections.
 
-### Homepage loading-message localization fallback debt
+### Language support
 
-- The artwork error, retry labels, Coming Up labels and loading status, and
-  unavailable mint stats use the `en-US` fallback in partial `en-GB`, `de-DE`,
-  `es-ES`, and `fr-FR` dictionaries.
-- Non-English visitors may see these short messages in English. Frontend i18n
-  follow-up should add reviewed translations for `home.latestDrop.*`,
-  `home.comingUp.*`, and `home.nowMinting.stats.unavailable` and check their
-  responsive presentation.
+The artwork loading and retry messages, Coming Up labels and unavailable
+mint statistics use your browser language where translations exist. Missing
+text appears in US English. On touch screens, the Latest Drop preview shows
+`Tap to load` and announces `Load interactive artwork` in English. The desktop
+Play and Stop controls use the selected language.
 
-### `/about/subscriptions` localization fallback debt
-
-- Route or component: `/about/subscriptions` and its subscription action.
-- Untranslated surface: the restyled subscription guide and primary
-  subscription action.
-- Current fallback behavior: `en-GB`, `de-DE`, `es-ES`, and `fr-FR` use the
-  complete `en-US` source messages for missing `about.subscriptions.*` keys.
-- User impact: non-English locale users can see English subscription guidance;
-  the page remains functional and locale-sensitive gas values still use the
-  viewer's number and percentage conventions.
-- Owner or follow-up issue: frontend i18n backlog.
-- Expected remediation path: add reviewed translations for the
-  `about.subscriptions.*` message family to each partial locale dictionary and
-  repeat the responsive and assistive-technology QA pass.
+The guide at `/about/subscriptions` also follows browser preferences. Gas
+amounts and percentages use the selected language's number formats.
 
 ## Homepage Presentation
 

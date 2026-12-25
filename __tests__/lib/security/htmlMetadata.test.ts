@@ -12,13 +12,13 @@ const BOUNDED_WORK_MS = 5000;
 
 function loadTimed(html: string, maxChars?: number) {
   const startedAt = performance.now();
-  const $ = loadHtmlMetadata(html, { maxChars });
-  return { $, elapsedMs: performance.now() - startedAt };
+  const tags = loadHtmlMetadata(html, { maxChars });
+  return { tags, elapsedMs: performance.now() - startedAt };
 }
 
 describe("loadHtmlMetadata", () => {
   it("keeps metadata elements from the head and body in source order", () => {
-    const $ = loadHtmlMetadata(`<!doctype html>
+    const tags = loadHtmlMetadata(`<!doctype html>
       <html>
         <head>
           <TITLE>Fish &amp; Chips</TITLE>
@@ -33,21 +33,27 @@ describe("loadHtmlMetadata", () => {
         </body>
       </html>`);
 
-    expect($("title").text()).toBe("Fish & Chips");
-    expect(
-      $("meta")
-        .map((_index, element) => $(element).attr("content"))
-        .get()
-    ).toEqual(["First", "Second"]);
-    expect($('link[rel="icon"]').attr("href")).toBe("/favicon.ico");
-    expect(JSON.parse($('script[type="application/ld+json"]').text())).toEqual({
+    expect(tags.map(({ tagName }) => tagName)).toEqual([
+      "title",
+      "meta",
+      "link",
+      "script",
+      "meta",
+    ]);
+    const [title, first, icon, jsonLd, second] = tags;
+    expect(title?.text).toBe("Fish & Chips");
+    expect(first?.attributes.get("content")).toBe("First");
+    expect(second?.attributes.get("content")).toBe("Second");
+    expect(icon?.attributes.get("rel")).toBe("icon");
+    expect(icon?.attributes.get("href")).toBe("/favicon.ico");
+    expect(jsonLd?.attributes.get("type")).toBe("application/ld+json");
+    expect(JSON.parse(jsonLd?.text ?? "")).toEqual({
       headline: "Body JSON-LD",
     });
-    expect($("div, p, span")).toHaveLength(0);
   });
 
   it("follows the HTML tokenizer for comments, raw text, and quoted attributes", () => {
-    const $ = loadHtmlMetadata(`
+    const tags = loadHtmlMetadata(`
       <!-- <meta name="commented" content="no"> -->
       <noscript><meta name="noscript" content="no"></noscript>
       <style>.a::after { content: '<meta name="style" content="no">'; }</style>
@@ -58,37 +64,43 @@ describe("loadHtmlMetadata", () => {
     `);
 
     expect(
-      $("meta")
-        .map((_index, element) => $(element).attr("name"))
-        .get()
+      tags
+        .filter(({ tagName }) => tagName === "meta")
+        .map(({ attributes }) => attributes.get("name"))
     ).toEqual(["description", "unquoted"]);
-    expect($('meta[name="description"]').attr("content")).toBe("1 < 2 > 0");
-    expect($('meta[name="description"]').attr("data-note")).toBe('"quoted"');
-    expect($('meta[name="unquoted"]').attr("content")).toBe("value");
+    const [, description, unquoted] = tags;
+    expect(description?.attributes.get("content")).toBe("1 < 2 > 0");
+    expect(description?.attributes.get("data-note")).toBe('"quoted"');
+    expect(unquoted?.attributes.get("content")).toBe("value");
   });
 
   it("never turns copied attribute or script text into elements", () => {
-    const $ = loadHtmlMetadata(`
+    const tags = loadHtmlMetadata(`
       <meta name="a" content="<div><div><title>x</title>">
       <meta b==">"<div><div>">
       <script type="application/ld+json">{"text":"<!--<script>"}</script>
       <meta name="after" content="kept">
     `);
 
-    expect($("div")).toHaveLength(0);
-    expect($("title")).toHaveLength(0);
-    expect($('meta[name="a"]').attr("content")).toBe(
-      "<div><div><title>x</title>"
-    );
-    expect(JSON.parse($("script").text())).toEqual({ text: "<!--<script>" });
-    expect($('meta[name="after"]').attr("content")).toBe("kept");
+    expect(tags.map(({ tagName }) => tagName)).toEqual([
+      "meta",
+      "meta",
+      "script",
+      "meta",
+    ]);
+    const [first, , script, after] = tags;
+    expect(first?.attributes.get("name")).toBe("a");
+    expect(first?.attributes.get("content")).toBe("<div><div><title>x</title>");
+    expect(JSON.parse(script?.text ?? "")).toEqual({ text: "<!--<script>" });
+    expect(after?.attributes.get("name")).toBe("after");
+    expect(after?.attributes.get("content")).toBe("kept");
   });
 
   it("ends each copied script at its own end tag", () => {
     const backslash = String.fromCodePoint(92);
     const escapedCommentOpen = `${backslash}u003C!--`;
     const preEscapedJson = `{"note":"${escapedCommentOpen} kept"}`;
-    const $ = loadHtmlMetadata(`
+    const tags = loadHtmlMetadata(`
       <script>var a = 1;</script\t><meta name="after-tab" content="1">
       <script>var b = 2;</script/><link rel="icon" href="/after-slash.ico">
       <script>var s = "</scriptx>";</script><title>After string</title>
@@ -96,72 +108,90 @@ describe("loadHtmlMetadata", () => {
       <script type="application/ld+json">${preEscapedJson}</script><meta name="last" content="3">
     `);
 
-    expect(
-      $("script")
-        .map((_index, element) => $(element).text())
-        .get()
-    ).toEqual([
+    const scripts = tags.filter(({ tagName }) => tagName === "script");
+    expect(scripts.map(({ text }) => text)).toEqual([
       "var a = 1;",
       "var b = 2;",
       'var s = "</scriptx>";',
       `document.write("${escapedCommentOpen}<script>");`,
       preEscapedJson,
     ]);
-    expect(JSON.parse($('script[type="application/ld+json"]').text())).toEqual({
+    const jsonLd = scripts.find(
+      ({ attributes }) => attributes.get("type") === "application/ld+json"
+    );
+    expect(JSON.parse(jsonLd?.text ?? "")).toEqual({
       note: "<!-- kept",
     });
     expect(
-      $("meta")
-        .map((_index, element) => $(element).attr("name"))
-        .get()
+      tags
+        .filter(({ tagName }) => tagName === "meta")
+        .map(({ attributes }) => attributes.get("name"))
     ).toEqual(["after-tab", "after-comment", "last"]);
-    expect($("link").attr("href")).toBe("/after-slash.ico");
-    expect($("title").text()).toBe("After string");
-    // html, head, and body, the five scripts, and the five later elements.
-    expect($("*")).toHaveLength(13);
+    expect(
+      tags.find(({ tagName }) => tagName === "link")?.attributes.get("href")
+    ).toBe("/after-slash.ico");
+    expect(tags.find(({ tagName }) => tagName === "title")?.text).toBe(
+      "After string"
+    );
+    expect(tags.map(({ tagName }) => tagName)).toEqual([
+      "script",
+      "meta",
+      "script",
+      "link",
+      "script",
+      "title",
+      "script",
+      "meta",
+      "script",
+      "meta",
+    ]);
   });
 
   it("handles empty comments, end tag attributes, and plaintext", () => {
-    const $ = loadHtmlMetadata(`
+    const tags = loadHtmlMetadata(`
       <!--><meta name="after-empty-comment" content="1">
       <!---><meta name="after-short-comment" content="2">
       <title>Kept</title data-x=">"><meta name="after-title" content="3">
       <plaintext><meta name="plain" content="no">
     `);
 
-    expect($("title").text()).toBe("Kept");
+    expect(tags.find(({ tagName }) => tagName === "title")?.text).toBe("Kept");
     expect(
-      $("meta")
-        .map((_index, element) => $(element).attr("name"))
-        .get()
+      tags
+        .filter(({ tagName }) => tagName === "meta")
+        .map(({ attributes }) => attributes.get("name"))
     ).toEqual(["after-empty-comment", "after-short-comment", "after-title"]);
   });
 
   it("stops at input that ends inside a tag", () => {
-    const $ = loadHtmlMetadata(
+    const tags = loadHtmlMetadata(
       '<meta name="first" content="kept"><meta name="second" content="cut'
     );
 
-    expect($("meta")).toHaveLength(1);
-    expect($("meta").attr("name")).toBe("first");
-    expect(
-      loadHtmlMetadata('<title>Unfinished</title data-x="')("title")
-    ).toHaveLength(0);
+    expect(tags).toHaveLength(1);
+    expect(tags[0]?.tagName).toBe("meta");
+    expect(tags[0]?.attributes.get("name")).toBe("first");
+    expect(loadHtmlMetadata('<title>Unfinished</title data-x="')).toHaveLength(
+      0
+    );
   });
 
   it("scans only the first 1 MiB unless asked for more", () => {
     const html = `${" ".repeat(MIB)}<meta name="late" content="found">`;
 
-    expect(loadHtmlMetadata(html)("meta")).toHaveLength(0);
+    expect(loadHtmlMetadata(html)).toHaveLength(0);
     expect(
-      loadHtmlMetadata(html, { maxChars: html.length })("meta").attr("content")
+      loadHtmlMetadata(html, { maxChars: html.length })[0]?.attributes.get(
+        "content"
+      )
     ).toBe("found");
   });
 
   it("caps the number of copied elements", () => {
-    const $ = loadHtmlMetadata('<meta name="x" content="y">'.repeat(3000));
+    const tags = loadHtmlMetadata('<meta name="x" content="y">'.repeat(3000));
 
-    expect($("meta")).toHaveLength(2048);
+    expect(tags).toHaveLength(2048);
+    expect(tags.every(({ tagName }) => tagName === "meta")).toBe(true);
   });
 
   it.each([
@@ -174,10 +204,11 @@ describe("loadHtmlMetadata", () => {
   ])("handles very large documents of %s within bounds", (_label, body) => {
     const html = `<meta property="og:title" content="Title">${body}`;
 
-    const { $, elapsedMs } = loadTimed(html, html.length);
+    const { tags, elapsedMs } = loadTimed(html, html.length);
 
-    expect($("meta").attr("content")).toBe("Title");
-    expect($("*").length).toBeLessThanOrEqual(4);
+    expect(tags).toHaveLength(1);
+    expect(tags[0]?.tagName).toBe("meta");
+    expect(tags[0]?.attributes.get("content")).toBe("Title");
     expect(elapsedMs).toBeLessThan(BOUNDED_WORK_MS);
   });
 });

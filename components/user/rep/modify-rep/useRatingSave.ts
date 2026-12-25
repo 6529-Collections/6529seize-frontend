@@ -2,7 +2,11 @@
 
 import { AuthContext } from "@/components/auth/Auth";
 import { chainRatingFailureText } from "@/components/chain-identity/chainErrorMessage";
-import { useChainRatingWriter } from "@/components/chain-identity/useChainRatingWriter";
+import {
+  ratingSavedToast,
+  refreshRatings,
+  useChainRatingWriter,
+} from "@/components/chain-identity/useChainRatingWriter";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
@@ -142,14 +146,23 @@ export function useRatingSave(matter: Matter, rater: string | null = null) {
     } finally {
       try {
         // Keep confirmed writes after a later failure and refresh once per batch.
-        if (savedProfiles.size > 0) await refresh([...savedProfiles.values()]);
+        if (savedProfiles.size > 0)
+          await refreshRatings(chainWrite !== null, () =>
+            refresh([...savedProfiles.values()])
+          );
       } finally {
         lock.current = false;
         setIsSaving(false);
       }
     }
     if (!isCurrentSession()) return false;
-    setToast({ message: t(locale, copy.updated, { matter }), type: "success" });
+    setToast(
+      ratingSavedToast(
+        locale,
+        t(locale, copy.updated, { matter }),
+        chainWrite !== null
+      )
+    );
     return true;
   };
   return { save, isSaving, error, clearError: () => setError(null) };

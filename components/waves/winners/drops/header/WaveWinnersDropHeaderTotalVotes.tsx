@@ -1,9 +1,8 @@
 import type { ApiWaveDecisionWinner } from "@/generated/models/ApiWaveDecisionWinner";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
-import {
-  WAVE_VOTING_LABELS,
-  WAVE_VOTE_STATS_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 interface WaveWinnersDropHeaderTotalVotesProps {
   readonly winner: ApiWaveDecisionWinner;
@@ -14,6 +13,7 @@ export default function WaveWinnersDropHeaderTotalVotes({
   winner,
   tight = false,
 }: WaveWinnersDropHeaderTotalVotesProps) {
+  const locale = useBrowserLocale();
   const voteStyle =
     winner.drop.rating < 0 ? "tw-text-rose-400" : "tw-text-iron-50";
 
@@ -24,11 +24,11 @@ export default function WaveWinnersDropHeaderTotalVotes({
       }`}
     >
       <span className={`tw-font-medium ${voteStyle}`}>
-        {formatNumberWithCommas(winner.drop.rating)}
+        {formatVoteNumber(locale, winner.drop.rating)}
       </span>
       <span className="tw-whitespace-nowrap tw-font-normal tw-text-iron-400">
         {WAVE_VOTING_LABELS[winner.drop.wave.voting_credit_type]}{" "}
-        {WAVE_VOTE_STATS_LABELS.TOTAL}
+        {t(locale, "waves.myVotes.total")}
       </span>
     </div>
   );

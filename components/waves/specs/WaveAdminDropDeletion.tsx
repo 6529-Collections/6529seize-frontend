@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { WaveInformationPanelContext } from "@/components/brain/mobile/WaveInformationPanelContext";
 import WaveSettingSwitch from "./WaveSettingSwitch";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -7,7 +9,6 @@ import { useCallback, useContext, useState } from "react";
 import WaveAdminDropDeletionEditorForm from "./WaveAdminDropDeletionEditorForm";
 import WaveSettingRow from "./WaveSettingRow";
 import { useWaveSettingUpdater } from "./useWaveSettingUpdater";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 
 interface WaveAdminDropDeletionProps {
   readonly wave: ApiWave;
@@ -17,6 +18,8 @@ interface WaveAdminDropDeletionProps {
 export default function WaveAdminDropDeletion({
   wave,
 }: WaveAdminDropDeletionProps) {
+  const locale = useBrowserLocale();
+
   const phoneDetails =
     useContext(WaveInformationPanelContext)?.isPhone === true;
   const { canEdit, mutating, saveAdminDropDeletion } =
@@ -45,7 +48,8 @@ export default function WaveAdminDropDeletion({
   if (phoneDetails)
     return (
       <WaveSettingSwitch
-        label={waveRightPanelText(
+        label={t(
+          locale,
           "waves.sidebar.rightPanel.configuration.adminDropDeletion.label"
         )}
         checked={enabled}
@@ -58,15 +62,18 @@ export default function WaveAdminDropDeletion({
     <WaveSettingRow
       canEdit={canEdit}
       editIcon="gear"
-      editLabel={waveRightPanelText(
+      editLabel={t(
+        locale,
         "waves.sidebar.rightPanel.configuration.adminDropDeletion.edit"
       )}
-      label={waveRightPanelText(
+      label={t(
+        locale,
         "waves.sidebar.rightPanel.configuration.adminDropDeletion.label"
       )}
       onOpen={resetEditor}
       renderEditor={renderEditor}
-      valueLabel={waveRightPanelText(
+      valueLabel={t(
+        locale,
         enabled
           ? "waves.sidebar.rightPanel.configuration.adminDropDeletion.on"
           : "waves.sidebar.rightPanel.configuration.adminDropDeletion.off"

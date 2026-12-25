@@ -21,16 +21,24 @@ import {
 import { createdEntryId } from "@/lib/chain-waves/entryOps";
 import {
   ChainEntryPendingError,
+  sendWalletWrite,
   writeChainEntry,
   writeChainWithdrawal,
 } from "@/lib/chain-waves/entryWriters";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
+import { followInBlock } from "@/lib/chain-waves/inBlockWatch";
 import { VOTER, WALLET } from "./wavesDraftFixture";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
-  chainGateway: { getIdentityByWallet: jest.fn(), uploadDoc: jest.fn() },
+  chainGateway: {
+    // The node is ready: each writer reads that first.
+    getReadiness: jest.fn(async () => ({ ready: true })),
+    getIdentityByWallet: jest.fn(),
+    uploadDoc: jest.fn(),
+    getState: jest.fn(),
+  },
   // entryGateway's reads: a decision by legacy id, a wave's decisions.
   chainGatewayGet: jest.fn(),
 }));
@@ -44,6 +52,9 @@ jest.mock("@/lib/chain-waves/gateway", () => ({
 jest.mock("@/lib/chain-identity/operation", () => ({
   ...jest.requireActual("@/lib/chain-identity/operation"),
   runOperation: jest.fn(),
+}));
+jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
+  followInBlock: jest.fn(),
 }));
 jest.mock("@/lib/chain-identity/session", () => ({
   ...jest.requireActual("@/lib/chain-identity/session"),
@@ -101,6 +112,19 @@ const request = (): ApiCreateDropRequest => ({
 });
 
 const lastRequest = () => run.mock.calls.at(-1)?.[0];
+
+/** What the gateway answers once a block holds the write. */
+const IN_BLOCK = { status: "in_block" as const, height: 57_100 };
+const inBlockRun = (primaryType: string) => ({
+  draft: {
+    txId: TX,
+    typedData: {
+      primaryType,
+      message: { header: { expiresAt: "1796410000000" } },
+    },
+  },
+  status: IN_BLOCK,
+});
 const storedManifest = (): EntryManifest =>
   JSON.parse(
     bytesToString(uploadDoc.mock.calls.at(-1)?.[0] as Uint8Array)
@@ -123,6 +147,24 @@ beforeEach(() => {
 });
 
 describe("writeChainEntry", () => {
+  it("returns once a block holds the entry, and follows it until final", async () => {
+    run.mockResolvedValueOnce(inBlockRun("SubmissionCreate"));
+    const receipt = await writeChainEntry(config, WALLET, {
+      request: request(),
+      competitionId: COMPETITION_UUID,
+      consent: jest.fn().mockResolvedValue(null),
+    });
+    expect(receipt.txId).toBe(TX);
+    expect(followInBlock).toHaveBeenCalledWith(
+      TX,
+      "SubmissionCreate",
+      1_796_410_000_000,
+      IN_BLOCK,
+      // The wave, so every page of this browser holds the next entry there.
+      { scope: WAVE_UUID, wallet: WALLET }
+    );
+  });
+
   it("keeps the manifest, then has the wallet sign SUBMISSION_CREATE against the fresh decision", async () => {
     const consent = jest.fn().mockResolvedValue(null);
     const receipt = await writeChainEntry(config, WALLET, {
@@ -166,10 +208,10 @@ describe("writeChainEntry", () => {
         contentCid: document.contentCid,
       },
     });
-    // Wallet-only: no session key is looked up, and the write waits for
-    // finality.
+    // Wallet-only: no session key is looked up, and the write waits until
+    // a block holds it.
     expect(sessionKey).not.toHaveBeenCalled();
-    expect(run.mock.calls.at(-1)?.[4]).toBe("final");
+    expect(run.mock.calls.at(-1)?.[4]).toBe("included");
     expect(receipt).toEqual({
       entryId: createdEntryId(TX),
       txId: TX,
@@ -291,7 +333,7 @@ describe("writeChainEntry", () => {
         competitionId: COMPETITION_UUID,
         consent: async () => null,
       })
-    ).rejects.toThrow("counting its result");
+    ).rejects.toThrow("hasn't been counted yet");
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -572,6 +614,18 @@ describe("writeChainWithdrawal", () => {
     gateway.getDecision.mockResolvedValue(decision({ status: "ended" }));
   });
 
+  it("returns once a block holds the withdrawal, and follows it until final", async () => {
+    run.mockResolvedValueOnce(inBlockRun("SubmissionWithdraw"));
+    await writeChainWithdrawal(config, WALLET, { dropId: DROP_UUID });
+    expect(followInBlock).toHaveBeenCalledWith(
+      TX,
+      "SubmissionWithdraw",
+      1_796_410_000_000,
+      IN_BLOCK,
+      { scope: DROP_UUID, wallet: WALLET }
+    );
+  });
+
   it("has the wallet sign SUBMISSION_WITHDRAW with the entry's version", async () => {
     await writeChainWithdrawal(config, WALLET, { dropId: DROP_UUID });
     expect(gateway.getEntry).toHaveBeenCalledWith(ENTRY, undefined);
@@ -583,7 +637,7 @@ describe("writeChainWithdrawal", () => {
       body: { entryId: ENTRY, expectedVersion: 2 },
     });
     expect(sessionKey).not.toHaveBeenCalled();
-    expect(run.mock.calls.at(-1)?.[4]).toBe("final");
+    expect(run.mock.calls.at(-1)?.[4]).toBe("included");
   });
 
   it("names an entry made on the chain by its id", async () => {
@@ -597,6 +651,36 @@ describe("writeChainWithdrawal", () => {
     await writeChainWithdrawal(config, WALLET, { dropId: ENTRY });
     expect(gateway.getEntry).toHaveBeenCalledWith(ENTRY, undefined);
     expect(lastRequest().body).toEqual({ entryId: ENTRY, expectedVersion: 1 });
+  });
+
+  it("withdraws an edited entry's latest version, which its drop now shows", async () => {
+    const EDITED: Hex = `0x${"e7".repeat(32)}`;
+    gateway.getEntry.mockImplementation(
+      async (id: Hex) =>
+        ({
+          entryId: id,
+          decisionId: DECISION,
+          author: VOTER,
+          version: id === EDITED ? 1 : 4,
+          status: id === EDITED ? "active" : "edited",
+        }) as never
+    );
+    (chainGateway.getState as jest.Mock).mockImplementation(
+      async (key: string) => ({
+        key,
+        value: null,
+        valueFields:
+          key === `0x0617${ENTRY.slice(2).toLowerCase()}`
+            ? { next: EDITED }
+            : null,
+      })
+    );
+    // A native entry's drop keeps its first version's chain id.
+    await writeChainWithdrawal(config, WALLET, { dropId: ENTRY });
+    expect(lastRequest().body).toEqual({
+      entryId: EDITED,
+      expectedVersion: 1,
+    });
   });
 
   it("refuses someone else's entry, one out of the running, and one being counted", async () => {
@@ -625,7 +709,7 @@ describe("writeChainWithdrawal", () => {
     gateway.getDecision.mockResolvedValueOnce(decision({ due: true }));
     await expect(
       writeChainWithdrawal(config, WALLET, { dropId: DROP_UUID })
-    ).rejects.toThrow("counting its result");
+    ).rejects.toThrow("hasn't been counted yet");
     expect(run).not.toHaveBeenCalled();
   });
 });
@@ -710,20 +794,58 @@ describe("the gateway's answers", () => {
 });
 
 describe("a write's progress", () => {
+  /** A draft as the gateway gives it, as far as these writes read it. */
+  const SIGNED_DRAFT = {
+    txId: TX,
+    typedData: {
+      primaryType: "SubmissionCreate",
+      message: { header: { expiresAt: "1796410000000" } },
+    },
+  };
   const signingRun = (outcome: () => unknown) =>
     run.mockImplementation(
       async (
         _request: unknown,
         _primaryType: string,
-        signer: { sign: (draft: { txId: Hex }) => Promise<Hex> }
+        signer: { sign: (draft: typeof SIGNED_DRAFT) => Promise<Hex> }
       ) => {
-        await signer.sign({ txId: TX });
+        await signer.sign(SIGNED_DRAFT);
         return outcome();
       }
     );
+  const sendWith = (onSigned: (txId: Hex, expiresAt: number | null) => void) =>
+    sendWalletWrite(
+      () => ({ request: {}, primaryType: "SubmissionCreate" }) as never,
+      {
+        actor: {},
+        signer: { keyType: 1, sign: async () => "0x01" },
+      } as never,
+      {
+        pending: () => new ChainOperationError("timeout", "sent"),
+        onStage: undefined,
+        onSigned,
+        signal: undefined,
+        about: {},
+      }
+    );
+
+  it("tells onSigned the transaction and the draft's expiresAt once the wallet signs", async () => {
+    signingRun(() => ({ draft: SIGNED_DRAFT }));
+    const onSigned = jest.fn();
+    await sendWith(onSigned);
+    expect(onSigned).toHaveBeenCalledWith(TX, 1_796_410_000_000);
+  });
+
+  it("goes on when what hears the signature throws", async () => {
+    signingRun(() => ({ draft: SIGNED_DRAFT }));
+    const draft = await sendWith(() => {
+      throw new Error("storage is full");
+    });
+    expect(draft).toBe(SIGNED_DRAFT);
+  });
 
   it("says it is preparing, then waits for the wallet only while its prompt is open", async () => {
-    signingRun(() => ({ draft: { txId: TX } }));
+    signingRun(() => ({ draft: SIGNED_DRAFT }));
     const stages: string[] = [];
     await writeChainEntry(config, WALLET, {
       request: request(),
@@ -735,7 +857,7 @@ describe("a write's progress", () => {
   });
 
   it("waits for the wallet during the consent's prompt, and prepares again after it", async () => {
-    signingRun(() => ({ draft: { txId: TX } }));
+    signingRun(() => ({ draft: SIGNED_DRAFT }));
     const stages: string[] = [];
     let duringPrompt: string | undefined;
     await writeChainEntry(config, WALLET, {

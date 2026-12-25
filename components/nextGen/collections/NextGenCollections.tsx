@@ -1,5 +1,9 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-gallery";
+import "@/i18n/namespaces/nextgen-actions";
 import Pagination from "@/components/pagination/Pagination";
 import CommonDropdown from "@/components/utils/select/dropdown/CommonDropdown";
 import { apiUrl } from "@/services/api/api-endpoints";
@@ -17,24 +21,28 @@ enum StatusFilter {
   COMPLETED = "COMPLETED",
 }
 
-const STATUS_FILTER_ITEMS = [
-  { key: "all", value: null, label: "All statuses" },
-  { key: StatusFilter.LIVE, value: StatusFilter.LIVE, label: "Live" },
-  {
-    key: StatusFilter.UPCOMING,
-    value: StatusFilter.UPCOMING,
-    label: "Upcoming",
-  },
-  {
-    key: StatusFilter.COMPLETED,
-    value: StatusFilter.COMPLETED,
-    label: "Completed",
-  },
-] as const;
-
 const COLLECTION_SKELETONS = Array.from({ length: 6 }, (_, index) => index);
 
 export default function NextGenCollections() {
+  const locale = useBrowserLocale();
+  const statusFilterItems = [
+    { key: "all", value: null, label: t(locale, "nextgenActions.filter.all") },
+    {
+      key: StatusFilter.LIVE,
+      value: StatusFilter.LIVE,
+      label: t(locale, "nextgenActions.filter.live"),
+    },
+    {
+      key: StatusFilter.UPCOMING,
+      value: StatusFilter.UPCOMING,
+      label: t(locale, "nextgenActions.filter.upcoming"),
+    },
+    {
+      key: StatusFilter.COMPLETED,
+      value: StatusFilter.COMPLETED,
+      label: t(locale, "nextgenActions.filter.completed"),
+    },
+  ] as const;
   const [selectedStatus, setSelectedStatus] = useState<StatusFilter | null>(
     null
   );
@@ -82,14 +90,17 @@ export default function NextGenCollections() {
     <section className="tw-py-6 sm:tw-py-8">
       <div className="tw-flex tw-flex-col tw-items-start tw-gap-4 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between">
         <h1 className="tw-m-0 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-white sm:tw-text-3xl">
-          Collections
+          {t(locale, "nextgen.navigation.collections")}
         </h1>
         <CommonDropdown
           presentation="filter"
           metrics={{ height: 40, left: 12, text: "xs" }}
-          filterLabel="Status"
-          triggerAriaLabel="Filter collections by status"
-          items={STATUS_FILTER_ITEMS}
+          filterLabel={t(locale, "nextgenGallery.status")}
+          triggerAriaLabel={t(
+            locale,
+            "nextgenGallery.filterCollectionsByStatus"
+          )}
+          items={statusFilterItems}
           activeItem={selectedStatus}
           markCurrentItem
           setSelected={(status) => {
@@ -134,14 +145,14 @@ export default function NextGenCollections() {
           role="alert"
           className="tw-rounded-xl tw-border tw-border-solid tw-border-error/40 tw-bg-error/10 tw-px-6 tw-py-12 tw-text-center tw-text-error"
         >
-          Unable to load collections. Refresh the page to try again.
+          {t(locale, "nextgenGallery.collectionsList.loadError")}
         </div>
       )}
 
       {collectionsLoaded && !collectionsError && collections.length === 0 && (
         <div className="tw-rounded-xl tw-border tw-border-dashed tw-border-iron-700 tw-bg-iron-900/50 tw-px-6 tw-py-12 tw-text-center">
           <h2 className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-200">
-            No collections found
+            {t(locale, "nextgenGallery.collectionsList.emptyState")}
           </h2>
         </div>
       )}

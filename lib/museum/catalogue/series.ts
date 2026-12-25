@@ -1,6 +1,7 @@
 import type { CatalogueContext } from "./context";
 import { seriesLinkOf, seriesSlugOf } from "./groups";
-import { nameKey, proofOf, uniqueBy } from "./recordFields";
+import { platformProjectOf } from "./platformProject";
+import { museumProfile, nameKey, proofOf, uniqueBy } from "./recordFields";
 import type { CatalogueSeries, CatalogueWork } from "./types";
 
 /* Series. */
@@ -39,6 +40,10 @@ export function buildSeries(
       ),
       essay,
       works: seriesWorks,
+      // From the series' own record, never from its works'.
+      platformProject: platformProjectOf(
+        museumProfile(record)["platform_project"]
+      ),
       proof: proofOf(record),
     };
   });

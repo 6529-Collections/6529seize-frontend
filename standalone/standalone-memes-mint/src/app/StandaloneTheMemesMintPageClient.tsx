@@ -3,7 +3,9 @@
 import TheMemesMint from "@/components/the-memes/TheMemesMint";
 import { useTitle } from "@/contexts/TitleContext";
 import { useNowMinting } from "@/hooks/useNowMinting";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/art-browse";
 import styles from "@/styles/Home.module.css";
 import { useEffect } from "react";
 
@@ -45,7 +47,7 @@ function MintStatusCard({
   );
 }
 
-function LoadingState() {
+function LoadingState({ label }: { readonly label: string }) {
   return (
     <div
       role="status"
@@ -63,7 +65,7 @@ function LoadingState() {
       >
         <img
           src="/6529.svg"
-          alt="Loading"
+          alt={label}
           className="tw-block tw-h-44 tw-max-h-none tw-w-44 tw-max-w-none"
         />
       </div>
@@ -72,6 +74,7 @@ function LoadingState() {
 }
 
 export default function StandaloneTheMemesMintPageClient() {
+  const locale = useBrowserLocale();
   const { nft, isFetching, isLoading, isFetched, error } = useNowMinting();
   const { setTitle } = useTitle();
 
@@ -79,9 +82,9 @@ export default function StandaloneTheMemesMintPageClient() {
   // the backup label in the tab instead of the default 6529.io title.
   useEffect(() => {
     if (!nft) {
-      setTitle(t("en-US", "standaloneMint.meta.title"));
+      setTitle(t(locale, "standaloneMint.meta.title"));
     }
-  }, [nft, setTitle]);
+  }, [locale, nft, setTitle]);
   let content = null;
 
   if (nft) {
@@ -90,12 +93,12 @@ export default function StandaloneTheMemesMintPageClient() {
     content = (
       <div className="tailwind-scope tw-flex tw-min-h-screen tw-items-center tw-justify-center tw-bg-[#111111] tw-px-6 tw-py-12">
         <MintStatusCard
-          title="Something went wrong"
+          title={t(locale, "artBrowse.standaloneMintError")}
           alert
           detail={
             error instanceof Error
               ? error.message
-              : "Error fetching mint information"
+              : t(locale, "artBrowse.mintInfoFetchError")
           }
         />
       </div>
@@ -103,15 +106,15 @@ export default function StandaloneTheMemesMintPageClient() {
   } else if (isLoading || isFetching) {
     content = (
       <div className="tailwind-scope tw-flex tw-min-h-screen tw-items-center tw-justify-center tw-bg-[#111111] tw-px-6 tw-py-12">
-        <LoadingState />
+        <LoadingState label={t(locale, "artBrowse.standaloneMintLoading")} />
       </div>
     );
   } else if (isFetched) {
     content = (
       <div className="tailwind-scope tw-flex tw-min-h-screen tw-items-center tw-justify-center tw-bg-[#111111] tw-px-6 tw-py-12">
         <MintStatusCard
-          title="No mint information found"
-          detail="We could not load the current mint. Try again later."
+          title={t(locale, "artBrowse.noMintInfoFound")}
+          detail={t(locale, "artBrowse.standaloneMintEmptyDetail")}
         />
       </div>
     );

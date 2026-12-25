@@ -6,15 +6,16 @@ import {
 import UserPageRepWrapper from "@/components/user/rep/UserPageRepWrapper";
 import type { ApiProfileRepRatesState } from "@/entities/IProfile";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import {
-  convertActivityLogParams,
-  getProfileLogTypes,
-} from "@/helpers/profile-logs.helpers";
-import { ProfileActivityFilterTargetType, RateMatter } from "@/types/enums";
+import { convertActivityLogParams } from "@/helpers/profile-logs.helpers";
+import { RateMatter } from "@/types/enums";
 
+import {
+  dehydrateTabReads,
+  firstActivityLogParams,
+  tabFirstReadContext,
+} from "@/app/[user]/_lib/tabFirstReads";
 import { createUserTabPage } from "@/app/[user]/_lib/userTabPageFactory";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
-import { getAppCommonHeaders } from "@/helpers/server.app.helpers";
 import { loadProfileStatements } from "@/helpers/user-page.server";
 import {
   nicOverviewQueryOptions,
@@ -22,34 +23,16 @@ import {
   repCategoriesQueryOptions,
   repOverviewQueryOptions,
 } from "@/services/api/profile-page-queries";
-import { profileQueryViewer } from "@/services/auth/profile-query-viewer";
 import {
-  dehydrate,
-  defaultShouldDehydrateQuery,
   HydrationBoundary,
   QueryClient,
   type DehydratedState,
 } from "@tanstack/react-query";
-import { headers } from "next/headers";
 import { userAgent } from "next/server";
 export interface UserPageRepPropsRepRates {
   readonly ratings: ApiProfileRepRatesState;
   readonly rater: string | null;
 }
-
-const getInitialActivityLogParams = (
-  handleOrWallet: string
-): ActivityLogParams => ({
-  page: 1,
-  pageSize: 10,
-  logTypes: getProfileLogTypes({
-    logTypes: [],
-  }),
-  matter: null,
-  targetType: ProfileActivityFilterTargetType.ALL,
-  handleOrWallet,
-  groupId: null,
-});
 
 function RepTab({
   profile,
@@ -79,34 +62,14 @@ async function prepareRepTab({
   readonly profile: ApiIdentity;
   readonly user: string;
 }) {
-  const initialActivityLogParams = getInitialActivityLogParams(
-    (profile.handle ?? profile.wallets?.[0]?.wallet ?? "").toLowerCase()
-  );
-  const [apiHeaders, requestHeaders] = await Promise.all([
-    getAppCommonHeaders(),
-    headers(),
-  ]);
-  // Reserve the initial reads for document navigation. Fetch requests can
-  // reuse the browser cache, and speculative document loads may go unused.
-  const fetchMode = requestHeaders.get("sec-fetch-mode");
-  const purpose =
-    requestHeaders.get("sec-purpose") ?? requestHeaders.get("purpose") ?? "";
-  if (
-    purpose.startsWith("prefetch") ||
-    (fetchMode && fetchMode !== "navigate")
-  ) {
+  const initialActivityLogParams = firstActivityLogParams(profile);
+  const context = await tabFirstReadContext();
+  if (!context) {
     return { initialActivityLogParams, initialQueries: undefined };
   }
-  const authorization = apiHeaders["Authorization"];
-  const viewer = profileQueryViewer(
-    authorization?.startsWith("Bearer ")
-      ? authorization.slice("Bearer ".length)
-      : null
-  );
+  const { apiHeaders, requestHeaders, viewer } = context;
   const queryClient = new QueryClient();
 
-  // Dehydrate pending queries so each response travels in its own RSC chunk
-  // and the existing observers can join those requests after hydration.
   if (profile.id) {
     void queryClient.prefetchQuery(
       repOverviewQueryOptions(user, "incoming", viewer, apiHeaders)
@@ -125,18 +88,18 @@ async function prepareRepTab({
     queryFn: () => loadProfileStatements(user),
   });
 
-  if (initialActivityLogParams.handleOrWallet) {
-    // The browser's breakpoint remains authoritative. Guess only which page
-    // to prefetch so a normal visit doesn't run both activity queries.
-    const { device } = userAgent({ headers: requestHeaders });
-    const mobile =
-      requestHeaders.get("sec-ch-ua-mobile") === "?1" ||
-      device.type === "mobile" ||
-      device.type === "tablet";
+  // The browser's breakpoint remains authoritative. On a phone the REP card
+  // shows its activity here; the whole Activity Log is in the History tab.
+  const { device } = userAgent({ headers: requestHeaders });
+  const mobile =
+    requestHeaders.get("sec-ch-ua-mobile") === "?1" ||
+    device.type === "mobile" ||
+    device.type === "tablet";
+  if (initialActivityLogParams.handleOrWallet && mobile) {
     const params = convertActivityLogParams({
       params: {
         ...initialActivityLogParams,
-        matter: mobile ? RateMatter.REP : null,
+        matter: RateMatter.REP,
       },
       disableActiveGroup: false,
     });
@@ -147,10 +110,7 @@ async function prepareRepTab({
 
   return {
     initialActivityLogParams,
-    initialQueries: dehydrate(queryClient, {
-      shouldDehydrateQuery: (query) =>
-        defaultShouldDehydrateQuery(query) || query.state.status === "pending",
-    }),
+    initialQueries: dehydrateTabReads(queryClient),
   };
 }
 

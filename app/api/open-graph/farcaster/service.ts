@@ -1,4 +1,8 @@
-import { loadHtmlMetadata } from "@/lib/security/htmlMetadata";
+import {
+  type HtmlMetadata,
+  loadHtmlMetadata,
+} from "@/lib/security/htmlMetadata";
+import { matchingMetaContent, normalizeWhitespace } from "../metaContent";
 
 import type {
   FarcasterEmbedKind,
@@ -6,9 +10,6 @@ import type {
   LinkPreviewMedia,
   LinkPreviewResponse,
 } from "@/services/api/link-preview-api";
-
-type LoadedHtml = ReturnType<typeof loadHtmlMetadata>;
-type HtmlNode = Parameters<LoadedHtml>[0];
 
 interface BuildFarcasterEmbedOptions {
   readonly assertPublicUrl: (url: URL) => Promise<void>;
@@ -57,11 +58,6 @@ interface LegacyFrameButton {
   readonly target: string | null;
 }
 
-function normalizeWhitespace(value: string | undefined): string | undefined {
-  const trimmed = value?.replace(/\s+/g, " ").trim();
-  return trimmed && trimmed.length > 0 ? trimmed : undefined;
-}
-
 function readString(value: unknown, maxChars = TEXT_MAX_CHARS): string | null {
   if (typeof value !== "string") {
     return null;
@@ -75,41 +71,16 @@ function readString(value: unknown, maxChars = TEXT_MAX_CHARS): string | null {
   return normalized.slice(0, maxChars);
 }
 
-function getMetaIdentifier(
-  $: LoadedHtml,
-  element: HtmlNode
-): string | undefined {
-  const tag = $(element);
-  return normalizeWhitespace(
-    tag.attr("property") ?? tag.attr("name") ?? tag.attr("itemprop")
-  )?.toLowerCase();
-}
-
 function getFirstMetaContent(
-  $: LoadedHtml,
+  tags: HtmlMetadata,
   keys: readonly string[]
 ): string | undefined {
-  const keySet = new Set(keys.map((key) => key.toLowerCase()));
-  let result: string | undefined;
-
-  $("meta").each((_index: number, element: HtmlNode) => {
-    if (result) {
-      return;
-    }
-
-    const identifier = getMetaIdentifier($, element);
-    if (!identifier || !keySet.has(identifier)) {
-      return;
-    }
-
-    result = normalizeWhitespace($(element).attr("content"));
-  });
-
-  return result;
+  const [first] = matchingMetaContent(tags, keys);
+  return first?.content;
 }
 
-function getTitleTag($: LoadedHtml): string | null {
-  return readString($("title").first().text());
+function getTitleTag(tags: HtmlMetadata): string | null {
+  return readString(tags.find(({ tagName }) => tagName === "title")?.text);
 }
 
 function parseMiniAppMetadata(
@@ -132,35 +103,35 @@ function parseMiniAppMetadata(
 }
 
 function getFallbackTitle(
-  $: LoadedHtml,
+  tags: HtmlMetadata,
   basePreview: LinkPreviewResponse
 ): string | null {
   return (
     readString(basePreview.title) ??
-    readString(getFirstMetaContent($, TITLE_KEYS)) ??
-    getTitleTag($)
+    readString(getFirstMetaContent(tags, TITLE_KEYS)) ??
+    getTitleTag(tags)
   );
 }
 
 function getFallbackDescription(
-  $: LoadedHtml,
+  tags: HtmlMetadata,
   basePreview: LinkPreviewResponse
 ): string | null {
   return (
     readString(basePreview.description, 260) ??
-    readString(getFirstMetaContent($, DESCRIPTION_KEYS), 260)
+    readString(getFirstMetaContent(tags, DESCRIPTION_KEYS), 260)
   );
 }
 
 function getFallbackSiteName(
-  $: LoadedHtml,
+  tags: HtmlMetadata,
   basePreview: LinkPreviewResponse,
   url: URL
 ): string {
   return (
     readString(basePreview.siteName) ??
     readString(basePreview.source) ??
-    readString(getFirstMetaContent($, SITE_NAME_KEYS)) ??
+    readString(getFirstMetaContent(tags, SITE_NAME_KEYS)) ??
     url.hostname.replace(/^www\./i, "")
   );
 }
@@ -274,7 +245,7 @@ function buildPreview({
 }
 
 async function buildJsonPreview(
-  $: LoadedHtml,
+  tags: HtmlMetadata,
   url: URL,
   basePreview: LinkPreviewResponse,
   metadata: MiniAppMetadata,
@@ -306,7 +277,7 @@ async function buildJsonPreview(
     readString(action?.splashImageUrl, ACTION_URL_MAX_CHARS),
     options.assertPublicUrl
   );
-  const siteName = appName ?? getFallbackSiteName($, basePreview, url);
+  const siteName = appName ?? getFallbackSiteName(tags, basePreview, url);
 
   return buildPreview({
     actionType,
@@ -315,33 +286,36 @@ async function buildJsonPreview(
     basePreview,
     buttonTitle,
     buttons: buttonTitle ? [buttonTitle] : null,
-    description: getFallbackDescription($, basePreview),
+    description: getFallbackDescription(tags, basePreview),
     embedKind,
     imageUrl,
     siteName,
     splashBackgroundColor: normalizeSplashColor(action?.splashBackgroundColor),
     splashImageUrl,
-    title: appName ?? getFallbackTitle($, basePreview),
+    title: appName ?? getFallbackTitle(tags, basePreview),
     url,
   });
 }
 
 async function buildLegacyFramePreview(
-  $: LoadedHtml,
+  tags: HtmlMetadata,
   url: URL,
   basePreview: LinkPreviewResponse,
   options: BuildFarcasterEmbedOptions
 ): Promise<FarcasterEmbedLinkPreview | null> {
-  if (!getFirstMetaContent($, FRAME_META_KEYS)) {
+  if (!getFirstMetaContent(tags, FRAME_META_KEYS)) {
     return null;
   }
 
   const imageUrl = await resolvePublicUrl(
     url.toString(),
-    readString(getFirstMetaContent($, FRAME_IMAGE_KEYS), ACTION_URL_MAX_CHARS),
+    readString(
+      getFirstMetaContent(tags, FRAME_IMAGE_KEYS),
+      ACTION_URL_MAX_CHARS
+    ),
     options.assertPublicUrl
   );
-  const title = getFallbackTitle($, basePreview);
+  const title = getFallbackTitle(tags, basePreview);
   if (!imageUrl && !title) {
     return null;
   }
@@ -349,17 +323,19 @@ async function buildLegacyFramePreview(
   const buttons: LegacyFrameButton[] = [];
   for (let index = 1; index <= MAX_LEGACY_FRAME_BUTTONS; index += 1) {
     const label = readString(
-      getFirstMetaContent($, [`fc:frame:button:${index}`]),
+      getFirstMetaContent(tags, [`fc:frame:button:${index}`]),
       64
     );
     if (label) {
       const action = readString(
-        getFirstMetaContent($, [`fc:frame:button:${index}:action`]),
+        getFirstMetaContent(tags, [`fc:frame:button:${index}:action`]),
         64
       );
       const target = await resolvePublicUrl(
         url.toString(),
-        readString(getFirstMetaContent($, [`fc:frame:button:${index}:target`])),
+        readString(
+          getFirstMetaContent(tags, [`fc:frame:button:${index}:target`])
+        ),
         options.assertPublicUrl
       );
       buttons.push({ action, label, target });
@@ -370,7 +346,7 @@ async function buildLegacyFramePreview(
     (button) => button.action === "link" && button.target
   );
   const buttonLabels = buttons.map((button) => button.label);
-  const siteName = getFallbackSiteName($, basePreview, url);
+  const siteName = getFallbackSiteName(tags, basePreview, url);
 
   return buildPreview({
     actionUrl: firstLinkButton?.target ?? url.toString(),
@@ -378,7 +354,7 @@ async function buildLegacyFramePreview(
     basePreview,
     buttonTitle: firstLinkButton?.label ?? buttonLabels[0] ?? null,
     buttons: buttonLabels,
-    description: getFallbackDescription($, basePreview),
+    description: getFallbackDescription(tags, basePreview),
     embedKind: "legacy-frame",
     imageUrl,
     siteName,
@@ -393,13 +369,13 @@ export async function buildFarcasterEmbedResponse(
   basePreview: LinkPreviewResponse,
   options: BuildFarcasterEmbedOptions
 ): Promise<FarcasterEmbedLinkPreview | null> {
-  const $ = loadHtmlMetadata(html);
+  const tags = loadHtmlMetadata(html);
   const miniAppMetadata = parseMiniAppMetadata(
-    getFirstMetaContent($, MINIAPP_META_KEYS)
+    getFirstMetaContent(tags, MINIAPP_META_KEYS)
   );
   if (miniAppMetadata) {
     const preview = await buildJsonPreview(
-      $,
+      tags,
       url,
       basePreview,
       miniAppMetadata,
@@ -412,11 +388,11 @@ export async function buildFarcasterEmbedResponse(
   }
 
   const frameMetadata = parseMiniAppMetadata(
-    getFirstMetaContent($, FRAME_META_KEYS)
+    getFirstMetaContent(tags, FRAME_META_KEYS)
   );
   if (frameMetadata) {
     const preview = await buildJsonPreview(
-      $,
+      tags,
       url,
       basePreview,
       frameMetadata,
@@ -428,5 +404,5 @@ export async function buildFarcasterEmbedResponse(
     }
   }
 
-  return buildLegacyFramePreview($, url, basePreview, options);
+  return buildLegacyFramePreview(tags, url, basePreview, options);
 }

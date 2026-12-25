@@ -62,6 +62,25 @@ jest.mock("@/components/waves/CreateDropReplyingWrapper", () => ({
   default: () => null,
 }));
 
+let mockChainWaves = false;
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  ...jest.requireActual("@/hooks/useWavesMovePhase"),
+  useChainWavesActive: () => mockChainWaves,
+}));
+
+jest.mock("@/lib/chain-identity/gateway", () => {
+  const actual = jest.requireActual("@/lib/chain-identity/gateway");
+  return {
+    ...actual,
+    chainGateway: { ...actual.chainGateway, getReadiness: jest.fn() },
+  };
+});
+const mockGetReadiness = jest.requireMock("@/lib/chain-identity/gateway")
+  .chainGateway.getReadiness as jest.Mock;
+const mockSetToast = jest.fn();
+const CATCHING_UP =
+  "The 6529 Network connection is catching up, so nothing was signed. Try again once it has caught up.";
+
 const wave = {
   id: "wave-1",
   wave: { type: "CHAT" },
@@ -85,7 +104,7 @@ const createContent = (
     value={
       {
         requestAuth: mockRequestAuth,
-        setToast: jest.fn(),
+        setToast: mockSetToast,
         connectedProfile: null,
       } as any
     }
@@ -258,7 +277,13 @@ describe("CreateCurationDropContent supported URLs", () => {
             name: t(locale, "competitions.terms"),
           });
           const submitButton = screen.getByRole("button", {
-            name: variant === "leaderboard" ? "Submit to Curation" : "Drop",
+            name:
+              variant === "leaderboard"
+                ? t(
+                    locale,
+                    "waves.composition.curatedSubmission.submitToCuration"
+                  )
+                : "Drop",
           });
           const requiredMessage = t(locale, "competitions.termsRequired");
           expect(requiredMessage.trim()).not.toBe("");
@@ -266,7 +291,9 @@ describe("CreateCurationDropContent supported URLs", () => {
           expect(checkbox).toHaveAccessibleDescription(terms);
           expect(submitButton).toBeDisabled();
           expect(screen.queryByRole("alert")).toBeNull();
-          const url = screen.getByRole("textbox", { name: "Curation URL" });
+          const url = screen.getByRole("textbox", {
+            name: t(locale, "waves.composition.curatedSubmission.curationUrl"),
+          });
           await user.click(url);
           await user.keyboard("{Enter}");
           expect(screen.getByRole("alert")).toHaveTextContent(requiredMessage);
@@ -438,6 +465,45 @@ describe("CreateCurationDropContent supported URLs", () => {
     expect(checkbox).toBeChecked();
   });
 
+  it("keeps the curation URL and re-translates visible help, examples and errors", async () => {
+    const user = userEvent.setup();
+    const props = { curationComposerVariant: "leaderboard" } as const;
+    const view = render(createContent(props));
+    const input = screen.getByRole("textbox", { name: "Curation URL" });
+    expect(input).toHaveAccessibleDescription(
+      "Use one supported HTTPS URL only, without extra text."
+    );
+    await user.click(
+      screen.getByRole("button", { name: "View Supported URLs" })
+    );
+    mockLocale = "de-DE";
+    view.rerender(createContent(props));
+    expect(input).toHaveAccessibleDescription(
+      t("de-DE", "waveComposition.curation.urlHint")
+    );
+    expect(
+      screen.getByText(
+        t("de-DE", "waveComposition.curation.example.superRareArtwork")
+      )
+    ).toBeVisible();
+    expect(
+      screen.getByText("https://superrare.com/artwork/eth/0x.../123")
+    ).toBeVisible();
+    await user.type(input, "https://example.com/art");
+    await user.tab();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(
+      t("de-DE", "waveComposition.curation.unsupportedUrl")
+    );
+    mockLocale = "fr-FR";
+    view.rerender(createContent(props));
+    expect(input).toHaveValue("https://example.com/art");
+    expect(input).toHaveAccessibleDescription(
+      t("fr-FR", "waveComposition.curation.unsupportedUrl")
+    );
+    expect(mockRequestAuth).not.toHaveBeenCalled();
+  });
+
   it("toggles supported URLs inline in leaderboard variant without opening a new modal", async () => {
     const user = userEvent.setup();
 
@@ -509,5 +575,89 @@ describe("CreateCurationDropContent supported URLs", () => {
     rerender(createContent({ initialUrl: null }));
 
     expect(screen.getByLabelText("Curation URL")).toHaveValue(URL_B);
+  });
+
+  describe("in a wave on the 6529 Network that asks for signed drops", () => {
+    beforeEach(() => {
+      mockSignDrop.mockClear();
+      mockGetReadiness.mockReset();
+      mockSetToast.mockClear();
+    });
+    afterEach(() => {
+      mockChainWaves = false;
+    });
+
+    const signedWave = (terms: string | null) => ({
+      ...wave,
+      participation: {
+        ...wave.participation,
+        signature_required: true,
+        terms,
+      },
+    });
+    const submit = async (submitDrop: jest.Mock, terms: string | null) => {
+      const user = userEvent.setup();
+      render(
+        createContent({
+          initialUrl: URL_A,
+          submitDrop,
+          wave: signedWave(terms),
+        })
+      );
+      await user.click(screen.getByRole("textbox", { name: "Curation URL" }));
+      await user.keyboard("{Enter}");
+    };
+
+    it.each([
+      ["without terms", null],
+      ["with terms", "Sign these terms."],
+    ])(
+      "asks the wallet for nothing %s while the gateway catches up",
+      async (_label, terms) => {
+        mockChainWaves = true;
+        mockGetReadiness.mockResolvedValue({
+          ready: false,
+          notReady: "behind",
+        });
+        const showTerms = jest.fn();
+        document.addEventListener("showTermsModal", showTerms);
+        const submitDrop = jest.fn();
+        await submit(submitDrop, terms);
+
+        await waitFor(() =>
+          expect(mockSetToast).toHaveBeenCalledWith({
+            type: "error",
+            message: CATCHING_UP,
+          })
+        );
+        document.removeEventListener("showTermsModal", showTerms);
+        expect(mockSignDrop).not.toHaveBeenCalled();
+        expect(showTerms).not.toHaveBeenCalled();
+        expect(submitDrop).not.toHaveBeenCalled();
+      }
+    );
+
+    it("checks the gateway before the wallet signs, then signs and sends", async () => {
+      mockChainWaves = true;
+      mockGetReadiness.mockResolvedValue({ ready: true });
+      const submitDrop = jest.fn();
+      await submit(submitDrop, null);
+
+      await waitFor(() => expect(submitDrop).toHaveBeenCalledTimes(1));
+      expect(mockSignDrop).toHaveBeenCalledTimes(1);
+      expect(mockGetReadiness.mock.invocationCallOrder[0]).toBeLessThan(
+        mockSignDrop.mock.invocationCallOrder[0]!
+      );
+      expect(mockSetToast).not.toHaveBeenCalled();
+    });
+
+    it("reads nothing in a wave whose writes stay on 6529.io", async () => {
+      const submitDrop = jest.fn();
+      await submit(submitDrop, null);
+
+      await waitFor(() => expect(submitDrop).toHaveBeenCalledTimes(1));
+      expect(mockGetReadiness).not.toHaveBeenCalled();
+      expect(mockSignDrop).toHaveBeenCalledTimes(1);
+    });
   });
 });

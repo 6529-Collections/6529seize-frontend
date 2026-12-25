@@ -1,3 +1,4 @@
+import { useId } from "react";
 import DropForgeFieldBox from "@/components/drop-forge/DropForgeFieldBox";
 import {
   BTN_SUBSCRIPTIONS_AIRDROP,
@@ -6,20 +7,30 @@ import {
 import VerifiedEnsAddressInput from "@/components/utils/input/ens-address/VerifiedEnsAddressInput";
 import type { ApiMemesMintStat } from "@/generated/models/ApiMemesMintStat";
 import type { ApiMintingClaimAction } from "@/generated/models/ApiMintingClaimAction";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger, formatNumber } from "@/i18n/format";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 
-const MINT_STAT_LOADING_LABEL = "loading...";
 const PAY_ARTIST_INPUT_CLASS_NAME =
   "tw-block tw-h-auto tw-w-full !tw-rounded-none !tw-border-0 !tw-bg-transparent !tw-p-0 !tw-text-base !tw-font-normal !tw-leading-6 !tw-text-white !tw-shadow-none [color-scheme:dark] placeholder:!tw-text-iron-500 focus:!tw-border-0 focus:!tw-bg-transparent focus:!tw-text-white focus:!tw-shadow-none focus:!tw-outline-none focus:!tw-ring-0 focus-visible:!tw-rounded-sm focus-visible:!tw-ring-2 focus-visible:!tw-ring-primary-400";
 
-function getPayArtistSalesLabel(mintStat: ApiMemesMintStat | null): string {
+function getPayArtistSalesLabel(
+  locale: SupportedLocale,
+  mintStat: ApiMemesMintStat | null
+): string {
   if (!mintStat) {
     return "—";
   }
 
-  return `${mintStat.total_count.toLocaleString()} (${mintStat.subscriptions_count.toLocaleString()} / ${mintStat.mint_count.toLocaleString()})`;
+  return `${formatInteger(locale, mintStat.total_count)} (${formatInteger(locale, mintStat.subscriptions_count)} / ${formatInteger(locale, mintStat.mint_count)})`;
 }
 
-function formatMintStatEth(value: number | null | undefined): string {
+function formatMintStatEth(
+  locale: SupportedLocale,
+  value: number | null | undefined
+): string {
   if (value == null) {
     return "—";
   }
@@ -27,7 +38,7 @@ function formatMintStatEth(value: number | null | undefined): string {
   if (!Number.isFinite(normalized)) {
     return "—";
   }
-  return normalized.toLocaleString(undefined, {
+  return formatNumber(locale, normalized, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 6,
   });
@@ -78,6 +89,8 @@ function DropForgePayArtistDesignatedPayeeNote({
 }: Readonly<{
   paymentDetails: ApiMemesMintStat["payment_details"] | null;
 }>) {
+  const uiLocale = useBrowserLocale();
+
   if (
     !paymentDetails?.has_designated_payee ||
     !paymentDetails.designated_payee_name
@@ -86,7 +99,7 @@ function DropForgePayArtistDesignatedPayeeNote({
   }
   return (
     <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
-      Designated payee:{" "}
+      {t(uiLocale, "dropForge.designatedPayeeLabel")}{" "}
       <span className="tw-text-iron-200">
         {paymentDetails.designated_payee_name}
       </span>
@@ -97,11 +110,13 @@ function DropForgePayArtistDesignatedPayeeNote({
 function DropForgePayArtistSalesField({
   label,
   isMintStatPending,
+  loadingLabel,
   mintStatLoadingClassName,
   children,
 }: Readonly<{
   label: string;
   isMintStatPending: boolean;
+  loadingLabel: string;
   mintStatLoadingClassName: string;
   children: React.ReactNode;
 }>) {
@@ -110,7 +125,7 @@ function DropForgePayArtistSalesField({
       label={label}
       contentClassName={mintStatLoadingClassName}
     >
-      {isMintStatPending ? MINT_STAT_LOADING_LABEL : children}
+      {isMintStatPending ? loadingLabel : children}
     </DropForgeFieldBox>
   );
 }
@@ -118,59 +133,70 @@ function DropForgePayArtistSalesField({
 function DropForgePayArtistSalesRow({
   mintStat,
   isMintStatPending,
+  loadingLabel,
   mintStatLoadingClassName,
 }: Readonly<{
   mintStat: ApiMemesMintStat | null;
   isMintStatPending: boolean;
+  loadingLabel: string;
   mintStatLoadingClassName: string;
 }>) {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-3 lg:tw-gap-x-5">
       <DropForgePayArtistSalesField
-        label="Total Sales (Subscriptions / Mints)"
+        label={t(locale, "dropForge.totalSalesLabel")}
         isMintStatPending={isMintStatPending}
+        loadingLabel={loadingLabel}
         mintStatLoadingClassName={mintStatLoadingClassName}
       >
-        {getPayArtistSalesLabel(mintStat)}
+        {getPayArtistSalesLabel(locale, mintStat)}
       </DropForgePayArtistSalesField>
       <DropForgePayArtistSalesField
-        label="Proceeds (ETH)"
+        label={t(locale, "dropForge.proceedsEthLabel")}
         isMintStatPending={isMintStatPending}
+        loadingLabel={loadingLabel}
         mintStatLoadingClassName={mintStatLoadingClassName}
       >
-        {formatMintStatEth(mintStat?.proceeds_eth)}
+        {formatMintStatEth(locale, mintStat?.proceeds_eth)}
       </DropForgePayArtistSalesField>
       <DropForgePayArtistSalesField
-        label="Artist Split (ETH)"
+        label={t(locale, "dropForge.artistSplitEthLabel")}
         isMintStatPending={isMintStatPending}
+        loadingLabel={loadingLabel}
         mintStatLoadingClassName={mintStatLoadingClassName}
       >
-        {formatMintStatEth(mintStat?.artist_split_eth)}
+        {formatMintStatEth(locale, mintStat?.artist_split_eth)}
       </DropForgePayArtistSalesField>
     </div>
   );
 }
 
 function DropForgePayArtistAmountField({
+  locale,
+  loadingLabel,
   payArtistAmountEth,
   onPayArtistAmountChange,
   isMintStatPending,
   displayState,
 }: Readonly<{
+  locale: SupportedLocale;
+  loadingLabel: string;
   payArtistAmountEth: string;
   onPayArtistAmountChange: (value: string) => void;
   isMintStatPending: boolean;
   displayState: PayArtistDisplayState;
 }>) {
+  const label = t(locale, "dropForge.payArtist.amountLabel");
   return (
     <DropForgeFieldBox
-      label="Pay Artist (ETH)"
+      label={label}
       className={displayState.amountClassName}
       labelClassName={displayState.amountLabelClassName}
       contentClassName={displayState.mintStatLoadingClassName}
     >
       {isMintStatPending ? (
-        MINT_STAT_LOADING_LABEL
+        loadingLabel
       ) : (
         <input
           type="number"
@@ -179,7 +205,8 @@ function DropForgePayArtistAmountField({
           step="0.0001"
           value={payArtistAmountEth}
           onChange={(e) => onPayArtistAmountChange(e.target.value)}
-          placeholder="Enter ETH Amount"
+          aria-label={label}
+          placeholder="0.00"
           className={PAY_ARTIST_INPUT_CLASS_NAME}
         />
       )}
@@ -188,6 +215,8 @@ function DropForgePayArtistAmountField({
 }
 
 function DropForgePayArtistAddressField({
+  locale,
+  loadingLabel,
   payArtistAddressInput,
   payArtistAddressLoading,
   payArtistAddressError,
@@ -197,6 +226,8 @@ function DropForgePayArtistAddressField({
   isMintStatPending,
   displayState,
 }: Readonly<{
+  locale: SupportedLocale;
+  loadingLabel: string;
   payArtistAddressInput: string;
   payArtistAddressLoading: boolean;
   payArtistAddressError: string | null;
@@ -206,37 +237,51 @@ function DropForgePayArtistAddressField({
   isMintStatPending: boolean;
   displayState: PayArtistDisplayState;
 }>) {
+  const label = t(locale, "dropForge.payArtist.addressLabel");
+  const statusId = useId();
+  const status =
+    payArtistAddressError ??
+    (payArtistAddressLoading
+      ? t(locale, "dropForge.payArtist.resolvingAddress")
+      : null);
+  const statusTone = payArtistAddressError
+    ? "tw-text-rose-300"
+    : "tw-text-iron-400";
+  const renderField = (field: React.ReactNode) => (
+    <DropForgeFieldBox
+      label={label}
+      className={displayState.addressClassName}
+      labelClassName={displayState.addressLabelClassName}
+      contentClassName={displayState.mintStatLoadingClassName}
+    >
+      {field}
+    </DropForgeFieldBox>
+  );
   return (
     <div className="tw-flex tw-flex-col tw-gap-1.5">
-      <DropForgeFieldBox
-        label="Payment Address"
-        className={displayState.addressClassName}
-        labelClassName={displayState.addressLabelClassName}
-        contentClassName={displayState.mintStatLoadingClassName}
+      {isMintStatPending ? (
+        renderField(loadingLabel)
+      ) : (
+        <VerifiedEnsAddressInput
+          value={payArtistAddressInput}
+          ariaLabel={label}
+          ariaDescribedBy={status ? statusId : undefined}
+          ariaInvalid={Boolean(payArtistAddressError)}
+          placeholder={t(locale, "dropForge.payArtist.addressPlaceholder")}
+          recipientOnly
+          renderField={renderField}
+          onAddressChange={onPayArtistResolvedAddressChange}
+          onLoadingChange={onPayArtistAddressLoadingChange}
+          onError={onPayArtistAddressEnsErrorChange}
+          className={PAY_ARTIST_INPUT_CLASS_NAME}
+        />
+      )}
+      <output
+        id={statusId}
+        className={status ? `tw-px-1 tw-text-xs ${statusTone}` : "tw-sr-only"}
       >
-        {isMintStatPending ? (
-          MINT_STAT_LOADING_LABEL
-        ) : (
-          <VerifiedEnsAddressInput
-            value={payArtistAddressInput}
-            placeholder="0x... or ENS"
-            onAddressChange={onPayArtistResolvedAddressChange}
-            onLoadingChange={onPayArtistAddressLoadingChange}
-            onError={onPayArtistAddressEnsErrorChange}
-            className={PAY_ARTIST_INPUT_CLASS_NAME}
-          />
-        )}
-      </DropForgeFieldBox>
-      {payArtistAddressLoading ? (
-        <span className="tw-px-1 tw-text-xs tw-text-iron-400">
-          Resolving ENS…
-        </span>
-      ) : null}
-      {payArtistAddressError ? (
-        <span className="tw-px-1 tw-text-xs tw-text-rose-300">
-          {payArtistAddressError}
-        </span>
-      ) : null}
+        {status}
+      </output>
     </div>
   );
 }
@@ -250,6 +295,8 @@ function DropForgePayArtistActionButton({
   pending: boolean;
   onClick: () => void;
 }>) {
+  const uiLocale2 = useBrowserLocale();
+
   return (
     <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-4 lg:tw-self-start">
       <button
@@ -258,7 +305,9 @@ function DropForgePayArtistActionButton({
         onClick={onClick}
         className={BTN_SUBSCRIPTIONS_AIRDROP}
       >
-        {pending ? "Processing..." : "Pay Artist"}
+        {pending
+          ? t(uiLocale2, "dropForge.processingStatus")
+          : t(uiLocale2, "dropForge.payArtistAction")}
       </button>
     </div>
   );
@@ -306,6 +355,8 @@ export function DropForgePayArtistSection({
     completed: boolean
   ) => Promise<void>;
 }>) {
+  const locale = useBrowserLocale();
+  const loadingLabel = t(locale, "dropForge.payArtist.loadingMintStats");
   const isCompleted = payArtistAction?.completed ?? false;
   const isActionToggleDisabled =
     payArtistWritePending || mintingClaimActionPending !== null;
@@ -327,10 +378,10 @@ export function DropForgePayArtistSection({
   return (
     <div className="tw-space-y-5 tw-pt-4">
       <DropForgeSectionTitleWithToggle
-        title="Pay Artist"
+        title={t(locale, "dropForge.payArtistAction")}
         action={payArtistAction}
         toggleDisabled={isActionToggleDisabled}
-        toggleAriaLabel="Pay artist completed"
+        toggleAriaLabel={t(locale, "dropForge.payArtistCompletedStatus")}
         onActionToggle={onMintingClaimActionToggle}
       />
 
@@ -343,17 +394,22 @@ export function DropForgePayArtistSection({
       <DropForgePayArtistSalesRow
         mintStat={mintStat}
         isMintStatPending={isMintStatPending}
+        loadingLabel={loadingLabel}
         mintStatLoadingClassName={mintStatLoadingClassName}
       />
 
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-[minmax(0,0.6fr)_minmax(0,2.4fr)_auto] lg:tw-items-start lg:tw-gap-x-5">
         <DropForgePayArtistAmountField
+          locale={locale}
+          loadingLabel={loadingLabel}
           payArtistAmountEth={payArtistAmountEth}
           onPayArtistAmountChange={onPayArtistAmountChange}
           isMintStatPending={isMintStatPending}
           displayState={displayState}
         />
         <DropForgePayArtistAddressField
+          locale={locale}
+          loadingLabel={loadingLabel}
           payArtistAddressInput={payArtistAddressInput}
           payArtistAddressLoading={payArtistAddressLoading}
           payArtistAddressError={payArtistAddressError}

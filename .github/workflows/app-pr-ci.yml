@@ -82,7 +82,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22.17.1"
+          node-version: "22.24.0"
 
       - name: Activate pinned pnpm
         run: |
@@ -216,9 +216,31 @@ jobs:
           for (const [name, check] of Object.entries(plan.checks)) {
             write(`${name}_required`, String(Boolean(check.required)));
           }
+          // Large UI changes can reach thousands of related suites. Keep direct
+          // tests in quality and require every related shard in Installed app checks.
+          // Locale registry and message namespace changes can fan out even in a small diff.
+          const sharedLocaleMessages = plan.changed_files.some((file) =>
+            file === "i18n/locales.ts" || file === "i18n/localeDictionaries.ts" ||
+            file.startsWith("i18n/namespaces/")
+          );
+          const splitRelated = plan.checks.jest_changed?.required &&
+            (sharedLocaleMessages ||
+              plan.changed_files.filter((file) => /\.[cm]?[jt]sx?$/.test(file)).length >= 100);
+          const relatedShards = splitRelated ? 4 : 1;
           const appCheckLanes = [
-            { lane: "quality", label: "Quality and contracts", runner: defaultRunner },
+            { lane: "quality", label: "Quality and contracts", runner: defaultRunner, relatedShards },
           ];
+          if (splitRelated) {
+            for (let shard = 1; shard <= relatedShards; shard++) {
+              appCheckLanes.push({
+                lane: `jest-related-${shard}`,
+                label: `Related Jest shard ${shard}/${relatedShards}`,
+                runner: defaultRunner,
+                shard,
+                relatedShards,
+              });
+            }
+          }
           const corePlaywrightLanes = [];
           const composerBrowserRequired = plan.changed_files.some((file) =>
             /^(?:components\/waves\/(?:CreateDrop\.tsx$|ChatItemHrefButtons\.tsx$|drops\/(?:WaveDrop(?:ReplyCollapseAction|ActionsMore|MobileMenu)\.tsx$|reply-threads\/|wave-drops-all\/))|components\/drops\/create\/lexical\/plugins\/mentions\/MentionsPlugin\.tsx$|components\/waves\/create-drop-content\/(?:AllMentionConfirmationDialog|CreateDropSubmissionDialogs|useAllMentionConfirmation|part-builders|useDropFilePreparation|useCreateDropSubmission)\.|components\/waves\/create-wave\/services\/multiPartUpload\.ts$|services\/uploads\/(?:multipartUploadCore|dropUploadValidation|ImageProcessingError)\.ts$|components\/drops\/create\/lexical\/nodes\/ImageComponent\.tsx$|tests\/social\/waves-composer-sandbox\.spec\.ts$|tests\/support\/composerSandboxServer\.cjs$)/.test(file)
@@ -236,8 +258,7 @@ jobs:
             corePlaywrightLanes.push({ lane: "playwright-smoke", label: "Playwright smoke", runner: defaultRunner });
           }
           if (plan.checks.playwright_native_competition?.required) {
-            // Two shards ran 24-28 minutes against the 30-minute limit; four
-            // leave room for slow runners and retries.
+            // Each parallel job runs two consecutive Playwright shards.
             for (const shard of [1, 2, 3, 4]) {
               corePlaywrightLanes.push({ lane: "playwright-native-competition", label: `Native competitions shard ${shard}/4`, runner: defaultRunner, shard });
             }
@@ -302,10 +323,9 @@ jobs:
               label: "Playwright critical shell",
               runner: defaultRunner,
             });
-            // The profile pages pack is the longest critical-shell step. Two
-            // Playwright shards in parallel jobs leave room for a retry.
-            for (const shard of [1, 2]) {
-              corePlaywrightLanes.push({ lane: "playwright-critical-shell-profile", label: `Critical shell profile pages shard ${shard}/2`, runner: defaultRunner, shard });
+            // Each profile job runs three sequential shards on fresh servers.
+            for (const shard of [1, 2, 3, 4]) {
+              corePlaywrightLanes.push({ lane: "playwright-critical-shell-profile", label: `Critical shell profile pages shard ${shard}/4`, runner: defaultRunner, shard });
             }
           }
           if (plan.checks.playwright_museum.required) {
@@ -412,6 +432,7 @@ jobs:
       # These ephemeral dev servers never reuse their compiler disk cache.
       NEXT_DEV_TURBOPACK_FS_CACHE: "0"
       NATIVE_SHARED_POST_CASE: "shared post loads only its surroundings and fills the rest as the reader scrolls down"
+      NATIVE_INTERACTION_SPECS: '(android-back|chat-render-budget|mobile-gestures)-sandbox\.spec\.ts'
       API_ENDPOINT: "https://api.6529.io"
       WS_ENDPOINT: "wss://ws.6529.io"
       ALLOWLIST_API_ENDPOINT: "https://allowlist-api.6529.io"
@@ -441,7 +462,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22.17.1"
+          node-version: "22.24.0"
 
       - name: Activate pinned pnpm
         run: |
@@ -478,8 +499,17 @@ jobs:
         if: matrix.lane == 'playwright-smoke'
         env:
           NEXT_DEV_DIST_DIR: ".next-playwright-smoke"
+          NODE_OPTIONS: "--max-old-space-size=4096"
           PLAYWRIGHT_READONLY: "1"
-        run: ./bin/6529 run test:e2e:smoke
+        # Each invocation retires its dev server before compiling the next group.
+        run: |
+          failed=0
+          for shard in 1 2 3 4; do
+            export PLAYWRIGHT_OUTPUT_DIR="test-results/playwright/smoke-$shard"
+            export PLAYWRIGHT_HTML_REPORT_DIR="playwright-report/smoke-$shard"
+            ./bin/6529 run test:e2e:smoke --shard="$shard/4" || failed=1
+          done
+          exit "$failed"
 
       - name: Run composer mention, image validation, send focus, and reply thread browser checks
         if: matrix.lane == 'playwright-smoke' && needs.plan.outputs.composer_browser_required == 'true'
@@ -517,9 +547,36 @@ jobs:
           NEXT_DEV_TURBOPACK_FS_CACHE: "0"
           PLAYWRIGHT_OUTPUT_DIR: "test-results/playwright/native-competition"
           PLAYWRIGHT_HTML_REPORT_DIR: "playwright-report/native-competition"
-          NATIVE_COMPETITION_SHARD: "${{ matrix.shard }}/4"
-        # The isolated case below uses a fresh fixture server after the shards.
-        run: ./bin/6529 run test:e2e:native-competition-sandbox --shard="$NATIVE_COMPETITION_SHARD" --grep-invert="$NATIVE_SHARED_POST_CASE"
+          # Leave space for native route compilation and Chromium on Linux.
+          NODE_OPTIONS: "--max-old-space-size=3072"
+          MALLOC_ARENA_MAX: "2"
+          RAYON_NUM_THREADS: "2"
+          NATIVE_COMPETITION_JOB: "${{ matrix.shard }}"
+        # Restart the fixture server halfway through each job. Keep both reports
+        # and return the first failure even when the second shard passes.
+        run: |
+          last=$((2 * NATIVE_COMPETITION_JOB))
+          first_failure=0
+          for shard in "$((last - 1))" "$last"; do
+            PLAYWRIGHT_OUTPUT_DIR="$PLAYWRIGHT_OUTPUT_DIR/$shard" \
+            PLAYWRIGHT_HTML_REPORT_DIR="$PLAYWRIGHT_HTML_REPORT_DIR/$shard" \
+              ./bin/6529 run test:e2e:native-competition-sandbox --shard="$shard/8" --grep-invert="$NATIVE_SHARED_POST_CASE|$NATIVE_INTERACTION_SPECS" || {
+                status=$?
+                if (( first_failure == 0 )); then first_failure=$status; fi
+              }
+          done
+          exit "$first_failure"
+
+      - name: Run Android Back, chat render budget and gestures with a fresh fixture server
+        if: >-
+          matrix.lane == 'playwright-native-competition' &&
+          (matrix.shard == '1' || matrix.shard == '2') &&
+          (success() || steps.native_competition.outcome == 'failure')
+        env:
+          PLAYWRIGHT_OUTPUT_DIR: "test-results/playwright/native-interactions"
+          PLAYWRIGHT_HTML_REPORT_DIR: "playwright-report/native-interactions"
+          NATIVE_INTERACTION_SHARD: "${{ matrix.shard }}/2"
+        run: ./bin/6529 run test:e2e:native-competition-sandbox --shard="$NATIVE_INTERACTION_SHARD" --grep="$NATIVE_INTERACTION_SPECS" --grep-invert="$NATIVE_SHARED_POST_CASE"
 
       - name: Run shared-post history with a fresh fixture server
         if: >-
@@ -649,15 +706,27 @@ jobs:
           --project=capacitor-ios-sim --project=capacitor-android-sim
           --grep="Network profile Back" --workers=1
 
-      # Each shard boots its own sandbox server; together they run every
-      # profile pages test once on all four projects.
+      # Restart the profile server before it accumulates a full project's routes.
       - name: Run own-profile Following browser regression pack
         if: matrix.lane == 'playwright-critical-shell-profile'
         env:
           PLAYWRIGHT_OUTPUT_DIR: "test-results/playwright/profile-following"
           PLAYWRIGHT_HTML_REPORT_DIR: "playwright-report/profile-following"
-          PROFILE_FOLLOWING_SHARD: "${{ matrix.shard }}/2"
-        run: ./bin/6529 run test:e2e:profile-following-sandbox --shard="$PROFILE_FOLLOWING_SHARD"
+          # Keep space for the browser and native compiler on profile pages.
+          NODE_OPTIONS: "--max-old-space-size=4096"
+          PROFILE_FOLLOWING_JOB: "${{ matrix.shard }}"
+        run: |
+          last=$((3 * PROFILE_FOLLOWING_JOB))
+          first_failure=0
+          for shard in "$((last - 2))" "$((last - 1))" "$last"; do
+            PLAYWRIGHT_OUTPUT_DIR="$PLAYWRIGHT_OUTPUT_DIR/$shard" \
+            PLAYWRIGHT_HTML_REPORT_DIR="$PLAYWRIGHT_HTML_REPORT_DIR/$shard" \
+              ./bin/6529 run test:e2e:profile-following-sandbox --shard="$shard/12" || {
+                status=$?
+                if (( first_failure == 0 )); then first_failure=$status; fi
+              }
+          done
+          exit "$first_failure"
 
       - name: Run subscription status browser regression pack
         if: matrix.lane == 'playwright-subscription-status'
@@ -731,6 +800,24 @@ jobs:
       ASSETS_FROM_S3: "false"
 
     steps:
+      - name: Reserve temporary memory for hosted Museum checks
+        if: runner.environment == 'github-hosted' && runner.os == 'Linux' && startsWith(matrix.lane, 'playwright-museum-')
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          # Only on disposable GitHub VMs, before any checkout. The compiler
+          # and Chromium can exhaust 16 GiB plus the default 3 GiB of swap.
+          # Keep at least 14 GiB free for the checkout, installs and reports.
+          swap_kib=$(awk '/^SwapTotal:/ {print $2}' /proc/meminfo)
+          free_kib=$(df -Pk / | awk 'NR == 2 {print $4}')
+          if (( swap_kib < 6 * 1024 * 1024 && free_kib >= 18 * 1024 * 1024 )); then
+            file=$(sudo -n mktemp /museum-swap.XXXXXXXX)
+            sudo -n dd if=/dev/zero of="$file" bs=1M count=4096 status=none
+            sudo -n mkswap "$file"
+            sudo -n swapon "$file"
+          fi
+          free -m
+
       - name: Checkout code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
@@ -741,7 +828,7 @@ jobs:
           persist-credentials: false
 
       - name: Fetch exact base commit
-        if: matrix.lane == 'quality' || startsWith(matrix.lane, 'playwright-museum-')
+        if: matrix.lane == 'quality' || startsWith(matrix.lane, 'jest-related-') || startsWith(matrix.lane, 'playwright-museum-')
         run: |
           set -euo pipefail
           [[ "$BASE_SHA" =~ ^[a-f0-9]{40}$ ]]
@@ -791,7 +878,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22.17.1"
+          node-version: "22.24.0"
 
       - name: Activate pinned pnpm
         run: |
@@ -881,6 +968,8 @@ jobs:
 
       - name: Lint changed source
         if: matrix.lane == 'quality' && needs.plan.outputs.lint_changed_required == 'true'
+        env:
+          NODE_OPTIONS: --max-old-space-size=7680
         run: ./bin/6529 run lint:changed
 
       - name: Typecheck changed source
@@ -912,9 +1001,14 @@ jobs:
         run: ./bin/6529 exec node scripts/file-contract-tests.cjs --changed-from "$BASE_SHA"
 
       - name: Run related Jest tests
-        if: matrix.lane == 'quality' && needs.plan.outputs.jest_changed_required == 'true'
+        if: (matrix.lane == 'quality' || startsWith(matrix.lane, 'jest-related-')) && needs.plan.outputs.jest_changed_required == 'true'
+        env:
+          JEST_SHARDS: ${{ matrix.relatedShards }}
+          JEST_SHARD: ${{ matrix.shard || 0 }}
         run: |
           set -euo pipefail
+          [[ "$JEST_SHARDS" =~ ^[1-9][0-9]*$ && "$JEST_SHARD" =~ ^[0-9]+$ ]]
+          (( JEST_SHARD <= JEST_SHARDS ))
 
           mapfile -d '' changed_files < <(
             git diff --name-only -z --diff-filter=ACMRD "${BASE_SHA}...HEAD" -- \
@@ -939,6 +1033,10 @@ jobs:
             case "$file" in
               tests/*.spec.ts|tests/*.spec.tsx|tests/**/*.spec.ts|tests/**/*.spec.tsx)
                 echo "Skipping Playwright spec for related Jest coverage: $file"
+                ;;
+              __tests__/i18n/messages.test.ts)
+                # This test can also be selected via its message sources.
+                i18n_messages_test_required=true
                 ;;
               *.test.ts|*.test.tsx)
                 jest_test_files+=("$file")
@@ -998,7 +1096,12 @@ jobs:
               return "$list_status"
             fi
 
-            mapfile -t related_jest_tests < "${related_tests_file}"
+            # Discovery order depends on each runner's timings. Use the same
+            # byte order on every shard before partitioning the selected paths.
+            if (( JEST_SHARDS > 1 )); then
+              LC_ALL=C sort -o "$related_tests_file" "$related_tests_file"
+            fi
+            mapfile -t related_jest_tests < "$related_tests_file"
             rm -f "${related_tests_file}"
 
             valid_related_tests=()
@@ -1036,6 +1139,15 @@ jobs:
               return 0
             fi
 
+            if (( JEST_SHARDS > 1 )); then
+              local shard_tests=()
+              for ((i = JEST_SHARD - 1; i < ${#related_jest_tests[@]}; i += JEST_SHARDS)); do
+                shard_tests+=("${related_jest_tests[i]}")
+              done
+              echo "Related Jest shard $JEST_SHARD/$JEST_SHARDS selected ${#shard_tests[@]} of ${#related_jest_tests[@]} suites."
+              related_jest_tests=("${shard_tests[@]}")
+            fi
+
             local chunk_size=40
             local chunk_number=1
             for ((offset = 0; offset < ${#related_jest_tests[@]}; offset += chunk_size)); do
@@ -1045,11 +1157,14 @@ jobs:
             done
           }
 
-          if [ "${#jest_test_files[@]}" -gt 0 ]; then
-            run_jest_with_timeout 180 "Direct Jest tests" "${jest_test_files[@]}"
+          if (( JEST_SHARD == 0 )); then
+            for ((offset = 0; offset < ${#jest_test_files[@]}; offset += 20)); do
+              run_jest_with_timeout 180 "Direct Jest tests chunk $((offset / 20 + 1))" \
+                --runTestsByPath "${jest_test_files[@]:offset:20}"
+            done
           fi
 
-          if [ "${#related_source_files[@]}" -gt 0 ]; then
+          if (( ${#related_source_files[@]} > 0 && (JEST_SHARDS == 1 || JEST_SHARD > 0) )); then
             run_related_jest_with_timeout 180 240 "${related_source_files[@]}"
           fi
 
@@ -1205,6 +1320,49 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-node22-pr-production-nextjs-${{ hashFiles('pnpm-lock.yaml', 'package.json', 'next.config.ts', 'tsconfig*.json', 'postcss.config.*', 'tailwind.config.*') }}-
             ${{ runner.os }}-node22-pr-production-nextjs-
+
+      # build:ci runs the OpenAPI generator, which needs its jar from Maven
+      # Central. Keep the jar between runs. On a cache miss, fetch it through
+      # the checksum verifier and retry with growing waits when Maven
+      # Central rate-limits the runner or times out.
+      - name: Locate the OpenAPI generator jar
+        id: openapi_generator_jar
+        if: matrix.lane == 'build'
+        run: |
+          set -euo pipefail
+          version="$(node -p 'require("./openapitools.json")["generator-cli"].version')"
+          [[ "$version" =~ ^[0-9A-Za-z.+-]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "path=node_modules/.openapi-generator/$version.jar" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the OpenAPI generator jar
+        if: matrix.lane == 'build'
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: ${{ steps.openapi_generator_jar.outputs.path }}
+          key: ${{ runner.os }}-openapi-generator-jar-${{ steps.openapi_generator_jar.outputs.version }}-${{ hashFiles('scripts/openapi-jar.cjs') }}
+
+      - name: Fetch the OpenAPI generator jar
+        if: matrix.lane == 'build'
+        env:
+          OPENAPI_JAR: ${{ steps.openapi_generator_jar.outputs.path }}
+        run: |
+          set -euo pipefail
+          attempt=1
+          until timeout 90 ./bin/6529 exec node scripts/openapi-jar.cjs; do
+            if [ "$?" -eq 78 ] || [ -f "$OPENAPI_JAR" ]; then
+              echo "::error::Generator verification failed or a longer wait is required. Check the preceding error."
+              exit 1
+            fi
+            if [ "$attempt" -ge 5 ]; then
+              echo "::error::Could not download the OpenAPI generator jar after $attempt attempts."
+              exit 1
+            fi
+            delay=$((attempt * 30))
+            echo "::warning::OpenAPI generator jar download failed on attempt $attempt of 5. Retrying in $delay seconds."
+            sleep "$delay"
+            attempt=$((attempt + 1))
+          done
 
       - name: Build production profile
         if: matrix.lane == 'build'
@@ -1765,11 +1923,29 @@ jobs:
           museum_port=3101
           museum_base_url="http://localhost:${museum_port}"
           museum_server_log="test-results/app-pr-ci/museum-server.log"
+          # Next dev otherwise allows half of host RAM for its JS heap.
+          # At 3 GiB Next restarts during the collection render and drops CSS.
+          # Bound native concurrency separately from the JS heap.
+          MALLOC_ARENA_MAX=2 RAYON_NUM_THREADS=2 \
+          NODE_OPTIONS="--max-old-space-size=4096" \
           NEXT_DEV_DIST_DIR=".next-playwright-${MUSEUM_PROJECT}" \
             BASE_ENDPOINT="$museum_base_url" \
             PORT="$museum_port" \
             setsid bash scripts/museum-ci-dev.sh > "$museum_server_log" 2>&1 &
           museum_server_pid="$!"
+          # Stream aggregate diagnostics while the runner is still available.
+          (
+            while kill -0 "$museum_server_pid" 2>/dev/null; do
+              printf 'Museum gate memory (bytes): '
+              for metric in memory.current memory.peak memory.max; do
+                value="$(cat "/sys/fs/cgroup/$metric" 2>/dev/null || echo unavailable)"
+                printf '%s=%s ' "$metric" "$value"
+              done
+              printf '\n'
+              grep -E '^(MemAvailable|SwapFree|SwapTotal):' /proc/meminfo || true
+              sleep 15
+            done
+          ) &
           cleanup_museum_server() {
             if [ -n "$museum_server_pid" ]; then
               local cleanup_exit=0

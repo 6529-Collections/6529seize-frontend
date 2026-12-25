@@ -1,9 +1,11 @@
+import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import {
   ArrowTopRightOnSquareIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { Dialog, DialogBackdrop, DialogPanel } from "@headlessui/react";
 import DropForgeFieldBox from "@/components/drop-forge/DropForgeFieldBox";
 import {
   getErrorMessage,
@@ -17,11 +19,18 @@ import { apiUrl } from "@/services/api/api-endpoints";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import type { DistributionPhoto } from "@/entities/IDistribution";
 import { fetchAllPages } from "@/services/6529api";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
 import {
   type MemesMintingAirdropSummaryItem as ClaimPhaseSummaryItem,
   getMemesMintingAirdrops as getClaimAirdropSummaries,
   getMemesMintingAllowlists as getClaimAllowlistSummaries,
 } from "@/services/api/memes-minting-claims-api";
+
+interface LoadError {
+  readonly detail: string;
+  readonly fallback: MessageKey;
+}
 
 export default function DistributionSection({
   claimId,
@@ -30,27 +39,31 @@ export default function DistributionSection({
   claimId: number;
   summariesRefreshNonce: number;
 }>) {
+  const locale = useBrowserLocale();
+  const totalLabel = t(locale, "dropForge.distribution.totalLabel");
+  const airdropLabel = t(locale, "dropForge.distribution.airdropLabel");
+  const allowlistLabel = t(locale, "dropForge.distribution.allowlistLabel");
   const [photos, setPhotos] = useState<DistributionPhoto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LoadError | null>(null);
   const [airdropSummaries, setAirdropSummaries] = useState<
     ClaimPhaseSummaryItem[]
   >([]);
   const [airdropSummariesLoading, setAirdropSummariesLoading] = useState(true);
-  const [airdropSummariesError, setAirdropSummariesError] = useState<
-    string | null
-  >(null);
+  const [airdropSummariesError, setAirdropSummariesError] =
+    useState<LoadError | null>(null);
   const [allowlistSummaries, setAllowlistSummaries] = useState<
     ClaimPhaseSummaryItem[] | null
   >(null);
   const [allowlistSummariesLoading, setAllowlistSummariesLoading] =
     useState(true);
-  const [allowlistSummariesError, setAllowlistSummariesError] = useState<
-    string | null
-  >(null);
+  const [allowlistSummariesError, setAllowlistSummariesError] =
+    useState<LoadError | null>(null);
   const [expandedPhoto, setExpandedPhoto] = useState<DistributionPhoto | null>(
     null
   );
+  const loadingPlaceholder = t(locale, "dropForge.loadingPlaceholder");
+
   const closeExpandedPhoto = useCallback(() => {
     setExpandedPhoto(null);
   }, []);
@@ -74,7 +87,10 @@ export default function DistributionSection({
       } catch (e) {
         if (!isActive) return;
         setPhotos([]);
-        setError(getErrorMessage(e, "Failed to load distribution photos"));
+        setError({
+          detail: getErrorMessage(e, ""),
+          fallback: "dropForge.feedback.loadPhotos",
+        });
       } finally {
         if (isActive) {
           setLoading(false);
@@ -101,9 +117,10 @@ export default function DistributionSection({
       } catch (e) {
         if (!isActive) return;
         setAirdropSummaries([]);
-        setAirdropSummariesError(
-          getErrorMessage(e, "Failed to load airdrop summaries")
-        );
+        setAirdropSummariesError({
+          detail: getErrorMessage(e, ""),
+          fallback: "dropForge.feedback.loadAirdrops",
+        });
       } finally {
         if (isActive) {
           setAirdropSummariesLoading(false);
@@ -131,9 +148,10 @@ export default function DistributionSection({
       } catch (e) {
         if (!isActive) return;
         setAllowlistSummaries([]);
-        setAllowlistSummariesError(
-          getErrorMessage(e, "Failed to load allowlist summaries")
-        );
+        setAllowlistSummariesError({
+          detail: getErrorMessage(e, ""),
+          fallback: "dropForge.feedback.loadAllowlists",
+        });
       } finally {
         if (isActive) {
           setAllowlistSummariesLoading(false);
@@ -194,22 +212,37 @@ export default function DistributionSection({
     return normalizeClaimPhaseSummary(summary)?.total ?? null;
   }
 
+  function renderSummary(
+    label: MessageKey,
+    pending: boolean,
+    { addresses, total }: Readonly<{ addresses: number; total: number }>
+  ) {
+    return (
+      <DropForgeFieldBox
+        label={t(locale, label)}
+        labelClassName="!tw-static tw-inline-block tw-max-w-full tw-break-words"
+        contentClassName={`!tw-h-auto tw-flex-wrap tw-text-base ${
+          pending ? "tw-text-iron-400" : "tw-text-white"
+        }`}
+      >
+        <span aria-busy={pending}>
+          {pending
+            ? loadingPlaceholder
+            : `${formatInteger(locale, addresses)} / ${formatInteger(locale, total)}`}
+        </span>
+      </DropForgeFieldBox>
+    );
+  }
+
   function renderPhaseSummaryBox(section: DistributionSectionKey) {
     const summary = getPhaseSummary(section);
     const normalized = normalizeClaimPhaseSummary(summary);
     const addresses = Number(normalized?.addresses ?? 0);
     const total = Number(normalized?.total_airdrops ?? 0);
-    return (
-      <DropForgeFieldBox
-        label="Address Count / Total Airdrops"
-        contentClassName={`tw-text-base ${
-          airdropSummariesLoading ? "tw-text-iron-400" : "tw-text-white"
-        }`}
-      >
-        {airdropSummariesLoading
-          ? "loading / loading"
-          : `${addresses.toLocaleString()} / ${total.toLocaleString()}`}
-      </DropForgeFieldBox>
+    return renderSummary(
+      "dropForge.addressCountTotalAirdropsLabel",
+      airdropSummariesLoading,
+      { addresses, total }
     );
   }
 
@@ -260,17 +293,10 @@ export default function DistributionSection({
     const addresses = summary?.addresses ?? 0;
     const total = summary?.total ?? 0;
 
-    return (
-      <DropForgeFieldBox
-        label="Address Count / Total Airdrops"
-        contentClassName={`tw-text-base ${
-          airdropSummariesLoading ? "tw-text-iron-400" : "tw-text-white"
-        }`}
-      >
-        {airdropSummariesLoading
-          ? "loading / loading"
-          : `${addresses.toLocaleString()} / ${total.toLocaleString()}`}
-      </DropForgeFieldBox>
+    return renderSummary(
+      "dropForge.addressCountTotalAirdropsLabel",
+      airdropSummariesLoading,
+      { addresses, total }
     );
   }
 
@@ -279,17 +305,10 @@ export default function DistributionSection({
     const addresses = getAllowlistAddresses(allowlist) ?? 0;
     const total = getAllowlistTotal(allowlist) ?? 0;
 
-    return (
-      <DropForgeFieldBox
-        label="Address Count / Total Spots"
-        contentClassName={`tw-text-base ${
-          allowlistSummariesLoading ? "tw-text-iron-400" : "tw-text-white"
-        }`}
-      >
-        {allowlistSummariesLoading
-          ? "loading / loading"
-          : `${addresses.toLocaleString()} / ${total.toLocaleString()}`}
-      </DropForgeFieldBox>
+    return renderSummary(
+      "dropForge.addressCountTotalSpotsLabel",
+      allowlistSummariesLoading,
+      { addresses, total }
     );
   }
 
@@ -302,17 +321,10 @@ export default function DistributionSection({
       total: (teamSummary?.total ?? 0) + (artistSummary?.total ?? 0),
     };
 
-    return (
-      <DropForgeFieldBox
-        label="Address Count / Total Airdrops"
-        contentClassName={`tw-text-base ${
-          airdropSummariesLoading ? "tw-text-iron-400" : "tw-text-white"
-        }`}
-      >
-        {airdropSummariesLoading
-          ? "loading / loading"
-          : `${summary.addresses.toLocaleString()} / ${summary.total.toLocaleString()}`}
-      </DropForgeFieldBox>
+    return renderSummary(
+      "dropForge.addressCountTotalAirdropsLabel",
+      airdropSummariesLoading,
+      summary
     );
   }
 
@@ -328,43 +340,34 @@ export default function DistributionSection({
         Number(getAllowlistTotal(allowlist) ?? 0),
     };
 
-    return (
-      <DropForgeFieldBox
-        label="Address Count / Total"
-        contentClassName={`tw-text-base ${
-          airdropSummariesLoading || allowlistSummariesLoading
-            ? "tw-text-iron-400"
-            : "tw-text-white"
-        }`}
-      >
-        {airdropSummariesLoading || allowlistSummariesLoading
-          ? "loading / loading"
-          : `${summary.addresses.toLocaleString()} / ${summary.total.toLocaleString()}`}
-      </DropForgeFieldBox>
+    return renderSummary(
+      "dropForge.feedback.addressTotal",
+      airdropSummariesLoading || allowlistSummariesLoading,
+      summary
     );
   }
 
   return (
     <div>
       <h3 className="tw-mb-3 tw-text-base tw-font-medium tw-text-iron-100">
-        Photos
+        {t(locale, "dropForge.distribution.photosHeading")}
       </h3>
 
       {loading && (
-        <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
-          Loading distribution photos…
+        <p role="status" className="tw-mb-0 tw-text-sm tw-text-iron-400">
+          {t(locale, "dropForge.distribution.loadingDistributionPhotos")}
         </p>
       )}
 
       {!loading && error && (
         <p className="tw-mb-0 tw-text-sm tw-text-rose-300" role="alert">
-          {error}
+          {error.detail || t(locale, error.fallback)}
         </p>
       )}
 
       {!loading && !error && photos.length === 0 && (
         <p className="tw-mb-0 tw-text-sm tw-text-iron-300">
-          No Distribution photos found
+          {t(locale, "dropForge.distribution.noDistributionPhotosFound")}
         </p>
       )}
 
@@ -377,13 +380,21 @@ export default function DistributionSection({
             >
               <button
                 type="button"
+                aria-haspopup="dialog"
+                aria-label={t(locale, "dropForge.feedback.previewPhoto", {
+                  name: getPhotoFileName(photo.link),
+                })}
+                lang={getMessageLocale(
+                  locale,
+                  "dropForge.feedback.previewPhoto"
+                )}
                 onClick={() => setExpandedPhoto(photo)}
-                className="tw-block tw-w-full tw-cursor-zoom-in tw-rounded-md tw-border-0 tw-bg-transparent tw-p-0"
+                className="tw-block tw-w-full tw-cursor-zoom-in tw-rounded-md tw-border-0 tw-bg-transparent tw-p-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
               >
                 <div className="tw-aspect-[4/3] tw-overflow-hidden tw-rounded-md tw-bg-iron-950">
                   <img
                     src={photo.link}
-                    alt={getPhotoFileName(photo.link)}
+                    alt=""
                     loading="lazy"
                     className="tw-h-full tw-w-full tw-object-contain"
                   />
@@ -394,9 +405,11 @@ export default function DistributionSection({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(event) => event.stopPropagation()}
-                aria-label={`Open distribution photo ${getPhotoFileName(photo.link)} in new tab`}
+                aria-label={t(locale, "dropForge.feedback.openPhoto", {
+                  name: getPhotoFileName(photo.link),
+                })}
                 title={photo.link}
-                className="tw-absolute tw-right-2 tw-top-2 tw-inline-flex tw-h-7 tw-w-7 tw-items-center tw-justify-center tw-rounded-md tw-bg-iron-900/90 tw-text-iron-100 tw-no-underline tw-transition-colors hover:tw-bg-iron-800 hover:tw-text-iron-50 focus-visible:tw-outline-none focus-visible:tw-ring-1 focus-visible:tw-ring-iron-500"
+                className="tw-absolute tw-right-2 tw-top-2 tw-inline-flex tw-h-7 tw-w-7 tw-items-center tw-justify-center tw-rounded-md tw-bg-iron-900/90 tw-text-iron-100 tw-no-underline tw-transition-colors hover:tw-bg-iron-800 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 motion-reduce:tw-transition-none"
               >
                 <ArrowTopRightOnSquareIcon className="tw-h-4 tw-w-4" />
               </a>
@@ -416,35 +429,37 @@ export default function DistributionSection({
       <div className="tw-mt-8 tw-space-y-7">
         {airdropSummariesError && (
           <p className="tw-mb-0 tw-text-sm tw-text-rose-300" role="alert">
-            {airdropSummariesError}
+            {airdropSummariesError.detail ||
+              t(locale, airdropSummariesError.fallback)}
           </p>
         )}
         {allowlistSummariesError && (
           <p className="tw-mb-0 tw-text-sm tw-text-rose-300" role="alert">
-            {allowlistSummariesError}
+            {allowlistSummariesError.detail ||
+              t(locale, allowlistSummariesError.fallback)}
           </p>
         )}
 
         <div className="tw-space-y-2">
           <h3 className="tw-mb-0 tw-text-base tw-font-medium tw-text-iron-100">
-            Artist and Team
+            {t(locale, "dropForge.distribution.artistAndTeamHeading")}
           </h3>
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Artist
+                {t(locale, "dropForge.manualCategory.artist")}
               </p>
               {renderAggregatedAirdropSummaryBox("artist")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Team
+                {t(locale, "dropForge.manualCategory.team")}
               </p>
               {renderAggregatedAirdropSummaryBox("team")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Total
+                {totalLabel}
               </p>
               {renderTeamArtistTotalSummaryBox()}
             </div>
@@ -453,24 +468,24 @@ export default function DistributionSection({
 
         <div className="tw-space-y-2">
           <h3 className="tw-mb-0 tw-text-base tw-font-medium tw-text-iron-100">
-            Phase 0
+            {t(locale, "dropForge.settings.helpPhase0")}
           </h3>
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Airdrop
+                {airdropLabel}
               </p>
               {renderPhaseSummaryBox("phase0")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Allowlist
+                {allowlistLabel}
               </p>
               {renderAllowlistSummaryBox("phase0")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Total
+                {totalLabel}
               </p>
               {renderPhaseTotalSummaryBox("phase0")}
             </div>
@@ -479,24 +494,24 @@ export default function DistributionSection({
 
         <div className="tw-space-y-2">
           <h3 className="tw-mb-0 tw-text-base tw-font-medium tw-text-iron-100">
-            Phase 1
+            {t(locale, "dropForge.settings.helpPhase1")}
           </h3>
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Airdrop
+                {airdropLabel}
               </p>
               {renderPhaseSummaryBox("phase1")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Allowlist
+                {allowlistLabel}
               </p>
               {renderAllowlistSummaryBox("phase1")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Total
+                {totalLabel}
               </p>
               {renderPhaseTotalSummaryBox("phase1")}
             </div>
@@ -505,24 +520,24 @@ export default function DistributionSection({
 
         <div className="tw-space-y-2">
           <h3 className="tw-mb-0 tw-text-base tw-font-medium tw-text-iron-100">
-            Phase 2
+            {t(locale, "dropForge.settings.helpPhase2")}
           </h3>
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Airdrop
+                {airdropLabel}
               </p>
               {renderPhaseSummaryBox("phase2")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Allowlist
+                {allowlistLabel}
               </p>
               {renderAllowlistSummaryBox("phase2")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Total
+                {totalLabel}
               </p>
               {renderPhaseTotalSummaryBox("phase2")}
             </div>
@@ -531,12 +546,12 @@ export default function DistributionSection({
 
         <div className="tw-space-y-2">
           <h3 className="tw-mb-0 tw-text-base tw-font-medium tw-text-iron-100">
-            Public Phase
+            {t(locale, "dropForge.distribution.publicPhaseHeading")}
           </h3>
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Airdrop
+                {airdropLabel}
               </p>
               {renderPhaseSummaryBox("public")}
             </div>
@@ -556,35 +571,21 @@ function DistributionPhotoLightbox({
   photoFileName: string;
   onClose: () => void;
 }>) {
-  useEffect(() => {
-    if (!photo) return;
-    const previousOverflow = document.body.style.overflow;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.body.style.overflow = "hidden";
-    globalThis.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      globalThis.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [photo, onClose]);
+  const locale = useBrowserLocale();
+  if (!photo) return null;
 
-  if (!photo || typeof document === "undefined") {
-    return null;
-  }
-
-  return createPortal(
-    <div className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1000] tw-flex tw-items-center tw-justify-center">
-      <button
-        type="button"
-        aria-label="Close photo lightbox"
-        tabIndex={-1}
-        onClick={onClose}
-        className="tw-absolute tw-inset-0 tw-border-0 tw-bg-black/85 tw-p-0"
-      />
-
-      <div className="tw-relative tw-z-[1001] tw-w-[min(90vw,980px)] tw-overflow-hidden tw-rounded-xl tw-border tw-border-iron-700 tw-bg-iron-950 tw-p-2.5">
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      lang={locale}
+      aria-label={t(locale, "dropForge.feedback.previewPhoto", {
+        name: photoFileName,
+      })}
+      className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1000] tw-flex tw-items-center tw-justify-center"
+    >
+      <DialogBackdrop className="tw-absolute tw-inset-0 tw-bg-black/85" />
+      <DialogPanel className="tw-relative tw-z-[1001] tw-w-[min(90vw,980px)] tw-overflow-hidden tw-rounded-xl tw-border tw-border-iron-700 tw-bg-iron-950 tw-p-2.5">
         <img
           src={photo.link}
           alt={photoFileName}
@@ -596,22 +597,24 @@ function DistributionPhotoLightbox({
             href={photo.link}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Open distribution photo ${photoFileName} in new tab`}
-            className="tw-pointer-events-auto tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-md tw-bg-iron-900/90 tw-text-iron-100 tw-no-underline tw-transition-colors hover:tw-bg-iron-800 hover:tw-text-iron-50 focus-visible:tw-outline-none focus-visible:tw-ring-1 focus-visible:tw-ring-iron-500"
+            aria-label={t(locale, "dropForge.openDistributionPhotoNewTab", {
+              name: photoFileName,
+            })}
+            className="tw-pointer-events-auto tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-md tw-bg-iron-900/90 tw-text-iron-100 tw-no-underline tw-transition-colors hover:tw-bg-iron-800 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 motion-reduce:tw-transition-none"
           >
             <ArrowTopRightOnSquareIcon className="tw-h-5 tw-w-5" />
           </a>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close image preview"
-            className="tw-pointer-events-auto tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-bg-iron-900/90 tw-text-iron-100 tw-transition-colors hover:tw-bg-iron-800 hover:tw-text-iron-50 focus-visible:tw-outline-none focus-visible:tw-ring-1 focus-visible:tw-ring-iron-500"
+            data-autofocus
+            aria-label={t(locale, "dropForge.closeImagePreviewAction")}
+            className="tw-pointer-events-auto tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-bg-iron-900/90 tw-text-iron-100 tw-transition-colors hover:tw-bg-iron-800 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 motion-reduce:tw-transition-none"
           >
             <XMarkIcon className="tw-h-5 tw-w-5" />
           </button>
         </div>
-      </div>
-    </div>,
-    document.body
+      </DialogPanel>
+    </Dialog>
   );
 }

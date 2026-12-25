@@ -4,6 +4,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { privateKeyToAccount } from "viem/accounts";
+import { sha256, stringToBytes } from "viem";
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
 import {
   buildNetworkVectors,
@@ -12,6 +13,8 @@ import {
   NETWORK_VECTOR_WALLET,
 } from "@/__tests__/fixtures/desktop-wallet-network/vectors";
 import BrowserWalletRequestPanel from "@/components/desktop/BrowserWalletRequestPanel";
+import * as decisionAdminChecks from "@/lib/desktop/wallet-network/decisionAdmin";
+import * as networkNames from "@/lib/desktop/wallet-network/names";
 import {
   buildWalletRequestFragment,
   WALLET_REQUEST_TTL_MS,
@@ -859,13 +862,15 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     });
   });
 
-  it("refuses a transfer, says nothing was signed and links to the website", async () => {
+  it("refuses a change it does not send, says nothing was signed and links to the website", async () => {
     setTestPublicEnv({
       NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID,
       BASE_ENDPOINT: "https://6529.example",
     });
+    // Another network's change: never on the list (transfers to the
+    // wallet's own identity are, from rc.6).
     render(
-      <BrowserWalletRequestPanel hash={await fragmentFor("balance-transfer")} />
+      <BrowserWalletRequestPanel hash={await fragmentFor("other-network")} />
     );
     expect(
       await screen.findByText(
@@ -886,6 +891,1127 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     expect(assign.mock.calls[0]?.[0]).toMatch(
       /^localcore6529:\/\/wallet\?data=/
     );
+  });
+
+  describe("a transfer to the wallet's identity", () => {
+    const OWN = `0x${"11".repeat(32)}`;
+    /** The gateway: fees in $fake6529, the wallet in `identity`, handles. */
+    const gateway = (identity: () => string | null | "fail") =>
+      jest.fn(async (input: RequestInfo | URL) => {
+        const path = new URL(String(input), "http://localhost").pathname;
+        if (path === "/v1/ops") {
+          return { ok: true, status: 200, json: async () => FEE_TOKEN_ANSWER };
+        }
+        if (path.startsWith("/v1/identities/by-wallet/")) {
+          const found = identity();
+          if (found === "fail") {
+            return { ok: false, status: 503, json: async () => ({}) };
+          }
+          return found === null
+            ? { ok: false, status: 404, json: async () => ({}) }
+            : {
+                ok: true,
+                status: 200,
+                json: async () => ({ data: { principalId: found } }),
+              };
+        }
+        if (path === `/v1/identities/${OWN}`) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: { handle: "testidentity" } }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ signer: shell.address }),
+        };
+      }) as unknown as typeof fetch;
+
+    it("shows the exact amount, who pays and the identity, then signs it", async () => {
+      globalThis.fetch = gateway(() => OWN);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("balance-transfer")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          "Move 25 $fake6529 from this wallet to the identity 0x1111…1111."
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("This wallet's own $fake6529, not your identity's.")
+      ).toBeInTheDocument();
+      expect(await screen.findByText("testidentity")).toBeInTheDocument();
+      expect(
+        screen.getByText(/A transfer can't be taken back\./)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/moves the \$fake6529 shown from this wallet/)
+      ).toBeInTheDocument();
+      const sign = await screen.findByRole("button", {
+        name: "Sign in wallet",
+      });
+      await waitFor(() => expect(sign).not.toBeDisabled());
+      await userEvent.click(sign);
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      expect(signTypedDataAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ primaryType: "BalanceTransfer" })
+      );
+    });
+
+    it("shows every decimal of the amount", async () => {
+      globalThis.fetch = gateway(() => OWN);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("balance-transfer-one-unit")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          "Move 0.000000000000000001 $fake6529 from this wallet to the identity 0x1111…1111."
+        )
+      ).toBeInTheDocument();
+    });
+
+    it("offers nothing to sign when the wallet belongs to another identity", async () => {
+      globalThis.fetch = gateway(() => `0x${"22".repeat(32)}`);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("balance-transfer")}
+        />
+      );
+      expect(
+        await screen.findByText(/doesn't belong to the identity this transfer/)
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: /^Continue on / })
+      ).toBeInTheDocument();
+      expect(signTypedDataAsync).not.toHaveBeenCalled();
+    });
+
+    it("offers nothing to sign when the wallet is in no identity", async () => {
+      globalThis.fetch = gateway(() => null);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("balance-transfer")}
+        />
+      );
+      expect(
+        await screen.findByText(/doesn't belong to the identity this transfer/)
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+    });
+
+    it("offers nothing to sign until the identity can be checked, with retry", async () => {
+      let answer: string | "fail" = "fail";
+      globalThis.fetch = gateway(() => answer);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("balance-transfer")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          /couldn't check that the identity this transfer/
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+      answer = OWN;
+      await userEvent.click(
+        screen.getByRole("button", { name: "Check again" })
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Sign in wallet" })
+        ).not.toBeDisabled()
+      );
+    });
+  });
+
+  describe("a wave settings change", () => {
+    it.each([true, false])(
+      "reads the forwarded post group with finalized membership %s",
+      async (member) => {
+        const vector = buildNetworkVectors().find(
+          (v) => v.name === "wave-policy-replace"
+        );
+        if (!vector) throw new Error("Missing wave vector");
+        const packet = JSON.parse(vector.params[1]) as {
+          message: {
+            body: {
+              adminGroup: { groupId: string; version: string };
+              postGroup: unknown;
+              metadataCid: string;
+            };
+          };
+        };
+        const body = packet.message.body;
+        body.postGroup = body.adminGroup;
+        const bytes = stringToBytes(
+          '{"chat":{"enabled":true},"kind":"wave","name":"Garden","v":1}\n'
+        );
+        body.metadataCid = "0x01551220" + sha256(bytes).slice(2);
+        const ref = (groupId: string) => ({ groupId, version: 0 });
+        const groupId = body.adminGroup.groupId;
+        const principalId = "0x" + "11".repeat(32);
+        const waveId = "0x" + "05".repeat(32);
+        const zero = ref("0x" + "00".repeat(32));
+        const original = globalThis.fetch;
+        globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+          const url = new URL(String(input), globalThis.location.origin);
+          const p = url.pathname;
+          if (p === "/v1/docs/" + body.metadataCid)
+            return { ok: true, arrayBuffer: async () => bytes.slice().buffer };
+          const finalized = url.searchParams.get("at") === "finalized";
+          const read = {
+            network: NETWORK_VECTOR_ID,
+            at: finalized ? "finalized" : "head",
+            height: finalized ? 9 : 10,
+            headHeight: 10,
+            finalizedHeight: 9,
+            root: finalized ? groupId : waveId,
+            time: 100,
+          };
+          const records = new Map<string, unknown>([
+            ["/v1/ops", FEE_TOKEN_ANSWER.data],
+            [
+              "/v1/waves/" + waveId,
+              {
+                waveId,
+                status: "open",
+                version: 1,
+                controller: groupId,
+                readGroup: zero,
+                postGroup: zero,
+                adminGroup: ref(groupId),
+                metadataCid: body.metadataCid,
+              },
+            ],
+            [
+              "/v1/groups/" + groupId,
+              {
+                groupId,
+                version: 3,
+                visibility: "public",
+                activeFrom: 95,
+                definition: {
+                  version: 3,
+                  defHash: waveId,
+                  predicateMode: "list_only",
+                  clauses: [],
+                },
+              },
+            ],
+            [
+              "/v1/groups/" + groupId + "/members/" + principalId,
+              {
+                principalId,
+                groupId,
+                version: 3,
+                active: true,
+                member: !finalized || member,
+              },
+            ],
+            [
+              "/v1/identities/by-wallet/" + NETWORK_VECTOR_WALLET.toLowerCase(),
+              { principalId, status: "active" },
+            ],
+          ]);
+          if (!records.has(p)) return original(input);
+          return {
+            ok: true,
+            json: async () => ({ read, data: records.get(p) }),
+          };
+        }) as unknown as typeof fetch;
+        try {
+          const hash = await fragmentForRequest(vector.method, [
+            vector.params[0],
+            JSON.stringify(packet),
+          ]);
+          render(<BrowserWalletRequestPanel hash={hash} />);
+          if (member) {
+            expect(
+              await screen.findByText(/Chat will follow future changes/)
+            ).toBeInTheDocument();
+            expect(
+              screen.getByText(
+                /Anyone with Wave access can currently post in chat/
+              )
+            ).toBeInTheDocument();
+            await waitFor(() =>
+              expect(
+                screen.getByRole("button", { name: "Sign in wallet" })
+              ).toBeEnabled()
+            );
+          } else {
+            expect(
+              await screen.findByText(/doesn't match the wave/)
+            ).toBeInTheDocument();
+            expect(
+              screen.queryByRole("button", { name: "Sign in wallet" })
+            ).not.toBeInTheDocument();
+          }
+          expect(signTypedDataAsync).not.toHaveBeenCalled();
+          expect(assign).not.toHaveBeenCalled();
+        } finally {
+          globalThis.fetch = original;
+        }
+      }
+    );
+
+    it.each([
+      "steady",
+      "before signature",
+      "after signature",
+      "advancing",
+      "rollback",
+      "busy before",
+      "busy after",
+      "chain switched",
+    ])("rechecks current admin chat %s", async (when) => {
+      const review = {
+        kind: "changes",
+        changes: [
+          {
+            field: "postGroup",
+            before: "0x" + "00".repeat(32),
+            after: "0x" + "41".repeat(32),
+            waveVersion: 7,
+            groupVersion: 4,
+            proof: "reviewed",
+            head: { key: "h", height: 10, time: 100 },
+            finalized: { key: "f", height: 9, time: 98 },
+          },
+        ],
+      } as const;
+      const check = jest
+        .spyOn(networkNames, "readWavePolicyChange")
+        .mockResolvedValue(review);
+      const hash = await fragmentFor("wave-policy-replace");
+      const { rerender } = render(<BrowserWalletRequestPanel hash={hash} />);
+      if (when === "chain switched") {
+        signTypedDataAsync.mockImplementationOnce(async () => {
+          const previous = account.chainId;
+          try {
+            account.chainId = 11_155_111;
+            rerender(<BrowserWalletRequestPanel hash={hash} />);
+          } finally {
+            account.chainId = previous;
+            rerender(<BrowserWalletRequestPanel hash={hash} />);
+          }
+          return SIGNATURE;
+        });
+      }
+      expect(
+        await screen.findByText(/Chat will follow future changes/)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Anyone with Wave access can currently post in chat/)
+      ).toBeInTheDocument();
+      expect(
+        screen.getAllByText("0x" + "41".repeat(32)).length
+      ).toBeGreaterThan(0);
+      const sign = screen.getByRole("button", { name: "Sign in wallet" });
+      await waitFor(() => expect(sign).not.toBeDisabled());
+      const [change] = review.changes;
+      const next = {
+        ...review,
+        changes: [{ ...change, head: { key: "next", height: 11, time: 101 } }],
+      } as const;
+      if (when === "after signature" || when === "busy after")
+        check.mockResolvedValueOnce(review);
+      if (when === "before signature" || when === "after signature")
+        check.mockResolvedValue({ kind: "stale" });
+      if (when === "busy before" || when === "busy after")
+        check.mockResolvedValue({ kind: "unavailable" });
+      if (when === "advancing") check.mockResolvedValue(next);
+      if (when === "rollback") check.mockResolvedValueOnce(next);
+      sign.focus();
+      await userEvent.keyboard("{Enter}");
+      if (when === "steady" || when === "advancing") {
+        await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+        expect(check.mock.calls.length).toBeGreaterThanOrEqual(3);
+      } else {
+        expect(
+          await screen.findByText(/No signature was returned/)
+        ).toHaveFocus();
+        if (when.startsWith("busy"))
+          expect(
+            await screen.findByRole("button", { name: "Check again" })
+          ).toBeEnabled();
+        expect(assign).not.toHaveBeenCalled();
+      }
+      expect(signTypedDataAsync).toHaveBeenCalledTimes(
+        when === "before signature" || when === "busy before" ? 0 : 1
+      );
+    });
+    it("shows what the new document changes, then signs it", async () => {
+      jest.spyOn(networkNames, "readWavePolicyChange").mockResolvedValue({
+        kind: "changes",
+        changes: [
+          { field: "adminDropDeletion", before: false, after: true },
+          { field: "slowMode", before: null, after: 30_000 },
+        ],
+      });
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("wave-policy-replace")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          "Change the settings of the wave 0x0505…0505 on the 6529 Network."
+        )
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByText(/Admins can delete posts:/)
+      ).toBeInTheDocument();
+      expect(screen.getByText("30 s between posts")).toBeInTheDocument();
+      const sign = screen.getByRole("button", { name: "Sign in wallet" });
+      await waitFor(() => expect(sign).not.toBeDisabled());
+      await userEvent.click(sign);
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      expect(signTypedDataAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ primaryType: "WavePolicyReplace" })
+      );
+    });
+
+    it.each([
+      ["stale", /doesn't match the wave on the 6529 Network/],
+      ["other", /can't show everything this change does/],
+    ] as const)(
+      "offers nothing to sign when the check says %s",
+      async (kind, line) => {
+        jest
+          .spyOn(networkNames, "readWavePolicyChange")
+          .mockResolvedValue({ kind });
+        render(
+          <BrowserWalletRequestPanel
+            hash={await fragmentFor("wave-policy-replace")}
+          />
+        );
+        expect(await screen.findByText(line)).toBeInTheDocument();
+        expect(
+          screen.queryByRole("button", { name: "Sign in wallet" })
+        ).not.toBeInTheDocument();
+        expect(signTypedDataAsync).not.toHaveBeenCalled();
+      }
+    );
+
+    it("checks the change against the wave on the 6529 Network", async () => {
+      // The vector's document isn't in the store: nothing to sign yet.
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("wave-policy-replace")}
+        />
+      );
+      expect(
+        await screen.findByText(/couldn't check this change against the wave/)
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("shows a wallet leaving its identity, in full, then signs it", async () => {
+    render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("identity-remove")} />
+    );
+    expect(
+      await screen.findByText(
+        `Take this wallet, ${NETWORK_VECTOR_WALLET.toLowerCase()}, out of your identity.`
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/It can rejoin your identity at any time/)
+    ).toBeInTheDocument();
+    const sign = screen.getByRole("button", { name: "Sign in wallet" });
+    await waitFor(() => expect(sign).not.toBeDisabled());
+    await userEvent.click(sign);
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(signTypedDataAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ primaryType: "IdentityRemove" })
+    );
+  });
+
+  describe("a decision's pause, resume or archive", () => {
+    const DECISION = `0x${"da".repeat(32)}`;
+    const PRINCIPAL = `0x${"11".repeat(32)}`;
+    const OK_PAUSE = { kind: "ok", action: "pause" } as const;
+    const OK_ARCHIVE = {
+      kind: "ok",
+      action: "archive",
+      status: "published",
+    } as const;
+
+    it("shows a pause with its start, checks it against the decision, then signs it", async () => {
+      const read = jest
+        .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
+        .mockResolvedValue(OK_PAUSE);
+      render(
+        <BrowserWalletRequestPanel hash={await fragmentFor("wave-pause-set")} />
+      );
+      expect(
+        await screen.findByText(
+          /^Pause the results of decision 0xdada…dada from .+ until a wave manager resumes them\.$/
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Entries and voting continue while results are paused/)
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByText(/your identity manages this decision's wave/)
+      ).toBeInTheDocument();
+      expect(read).toHaveBeenCalledWith(
+        {
+          action: "pause",
+          decisionId: DECISION,
+          expectedConfigVersion: 4,
+          start: 1_800_000_220_000n,
+        },
+        PRINCIPAL,
+        1_800_000_220_000n,
+        expect.anything()
+      );
+      const sign = screen.getByRole("button", { name: "Sign in wallet" });
+      await waitFor(() => expect(sign).not.toBeDisabled());
+      await userEvent.click(sign);
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      expect(signTypedDataAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ primaryType: "WavePauseSet" })
+      );
+    });
+
+    it("says a resume cancels a pause that hasn't started", async () => {
+      jest
+        .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
+        .mockResolvedValue({
+          kind: "ok",
+          action: "resume",
+          start: NETWORK_VECTOR_NOW + 600_000,
+          started: false,
+        });
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("wave-pause-remove")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          "Resume the results of decision 0xdada…dada by removing its pause 2."
+        )
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByText(/this cancels the pause planned to start at/)
+      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Sign in wallet" })
+        ).not.toBeDisabled()
+      );
+    });
+
+    it.each([
+      [
+        "the signer isn't the wave's controller",
+        { kind: "notController", resultAt: null } as const,
+        /Only the wave's controller can archive a decision that has been published/,
+      ],
+      [
+        "the decision is designated",
+        { kind: "designated", resultAt: null } as const,
+        /wave's designated decision, so it can't be archived/,
+      ],
+      [
+        "the decision changed",
+        { kind: "changed", resultAt: null } as const,
+        /changed on the 6529 Network since this change was prepared/,
+      ],
+    ])("offers no archive to sign when %s", async (_case, answer, line) => {
+      jest
+        .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
+        .mockResolvedValue(answer);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("decision-archive")}
+        />
+      );
+      expect(
+        await screen.findByText("Archive decision 0xdada…dada.")
+      ).toBeInTheDocument();
+      expect(screen.getByText(/This can't be undone/)).toBeInTheDocument();
+      const notice = await screen.findByText(line);
+      expect(notice.closest('[role="alert"]')).not.toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+      expect(signTypedDataAsync).not.toHaveBeenCalled();
+    });
+
+    it("names the result time a late resume would meet", async () => {
+      jest
+        .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
+        .mockResolvedValue({
+          kind: "late",
+          resultAt: NETWORK_VECTOR_NOW + 300_000,
+        });
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("wave-pause-remove")}
+        />
+      );
+      const notice = await screen.findByText(
+        /This resume stays valid too close to the decision's next result, at \S/
+      );
+      expect(notice).toHaveTextContent(
+        new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(
+          NETWORK_VECTOR_NOW + 300_000
+        )
+      );
+      expect(notice.closest('[role="alert"]')).not.toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+    });
+
+    it.each([
+      [
+        "by its title on 6529.io",
+        true,
+        "Decision “Spring Open” in the wave “Main Stage”",
+      ],
+      [
+        "by its 6529 Network number without one",
+        false,
+        "6529 Network decision #1,077 in the wave “Main Stage”",
+      ],
+      [
+        "by its title when its wave's name can't be read",
+        "no wave name",
+        "Decision “Spring Open”",
+      ],
+    ])("names the decision %s", async (_case, titled, line) => {
+      jest
+        .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
+        .mockResolvedValue(OK_ARCHIVE);
+      const UUID = "1671d298-91fa-4b9f-9600-900dfbb057cf";
+      const answers: Record<string, unknown> = {
+        [`/v1/decisions/${DECISION}`]: {
+          data: { waveId: `0x${"05".repeat(32)}`, number: 1077 },
+        },
+        [`/v1/waves/0x${"05".repeat(32)}`]: { data: { legacyId: UUID } },
+        "/v1/ops": FEE_TOKEN_ANSWER,
+        "/browser-connector/signer": { signer: shell.address },
+      };
+      if (titled !== "no wave name") {
+        answers[`/api/waves/${UUID}`] = { name: "Main Stage" };
+      }
+      if (titled !== false) {
+        // Free text from the decision's creator, with a hidden override.
+        answers[`/api/v3/waves/${UUID}/competitions/${DECISION}`] = {
+          wave_id: UUID,
+          chain_id: DECISION,
+          title: "Spring‮ Open",
+        };
+      }
+      globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+        const path = new URL(String(input), "http://localhost").pathname;
+        const key = Object.keys(answers).find((k) => path === k);
+        return {
+          ok: key !== undefined,
+          json: async () => (key === undefined ? {} : answers[key]),
+        };
+      }) as unknown as typeof fetch;
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("decision-archive")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          (_, node) => node?.tagName === "LI" && node.textContent === line
+        )
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByText(
+          "From 6529 Network data: this decision is published."
+        )
+      ).toBeInTheDocument();
+    });
+
+    it.each([
+      [
+        "the draft was published",
+        OK_ARCHIVE,
+        /Review the current status and settings/,
+      ],
+      [
+        "the read failed",
+        { kind: "unavailable" },
+        /couldn't check this change against the decision/,
+      ],
+    ] as const)(
+      "withholds the wallet prompt when %s since the archive preview",
+      async (_, fresh, line) => {
+        jest
+          .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
+          .mockResolvedValueOnce({ ...OK_ARCHIVE, status: "draft" })
+          .mockResolvedValueOnce(fresh);
+        render(
+          <BrowserWalletRequestPanel
+            hash={await fragmentFor("decision-archive")}
+          />
+        );
+        const sign = await screen.findByRole("button", {
+          name: "Sign in wallet",
+        });
+        await waitFor(() => expect(sign).not.toBeDisabled());
+        await userEvent.click(sign);
+        expect(await screen.findByText(line)).toBeInTheDocument();
+        expect(signTypedDataAsync).not.toHaveBeenCalled();
+        expect(assign).not.toHaveBeenCalled();
+      }
+    );
+
+    it("keeps Sign off while it checks, and checks again after a failure", async () => {
+      let finish: (
+        value: decisionAdminChecks.DecisionAdminCheck
+      ) => void = () => undefined;
+      const read = jest
+        .spyOn(decisionAdminChecks, "readDecisionAdminCheck")
+        .mockReturnValueOnce(
+          new Promise((resolve) => {
+            finish = resolve;
+          })
+        )
+        .mockResolvedValue(OK_ARCHIVE);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("decision-archive")}
+        />
+      );
+      expect(
+        await screen.findByText(
+          /Checking this change against the decision on the 6529 Network/
+        )
+      ).toBeInTheDocument();
+      // The fee token is confirmed: only the decision's check holds Sign back.
+      await waitFor(() =>
+        expect(
+          screen.queryByText(/Checking which token the 6529 Network charges/)
+        ).not.toBeInTheDocument()
+      );
+      expect(
+        screen.getByRole("button", { name: "Sign in wallet" })
+      ).toBeDisabled();
+      finish({ kind: "unavailable" });
+      expect(
+        await screen.findByText(
+          /couldn't check this change against the decision/
+        )
+      ).toBeInTheDocument();
+      const retry = screen.getByRole("button", { name: "Check again" });
+      const notice = retry.closest('[role="alert"]');
+      retry.focus();
+      await userEvent.keyboard("{Enter}");
+      const sign = await screen.findByRole("button", {
+        name: "Sign in wallet",
+      });
+      await waitFor(() => expect(sign).not.toBeDisabled());
+      expect(notice).toHaveFocus();
+      expect(notice).toHaveAttribute("role", "status");
+      expect(read).toHaveBeenCalledTimes(2);
+      await userEvent.click(sign);
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      expect(signTypedDataAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ primaryType: "DecisionArchive" })
+      );
+    });
+  });
+
+  it("shows a proxy TDH grant: each holder in full with its TDH, what it covers and when it ends, then signs it", async () => {
+    render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("ptdh-grant-many")} />
+    );
+    expect(
+      await screen.findByText(
+        "Grant proxy TDH from your identity to 3 holders."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`Identity 0x${"22".repeat(32)}: 100 TDH`)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Wallet 0x4444444444444444444444444444444444444444: 200 TDH"
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`Identity 0x${"33".repeat(32)}: 300 TDH`)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^REP in category 0x/)).toBeInTheDocument();
+    expect(screen.getByText("NIC")).toBeInTheDocument();
+    expect(screen.getByText("February 14, 2027 (UTC)")).toBeInTheDocument();
+    expect(
+      screen.getByText(/The TDH stays your identity's/)
+    ).toBeInTheDocument();
+    const sign = screen.getByRole("button", { name: "Sign in wallet" });
+    await waitFor(() => expect(sign).not.toBeDisabled());
+    await userEvent.click(sign);
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(signTypedDataAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ primaryType: "PtdhGrant" })
+    );
+  });
+
+  it("groups every digit of the largest grant in the title and holder row", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("ptdh-grant-largest-amount")}
+      />
+    );
+    expect(
+      await screen.findByText(/Grant 18,446,744,073,709,551,615 proxy TDH/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Identity .*: 18,446,744,073,709,551,615 TDH/)
+    ).toBeInTheDocument();
+  });
+
+  it("shows a grant of everything to one wallet, checksummed", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("ptdh-grant-wallet")}
+      />
+    );
+    expect(
+      await screen.findByText(
+        "Grant 5 proxy TDH from your identity to the wallet 0x4444444444444444444444444444444444444444."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText("All votes and ratings")).toBeInTheDocument();
+  });
+
+  it("shows the grant id and new expiry before signing", async () => {
+    render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("ptdh-expiry")} />
+    );
+    expect(
+      await screen.findByText(
+        "Change the end date of proxy TDH grant 0x9a9a…9a9a."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText("February 14, 2027 (UTC)")).toBeInTheDocument();
+    expect(screen.getByText("Proxy TDH grant").parentElement).toHaveTextContent(
+      `0x${"9a".repeat(32)}`
+    );
+  });
+
+  it("shows the grant, target and signed rating using the grantor's budget", async () => {
+    render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("ptdh-rate-rep")} />
+    );
+    expect(
+      await screen.findByText(
+        /Use proxy TDH to set REP for identity .* in “Art” to -25/
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText(/uses its rating budget/)).toBeInTheDocument();
+    expect(screen.getByText("Proxy TDH grant").parentElement).toHaveTextContent(
+      `0x${"9a".repeat(32)}`
+    );
+    expect(screen.getByText("Rating target").parentElement).toHaveTextContent(
+      `0x${"22".repeat(32)}`
+    );
+  });
+
+  it("shows the end of a grant a wallet holds on its own", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("ptdh-revoke-held-by-wallet")}
+      />
+    );
+    expect(
+      await screen.findByText("End the proxy TDH grant 0x9a9a…9a9a.")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/grants this wallet holds on its own/)
+    ).toBeInTheDocument();
+    expect(screen.getByText("Grants it ends").parentElement).toHaveTextContent(
+      `0x${"9a".repeat(32)}`
+    );
+  });
+
+  describe("the cancel of a waiting change", () => {
+    const JOINING = `0x${"44".repeat(20)}` as const;
+    /** A join that applies from `appliesFromMs`; its cancel ends a minute before. */
+    const waiting = (appliesFromMs: number) => ({
+      kind: "join" as const,
+      wallet: JOINING,
+      appliesFromMs,
+      cancelEndsMs: appliesFromMs - 60_000,
+    });
+    // The vector's cancel stays valid until 2027-01-15 09:00 UTC.
+    const IN_TIME = Date.UTC(2027, 0, 16);
+    const TOO_CLOSE = Date.UTC(2027, 0, 15);
+
+    it("says what it cancels and that it can't be brought back, then signs it", async () => {
+      const read = jest
+        .spyOn(networkNames, "readWaitingChange")
+        .mockResolvedValue(waiting(IN_TIME));
+      render(
+        <BrowserWalletRequestPanel hash={await fragmentFor("policy-cancel")} />
+      );
+      expect(
+        await screen.findByText(
+          "Cancel your identity's waiting change 0xc4c4…c4c4."
+        )
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByText(
+          "The change: 0x4444444444444444444444444444444444444444 joins your identity on January 16, 2027, after 00:00 UTC"
+        )
+      ).toBeInTheDocument();
+      expect(read).toHaveBeenCalledWith(
+        `0x${"11".repeat(32)}`,
+        `0x${"c4".repeat(32)}`,
+        expect.anything()
+      );
+      expect(screen.getByText(/can't be brought back/)).toBeInTheDocument();
+      const sign = screen.getByRole("button", { name: "Sign in wallet" });
+      await waitFor(() => expect(sign).not.toBeDisabled());
+      await userEvent.click(sign);
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      expect(signTypedDataAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ primaryType: "PolicyCancel" })
+      );
+    });
+
+    it.each([
+      [
+        "no such change waits",
+        "notWaiting" as const,
+        /no such change waiting now.*would refuse this cancel and still charge its fee/,
+      ],
+      [
+        "the cancel stays valid too close to when the change applies",
+        waiting(TOO_CLOSE),
+        /stays valid too close to when its change applies, on January 15, 2027 from 00:00 UTC/,
+      ],
+      [
+        "the change can't be read",
+        null,
+        /couldn't read your identity's waiting changes/,
+      ],
+    ])("offers nothing to sign when %s", async (_case, change, line) => {
+      jest.spyOn(networkNames, "readWaitingChange").mockResolvedValue(change);
+      render(
+        <BrowserWalletRequestPanel hash={await fragmentFor("policy-cancel")} />
+      );
+      const notice = await screen.findByText(line);
+      expect(notice.closest('[role="alert"]')).not.toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+      expect(signTypedDataAsync).not.toHaveBeenCalled();
+    });
+
+    it("keeps Sign off while it reads the change", async () => {
+      jest
+        .spyOn(networkNames, "readWaitingChange")
+        .mockReturnValue(new Promise(() => undefined));
+      render(
+        <BrowserWalletRequestPanel hash={await fragmentFor("policy-cancel")} />
+      );
+      expect(
+        await screen.findByText(/Checking that this change is still waiting/)
+      ).toBeInTheDocument();
+      // The fee token is confirmed: only the change's read holds Sign back.
+      await waitFor(() =>
+        expect(
+          screen.queryByText(/Checking which token the 6529 Network charges/)
+        ).not.toBeInTheDocument()
+      );
+      expect(
+        screen.getByRole("button", { name: "Sign in wallet" })
+      ).toBeDisabled();
+    });
+
+    it("reads the change again on Check again, then signs once it waits", async () => {
+      const read = jest
+        .spyOn(networkNames, "readWaitingChange")
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValueOnce(waiting(IN_TIME));
+      render(
+        <BrowserWalletRequestPanel hash={await fragmentFor("policy-cancel")} />
+      );
+      expect(
+        await screen.findByText(/couldn't read your identity's waiting changes/)
+      ).toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole("button", { name: "Check again" })
+      );
+      const sign = await screen.findByRole("button", {
+        name: "Sign in wallet",
+      });
+      await waitFor(() => expect(sign).not.toBeDisabled());
+      expect(read).toHaveBeenCalledTimes(2);
+      await userEvent.click(sign);
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      expect(signTypedDataAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ primaryType: "PolicyCancel" })
+      );
+    });
+
+    it("refuses a cancel with no change id and says nothing was signed", async () => {
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("policy-cancel-zero-proposal")}
+        />
+      );
+      expect(
+        await screen.findByText(/nothing was signed/i)
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Sign in wallet" })
+      ).not.toBeInTheDocument();
+      expect(signTypedDataAsync).not.toHaveBeenCalled();
+    });
+  });
+
+  it("shows the wallet a join adds in full and signs only once the user confirms", async () => {
+    render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("identity-join")} />
+    );
+    expect(
+      await screen.findByText(
+        "Start adding the wallet 0x4444444444444444444444444444444444444444 to your identity."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("0x4444444444444444444444444444444444444444", {
+        selector: ".tw-sr-only",
+      })
+    ).toHaveClass("tw-sr-only");
+    expect(
+      screen.getByText(/This is the first of two signatures\./)
+    ).toBeInTheDocument();
+    // What the added wallet can do, yours included.
+    expect(
+      screen.getByText(/add or remove wallets, yours included/)
+    ).toBeInTheDocument();
+    const sign = screen.getByRole("button", { name: "Sign in wallet" });
+    expect(sign).toBeDisabled();
+    await userEvent.click(
+      screen.getByRole("checkbox", {
+        name: "I control this wallet, and I want it to sign for my identity.",
+      })
+    );
+    await waitFor(() => expect(sign).not.toBeDisabled());
+    await userEvent.click(sign);
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(signTypedDataAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ primaryType: "IdentityJoin" })
+    );
+  });
+
+  it("starts a join for another wallet unticked, even after the last one was ticked", async () => {
+    const confirm = {
+      name: "I control this wallet, and I want it to sign for my identity.",
+    };
+    const { rerender } = render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("identity-join")} />
+    );
+    await screen.findByText(/^Start adding the wallet 0x4444/);
+    await userEvent.click(screen.getByRole("checkbox", confirm));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Sign in wallet" })
+      ).not.toBeDisabled()
+    );
+    // The same request, now naming another wallet to add.
+    const join = buildNetworkVectors().find(
+      (item) => item.name === "identity-join"
+    );
+    if (!join) throw new Error("identity-join");
+    const typed = JSON.parse(join.params[1]) as {
+      message: { body: Record<string, unknown> };
+    };
+    typed.message.body["wallet"] = "0x5555555555555555555555555555555555555555";
+    rerender(
+      <BrowserWalletRequestPanel
+        hash={await fragmentForRequest("eth_signTypedData_v4", [
+          NETWORK_VECTOR_WALLET,
+          JSON.stringify(typed),
+        ])}
+      />
+    );
+    expect(
+      await screen.findByText(/^Start adding the wallet 0x5555/)
+    ).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", confirm)).not.toBeChecked();
+    expect(
+      screen.getByRole("button", { name: "Sign in wallet" })
+    ).toBeDisabled();
+  });
+
+  it("shows a high-impact delegation for the identity with its delegate, tokens and expiry", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("delegation-set-identity")}
+      />
+    );
+    expect(
+      await screen.findByText(
+        "Let 0x4444444444444444444444444444444444444444 act for your identity, every wallet in it, for use case 2 (Minting / Allowlist) on The Memes."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Every token in the collection")
+    ).toBeInTheDocument();
+    expect(screen.getByText("Never")).toBeInTheDocument();
+    // The panel keeps its own (empty) alert box too, so look for the text.
+    expect(screen.getByText(/This is a high-impact use case/)).toHaveAttribute(
+      "role",
+      "alert"
+    );
+    const sign = screen.getByRole("button", { name: "Sign in wallet" });
+    await waitFor(() => expect(sign).not.toBeDisabled());
+    await userEvent.click(sign);
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(signTypedDataAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ primaryType: "DelegationSet" })
+    );
+  });
+
+  it("shows a revoke of the wallet's own delegation", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("delegation-revoke-own-wallet")}
+      />
+    );
+    expect(
+      await screen.findByText(
+        "Revoke the delegation to 0x4444444444444444444444444444444444444444 for use case 2 (Minting / Allowlist) on The Memes."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/this wallet's own delegation/)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/This is a high-impact use case/)
+    ).not.toBeInTheDocument();
   });
 
   it("offers no website link where the refusal gives other advice", async () => {

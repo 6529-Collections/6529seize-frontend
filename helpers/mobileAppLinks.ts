@@ -28,6 +28,7 @@ export const MOBILE_APP_EXCLUDED_ROUTES = [
   "/tools/app-wallets",
   "/auth",
   "/api",
+  "/tools/api",
 ] as const;
 
 export function isMobileAppDestination(path: string): boolean {

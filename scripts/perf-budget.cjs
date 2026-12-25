@@ -266,12 +266,18 @@ function measure({ nextDir, budget }) {
   }
 
   const targets = {};
+  const targetFiles = {};
   for (const target of budget.targets) {
     const files =
       target.route === null ? rootFiles : routeFiles.get(target.id);
     targets[target.id] = sumFiles(files, sizeOf);
+    targetFiles[target.id] = [...files]
+      .map((file) => ({ file, ...sizeOf(file) }))
+      .sort(
+        (a, b) => b.brotli_bytes - a.brotli_bytes || a.file.localeCompare(b.file)
+      );
   }
-  return { targets, files: sizeOf.fileCount() };
+  return { targets, files: sizeOf.fileCount(), targetFiles };
 }
 
 function toleranceFor(budgetBytes, tolerance) {
@@ -357,6 +363,31 @@ function formatDelta(bytes) {
   return bytes > 0 ? `+${formatBytes(bytes)}` : formatBytes(bytes);
 }
 
+// Lists one target's first-load files, largest first, so a change in the
+// total can be traced to the files that grew, using CI job logs alone.
+function renderFileList(budget, measurement, targetId) {
+  const target = budget.targets.find((item) => item.id === targetId);
+  const files = measurement.targetFiles[targetId];
+  if (!target || !files) {
+    throw new Error(`perf-budget: --list-files names an unknown target ${targetId}.`);
+  }
+  const total = measurement.targets[targetId];
+  const lines = [
+    "",
+    `### ${target.label ?? target.id} files`,
+    "",
+    `${files.length} files, ${formatBytes(total.brotli_bytes)} brotli, largest first.`,
+    "",
+    "| File | Brotli | Gzip | Raw |",
+    "|---|---:|---:|---:|",
+    ...files.map(
+      (item) =>
+        `| \`${item.file}\` | ${formatBytes(item.brotli_bytes)} | ${formatBytes(item.gzip_bytes)} | ${formatBytes(item.raw_bytes)} |`
+    ),
+  ];
+  return `${lines.join("\n")}\n`;
+}
+
 function renderMarkdown(result) {
   const lines = [
     "## First-load JavaScript budget",
@@ -388,7 +419,7 @@ function renderMarkdown(result) {
 }
 
 function parseArgs(argv) {
-  const options = { update: false, report: null, nextDir: ".next", budgetPath: DEFAULT_BUDGET_PATH };
+  const options = { update: false, report: null, nextDir: ".next", budgetPath: DEFAULT_BUDGET_PATH, listFiles: "root" };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === "--") {
@@ -396,7 +427,12 @@ function parseArgs(argv) {
     }
     if (argument === "--update") {
       options.update = true;
-    } else if (argument === "--report" || argument === "--next-dir" || argument === "--budget") {
+    } else if (
+      argument === "--report" ||
+      argument === "--next-dir" ||
+      argument === "--budget" ||
+      argument === "--list-files"
+    ) {
       const value = argv[index + 1];
       if (!value || value.startsWith("--")) {
         throw new Error(`perf-budget: ${argument} needs a value.`);
@@ -405,9 +441,10 @@ function parseArgs(argv) {
       if (argument === "--report") options.report = value;
       if (argument === "--next-dir") options.nextDir = value;
       if (argument === "--budget") options.budgetPath = value;
+      if (argument === "--list-files") options.listFiles = value === "none" ? null : value;
     } else {
       throw new Error(
-        `perf-budget: unknown argument ${argument}; use --update, --report <file>, --next-dir <dir> or --budget <file>.`
+        `perf-budget: unknown argument ${argument}; use --update, --report <file>, --next-dir <dir>, --budget <file> or --list-files <target|none>.`
       );
     }
   }
@@ -429,7 +466,7 @@ function run(argv, { cwd = process.cwd(), stdout = process.stdout, env = process
     fs.mkdirSync(path.dirname(reportPath), { recursive: true });
     fs.writeFileSync(
       reportPath,
-      `${JSON.stringify({ schema_version: SCHEMA_VERSION, ...measurement }, null, 2)}\n`
+      `${JSON.stringify({ schema_version: SCHEMA_VERSION, targets: measurement.targets, files: measurement.files }, null, 2)}\n`
     );
   }
 
@@ -447,7 +484,10 @@ function run(argv, { cwd = process.cwd(), stdout = process.stdout, env = process
   }
 
   const result = compare(budget, measurement);
-  const markdown = `${renderMarkdown(result)}
+  const fileList = options.listFiles
+    ? renderFileList(budget, measurement, options.listFiles)
+    : "";
+  const markdown = `${renderMarkdown(result)}${fileList}
 Compressed ${measurement.files} files in ${elapsedSeconds}s.
 `;
   stdout.write(markdown);
@@ -473,6 +513,7 @@ module.exports = {
   measure,
   normalizeAssetPath,
   parseArgs,
+  renderFileList,
   renderMarkdown,
   run,
   toleranceFor,

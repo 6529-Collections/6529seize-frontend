@@ -11,6 +11,7 @@
  * Do not edit the class manually.
  */
 
+import { ApiIdentityOverview } from '../models/ApiIdentityOverview';
 import { ApiNotificationDropReactedReactor } from '../models/ApiNotificationDropReactedReactor';
 import { ApiNotificationPollVoteOption } from '../models/ApiNotificationPollVoteOption';
 import { ApiSubscriptionCoverageNotificationRisk } from '../models/ApiSubscriptionCoverageNotificationRisk';
@@ -39,7 +40,7 @@ export class ApiNotificationAdditionalContextV2 {
     'submitted_at'?: number;
     'reason'?: ApiVotingCreditReleaseReason;
     /**
-    * Submission title saved before winning or deletion.
+    * Submission title when the credit was released: before a win or deletion, or the edited title after an edit.
     */
     'submission_title'?: string;
     /**
@@ -69,7 +70,14 @@ export class ApiNotificationAdditionalContextV2 {
     'rater_rating'?: number;
     'total'?: number;
     'category'?: string;
-    'vote'?: number;
+    /**
+    * For IDENTITY_REP and IDENTITY_NIC: the identity that set the rating as the rater\'s proxy, when it can be named. The rater is the identity that granted it proxy TDH. It\'s left out when you muted or blocked that identity. Naming it is best effort, so a rating without `proxy` isn\'t proof that no proxy set it.
+    */
+    'proxy'?: ApiIdentityOverview;
+    /**
+    * Null for an ALL_DROPS notification.
+    */
+    'vote'?: number | null;
     'vote_change'?: number;
     'total_vote'?: number;
     'reaction'?: string;
@@ -232,6 +240,12 @@ export class ApiNotificationAdditionalContextV2 {
             "name": "category",
             "baseName": "category",
             "type": "string",
+            "format": ""
+        },
+        {
+            "name": "proxy",
+            "baseName": "proxy",
+            "type": "ApiIdentityOverview",
             "format": ""
         },
         {

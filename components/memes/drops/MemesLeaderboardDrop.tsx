@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-art-submission";
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import ContentModerationDropActions from "@/components/content-moderation/ContentModerationDropActions";
 import ReportDropModal from "@/components/content-moderation/ReportDropModal";
@@ -17,6 +18,8 @@ import WaveDropMobileMenuCopyLink from "@/components/waves/drops/WaveDropMobileM
 import WaveDropMobileMenuOpen from "@/components/waves/drops/WaveDropMobileMenuOpen";
 import MemesArtSubmissionModal from "@/components/waves/memes/LazyMemesArtSubmissionModal";
 import { MemesArtResubmitAction } from "@/components/waves/memes/submission/MemesArtResubmitAction";
+import { MemesArtEditActionSlot } from "@/components/waves/memes/submission/edit/MemesArtEditActionSlot";
+import { useEntryEditFormOwner } from "@/components/waves/memes/submission/edit/entryEditFormOwnerContext";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ImageScale } from "@/helpers/image.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -73,8 +76,11 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
   const [isVotingModalOpen, setIsVotingModalOpen] = useState<boolean>(false);
   const [isResubmitModalOpen, setIsResubmitModalOpen] =
     useState<boolean>(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
+  const editFormOwner = useEntryEditFormOwner();
   const [isReportOpen, setIsReportOpen] = useState(false);
   const openResubmitAfterMenuCloseRef = useRef<boolean>(false);
+  const openEditAfterMenuCloseRef = useRef<boolean>(false);
   const locale = useBrowserLocale();
   const {
     cardRef,
@@ -104,6 +110,7 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
 
   const clearDeferredResubmitOpen = useCallback(() => {
     openResubmitAfterMenuCloseRef.current = false;
+    openEditAfterMenuCloseRef.current = false;
   }, []);
 
   const handleInteractionStart = useCallback(() => {
@@ -145,24 +152,38 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
     handleMobileMenuClose();
   }, [handleMobileMenuClose]);
 
+  const openEditAfterMobileMenuCloses = useCallback(() => {
+    openEditAfterMenuCloseRef.current = true;
+    handleMobileMenuClose();
+  }, [handleMobileMenuClose]);
+
+  // The touch menu opens at most one form once it has left: the menu item
+  // that set its flag (each item closes the menu as it sets it).
   const handleMobileMenuAfterLeave = useCallback(() => {
-    if (!openResubmitAfterMenuCloseRef.current) {
+    const opensEdit = openEditAfterMenuCloseRef.current;
+    if (!openResubmitAfterMenuCloseRef.current && !opensEdit) {
       return;
     }
 
     clearDeferredResubmitOpen();
+    if (opensEdit) {
+      // A leaderboard owns the form, so a save that moves this card keeps it.
+      if (editFormOwner && wave) editFormOwner({ drop, wave });
+      else setIsEditModalOpen(true);
+      return;
+    }
     setIsResubmitModalOpen(true);
-  }, [clearDeferredResubmitOpen]);
+  }, [clearDeferredResubmitOpen, drop, editFormOwner, wave]);
 
   const firstPart = drop.parts.at(0);
   const title =
     getNonEmptyText(drop.title) ??
     getMetadataValue(drop, "title") ??
-    "Artwork Title";
+    t(locale, "waves.artSubmission.card.fallbackTitle");
   const description =
     getNonEmptyText(firstPart?.content) ??
     getMetadataValue(drop, "description") ??
-    "This is an artwork submission for The Memes collection.";
+    t(locale, "waves.artSubmission.card.fallbackDescription");
 
   // Get artwork media URL if available
   const artworkMedia = firstPart?.media.at(0);
@@ -229,7 +250,7 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
               >
                 {/* Artist info section */}
                 <div className="tw-p-4 tw-pb-3">
-                  <div className="tw-flex tw-items-center tw-justify-between tw-gap-4">
+                  <div className="tw-flex tw-items-start tw-justify-between tw-gap-4">
                     <MemesLeaderboardDropArtistInfo
                       drop={drop}
                       isNativeTouch={opensWholeCard}
@@ -238,6 +259,7 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
                       {!hasTouchScreen && (
                         <>
                           <WaveDropActionsOpen drop={drop} />
+                          <MemesArtEditActionSlot drop={drop} wave={wave} />
                           <MemesArtResubmitAction
                             drop={drop}
                             wave={wave}
@@ -383,6 +405,13 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
                   }}
                 />
 
+                <MemesArtEditActionSlot
+                  drop={drop}
+                  wave={wave}
+                  variant="menu"
+                  onOpenModal={openEditAfterMobileMenuCloses}
+                />
+
                 <MemesArtResubmitAction
                   drop={drop}
                   wave={wave}
@@ -409,6 +438,15 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
             sourceDrop={drop}
             onClose={() => setIsResubmitModalOpen(false)}
             onSourceDropDeleted={onSourceDropDeleted}
+          />
+        )}
+        {wave && isEditModalOpen && (
+          <MemesArtSubmissionModal
+            isOpen={isEditModalOpen}
+            wave={wave}
+            sourceDrop={drop}
+            editing
+            onClose={() => setIsEditModalOpen(false)}
           />
         )}
         <ReportDropModal

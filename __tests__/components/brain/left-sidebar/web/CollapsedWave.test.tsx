@@ -144,6 +144,24 @@ describe("CollapsedWave", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the wave name verbatim in a singular unread announcement", () => {
+    renderCollapsedWave({
+      formattedWaveName: "Étude {count}",
+      wave: createMockMinimalWave({
+        unreadDropsCount: 1,
+        newDropsCount: {
+          count: 1,
+          latestDropTimestamp: 123,
+          firstUnreadSerialNo: null,
+        },
+      }),
+    });
+
+    expect(screen.getByRole("link")).toHaveAccessibleName(
+      "Étude {count}, 1 unread drop"
+    );
+  });
+
   it("omits unread subwaves from the collapsed link name when there are none", () => {
     renderCollapsedWave();
 

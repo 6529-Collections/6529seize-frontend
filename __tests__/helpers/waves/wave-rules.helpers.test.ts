@@ -1,5 +1,18 @@
+import "@/i18n/namespaces/wave-feedback";
+import { loadLocaleMessages, t } from "@/i18n/messages";
+import { getChatLinkRestrictionMessage } from "@/helpers/waves/chat-link-restriction.helpers";
+import { getIdentitySubmissionMetadataErrors } from "@/components/waves/utils/identitySubmissionMetadataValidation";
+import { formatApprovalCountdownTime } from "@/helpers/waves/approve-wave.helpers";
+import { formatSlowModeInterval } from "@/helpers/waves/slow-mode.helpers";
+import {
+  getCreateWaveGroupLabel,
+  getCreateWaveStepLabel,
+  getWaveVoteScopeMaxLabel,
+} from "@/helpers/waves/waves.constants";
 import { buildCreateWaveReview } from "@/helpers/waves/create-wave-review.helpers";
 import {
+  CreateWaveGroupConfigType,
+  CreateWaveStep,
   CreateWaveOutcomeType,
   CreateWaveOutcomeConfigWinnersCreditValueType,
 } from "@/types/waves.types";
@@ -8,7 +21,10 @@ import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import { ApiWaveMetadataType } from "@/generated/models/ApiWaveMetadataType";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { buildWaveRules } from "@/helpers/waves/wave-rules.helpers";
-import { getScopeRuleValue } from "@/helpers/waves/wave-rules.shared";
+import {
+  getCardSetLabel,
+  getScopeRuleValue,
+} from "@/helpers/waves/wave-rules.shared";
 import {
   LOCAL_DISPLAY_TIME_ZONE,
   type DisplayTimeZone,
@@ -78,6 +94,116 @@ const createConfig = (): CreateWaveConfig => ({
       approvedTabLabel: "",
     },
   },
+});
+
+describe("localized Wave feedback", () => {
+  const locale = "fr-FR";
+
+  beforeAll(async () => {
+    await loadLocaleMessages(locale);
+  });
+
+  it("uses the review locale while preserving authored fields and unit identifiers", () => {
+    const base = createConfig();
+    const config = {
+      ...base,
+      overview: { ...base.overview, name: "Approval" },
+      drops: {
+        ...base.drops,
+        requiredMetadata: [{ key: "Text", type: ApiWaveMetadataType.String }],
+      },
+      voting: { ...base.voting, category: "Public" },
+    };
+    const rules = buildCreateWaveReview({ config, groupsCache: {}, locale });
+    const rows = rules.automatic.flatMap((section) => section.rows);
+    const byId = (id: string) => rows.find((row) => row.id === id);
+    expect(byId("can-drop")).toMatchObject({
+      label: t(locale, "waveFeedback.access.drop"),
+      value: t(locale, "waves.create.groups.selectedGroup"),
+    });
+    expect(byId("can-drop")?.label).not.toBe("Who can drop");
+    expect(byId("credit-category")?.value).toBe("Public");
+    expect(byId("credit-type")?.value).toBe("Rep");
+    expect(byId("required-metadata")?.value).toBe(
+      `Text (${t(locale, "waveFeedback.submission.metadataText")})`
+    );
+    expect(byId("approval-hold")?.value).toBe("2min");
+    expect(rules.custom).toEqual({
+      binding: config.drops.terms,
+      display: config.display.customRules,
+      signatureRequired: true,
+    });
+  });
+
+  it("localizes the reserved key error without changing metadata keys or validation", () => {
+    const metadata = [
+      { id: "internal", key: " Identity " },
+      { id: "user", key: "identité" },
+    ];
+    expect(
+      getIdentitySubmissionMetadataErrors({
+        metadata,
+        locale,
+        isIdentitySubmissionExperience: true,
+      })
+    ).toEqual({
+      internal: t(locale, "waveFeedback.validation.reservedIdentityName"),
+    });
+    expect(
+      getIdentitySubmissionMetadataErrors({
+        metadata,
+        locale,
+        isIdentitySubmissionExperience: false,
+      })
+    ).toEqual({});
+    expect(getChatLinkRestrictionMessage(locale)).not.toBe(
+      "Links are not allowed in this wave"
+    );
+    expect(getChatLinkRestrictionMessage("en-US")).toBe(
+      "Links are not allowed in this wave"
+    );
+  });
+
+  it("shares translated labels across setup, group picker, and voting limits", () => {
+    expect(
+      getCreateWaveStepLabel({
+        step: CreateWaveStep.DATES,
+        waveType: ApiWaveType.Rank,
+        locale,
+      })
+    ).toBe(t(locale, "waves.create.dates.title"));
+    expect(
+      getCreateWaveGroupLabel(
+        locale,
+        ApiWaveType.Chat,
+        CreateWaveGroupConfigType.CAN_VOTE
+      )
+    ).toBe(t(locale, "waveFeedback.access.rate"));
+    expect(
+      getCreateWaveGroupLabel(
+        locale,
+        ApiWaveType.Rank,
+        CreateWaveGroupConfigType.CAN_VOTE
+      )
+    ).toBe(t(locale, "waveFeedback.access.vote"));
+    expect(getWaveVoteScopeMaxLabel(ApiWaveCreditScope.Drop, locale)).toBe(
+      t(locale, "waveFeedback.vote.maxDrop")
+    );
+    expect(getWaveVoteScopeMaxLabel(null)).toBe("Max for wave");
+  });
+
+  it("keeps countdown rounding, hidden groups, and card IDs intact", () => {
+    expect(formatApprovalCountdownTime(59_999, locale)).toBe("<1min");
+    expect(formatSlowModeInterval(120_000, locale)).toBe("2min");
+    expect(
+      getScopeRuleValue({
+        scope: { group: { chain_id: null, is_hidden: true } },
+        fallback: "Public",
+        locale,
+      })
+    ).toEqual({ value: t(locale, "waves.chatSettings.access.privateGroup") });
+    expect(getCardSetLabel([{ token_id: 1200 }], locale)).toBe("#1200");
+  });
 });
 
 describe("wave-rules.helpers", () => {
@@ -535,7 +661,7 @@ describe("wave-rules.helpers", () => {
   it("keeps hidden scope groups private and non-interactive", () => {
     expect(
       getScopeRuleValue({
-        scope: { group: { is_hidden: true } },
+        scope: { group: { chain_id: null, is_hidden: true } },
         fallback: "Anyone",
       })
     ).toEqual({
@@ -560,6 +686,7 @@ describe("wave-rules.helpers", () => {
         scope: {
           group: {
             id: "dm-1",
+            chain_id: null,
             name: "Private conversation",
             is_hidden: false,
             is_direct_message: true,
@@ -576,7 +703,7 @@ describe("wave-rules.helpers", () => {
     expect(
       getScopeRuleValue({
         scope: {
-          group: { is_hidden: false },
+          group: { chain_id: null, is_hidden: false },
         },
         fallback: "Anyone",
       })
@@ -593,6 +720,7 @@ describe("wave-rules.helpers", () => {
           scope: {
             group: {
               id: "artists & curators",
+              chain_id: null,
               ...(name ? { name } : {}),
               is_hidden: false,
             },
@@ -778,6 +906,20 @@ describe("create-wave final review", () => {
           )
           .map((row) => [row.id, row.value])
       );
+
+    it("applies the requested time zone to translated existing rules", async () => {
+      const locale = "fr-FR";
+      await loadLocaleMessages(locale);
+      const { automatic } = buildWaveRules({
+        wave: makeWave(OPENS, CLOSES),
+        locale,
+        zone: { timeZone: "UTC", isLocal: false },
+      });
+      const rows = automatic.flatMap((section) => section.rows);
+      const first = rows.find((row) => row.id === "first-decision");
+      expect(first?.label).toBe(t(locale, "waveFeedback.schedule.firstResult"));
+      expect(first?.value).toMatch(/02\/01\/2026.*00:30.*UTC/);
+    });
 
     it("keeps the device-zone schedule unchanged when local", () => {
       // Built from local parts: the device zone prints this wall clock in

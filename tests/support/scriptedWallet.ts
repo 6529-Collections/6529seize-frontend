@@ -100,6 +100,8 @@ export class ScriptedWalletKey {
 export interface ScriptedWalletState {
   authorized: boolean;
   readonly signatures: ScriptedSignature[];
+  /** While set, typed-data requests wait for it, as a person reading the prompt would. */
+  gate?: Promise<void> | null;
 }
 
 const failure = (code: number, message: string): ScriptedWalletReply => ({
@@ -285,6 +287,9 @@ export async function handleScriptedWalletRequest(
       if (!state.authorized) {
         return failure(PROVIDER_ERROR.unauthorized, "Not connected.");
       }
+      if (state.gate) {
+        await state.gate;
+      }
       return await signTypedDataRequest(key, state, params);
     default:
       return failure(
@@ -303,6 +308,11 @@ export interface InstalledScriptedWallet {
   typedDataSignatures(
     primaryType: string
   ): Extract<ScriptedSignature, { method: "eth_signTypedData_v4" }>[];
+  /**
+   * Holds the next typed-data requests open until the returned release is
+   * called, so a test can read the page while the wallet's prompt is up.
+   */
+  holdTypedData(): () => void;
 }
 
 /** Runs in the page before any app script. Kept free of closures. */
@@ -405,5 +415,15 @@ export async function installScriptedWallet(
           signature.method === "eth_signTypedData_v4" &&
           signature.primaryType === primaryType
       ),
+    holdTypedData: () => {
+      let release = () => {};
+      state.gate = new Promise<void>((resolve) => {
+        release = () => {
+          state.gate = null;
+          resolve();
+        };
+      });
+      return release;
+    },
   };
 }

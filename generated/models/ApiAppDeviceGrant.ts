@@ -14,16 +14,19 @@
 import { HttpFile } from '../http/http';
 
 /**
-* The fields of an EIP-712 DeviceGrant (domain \"6529 Device Grant\", version 1, or version 2 with `uint16[] ciphersuites` in place of `uint16 ciphersuite`; the 6529 pre-genesis salt). The statement is not sent: the server renders it from these fields.
+* The fields of the EIP-712 typed data that the wallet signs. The domain is {\"name\": \"6529 Device Grant\", \"version\": \"1\", \"salt\": keccak256(\"6529 Network pre-genesis interim 1\")} and the primary type is `DeviceGrant(string statement, address wallet, bytes32 deviceKey, string scopes, bytes32 mlsDeviceKey, uint16 ciphersuite, uint64 issuedAt, uint64 expiresAt, string origin)`. The message holds these fields with scopes joined by commas. A grant without an encrypted-messages key signs 32 zero bytes as mlsDeviceKey and 0 as ciphersuite. Version 2 uses domain version \"2\" and `uint16[] ciphersuites` in place of `uint16 ciphersuite`.  The statement is not sent: the server renders it from these fields, and the wallet must sign exactly that text. Without an encrypted-messages key it reads \"Turn on signed messages on this device until {date}. This device will sign your {scopes} so anyone can verify they came from your wallet. It can\'t move funds, change your handle, add devices or act as an admin. No transaction, no gas, no token approvals. (Device key {key})\". {date} is the UTC date of expires_at, such as \"29 Apr 2027\". {scopes} names each scope as posts, edits, deletes, reactions or votes, joined as \"posts, edits and reactions\". {key} is the first and last 8 hex characters of device_key joined by \"...\".  The grant id is the EIP-712 hash of the typed data, in lowercase hex.
 */
 export class ApiAppDeviceGrant {
+    /**
+    * The signing wallet, which must be the signed-in wallet.
+    */
     'wallet': string;
     /**
-    * The Ed25519 signing key.
+    * The device\'s Ed25519 public key: 0x and the 32-byte key in lowercase hex.
     */
     'device_key': string;
     /**
-    * Canonical order post, edit, delete, react, vote; must include post.
+    * What the device may sign, from post, edit, delete, react and vote. The list keeps that order and must include post.
     */
     'scopes': Array<string>;
     /**
@@ -35,7 +38,7 @@ export class ApiAppDeviceGrant {
     */
     'ciphersuite'?: number | null;
     /**
-    * 1 (or absent): domain version \"1\" with `uint16 ciphersuite`. 2: domain version \"2\" with `uint16[] ciphersuites` (D172).
+    * 1 (or absent): domain version \"1\" with `uint16 ciphersuite`. 2: domain version \"2\" with `uint16[] ciphersuites`.
     */
     'version'?: number;
     /**
@@ -43,15 +46,15 @@ export class ApiAppDeviceGrant {
     */
     'ciphersuites'?: Array<number>;
     /**
-    * Unix seconds.
+    * Unix seconds. Registration accepts a grant issued within the last 24 hours.
     */
     'issued_at': number;
     /**
-    * Unix seconds, minute aligned, at most 181 days after issued_at.
+    * Unix seconds, a multiple of 60, at most 181 days after issued_at.
     */
     'expires_at': number;
     /**
-    * Printable ASCII, e.g. 6529.io or \"6529 Desktop\".
+    * Where the wallet signed the grant, in printable ASCII: the web host of the API environment (6529.io for api.6529.io, staging.6529.io for api.staging.6529.io) or a 6529 app\'s name, such as \"6529 Desktop\". The API logs an origin it does not recognize for its host and can be set to refuse it. 6529.io does not show drops signed under a grant with an unrecognized origin as verified.
     */
     'origin': string;
 

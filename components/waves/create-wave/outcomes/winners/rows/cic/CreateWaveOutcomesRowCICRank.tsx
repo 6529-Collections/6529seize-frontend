@@ -1,4 +1,7 @@
-import { formatLargeNumber } from "@/helpers/Helpers";
+import "@/i18n/namespaces/wave-stream-controls";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import { formatNumber } from "@/i18n/format";
 import type { CreateWaveOutcomeConfig } from "@/types/waves.types";
 import {
   CREATE_WAVE_OUTCOME_ROW_ACTION_CLASSES,
@@ -14,6 +17,7 @@ export default function CreateWaveOutcomesRowCICRank({
   readonly outcome: CreateWaveOutcomeConfig;
   readonly removeOutcome: () => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <div className={CREATE_WAVE_OUTCOME_ROW_SURFACE_CLASSES}>
       <div className={CREATE_WAVE_OUTCOME_ROW_HEADER_GRID_CLASSES}>
@@ -22,7 +26,7 @@ export default function CreateWaveOutcomesRowCICRank({
           <button
             type="button"
             onClick={removeOutcome}
-            aria-label="Remove"
+            aria-label={t(locale, "waves.create.outcomes.remove")}
             className={CREATE_WAVE_OUTCOME_ROW_ACTION_CLASSES}
           >
             <svg
@@ -45,8 +49,14 @@ export default function CreateWaveOutcomesRowCICRank({
       </div>
       <div className="tw-mt-2 tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1">
         <p className="tw-mb-0 tw-text-nowrap tw-text-sm tw-font-normal tw-text-white">
-          Total: {formatLargeNumber(outcome.winnersConfig?.totalAmount ?? 0)}{" "}
-          NIC
+          {t(locale, "waveStreamControls.remaining.outcomeTotal", {
+            amount: formatNumber(
+              locale,
+              outcome.winnersConfig?.totalAmount ?? 0,
+              { notation: "compact", maximumFractionDigits: 1 }
+            ),
+            unit: "NIC",
+          })}
         </p>
         <div className="tw-flex tw-items-center tw-gap-x-2">
           <svg
@@ -65,8 +75,13 @@ export default function CreateWaveOutcomesRowCICRank({
             />
           </svg>
           <p className="tw-mb-0 tw-text-sm tw-font-medium tw-text-primary-400">
-            Winners:{" "}
-            {formatLargeNumber(outcome.winnersConfig?.winners.length ?? 0)}
+            {t(locale, "waveStreamControls.remaining.winners", {
+              count: formatNumber(
+                locale,
+                outcome.winnersConfig?.winners.length ?? 0,
+                { notation: "compact", maximumFractionDigits: 1 }
+              ),
+            })}
           </p>
         </div>
       </div>

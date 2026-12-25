@@ -49,6 +49,26 @@ describe("TwitterPreviewCard", () => {
     });
   });
 
+  it("names the avatar link even when the author image and name are missing", async () => {
+    const href = "https://x.com/artist/status/2049202644879565155";
+    mockedFetchTwitterPreview.mockResolvedValue({
+      tweetId: "2049202644879565155",
+      url: href,
+      authorName: "  ",
+      authorHandle: "artist",
+      authorUrl: "https://x.com/artist",
+      text: "An artwork",
+    });
+    render(<TwitterPreviewCard href={href} tweetId="2049202644879565155" />);
+    const card = await screen.findByTestId("twitter-post-preview");
+    expect(screen.getByText("artist")).toHaveClass("tw-min-h-6");
+    expect(screen.getByText("@artist")).toHaveClass("tw-min-h-6");
+    expect(card.querySelector('a[aria-label="artist"]')).toHaveAttribute(
+      "href",
+      "https://x.com/artist"
+    );
+  });
+
   it("renders oEmbed metadata in a tweet-like card", async () => {
     mockedFetchTwitterPreview.mockResolvedValue({
       tweetId: "2049202644879565155",
@@ -133,32 +153,37 @@ describe("TwitterPreviewCard", () => {
     ["UTC", /^7:02\sPM, Apr 28, 2026$/],
     ["America/Los_Angeles", /^12:02\sPM, Apr 28, 2026$/],
     ["Pacific/Auckland", /^7:02\sAM, Apr 29, 2026$/],
-  ])("shows the post time in the viewer's zone (%s)", async (zone, expected) => {
-    mockedFetchTwitterPreview.mockResolvedValue({
-      tweetId: "2049202644879565155",
-      url: "https://x.com/Mayudropsphotos/status/2049202644879565155",
-      authorName: "Mayudrops",
-      authorHandle: "Mayudropsphotos",
-      text: "These jobs won't be here forever.",
-      createdAtIso: "2026-04-28T19:02:00.000Z",
-    });
-    const restoreTimeZone = mockDefaultTimeZone(zone);
-    try {
-      render(
-        <TwitterPreviewCard
-          href="https://x.com/Mayudropsphotos/status/2049202644879565155"
-          tweetId="2049202644879565155"
-        />
-      );
-
-      await waitFor(() => {
-        expect(screen.getByTestId("twitter-post-preview")).toBeInTheDocument();
+  ])(
+    "shows the post time in the viewer's zone (%s)",
+    async (zone, expected) => {
+      mockedFetchTwitterPreview.mockResolvedValue({
+        tweetId: "2049202644879565155",
+        url: "https://x.com/Mayudropsphotos/status/2049202644879565155",
+        authorName: "Mayudrops",
+        authorHandle: "Mayudropsphotos",
+        text: "These jobs won't be here forever.",
+        createdAtIso: "2026-04-28T19:02:00.000Z",
       });
-      expect(screen.getByText(expected)).toBeInTheDocument();
-    } finally {
-      restoreTimeZone();
+      const restoreTimeZone = mockDefaultTimeZone(zone);
+      try {
+        render(
+          <TwitterPreviewCard
+            href="https://x.com/Mayudropsphotos/status/2049202644879565155"
+            tweetId="2049202644879565155"
+          />
+        );
+
+        await waitFor(() => {
+          expect(
+            screen.getByTestId("twitter-post-preview")
+          ).toBeInTheDocument();
+        });
+        expect(screen.getByText(expected)).toBeInTheDocument();
+      } finally {
+        restoreTimeZone();
+      }
     }
-  });
+  );
 
   it("renders canonical X Article metadata instead of the redirect URL", async () => {
     mockedFetchTwitterPreview.mockResolvedValue({

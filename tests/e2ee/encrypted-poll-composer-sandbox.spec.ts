@@ -67,8 +67,10 @@ test.describe("Encrypted poll composer @medium @local-only @e2ee", () => {
       ).toBeVisible();
       await form.getByRole("button", { name: "Add option" }).click();
       await expect(form.getByLabel("Poll option 3")).toBeVisible();
+      await expect(form.getByLabel("Poll option 3")).toBeFocused();
       await form.getByRole("button", { name: "Remove option 3" }).click();
       await expect(form.getByLabel("Poll option 3")).toHaveCount(0);
+      await expect(form.getByLabel("Poll option 2")).toBeFocused();
       await form.getByLabel("Question", { exact: true }).fill("Drink?");
       const first = form.getByLabel("Poll option 1");
       const second = form.getByLabel("Poll option 2");

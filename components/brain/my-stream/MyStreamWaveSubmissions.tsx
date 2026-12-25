@@ -1,5 +1,9 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import PendingDecisionEntries from "@/components/chain-waves/PendingDecisionEntries";
 import React, { useCallback } from "react";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -27,6 +31,7 @@ const MyStreamWaveSubmissions: React.FC<MyStreamWaveSubmissionsProps> = ({
   wave,
   onDropClick,
 }) => {
+  const locale = useBrowserLocale();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -88,10 +93,10 @@ const MyStreamWaveSubmissions: React.FC<MyStreamWaveSubmissionsProps> = ({
     content = (
       <div className="tw-mt-10 tw-flex tw-flex-col tw-items-center tw-gap-4 tw-text-center">
         <p className="tw-mb-0 tw-text-sm tw-text-iron-300">
-          Unable to load submissions.
+          {t(locale, "waves.streamControls.submissions.loadError")}
         </p>
         <Button onClick={handleRetry} variant="tertiary" size="sm">
-          Try again
+          {t(locale, "common.tryAgain")}
         </Button>
       </div>
     );
@@ -101,7 +106,7 @@ const MyStreamWaveSubmissions: React.FC<MyStreamWaveSubmissionsProps> = ({
     content = (
       <div className="tw-mt-10">
         <p className="tw-text-center tw-text-sm tw-text-iron-500">
-          No submissions to show.
+          {t(locale, "competitions.noSubmissions")}
         </p>
       </div>
     );
@@ -136,7 +141,14 @@ const MyStreamWaveSubmissions: React.FC<MyStreamWaveSubmissionsProps> = ({
       className="tw-space-y-4 tw-overflow-y-auto tw-px-2 tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 hover:tw-scrollbar-thumb-iron-300 sm:tw-px-4 lg:tw-space-y-6"
       style={leaderboardViewStyle}
     >
-      {content}
+      {wave.chain_id && (
+        <PendingDecisionEntries
+          waveId={wave.id}
+          listed={drops}
+          empty={drops.length === 0 ? content : null}
+        />
+      )}
+      {(!wave.chain_id || drops.length > 0) && content}
     </div>
   );
 };

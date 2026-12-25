@@ -1,5 +1,7 @@
+import type { Page } from "@playwright/test";
 import type { ApiSubscriptionCoverage } from "../../generated/models/ApiSubscriptionCoverage";
 import { ApiSubscriptionCoverageMode as Mode } from "../../generated/models/ApiSubscriptionCoverageMode";
+import { ApiSubscriptionCoverageSource as Source } from "../../generated/models/ApiSubscriptionCoverageSource";
 import { ApiSubscriptionCoverageStatus as Status } from "../../generated/models/ApiSubscriptionCoverageStatus";
 import {
   expect,
@@ -22,6 +24,38 @@ const phase = process.env["SUBSCRIPTION_AUDIT_PHASE"] ?? "after";
 const fullAudit = Boolean(process.env["SUBSCRIPTION_AUDIT_PHASE"]);
 const SUBSCRIPTION_PROFILE_KEY = "0x0000000000000000000000000000000000000529";
 const SUBSCRIPTION_CONTRACT = "0x33fd426905f149f8376e227d0c9d3340aad17af1";
+
+async function setSubscriptionViewer(page: Page, owner: boolean) {
+  await page.addInitScript(
+    ({ owner, address }) => {
+      document.cookie = "essential-cookies-consent=true; path=/";
+      document.cookie = "performance-cookies-consent=false; path=/";
+      if (!owner) return;
+      const token = [
+        btoa(JSON.stringify({ alg: "none", typ: "JWT" })),
+        btoa(JSON.stringify({ sub: address, exp: 2000000000 })),
+        "",
+      ].join(".");
+      localStorage.setItem("6529-wallet-active-address", address);
+      localStorage.setItem(
+        "6529-wallet-accounts",
+        JSON.stringify([
+          {
+            address,
+            jwt: token,
+            role: null,
+            refreshToken: null,
+            authSessionVersion: "v2",
+            profileId: "00000000-0000-4000-8000-000000000531",
+            profileHandle: "playwright",
+          },
+        ])
+      );
+    },
+    { owner, address: SUBSCRIPTION_PROFILE_KEY }
+  );
+}
+
 const point = (token_id: number) => ({
   token_id,
   mint_at: new Date(Date.UTC(2026, 10, 16 + (token_id - 575) * 2, 15, 40)),
@@ -270,6 +304,338 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     "PLAYWRIGHT_AUTH_SANDBOX",
     "Requires the local subscription sandbox."
   );
+  test("shows the rollover forecast and returns to a single eligibility badge at card 4", async ({
+    page,
+    context,
+  }, testInfo) => {
+    // The native iOS project hides the profile Subscriptions tab.
+    testInfo.skip(
+      !testInfo.project.name.startsWith("web-"),
+      "The rollover forecast exercises the desktop and mobile web layouts."
+    );
+    test.setTimeout(240000);
+    await hideNextDevOverlay(context);
+    await page.clock.setFixedTime(new Date("2027-01-02T12:00:00Z"));
+    await installSubscriptionFixtures(page);
+
+    let forecast: number | null = null;
+    let cardFourNext = false;
+    let cardFourRequest = 10;
+    await page.route(
+      (url) => url.pathname.includes("/subscriptions/consolidation/details/"),
+      (route) =>
+        route.fulfill({
+          json: {
+            balance: 0.4,
+            automatic: false,
+            subscribe_all_editions: false,
+            subscription_eligibility_count: cardFourNext ? 5 : 10,
+            ...(cardFourNext
+              ? {}
+              : {
+                  eligibility_rollover: {
+                    next_card_position: 2,
+                    current_season_eligibility: forecast,
+                  },
+                }),
+          },
+        })
+    );
+    await page.route(
+      (url) =>
+        url.pathname.includes("/subscriptions/consolidation/upcoming-memes/"),
+      (route) =>
+        route.fulfill({
+          json: [false, false, true].map((estimated, index) => ({
+            token_id: (cardFourNext ? 597 : 596) + index,
+            contract: SUBSCRIPTION_CONTRACT,
+            subscribed: true,
+            subscribed_count:
+              cardFourNext && index === 1 ? cardFourRequest : 10,
+            ...(cardFourNext && index !== 0
+              ? {}
+              : {
+                  eligibility_count: estimated ? forecast : 10,
+                  eligibility_is_estimate: estimated,
+                }),
+          })),
+        })
+    );
+
+    const loadSubscriptions = () =>
+      page.goto("/playwright/subscriptions", {
+        waitUntil: "domcontentloaded",
+        timeout: 120000,
+      });
+    const upcoming = page.getByRole("region", { name: "Upcoming Drops" });
+    const editionPreference = page.getByRole("group", {
+      name: "Edition Preference",
+    });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await loadSubscriptions();
+
+    await expect(
+      upcoming.getByText("Eligibility x10", { exact: true })
+    ).toHaveCount(2, { timeout: RESPONSE_TIMEOUT_MS });
+    await expect(
+      upcoming.getByText("Eligibility pending", { exact: true })
+    ).toBeAttached();
+    await expect(editionPreference).toContainText(
+      "Cards 2–3 x10 · Card 4 onward —"
+    );
+    await expect(
+      editionPreference.getByText("Eligibility pending")
+    ).toBeAttached();
+
+    forecast = 5;
+    await loadSubscriptions();
+    await expect(
+      upcoming.getByText("Estimated airdrop ×5", { exact: true })
+    ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    const estimateExplanation = upcoming.getByText(
+      "Based on current holdings, the estimated airdrop is 5 of the 10 requested.",
+      { exact: true }
+    );
+    await expect(estimateExplanation).toBeVisible();
+    await expect(
+      upcoming.getByText("Requested", { exact: true })
+    ).toBeVisible();
+    await expect(editionPreference).toContainText(
+      "Cards 2–3 x10 · Card 4 onward est. x5"
+    );
+    await expectNoHorizontalOverflow(page);
+
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expect(estimateExplanation).toBeVisible();
+    const visitorControls = upcoming
+      .getByRole("group", {
+        name: "Subscription quantity for The Memes #598",
+      })
+      .locator("..");
+    await expect(visitorControls).toBeVisible();
+    await expect(visitorControls).toHaveCSS("flex-direction", "column-reverse");
+    await expectNoHorizontalOverflow(page);
+    await page
+      .getByRole("button", { name: "Minting settings", exact: true })
+      .click();
+    const settings = page.getByRole("dialog", { name: "Minting settings" });
+    await expect(
+      settings.getByRole("group", { name: "Edition Preference" })
+    ).toContainText("Cards 2–3 x10 · Card 4 onward est. x5");
+    await expectNoHorizontalOverflow(page);
+
+    forecast = 7;
+    await loadSubscriptions();
+    await expect(
+      upcoming.getByText("Estimated airdrop ×7", { exact: true })
+    ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(
+      upcoming.getByText("Eligibility x10", { exact: true })
+    ).toHaveCount(2);
+    await expect(
+      upcoming.getByRole("group", { name: /subscription quantity/i }).last()
+    ).toHaveText(/Requested\s*10/);
+
+    cardFourNext = true;
+    await page.clock.setFixedTime(new Date("2027-01-06T22:00:00Z"));
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await loadSubscriptions();
+    await expect(
+      editionPreference.getByText("Eligibility x5", { exact: true })
+    ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(editionPreference.getByText(/Card 4 onward/)).toHaveCount(0);
+    const estimateExplanations = upcoming.getByText(
+      /estimated airdrop is|on track to receive/
+    );
+    await expect(estimateExplanations).toHaveCount(0);
+    await expect(
+      upcoming.getByText("Eligibility x10", { exact: true })
+    ).toBeVisible();
+    await expect(
+      upcoming.getByRole("group", {
+        name: "Subscription quantity for The Memes #597",
+      })
+    ).toHaveText("10");
+    await expect(
+      upcoming.getByRole("group", {
+        name: "Subscription quantity for The Memes #598",
+      })
+    ).toHaveText(/Requested\s*10\s*\/\s*5/);
+
+    await setSubscriptionViewer(page, true);
+    const writes: number[] = [];
+    await page.route(
+      (url) => url.pathname.endsWith("/subscription-count"),
+      async (route) => {
+        const { count, token_id } = route.request().postDataJSON() as {
+          count: number;
+          token_id: number;
+        };
+        expect(token_id).toBe(598);
+        writes.push(count);
+        cardFourRequest = count;
+        await route.fulfill({ json: { count } });
+      }
+    );
+    await page.setViewportSize({ width: 390, height: 900 });
+    await loadSubscriptions();
+    const cardFour = upcoming.getByRole("combobox", {
+      name: "Requested quantity for The Memes #598",
+      exact: true,
+    });
+    await expect(cardFour).toHaveValue("10", { timeout: RESPONSE_TIMEOUT_MS });
+    await expect(estimateExplanations).toHaveCount(0);
+    await expect(cardFour.getByRole("option", { name: "10" })).toBeDisabled();
+    expect(writes).toEqual([]);
+    await expectNoHorizontalOverflow(page);
+    await cardFour.selectOption("5");
+    await expect.poll(() => writes).toEqual([5]);
+    await loadSubscriptions();
+    await expect(cardFour).toHaveValue("5");
+    await expect(cardFour.getByRole("option", { name: "10" })).toHaveCount(0);
+    expect(writes).toEqual([5]);
+  });
+
+  test("refreshes stale eligibility after a rejected quantity edit", async ({
+    page,
+    context,
+  }, testInfo) => {
+    testInfo.skip(
+      !testInfo.project.name.startsWith("web-"),
+      "Exercises the profile subscription selector on the web."
+    );
+    test.setTimeout(240000);
+    await hideNextDevOverlay(context);
+    await setSubscriptionViewer(page, true);
+    await page.clock.setFixedTime(new Date("2027-01-02T12:00:00Z"));
+    await installSubscriptionFixtures(page);
+
+    const postedCounts: number[] = [];
+    const detailsRefreshes: string[] = [];
+    const upcomingRefreshes: string[] = [];
+    const drop = { token_id: 596, mint_at: new Date("2027-01-04T15:40:00Z") };
+    await page.route(
+      (url) => url.pathname.includes("/subscriptions/consolidation/coverage/"),
+      async (route) => {
+        const refreshed = postedCounts.length > 0;
+        await route.fulfill({
+          json: coverageFor({
+            mode: Mode.Manual,
+            status: refreshed ? Status.Covered : Status.ActionRequired,
+            eligibility_count: refreshed ? 5 : 10,
+            balance_eth: "0.32645",
+            mint_capacity: 5,
+            allocated_mints: 5,
+            fully_funded_drops: refreshed ? 1 : 0,
+            funded_through: refreshed ? drop : null,
+            next_unfunded: refreshed
+              ? null
+              : {
+                  ...unfunded(596, null),
+                  ...drop,
+                  source: Source.Manual,
+                  requested_mints: 7,
+                  funded_mints: 5,
+                },
+          }),
+        });
+      }
+    );
+    await page.route(
+      (url) => url.pathname.includes("/subscriptions/consolidation/details/"),
+      async (route) => {
+        const refresh = new URL(route.request().url()).searchParams.get(
+          "refresh"
+        );
+        if (refresh) detailsRefreshes.push(refresh);
+        await route.fulfill({
+          json: {
+            balance: 0.32645,
+            automatic: false,
+            subscribe_all_editions: false,
+            subscription_eligibility_count:
+              postedCounts.length && refresh ? 5 : 10,
+          },
+        });
+      }
+    );
+    await page.route(
+      (url) =>
+        url.pathname.includes("/subscriptions/consolidation/upcoming-memes/"),
+      async (route) => {
+        const refresh = new URL(route.request().url()).searchParams.get(
+          "refresh"
+        );
+        if (refresh) upcomingRefreshes.push(refresh);
+        await route.fulfill({
+          json: [
+            {
+              token_id: 596,
+              contract: SUBSCRIPTION_CONTRACT,
+              subscribed: true,
+              subscribed_count: 7,
+              eligibility_count: postedCounts.length && refresh ? 5 : 10,
+              eligibility_is_estimate: false,
+            },
+          ],
+        });
+      }
+    );
+    await page.route(
+      (url) => url.pathname.endsWith("/subscription-count"),
+      async (route) => {
+        const { count } = route.request().postDataJSON() as { count: number };
+        postedCounts.push(count);
+        await route.fulfill({
+          status: 400,
+          json: {
+            code: "OVER_ELIGIBILITY",
+            error: "Eligibility count for Meme #596 is 5.",
+          },
+        });
+      }
+    );
+    await page.goto("/playwright/subscriptions", {
+      waitUntil: "domcontentloaded",
+      timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+    });
+
+    const upcoming = page.getByRole("region", { name: "Upcoming Drops" });
+    const quantity = upcoming.getByRole("combobox", {
+      name: "Requested quantity for The Memes #596",
+    });
+    await expect(quantity).toHaveValue("7", { timeout: RESPONSE_TIMEOUT_MS });
+    await expect(upcoming).toContainText("Next unfunded The Memes #596");
+    await expect(
+      quantity.getByRole("option", { name: "10", exact: true })
+    ).toBeEnabled();
+    await quantity.focus();
+    await expect(quantity).toBeFocused();
+    await quantity.selectOption("9");
+
+    await expect(
+      upcoming.getByText("Eligibility x5", { exact: true })
+    ).toBeVisible();
+    await expect(upcoming).toContainText("Funded through The Memes #596");
+    await expect(quantity).toHaveValue("7");
+    await expect(quantity).toBeFocused();
+    await expect(
+      upcoming.getByText("Requested", { exact: true })
+    ).toBeVisible();
+    await expect(
+      quantity.getByRole("option", { name: "5", exact: true })
+    ).toBeEnabled();
+    await expect(
+      quantity.getByRole("option", { name: "7", exact: true })
+    ).toBeDisabled();
+    await expect(
+      quantity.getByRole("option", { name: "9", exact: true })
+    ).toHaveCount(0);
+    expect(postedCounts).toEqual([9]);
+    expect(detailsRefreshes).toHaveLength(1);
+    expect(upcomingRefreshes).toEqual(detailsRefreshes);
+  });
+
   for (const owner of [true, false]) {
     test(`keeps subscription states clear as ${owner ? "owner" : "visitor"}`, async ({
       page,
@@ -279,35 +645,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       await hideNextDevOverlay(context);
       await page.clock.install({ time: new Date("2026-11-16T10:00:00Z") });
       await page.clock.setFixedTime(new Date("2026-11-16T10:00:00Z"));
-      await page.addInitScript(
-        ({ owner }) => {
-          document.cookie = "essential-cookies-consent=true; path=/";
-          document.cookie = "performance-cookies-consent=false; path=/";
-          if (!owner) return;
-          const address = "0x0000000000000000000000000000000000000529";
-          const token = [
-            btoa(JSON.stringify({ alg: "none", typ: "JWT" })),
-            btoa(JSON.stringify({ sub: address, exp: 2000000000 })),
-            "",
-          ].join(".");
-          localStorage.setItem("6529-wallet-active-address", address);
-          localStorage.setItem(
-            "6529-wallet-accounts",
-            JSON.stringify([
-              {
-                address,
-                jwt: token,
-                role: null,
-                refreshToken: null,
-                authSessionVersion: "v2",
-                profileId: "00000000-0000-4000-8000-000000000531",
-                profileHandle: "playwright",
-              },
-            ])
-          );
-        },
-        { owner }
-      );
+      await setSubscriptionViewer(page, owner);
       await installSubscriptionFixtures(page);
       let current: (typeof states)[number][1] = states[0]![1];
       let finalResponse: Promise<void> | undefined;
@@ -473,7 +811,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
         ).toHaveCount(0);
         expect(subscriptionReads).toEqual([]);
         await page
-          .getByRole("navigation", { name: "Profile sections", exact: true })
+          .getByRole("navigation", { name: "Identity sections", exact: true })
           .screenshot({
             path: testInfo.outputPath(
               `${phase}-ios-gate-${owner ? "owner" : "visitor"}.png`
@@ -685,15 +1023,32 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
               .locator('#profile-subscriptions-overview [aria-busy="true"]')
           ).toHaveCount(0, { timeout: RESPONSE_TIMEOUT_MS });
         if (phase !== "before" && name === "no-selections" && owner) {
-          const figures = await page
-            .getByRole("region", { name: "Subscription minting", exact: true })
-            .locator("#subscription-overview-actions")
-            .boundingBox();
-          const choose = await overview
+          // Compare both positions in one layout, even if content above moves.
+          const geometry = await overview
             .getByRole("link", { name: "Choose drops", exact: true })
-            .boundingBox();
-          expect(figures).not.toBeNull();
-          expect(choose).not.toBeNull();
+            .evaluate((link) => {
+              const panels = link
+                .closest("#profile-subscriptions-overview")
+                ?.querySelectorAll("#subscription-overview-actions");
+              if (panels?.length !== 1 || !panels[0]) {
+                throw new Error("Expected one subscription metrics panel");
+              }
+              const measure = (element: Element) => {
+                if (getComputedStyle(element).visibility !== "visible") {
+                  throw new Error("Subscription control is hidden");
+                }
+                const { top, bottom, width, height } =
+                  element.getBoundingClientRect();
+                return { top, bottom, width, height };
+              };
+              return { choose: measure(link), figures: measure(panels[0]) };
+            });
+          const { choose, figures } = geometry;
+          const diagnostic = JSON.stringify(geometry);
+          for (const rect of [choose, figures]) {
+            expect(rect.width, diagnostic).toBeGreaterThan(0);
+            expect(rect.height, diagnostic).toBeGreaterThan(0);
+          }
           if ((page.viewportSize()?.width ?? 1280) < 640) {
             await expect(
               overview.getByRole("heading", {
@@ -701,8 +1056,8 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
                 exact: true,
               })
             ).toHaveCSS("font-size", "20px");
-            expect(choose!.y).toBeGreaterThanOrEqual(
-              figures!.y + figures!.height + 19
+            expect(choose.top, diagnostic).toBeGreaterThanOrEqual(
+              figures.bottom + 19
             );
             await overview
               .getByRole("button", { name: "Forecast use", exact: true })
@@ -712,7 +1067,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
               overview.getByRole("link", { name: "Choose drops", exact: true })
             ).toBeFocused();
           } else {
-            expect(choose!.y + choose!.height).toBeLessThanOrEqual(figures!.y);
+            expect(choose.bottom, diagnostic).toBeLessThanOrEqual(figures.top);
             await overview
               .getByRole("link", { name: "Choose drops", exact: true })
               .focus();
@@ -758,7 +1113,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
             const controls =
               grid.querySelector('[role="switch"]')?.closest("label")
                 ?.parentElement ??
-              grid.querySelector('[role="group"]')?.parentElement;
+              grid.querySelector("fieldset")?.parentElement;
             const dateRect = date.getBoundingClientRect();
             const metadataRect = metadata.getBoundingClientRect();
             const controlRect = controls!.getBoundingClientRect();
@@ -936,7 +1291,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
               const grid = button.parentElement!;
               const name = grid.querySelector("a")!.getBoundingClientRect();
               const controls = grid
-                .querySelector('[role="group"]')!
+                .querySelector("fieldset")!
                 .parentElement!.getBoundingClientRect();
               const more = button.getBoundingClientRect();
               return {

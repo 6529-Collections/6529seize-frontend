@@ -135,7 +135,24 @@ export async function installWaveListScrollFixture(
   };
 }
 
-export function sidebarScrollMetrics(list: Locator, scrollTop?: number) {
+export async function sidebarScrollMetrics(list: Locator, scrollTop?: number) {
+  // Right after a load the list can render before its scroll container is
+  // styled. Wait for the container before reading or scrolling it.
+  await expect
+    .poll(
+      () =>
+        list.evaluate((element) => {
+          let container = element.parentElement;
+          while (
+            container &&
+            !["auto", "scroll"].includes(getComputedStyle(container).overflowY)
+          )
+            container = container.parentElement;
+          return container !== null;
+        }),
+      { message: "Missing wave list scroll container" }
+    )
+    .toBe(true);
   return list.evaluate((element, top) => {
     let container = element.parentElement;
     while (

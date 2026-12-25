@@ -18,6 +18,9 @@ const WAVE = "00000000-0000-4000-8000-000000000529";
 const NAME =
   "A profile wave with a long name for artwork and quiet conversations";
 
+// Compile the Wave route before timing the first badge interaction on a fresh dev server.
+test.use({ devRoutes: [`/waves/${WAVE}`] });
+
 type Bounds = { x: number; y: number; width: number; height: number };
 
 function expectPointerInside(before: Bounds | null, after: Bounds | null) {
@@ -331,7 +334,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     ).toBe(0);
     const close = await expectFloatingCloseButton(page);
     await expect(
-      section.getByRole("link", { name: "Show all brain activity" })
+      section.getByRole("link", { name: "Show all Brain activity" })
     ).toHaveAttribute("href", "/playwright/brain");
     await expectNoHorizontalOverflow(page);
     const scroller = page.getByRole("dialog").locator(".tw-overflow-y-auto");
@@ -529,7 +532,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
         card.getByRole("link", { name: "Open profile wave" })
       ).toBeVisible();
       await expect(
-        card.getByRole("link", { name: "Show all brain activity" })
+        card.getByRole("link", { name: "Show all Brain activity" })
       ).toBeVisible();
       await expectNoHorizontalOverflow(page);
     });
@@ -837,9 +840,9 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
         "One tablet representative"
       );
       const badge = await installPreview(page, baseURL, { tiles: 1 });
-      expect(await page.evaluate(() => window.innerWidth)).toBeGreaterThanOrEqual(
-        1024
-      );
+      expect(
+        await page.evaluate(() => window.innerWidth)
+      ).toBeGreaterThanOrEqual(1024);
       await badge.tap();
       const card = page.getByRole("dialog").filter({
         has: page.getByRole("button", { name: "Close", exact: true }),

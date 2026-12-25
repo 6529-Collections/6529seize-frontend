@@ -18,5 +18,6 @@ import { HttpFile } from '../http/http';
 */
 export enum ApiVotingCreditReleaseReason {
     Win = 'WIN',
-    AuthorDeleted = 'AUTHOR_DELETED'
+    AuthorDeleted = 'AUTHOR_DELETED',
+    AuthorEdited = 'AUTHOR_EDITED'
 }

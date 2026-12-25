@@ -3,7 +3,7 @@ import { REPLY_TARGET_UNAVAILABLE_TOAST_ID } from "@/components/waves/create-dro
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { WsMessageType, type WsDropDeleteMessage } from "@/helpers/Types";
-import { act, fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 jest.mock("@/hooks/useDeviceInfo", () => () => ({
   isMobileDevice: true,
@@ -35,6 +35,14 @@ jest.mock("@/components/waves/drops/wave-drops-all", () => ({
     capturedProps = props;
     return <div data-testid="drops-all" />;
   },
+}));
+
+let mockLegacyDmClosed = false;
+jest.mock("@/components/e2ee/legacy/useLegacyDmClosed", () => ({
+  useLegacyDmClosed: (enabled = true) => enabled && mockLegacyDmClosed,
+}));
+jest.mock("@/components/e2ee/legacy/LegacyDmBanner", () => ({
+  LegacyDmComposerGate: () => <div data-testid="legacy-dm-closed" />,
 }));
 
 jest.mock("@/components/waves/CreateDropWaveWrapper", () => ({
@@ -114,6 +122,7 @@ describe("SingleWaveDropChat", () => {
   };
 
   beforeEach(() => {
+    mockLegacyDmClosed = false;
     mockKeyboardVisible = false;
     mockKeyboardPhase = "hidden";
     mockDmUnreadConversation = null;
@@ -148,6 +157,35 @@ describe("SingleWaveDropChat", () => {
 
     fireEvent.click(document.querySelector('[data-testid="creator"]')!);
     expect(document.querySelector('[data-part="1"]')).toBeInTheDocument();
+  });
+
+  it("shows a closed unencrypted DM's notice instead of its drops or composer", () => {
+    mockLegacyDmClosed = true;
+    capturedProps = undefined;
+
+    render(
+      <SingleWaveDropChat
+        wave={createWave({
+          chat: { scope: { group: { is_direct_message: true } } },
+        })}
+        drop={createDrop()}
+      />
+    );
+
+    expect(screen.queryByTestId("drops-all")).toBeNull();
+    expect(capturedProps).toBeUndefined();
+    expect(screen.queryByTestId("creator")).toBeNull();
+    expect(screen.getByTestId("legacy-dm-closed")).toBeInTheDocument();
+  });
+
+  it("keeps an ordinary wave's drops and composer when DMs are closed", () => {
+    mockLegacyDmClosed = true;
+
+    render(<SingleWaveDropChat wave={createWave()} drop={createDrop()} />);
+
+    expect(screen.getByTestId("drops-all")).toBeInTheDocument();
+    expect(screen.getByTestId("creator")).toBeInTheDocument();
+    expect(screen.queryByTestId("legacy-dm-closed")).toBeNull();
   });
 
   it("uses the canonical DM unread count", () => {

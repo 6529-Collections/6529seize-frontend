@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import { useAuth } from "@/components/auth/Auth";
 import BoostIcon from "@/components/common/icons/BoostIcon";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -19,6 +22,7 @@ const WaveDropActionsBoost: React.FC<WaveDropActionsBoostProps> = ({
   drop,
   showCount = true,
 }) => {
+  const locale = useBrowserLocale();
   const auth = useAuth();
   const { connectedProfile } = auth;
   const { toggleBoost, isPending } = useDropBoostMutation();
@@ -64,7 +68,9 @@ const WaveDropActionsBoost: React.FC<WaveDropActionsBoostProps> = ({
     <DropActionTooltip
       content={
         <span className="tw-text-xs">
-          {isBoosted ? "Remove Boost" : "Boost"}
+          {isBoosted
+            ? t(locale, "waves.dropControls.dropActions.removeBoost")
+            : t(locale, "waves.dropControls.dropActions.boost")}
         </span>
       }
       disabled={!canBoost || isPending}
@@ -79,7 +85,11 @@ const WaveDropActionsBoost: React.FC<WaveDropActionsBoostProps> = ({
         }`}
         onClick={handleClick}
         disabled={!canBoost || isPending}
-        aria-label={isBoosted ? "Remove boost from drop" : "Boost drop"}
+        aria-label={
+          isBoosted
+            ? t(locale, "waves.dropControls.dropActions.removeBoostLabel")
+            : t(locale, "waves.dropControls.dropActions.boostLabel")
+        }
       >
         <AnimatePresence mode="wait">
           <motion.div

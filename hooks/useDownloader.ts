@@ -1,7 +1,15 @@
 "use client";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/download-feedback";
 
-import { shareFetchedBlobInNativeApp } from "@/helpers/capacitorBlobDownload.helpers";
+import {
+  saveFetchedBlobToDeviceInNativeApp,
+  shareFetchedBlobInNativeApp,
+} from "@/helpers/capacitorBlobDownload.helpers";
 import useCapacitor from "@/hooks/useCapacitor";
+import useNativeSaveToDevice from "@/hooks/useNativeSaveToDevice";
 import reactUseDownloader from "react-use-downloader";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -9,34 +17,40 @@ type UseDownloader = ReturnType<typeof reactUseDownloader>;
 type UseDownloaderOptions = Parameters<typeof reactUseDownloader>[0];
 type ErrorMessage = UseDownloader["error"];
 
-const getHttpDownloadErrorMessage = (status: number): string | null => {
+const getHttpDownloadErrorMessage = (
+  locale: MessageLocale,
+  status: number
+): string | null => {
   switch (status) {
     case 401:
     case 403:
-      return "You are not authorized to download this file.";
+      return t(locale, "downloadFeedback.forbidden");
     case 404:
-      return "This download is not available right now.";
+      return t(locale, "downloadFeedback.unavailable");
     case 429:
-      return "Too many download attempts. Please wait a moment and try again.";
+      return t(locale, "downloadFeedback.limit");
     default:
       if (status >= 500) {
-        return "The download service is temporarily unavailable.";
+        return t(locale, "downloadFeedback.failed");
       }
       if (status >= 400) {
-        return `The download request failed with status ${status}.`;
+        return t(locale, "downloadFeedback.status", { status });
       }
       return null;
   }
 };
 
-const normalizeDownloadError = (error: ErrorMessage): ErrorMessage => {
+const normalizeDownloadError = (
+  locale: MessageLocale,
+  error: ErrorMessage
+): ErrorMessage => {
   if (!error) {
     return error;
   }
 
   const status = error.errorResponse?.status;
   if (status) {
-    const message = getHttpDownloadErrorMessage(status);
+    const message = getHttpDownloadErrorMessage(locale, status);
     if (message) {
       return { ...error, errorMessage: message };
     }
@@ -44,7 +58,7 @@ const normalizeDownloadError = (error: ErrorMessage): ErrorMessage => {
 
   const statusMatch = error.errorMessage.match(/^\s*(\d{3})\b/);
   if (statusMatch?.[1]) {
-    const message = getHttpDownloadErrorMessage(Number(statusMatch[1]));
+    const message = getHttpDownloadErrorMessage(locale, Number(statusMatch[1]));
     if (message) {
       return { ...error, errorMessage: message };
     }
@@ -72,7 +86,10 @@ const getResponseBodyMessage = (body: unknown): unknown => {
   );
 };
 
-const getDownloadErrorMessage = async (error: unknown): Promise<string> => {
+const getDownloadErrorMessage = async (
+  locale: MessageLocale,
+  error: unknown
+): Promise<string> => {
   if (isResponseError(error)) {
     const response = error.clone();
     let body: unknown = null;
@@ -86,7 +103,7 @@ const getDownloadErrorMessage = async (error: unknown): Promise<string> => {
     }
 
     const bodyMessage = getResponseBodyMessage(body);
-    const statusMessage = getHttpDownloadErrorMessage(error.status);
+    const statusMessage = getHttpDownloadErrorMessage(locale, error.status);
     if (statusMessage) {
       return statusMessage;
     }
@@ -100,10 +117,12 @@ const getDownloadErrorMessage = async (error: unknown): Promise<string> => {
   }
 
   if (error instanceof Error) {
-    return error.name === "AbortError" ? "Download timed out" : error.message;
+    return error.name === "AbortError"
+      ? t(locale, "downloadFeedback.timeout")
+      : error.message;
   }
 
-  return "An unknown error occurred.";
+  return t(locale, "downloadFeedback.unknown");
 };
 
 const mergeDownloadHeaders = (
@@ -117,12 +136,27 @@ const mergeDownloadHeaders = (
   return headers;
 };
 
+type DownloadFn = UseDownloader["download"];
+
+type AppDownloader = UseDownloader & {
+  /**
+   * A phone app that saves files to the device: `download` saves the file
+   * there and `share` opens the share panel. Elsewhere in the apps both
+   * open the share panel.
+   */
+  readonly canSaveToDevice: boolean;
+  /** Opens the share panel in the phone apps; on the web, `download`. */
+  readonly share: DownloadFn;
+};
+
 export default function useDownloader(
   options: UseDownloaderOptions = {}
-): UseDownloader {
+): AppDownloader {
+  const locale = useBrowserLocale();
   const webDownloader = reactUseDownloader(options);
   // The same signal that labels these controls "Save or share" in the apps.
   const { isCapacitor: isNative } = useCapacitor();
+  const { canSaveToDevice, saveWithFeedback } = useNativeSaveToDevice();
   const [elapsed, setElapsed] = useState(0);
   const [percentage, setPercentage] = useState(0);
   const [size, setSize] = useState(0);
@@ -171,17 +205,15 @@ export default function useDownloader(
     };
   }, [clearNativeRequest]);
 
-  const download = useCallback<UseDownloader["download"]>(
-    async (downloadUrl, filename, timeout = 0, overrideOptions = {}) => {
-      if (!isNative) {
-        return webDownloader.download(
-          downloadUrl,
-          filename,
-          timeout,
-          overrideOptions
-        );
-      }
-
+  /** Fetches the file in the app, then hands it to `deliver`. */
+  const runInNativeApp = useCallback(
+    async (
+      deliver: (blob: Blob, filename: string) => Promise<unknown>,
+      downloadUrl: string,
+      filename: string,
+      timeout: number,
+      overrideOptions: NonNullable<UseDownloaderOptions>
+    ): Promise<null | undefined> => {
       if (isInProgress) {
         return null;
       }
@@ -211,16 +243,25 @@ export default function useDownloader(
         });
 
         if (!response.ok) {
-          setError({ errorMessage: await getDownloadErrorMessage(response) });
+          setError({
+            errorMessage: await getDownloadErrorMessage(locale, response),
+          });
           return undefined;
         }
 
         const blob = await response.blob();
         setSize(blob.size);
-        setPercentage(100);
-        await shareFetchedBlobInNativeApp(blob, filename);
+        // Complete only once the file was handed over. A device save that
+        // failed returns false and has already said so in a toast.
+        const delivered = await deliver(blob, filename);
+        if (delivered !== false) {
+          setPercentage(100);
+        }
       } catch (downloadError) {
-        const errorMessage = await getDownloadErrorMessage(downloadError);
+        const errorMessage = await getDownloadErrorMessage(
+          locale,
+          downloadError
+        );
         if (isMountedRef.current) {
           setError({ errorMessage });
         }
@@ -230,21 +271,67 @@ export default function useDownloader(
 
       return undefined;
     },
-    [
-      clearNativeRequest,
-      isNative,
-      isInProgress,
-      options,
-      resetNativeState,
-      webDownloader,
-    ]
+    [clearNativeRequest, isInProgress, locale, options, resetNativeState]
+  );
+
+  // Reports where the file went, or that saving failed, in a toast.
+  const saveToDevice = useCallback(
+    (blob: Blob, filename: string) =>
+      saveWithFeedback(() =>
+        saveFetchedBlobToDeviceInNativeApp(blob, filename)
+      ),
+    [saveWithFeedback]
+  );
+
+  const download = useCallback<DownloadFn>(
+    (downloadUrl, filename, timeout = 0, overrideOptions = {}) => {
+      if (!isNative) {
+        return webDownloader.download(
+          downloadUrl,
+          filename,
+          timeout,
+          overrideOptions
+        );
+      }
+      return runInNativeApp(
+        canSaveToDevice ? saveToDevice : shareFetchedBlobInNativeApp,
+        downloadUrl,
+        filename,
+        timeout,
+        overrideOptions
+      );
+    },
+    [canSaveToDevice, isNative, runInNativeApp, saveToDevice, webDownloader]
+  );
+
+  const share = useCallback<DownloadFn>(
+    (downloadUrl, filename, timeout = 0, overrideOptions = {}) => {
+      if (!isNative) {
+        return webDownloader.download(
+          downloadUrl,
+          filename,
+          timeout,
+          overrideOptions
+        );
+      }
+      return runInNativeApp(
+        shareFetchedBlobInNativeApp,
+        downloadUrl,
+        filename,
+        timeout,
+        overrideOptions
+      );
+    },
+    [isNative, runInNativeApp, webDownloader]
   );
 
   return useMemo(() => {
     if (!isNative) {
       return {
         ...webDownloader,
-        error: normalizeDownloadError(webDownloader.error),
+        error: normalizeDownloadError(locale, webDownloader.error),
+        canSaveToDevice: false,
+        share: webDownloader.download,
       };
     }
 
@@ -256,16 +343,21 @@ export default function useDownloader(
       isInProgress,
       download,
       cancel,
+      canSaveToDevice,
+      share,
     };
   }, [
     cancel,
+    canSaveToDevice,
     download,
     elapsed,
     error,
     isInProgress,
     isNative,
+    locale,
     percentage,
     size,
+    share,
     webDownloader,
   ]);
 }

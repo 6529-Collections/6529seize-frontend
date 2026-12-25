@@ -24,6 +24,20 @@ describe("TraitWrapper", () => {
     expect(screen.queryByText("*")).not.toBeInTheDocument();
   });
 
+  it("names the Yes and No group and connects its validation message", () => {
+    render(
+      <TraitWrapper label="Movement" isBoolean error="Choose Yes or No.">
+        <button type="button">Yes</button>
+        <button type="button">No</button>
+      </TraitWrapper>
+    );
+
+    const group = screen.getByRole("group", { name: "Movement" });
+    expect(group).toContainElement(screen.getByRole("button", { name: "Yes" }));
+    expect(group).toContainElement(screen.getByRole("button", { name: "No" }));
+    expect(group).toHaveAccessibleDescription("Choose Yes or No.");
+  });
+
   it("hides the required marker for read-only fields", () => {
     render(
       <TraitWrapper label="Read Only" readOnly>

@@ -52,6 +52,7 @@ const useCtx = useSeizeConnectContext as jest.MockedFunction<
 function profileWithHandle(handle: string | null): ApiIdentity {
   return {
     id: "profile-id",
+    chain_id: null,
     handle,
     normalised_handle: handle,
     pfp: null,

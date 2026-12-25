@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/simulate.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/simulate.ts at commit 5b69eeb4e4fb50fc60f36e447ff03636c0543d16.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -14,7 +14,7 @@ import {
   type PublicClient,
 } from "viem";
 import { provenanceRegistryAbi as abi } from "./abi/provenanceRegistry";
-import { legacyReleaseEventsAbi, legacyIndexEventsAbi } from "./abi/legacy";
+import { legacyErrorsAbi, legacyReleaseEventsAbi, legacyIndexEventsAbi } from "./abi/legacy";
 import { describeAction, encodeAction, toCall, type Action } from "./actions";
 import {
   approvedHashSignatures,
@@ -80,9 +80,42 @@ interface RpcCallResult {
 }
 
 const RETRYABLE =
-  /block not found|header not found|timeout|429|rate limit|ECONNRESET|fetch failed|502|503|504/i;
+  /block not found|header not found|timeout|timed out|\b429\b|rate limit|ECONNRESET|fetch failed|\b50[234]\b/i;
+const RETRYABLE_STATUS = new Set([429, 502, 503, 504]);
 
-/** The public Sepolia endpoint sometimes answers "block not found" from a lagging server; retry those. */
+/**
+ * Whether an error, or one in its cause chain, is a lagging, busy or unreachable endpoint. A viem
+ * error's `message` also holds the request: its URL, its body and the call's arguments, where
+ * calldata can hold "429" or "502" by chance. So for a viem error only its `shortMessage`,
+ * `details` and HTTP `status` are read, and the whole `message` only for any other error.
+ */
+function isRetryable(e: unknown): boolean {
+  let c: unknown = e;
+  for (let depth = 0; depth < 8 && c !== undefined && c !== null; depth++) {
+    if (typeof c !== "object") return RETRYABLE.test(String(c));
+    const x = c as {
+      name?: unknown;
+      status?: unknown;
+      shortMessage?: unknown;
+      details?: unknown;
+      message?: unknown;
+    };
+    if (x.name === "TimeoutError") return true;
+    if (typeof x.status === "number" && RETRYABLE_STATUS.has(x.status)) return true;
+    const text =
+      typeof x.shortMessage === "string"
+        ? `${x.shortMessage} ${typeof x.details === "string" ? x.details : ""}`
+        : String(x.message ?? "");
+    if (RETRYABLE.test(text)) return true;
+    c = (c as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+/**
+ * Retries a call that failed on a lagging, busy or unreachable endpoint, such as the public Sepolia
+ * endpoint's "block not found" from a lagging server. A revert or any other error throws at once.
+ */
 export async function withRetry<T>(fn: () => Promise<T>, attempts = 4, delayMs = 800): Promise<T> {
   let last: unknown;
   for (let i = 0; i < attempts; i++) {
@@ -90,7 +123,7 @@ export async function withRetry<T>(fn: () => Promise<T>, attempts = 4, delayMs =
       return await fn();
     } catch (e) {
       last = e;
-      if (!RETRYABLE.test(String((e as Error)?.message ?? e)) || i === attempts - 1) throw e;
+      if (!isRetryable(e) || i === attempts - 1) throw e;
       await new Promise((r) => setTimeout(r, delayMs * (i + 1)));
     }
   }
@@ -121,8 +154,20 @@ export async function simulateSequence(
       method: "eth_simulateV1" as never,
       params: [{ blockStateCalls, validation: false, traceTransfers: false }, numberToHex(block)] as never,
     }),
-  )) as { calls: RpcCallResult[] }[];
-  const results = raw.map((b) => {
+  )) as unknown;
+  // One block per call, each with one call's result, or the results would pair with the wrong
+  // calls, and a missing block would read as no gas and no revert.
+  const blocks: unknown[] | undefined = Array.isArray(raw) ? raw : undefined;
+  const oneCallEach =
+    blocks?.every((b) => {
+      const c = (b as { calls?: unknown } | null)?.calls;
+      return Array.isArray(c) && c.length === 1;
+    }) ?? false;
+  if (blocks === undefined || blocks.length !== calls.length || !oneCallEach)
+    throw new Error(
+      `eth_simulateV1 answered ${blocks === undefined ? "with no list of blocks" : `${blocks.length} blocks${oneCallEach ? "" : ", not each with one call"}`}; the package sent ${calls.length} blocks of one call each.`,
+    );
+  const results = (raw as { calls: RpcCallResult[] }[]).map((b) => {
     const c = b.calls[0]!;
     return {
       ok: c.status === "0x1",
@@ -135,24 +180,27 @@ export async function simulateSequence(
   return { block, results };
 }
 
-/** Names a revert: a registry error with its arguments, a Safe GS code, or the node's message. */
+/**
+ * Names a revert: a registry error of any known build with its arguments, a Safe GS code, or the
+ * node's message.
+ */
 export function decodeRevert(data: Hex | undefined, fallback?: string): string {
   if (data && data !== "0x") {
     try {
-      const d = decodeErrorResult({ abi, data });
+      // viem also decodes Solidity's Error(string) and Panic(uint256) with any ABI.
+      const d: { errorName: string; args?: readonly unknown[] | undefined } = decodeErrorResult({
+        abi: [...abi, ...legacyErrorsAbi],
+        data,
+      });
+      if (d.errorName === "Error") {
+        const msg = String(d.args?.[0]);
+        // An own property only: a revert reason such as `constructor` is not a Safe error code.
+        return Object.prototype.hasOwnProperty.call(SAFE_ERRORS, msg) ? `${msg}: ${SAFE_ERRORS[msg]}` : msg;
+      }
       const args = (d.args ?? []).map((a) => (typeof a === "bigint" ? a.toString() : String(a)));
       return `${d.errorName}(${args.join(", ")})`;
     } catch {
-      try {
-        const d = decodeErrorResult({
-          abi: [{ type: "error", name: "Error", inputs: [{ type: "string", name: "message" }] }],
-          data,
-        });
-        const msg = String(d.args?.[0]);
-        return SAFE_ERRORS[msg] ? `${msg}: ${SAFE_ERRORS[msg]}` : msg;
-      } catch {
-        return `revert data ${data.slice(0, 74)}${data.length > 74 ? "…" : ""}`;
-      }
+      return `revert data ${data.slice(0, 74)}${data.length > 74 ? "…" : ""}`;
     }
   }
   return fallback ?? "reverted without data";

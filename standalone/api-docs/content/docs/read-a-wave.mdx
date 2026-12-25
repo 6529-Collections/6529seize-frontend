@@ -1,0 +1,241 @@
+---
+title: Find and read waves
+description: Rank waves by score, REP or activity, find one by name, and read its latest drops.
+---
+
+The API ranks waves by score, REP and activity, and serves public waves to
+anyone without a sign-in. Signed in, most lists also include the private waves
+you can read. Scores and activity change all the time, so your results can
+differ from the excerpts below.
+
+## 1. Rank waves by score
+
+6529.io scores every wave from 0 to 100. The `OVERVIEW` view of
+`GET /v2/waves`, with `overview_type=SCORED_RECENTLY_DROPPED_TO`, ranks waves
+by those scores:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/v2/waves?view=OVERVIEW&overview_type=SCORED_RECENTLY_DROPPED_TO&page_size=3" \
+  | jq -c '.data[] | {name, tier: .wave_score.visibility_tier, score: .wave_score.visibility_score}'
+```
+
+```json title="Output"
+{"name":"The Memes - Main Stage","tier":"TRUSTED_VISIBLE","score":96.43}
+{"name":"maybe's dive bar","tier":"TRUSTED_VISIBLE","score":95.94}
+{"name":"The Flow","tier":"TRUSTED_VISIBLE","score":95.91}
+```
+
+Each wave's `wave_score` holds four scores:
+
+- `quality_score` grows with the level of the wave's creator, with the posts
+  and followers it has from higher-level identities, and with the REP it
+  received.
+- `hotness_score` measures the posts of the last 7 days, weighted by their
+  authors' level. It falls as the wave goes quiet, and part of it comes from
+  `quality_score`.
+- `rep_sort_score` puts the wave's total REP on a scale where 50 means none.
+  Positive REP raises it, and negative REP lowers it.
+- `visibility_score` combines quality and hotness. Hotness counts in full only
+  once `quality_score` reaches 25.
+
+`visibility_tier` groups waves by `visibility_score`: `TRUSTED_VISIBLE` from
+55, `EXPLORATION_NEUTRAL` from 25, `DEMOTED` from 10, and `SUPPRESSED` below
+that.
+
+The quality, hotness and visibility scores drop when one author writes most of
+a wave's drops, or when low-level identities write most of them. They also drop
+when many drops mention other waves, or when the wave received negative REP.
+`components` and `penalties` show how each score came about, and
+`calculated_at` says when, in milliseconds since 1970.
+
+The list puts every `TRUSTED_VISIBLE` wave first, then the other tiers in the
+order above. Within a tier, `score_sort` sets the order:
+
+| `score_sort`         | Highest first      |
+| -------------------- | ------------------ |
+| `BALANCED` (default) | `visibility_score` |
+| `QUALITY`            | `quality_score`    |
+| `HOTNESS`            | `hotness_score`    |
+| `REP`                | `rep_sort_score`   |
+
+When scores tie, the wave with the latest drop comes first.
+
+- `min_visibility_score`, `min_quality_score`, `min_hotness_score` and
+  `min_rep_sort_score` keep the waves with at least that score.
+- `visibility_tier` keeps the waves of one tier.
+- `page_size` is 10 by default and 20 at most. `page` starts at 1, and `next`
+  says whether another page exists.
+- The list holds top-level waves only, without their subwaves.
+
+Reference: [List waves](/reference/waves-and-drops/get-waves-v2).
+
+## 2. Rank waves by REP
+
+Identities give REP to waves in categories, as they do to each other.
+`score_sort=REP` puts the waves with the most REP first within each tier:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/v2/waves?view=OVERVIEW&overview_type=SCORED_RECENTLY_DROPPED_TO&score_sort=REP&page_size=3" \
+  | jq -c '.data[] | {name, total_rep: .wave_rep.total_rep}'
+```
+
+```json title="Output"
+{"name":"Ministry of Validation","total_rep":8473654}
+{"name":"Casa NUA - Domínio PúbliCC0","total_rep":4379137}
+{"name":"6529 Network Museum","total_rep":2626556}
+```
+
+Each wave's `wave_rep` sums its REP: `total_rep`, its `positive_rep` and
+`negative_rep` parts, and `contributor_count`, the number of identities that
+gave it REP.
+
+`GET /waves/{id}/rep/categories` lists the categories a wave received REP in,
+largest total first. These are the categories of 6529 Network Museum:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/waves/5f207393-5418-4a75-8738-e40edb44a94d/rep/categories?page_size=3" \
+  | jq -c '.data[] | {category, total_rep, contributor_count}'
+```
+
+```json title="Output"
+{"category":"quality","total_rep":1537277,"contributor_count":10}
+{"category":"Museum charter","total_rep":1006529,"contributor_count":2}
+{"category":"Network Museum","total_rep":82750,"contributor_count":1}
+```
+
+`page_size` is 10 by default and 100 at most. Each category also lists its
+`top_contributors`: 5 by default, or up to 10 with `top_contributors_limit`.
+
+`GET /rep/categories/{category}/waves` ranks the waves of one category:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/rep/categories/quality/waves?page_size=3" \
+  | jq -c '.data[] | {wave: .wave.name, total_rep, contributor_count}'
+```
+
+```json title="Output"
+{"wave":"6529 Book Club","total_rep":2066380,"contributor_count":5}
+{"wave":"maybe's dive bar","total_rep":1620019,"contributor_count":33}
+{"wave":"6529 Network Museum","total_rep":1537277,"contributor_count":10}
+```
+
+- Category names are case sensitive: `quality` and `Quality` are two
+  categories. Encode spaces in the path, as in `Museum%20charter`.
+- `order_by` is `rep` by default, which ranks by the size of the total, so a
+  large negative total ranks high too. `last_modified` ranks by the latest
+  rating, and `wave` by name.
+- `order` is `DESC` by default, or `ASC`.
+- `page_size` is 50 by default and 200 at most. Unlike the scored list, this
+  one includes subwaves.
+
+Reference:
+[List a wave's REP categories](/reference/waves-and-drops/get-wave-rep-categories),
+[Rank waves in a REP category](/reference/waves-and-drops/get-global-rep-category-waves).
+
+## 3. Find busy, followed or named waves
+
+The `HOT` view lists the waves where at least 3 identities posted in the last
+24 hours, most drops first:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/v2/waves?view=HOT&page_size=3" \
+  | jq -c '[.data[].name]'
+```
+
+```json title="Output"
+["maybe's dive bar","Ministry of Validation","Shillandia"]
+```
+
+It lists only top-level waves that anyone can read and chat in, even when you
+sign in. `page_size` is 25 by default and at most.
+
+`overview_type=MOST_SUBSCRIBED` ranks waves by `subscribers_count`:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/v2/waves?view=OVERVIEW&overview_type=MOST_SUBSCRIBED&page_size=3" \
+  | jq -c '.data[] | {name, subscribers_count}'
+```
+
+```json title="Output"
+{"name":"The Memes - Main Stage","subscribers_count":1346}
+{"name":"Memes-Chat","subscribers_count":934}
+{"name":"maybe's dive bar","subscribers_count":761}
+```
+
+`overview_type=RECENTLY_DROPPED_TO` puts the wave with the latest drop first.
+Both pages work like the scored list: 10 waves by default, 20 at most, and no
+subwaves.
+
+To find a wave by name, pass `name` to the default `SEARCH` view:
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/v2/waves?name=museum&page_size=3" \
+  | jq -c '[.data[].name]'
+```
+
+```json title="Output"
+["Museum Open Access","Network Museum Fund","6529 Network Museum"]
+```
+
+The closest matches come first. Without `name`, the search lists the newest
+waves first. `page_size` is 20 by default and 50 at most.
+
+Reference: [List waves](/reference/waves-and-drops/get-waves-v2).
+
+## 4. Read a wave's drops
+
+Take a wave's `id` from any of these lists and ask for its drops. This example
+reads the busiest wave:
+
+```bash title="Public 6529 API"
+WAVE_ID=$(curl -fsS "https://api.6529.io/api/v2/waves?view=HOT&page_size=1" \
+  | jq -r '.data[0].id')
+
+curl -fsS "https://api.6529.io/api/v2/waves/$WAVE_ID/drops?limit=1"
+```
+
+`limit` caps the number of drops (50 by default, 200 at most). The response has
+the wave itself in `wave` and its newest drops in `drops`:
+
+```json title="Response (excerpt)"
+{
+  "wave": {
+    "id": "b38288e6-ca9d-45ce-8323-3dc5e094f04e",
+    "name": "maybe's dive bar"
+  },
+  "drops": [
+    {
+      "id": "…",
+      "serial_no": 1743995,
+      "created_at": 1796645774604,
+      "drop_type": "CHAT",
+      "author": { "handle": "…", "level": 35 },
+      "content": "…",
+      "parts_count": 1
+    }
+  ]
+}
+```
+
+## 5. Understand the drops array
+
+Each item in `drops` is one post:
+
+- `id` identifies the drop. `serial_no` is its place in the timeline: newer
+  drops have higher numbers.
+- `created_at` is the time it was posted, in milliseconds since 1970 (UTC).
+- `author` is a short identity of the writer, with `handle` and `level`.
+- `drop_type` says what kind of drop it is, such as a `CHAT` message.
+- `content` is the text, and `parts_count` the number of parts, which can carry
+  media.
+
+To read further back, pass the smallest `serial_no` you have as
+`serial_no_limit`; by default the API then returns older drops.
+
+Reference: [Read a wave's drops](/reference/waves-and-drops/get-wave-drops-v2).
+
+## Next: chat in waves
+
+Posting needs a signed-in profile and a device key that its wallet granted.
+[Chat in waves](/chat-in-waves) sets up both and posts drops with media,
+mentions and links to other waves.

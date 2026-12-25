@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/token-picker";
 import type { RefObject } from "react";
 
 interface NftSuggestSentinelProps {
@@ -13,6 +16,7 @@ export function NftSuggestSentinel({
   sentinelRef,
   hasSuggestions,
 }: NftSuggestSentinelProps) {
+  const locale = useBrowserLocale();
   return (
     <li
       key="suggestions-sentinel"
@@ -23,7 +27,7 @@ export function NftSuggestSentinel({
       <div ref={sentinelRef} style={{ height: "100%", width: "100%" }} />
       {!hasSuggestions && (
         <div className="tw-flex tw-h-full tw-items-center tw-justify-center tw-px-3 tw-text-sm tw-text-iron-400">
-          No suggestions available
+          {t(locale, "tokenPicker.suggestions.empty")}
         </div>
       )}
     </li>

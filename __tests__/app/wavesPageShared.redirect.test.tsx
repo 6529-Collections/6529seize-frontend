@@ -3,6 +3,8 @@ jest.mock("@/app/waves/public-wave-drop.server", () => ({
   fetchPublicWaveDrop: jest.fn().mockResolvedValue(null),
 }));
 import { redirect } from "next/navigation";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
 import { renderWavesPageContent } from "@/app/waves/waves-page.shared";
 import { act, render, screen } from "@testing-library/react";
@@ -53,6 +55,13 @@ jest.mock("@/components/waves/WavesView", () => ({
   default: () => null,
 }));
 
+jest.mock("@/components/waves/ChainWaveIdRedirect", () => ({
+  __esModule: true,
+  default: ({ chainId }: { readonly chainId: string }) => (
+    <div data-testid="chain-wave-id-redirect">{chainId}</div>
+  ),
+}));
+
 jest.mock("@/components/waves/PublicWaveFeedGate", () => ({
   __esModule: true,
   default: ({ fallback }: { readonly fallback?: ReactNode }) => (
@@ -96,7 +105,7 @@ describe("renderWavesPageContent route family redirects", () => {
       ok: false,
       waveId: "regular-wave",
     });
-    (redirect as jest.Mock).mockImplementation(() => {
+    jest.mocked(redirect).mockImplementation(() => {
       throw new Error("NEXT_REDIRECT");
     });
   });
@@ -135,6 +144,107 @@ describe("renderWavesPageContent route family redirects", () => {
     );
     expect(mockFetchServerWaveFeedSeed).not.toHaveBeenCalled();
     expect(mockFetchPublicWaveFeed).not.toHaveBeenCalled();
+  });
+
+  describe("chain id URLs", () => {
+    const CHAIN_ID =
+      "0x003e385713024eded2c39c1e3876d18acf6a05de935ea5a44215d1b930b77955";
+
+    it.each([
+      {
+        routeContext: "waves" as const,
+        isDirectMessage: false,
+        destination: "/waves/regular-wave?drop=drop-1&serialNo=42",
+      },
+      {
+        routeContext: "messages" as const,
+        isDirectMessage: true,
+        destination: "/messages/dm-wave?drop=drop-1&serialNo=42",
+      },
+      // A DM's chain id on /waves goes straight to /messages.
+      {
+        routeContext: "waves" as const,
+        isDirectMessage: true,
+        destination: "/messages/dm-wave?drop=drop-1&serialNo=42",
+      },
+    ])(
+      "redirects $routeContext/<chain id> to $destination before seeding",
+      async ({ routeContext, isDirectMessage, destination }) => {
+        (commonApiFetch as jest.Mock).mockResolvedValue(
+          makeWave(isDirectMessage)
+        );
+
+        await expect(
+          renderWavesPageContent({
+            waveId: CHAIN_ID,
+            searchParams: { drop: "drop-1", serialNo: "42" },
+            routeContext,
+          })
+        ).rejects.toThrow("NEXT_REDIRECT");
+
+        expect(commonApiFetch).toHaveBeenCalledWith(
+          expect.objectContaining({ endpoint: `waves/${CHAIN_ID}` })
+        );
+        expect(redirect).toHaveBeenCalledTimes(1);
+        expect(redirect).toHaveBeenCalledWith(destination);
+        expect(mockFetchServerWaveFeedSeed).not.toHaveBeenCalled();
+        expect(mockFetchPublicWaveFeed).not.toHaveBeenCalled();
+      }
+    );
+
+    it("renders a native wave, whose id is its chain id, in place", async () => {
+      (commonApiFetch as jest.Mock).mockResolvedValue({
+        ...makeWave(false),
+        id: CHAIN_ID,
+      });
+
+      render(
+        await renderWavesPageContent({
+          waveId: CHAIN_ID,
+          searchParams: {},
+          routeContext: "waves",
+        })
+      );
+
+      expect(redirect).not.toHaveBeenCalled();
+      expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith(CHAIN_ID);
+      expect(
+        screen.queryByTestId("chain-wave-id-redirect")
+      ).not.toBeInTheDocument();
+    });
+
+    it("leaves the redirect to the client when the server lookup fails", async () => {
+      (commonApiFetch as jest.Mock).mockRejectedValue(new Error("503"));
+
+      render(
+        await renderWavesPageContent({
+          waveId: CHAIN_ID,
+          searchParams: {},
+          routeContext: "waves",
+        })
+      );
+
+      expect(redirect).not.toHaveBeenCalled();
+      expect(mockFetchServerWaveFeedSeed).not.toHaveBeenCalled();
+      expect(mockFetchPublicWaveFeed).not.toHaveBeenCalled();
+      expect(screen.getByTestId("chain-wave-id-redirect")).toHaveTextContent(
+        CHAIN_ID
+      );
+    });
+
+    it("sends an upper-case wave id to the id the API returns", async () => {
+      (commonApiFetch as jest.Mock).mockResolvedValue(makeWave(false));
+
+      await expect(
+        renderWavesPageContent({
+          waveId: "REGULAR-WAVE",
+          searchParams: {},
+          routeContext: "waves",
+        })
+      ).rejects.toThrow("NEXT_REDIRECT");
+
+      expect(redirect).toHaveBeenCalledWith("/waves/regular-wave");
+    });
   });
 
   it("passes a server-rendered anonymous slot to public Wave detail routes", async () => {
@@ -291,6 +401,35 @@ describe("selected drop server preview", () => {
     expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith("regular-wave");
   });
 
+  it.each([
+    [undefined, "fr-FR", "Publié le 15 juin 2025 (UTC)"],
+    ["ja-JP", "fr-FR", "Publié le 15 juin 2025 (UTC)"],
+    ["en-US", "en-US", "Published Jun 15, 2025 (UTC)"],
+  ] as const)(
+    "respects the display language unless a supported override is present (%s)",
+    async (locale, expectedLanguage, publication) => {
+      await loadLocaleMessages("fr-FR");
+      try {
+        act(() => setLanguagePreference("fr-FR"));
+        render(
+          await renderWavesPageContent({
+            waveId: "regular-wave",
+            searchParams: { drop: "old-drop", ...(locale ? { locale } : {}) },
+          })
+        );
+        expect(
+          screen.getByRole("region", { name: "Public Wave" })
+        ).toHaveAttribute("lang", expectedLanguage);
+        expect(screen.getByText(publication)).toBeVisible();
+        expect(
+          screen.getByRole("link", { name: selectedDrop.title })
+        ).toHaveAttribute("href", selectedDrop.href);
+      } finally {
+        act(() => setLanguagePreference(null));
+      }
+    }
+  );
+
   it("uses the requested locale for the selected preview publication day", async () => {
     render(
       await renderWavesPageContent({
@@ -299,7 +438,7 @@ describe("selected drop server preview", () => {
       })
     );
     expect(
-      screen.getByText("Published 15 juin 2025 (UTC)")
+      screen.getByText("Publié le 15 juin 2025 (UTC)")
     ).toBeInTheDocument();
   });
 

@@ -4,11 +4,11 @@
  * Functions for validating files, checking formats, and testing compatibility.
  */
 
-import {
-  COMPATIBILITY_CHECK_TIMEOUT_MS,
-  FILE_SIZE_LIMIT,
-  FILE_SIZE_LIMIT_LABEL,
-} from "./constants";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-art-submission";
+import { formatUploadSize } from "./uploadSize";
+import { COMPATIBILITY_CHECK_TIMEOUT_MS, FILE_SIZE_LIMIT } from "./constants";
 import { getFileExtension, getBrowserSpecificMessage } from "./formatHelpers";
 import type {
   FileValidationResult,
@@ -42,12 +42,13 @@ const hasValidGlbHeader = async (file: File): Promise<boolean> => {
  * @returns Validation result with validity and optional error
  */
 export const validateFile = async (
-  file: File
+  file: File,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): Promise<FileValidationResult> => {
   if (!file) {
     return {
       valid: false,
-      error: "No file selected.",
+      error: t(locale, "waves.artSubmission.upload.noFile"),
     };
   }
 
@@ -58,21 +59,23 @@ export const validateFile = async (
   if (!isImageType && !isVideoType && !isModelType) {
     return {
       valid: false,
-      error: `File type not supported. Please upload PNG, JPG, GIF, video, or GLB files.`,
+      error: t(locale, "waves.artSubmission.upload.unsupportedType"),
     };
   }
 
   if (file.size > FILE_SIZE_LIMIT) {
     return {
       valid: false,
-      error: `File size exceeds ${FILE_SIZE_LIMIT_LABEL} limit.`,
+      error: t(locale, "waves.artSubmission.upload.overLimit", {
+        limit: formatUploadSize(locale, FILE_SIZE_LIMIT),
+      }),
     };
   }
 
   if (isModelType && !(await hasValidGlbHeader(file))) {
     return {
       valid: false,
-      error: "Invalid GLB file. The binary GLB header could not be verified.",
+      error: t(locale, "waves.artSubmission.upload.invalidGlb"),
     };
   }
 
@@ -89,7 +92,8 @@ export const validateFile = async (
  * @returns Promise resolving to a compatibility result
  */
 export const testVideoCompatibility = (
-  file: File
+  file: File,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): Promise<VideoCompatibilityResult> => {
   return new Promise((resolve) => {
     // Early exit if not video (including GLB files which don't need compatibility testing)
@@ -103,7 +107,10 @@ export const testVideoCompatibility = (
       resolve({
         canPlay: false,
         tested: true,
-        errorMessage: "Video preview timed out",
+        errorMessage: t(
+          locale,
+          "waves.artSubmission.compatibility.previewTimeout"
+        ),
         technicalReason: "Metadata loading timeout exceeded",
       });
     }, COMPATIBILITY_CHECK_TIMEOUT_MS);
@@ -135,7 +142,7 @@ export const testVideoCompatibility = (
         return resolve({
           canPlay: false,
           tested: true,
-          errorMessage: getBrowserSpecificMessage(file),
+          errorMessage: getBrowserSpecificMessage(file, locale),
           technicalReason: `MIME type ${mimeGuess} reported as not supported by canPlayType`,
         });
       }
@@ -182,7 +189,7 @@ export const testVideoCompatibility = (
         resolve({
           canPlay: false,
           tested: true,
-          errorMessage: getBrowserSpecificMessage(file),
+          errorMessage: getBrowserSpecificMessage(file, locale),
           technicalReason,
         });
       };
@@ -199,7 +206,7 @@ export const testVideoCompatibility = (
       resolve({
         canPlay: false,
         tested: true,
-        errorMessage: getBrowserSpecificMessage(file),
+        errorMessage: getBrowserSpecificMessage(file, locale),
         technicalReason: error instanceof Error ? error.message : String(error),
       });
     }

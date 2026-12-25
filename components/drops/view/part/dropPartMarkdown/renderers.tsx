@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-media";
 import type { ReactElement } from "react";
 
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -50,13 +53,25 @@ interface GifEmbedOptions {
 const renderGifEmbed = (
   url: string,
   options?: GifEmbedOptions
-): ReactElement => {
-  if (options?.fixedSize) {
+): ReactElement => (
+  <GifEmbed url={url} fixedSize={options?.fixedSize === true} />
+);
+
+function GifEmbed({
+  url,
+  fixedSize,
+}: {
+  readonly url: string;
+  readonly fixedSize: boolean;
+}) {
+  const locale = useBrowserLocale();
+  const alt = t(locale, "dropMedia.embeddedGif");
+  if (fixedSize) {
     return (
       // Use fixed height to prevent vertical layout shift while preserving GIF aspect ratio.
       <img
         src={url}
-        alt="Embedded GIF"
+        alt={alt}
         className="tw-block tw-w-auto tw-max-w-full tw-rounded-xl tw-object-contain"
         style={{ height: `${CHAT_GIF_HEIGHT}px` }}
         loading="lazy"
@@ -68,12 +83,12 @@ const renderGifEmbed = (
     // Markdown-style GIF embeds intentionally keep <img> for animation support.
     <img
       src={url}
-      alt="Embedded GIF"
+      alt={alt}
       className="tw-h-auto tw-max-h-[25rem] tw-max-w-[100%]"
       loading="lazy"
     />
   );
-};
+}
 
 const renderSeizeQuote = (
   quoteLinkInfo: SeizeQuoteLinkInfo,

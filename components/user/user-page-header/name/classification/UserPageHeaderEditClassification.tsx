@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import { AuthContext } from "@/components/auth/Auth";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -12,7 +15,6 @@ import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { commonApiPost } from "@/services/api/common-api";
 import { useMutation } from "@tanstack/react-query";
 import { useContext, useState } from "react";
-import { getUserProfileHeaderMessage } from "../../user-page-header.messages";
 export default function UserPageHeaderEditClassification({
   profile,
   embedded = false,
@@ -28,6 +30,7 @@ export default function UserPageHeaderEditClassification({
   readonly onBack?: (() => void) | undefined;
   readonly onClose: () => void;
 }) {
+  const locale = useBrowserLocale();
   const { setToast, requestAuth } = useContext(AuthContext);
   const { onProfileEdit } = useContext(ReactQueryWrapperContext);
 
@@ -50,7 +53,7 @@ export default function UserPageHeaderEditClassification({
     },
     onSuccess: (updatedProfile) => {
       setToast({
-        message: "Profile updated.",
+        title: t(locale, "user.profileHeader.edit.success"),
         type: "success",
       });
       onProfileEdit({ profile: updatedProfile, previousProfile: null });
@@ -59,8 +62,8 @@ export default function UserPageHeaderEditClassification({
     onError: (error: unknown) => {
       setToast({
         type: "error",
-        title: "Couldn't update this profile.",
-        description: "Please try again.",
+        title: t(locale, "profileDisplay.controls.updateFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     },
@@ -78,7 +81,7 @@ export default function UserPageHeaderEditClassification({
     const { success } = await requestAuth();
     if (!success) {
       setToast({
-        message: "Log in to save settings.",
+        message: t(locale, "profileDisplay.controls.logInToSaveSettings"),
         type: "error",
       });
       return;
@@ -126,7 +129,7 @@ export default function UserPageHeaderEditClassification({
           fullWidth
           className="md:tw-w-auto"
         >
-          Save
+          {t(locale, "common.save")}
         </Button>
         <Button
           variant="ghost"
@@ -136,7 +139,7 @@ export default function UserPageHeaderEditClassification({
           fullWidth
           className="tw-hidden md:tw-inline-flex md:tw-w-auto"
         >
-          Cancel
+          {t(locale, "common.cancel")}
         </Button>
       </div>
     </form>
@@ -148,9 +151,7 @@ export default function UserPageHeaderEditClassification({
 
   return (
     <MobileWrapperDialog
-      title={getUserProfileHeaderMessage(
-        "user.profileHeader.edit.classification"
-      )}
+      title={t(locale, "user.profileHeader.edit.classification")}
       isOpen={isOpen}
       onClose={onClose}
       onBack={onBack}

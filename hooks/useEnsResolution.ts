@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { getAddress, isAddress } from "viem";
 import { useEnsAddress, useEnsName } from "wagmi";
 
 const LABEL_SEPARATOR = " - ";
@@ -9,6 +10,7 @@ type UseEnsResolutionOptions = Readonly<{
   initialValue?: string | undefined;
   chainId?: number | undefined;
   requireEnsResolution?: boolean | undefined;
+  recipientOnly?: boolean | undefined;
 }>;
 
 type EnsResolutionState = Readonly<{
@@ -22,6 +24,7 @@ export function useEnsResolution(options: UseEnsResolutionOptions = {}) {
     initialValue = "",
     chainId = 1,
     requireEnsResolution = false,
+    recipientOnly = false,
   } = options;
   const [state, setState] = useState<EnsResolutionState>(() => ({
     inputValue: initialValue,
@@ -85,11 +88,13 @@ export function useEnsResolution(options: UseEnsResolutionOptions = {}) {
     currentState.addressOverride ??
     resolvedEnsAddress ??
     (isResolvingEnsAddress ? "" : fallbackInputAddress);
-  const inputValue = getDisplayInputValue({
-    inputValue: currentState.inputValue,
-    ensName: requireEnsResolution ? null : ensNameQuery.data,
-    resolvedAddressFromEns: ensAddressQuery.data,
-  });
+  const inputValue = recipientOnly
+    ? getRecipientInputValue(currentState.inputValue, ensInputName)
+    : getDisplayInputValue({
+        inputValue: currentState.inputValue,
+        ensName: requireEnsResolution ? null : ensNameQuery.data,
+        resolvedAddressFromEns: ensAddressQuery.data,
+      });
 
   const setInputValue = useCallback(
     (value: string) => {
@@ -138,6 +143,15 @@ function getEnsInputName(
     ? value.split(LABEL_SEPARATOR)[0]?.trim()
     : value;
   return name?.toLowerCase().endsWith(".eth") ? name : undefined;
+}
+
+function getRecipientInputValue(
+  inputValue: string,
+  ensInputName: string | undefined
+): string {
+  if (ensInputName) return ensInputName;
+  const address = inputValue.trim();
+  return isAddress(address) ? getAddress(address) : inputValue;
 }
 
 function getResolvedEnsAddress(

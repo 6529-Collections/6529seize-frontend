@@ -1,3 +1,4 @@
+import * as browserLocale from "@/hooks/useBrowserLocale";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import WaveRepDetails from "@/components/brain/right-sidebar/WaveRepDetails";
@@ -154,6 +155,27 @@ describe("WaveRepDetails", () => {
         return Promise.reject(new Error(`Unexpected endpoint ${endpoint}`));
       }
     );
+  });
+
+  it("uses the selected language for REP totals, contributor counts and search", async () => {
+    const locale = jest
+      .spyOn(browserLocale, "useBrowserLocale")
+      .mockReturnValue("ru-RU");
+    try {
+      renderDetails();
+      await screen.findByText("alice");
+      expect(screen.getByText("Все участники по Wave REP")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", {
+          name: "Показать всех участников, +42 Wave REP, 2 участника",
+        })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("searchbox", { name: "Поиск категорий Wave REP" })
+      ).toBeInTheDocument();
+    } finally {
+      locale.mockRestore();
+    }
   });
 
   it("loads overview and categories initially without loading activity logs", async () => {

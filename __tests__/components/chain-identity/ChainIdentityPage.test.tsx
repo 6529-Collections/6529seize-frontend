@@ -1,4 +1,8 @@
-import { focusManager } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  focusManager,
+} from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -6,9 +10,18 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import type { Hex } from "viem";
 import ChainIdentityPage from "@/components/chain-identity/ChainIdentityPage";
+import { chainIdentityByWalletQuery } from "@/components/chain-identity/useChainIdentityData";
 import { ChainGatewayError, chainGateway } from "@/lib/chain-identity/gateway";
 import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
+import { checkChainSigner } from "@/lib/chain-identity/signerCheck";
+import {
+  SIGNED_IN,
+  signedInAs,
+  STALE,
+  STALE_PRIMARY,
+} from "../../lib/chain-identity/signedInFixture";
 
 const WALLET = "0x00000000000000000000000000000000000000aa";
 const ASSET = `0x${"0b".repeat(32)}`;
@@ -38,6 +51,19 @@ jest.mock("@/hooks/useIdentityMovePhase", () => ({
 jest.mock("@/components/auth/SeizeConnectContext", () => ({
   useSeizeConnectContext: () => ({ seizeConnect: jest.fn() }),
 }));
+// What 6529.io shows as signed in; the wallet's account is mockAddress.
+let mockAuth: Record<string, unknown> = {};
+jest.mock("@/components/auth/Auth", () => ({
+  useAuth: () => mockAuth,
+}));
+jest.mock("wagmi/actions", () => ({
+  ...jest.requireActual("wagmi/actions"),
+  getAccount: () => ({ address: mockAddress }),
+}));
+jest.mock("@/lib/chain-identity/signerCheck", () => {
+  const actual = jest.requireActual("@/lib/chain-identity/signerCheck");
+  return { checkChainSigner: jest.fn(actual.checkChainSigner) };
+});
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
   chainGateway: {
@@ -48,12 +74,41 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
     getHandle: jest.fn(),
     getDoc: jest.fn(),
     getWalletMembership: jest.fn(async () => ({ principalId: null })),
+    // A chain from before the identity control rule: no policy in force,
+    // and the wallets' standing decides nothing.
+    getIdentityControl: jest.fn(async () =>
+      jest
+        .requireActual("../../lib/chain-identity/controlFixture")
+        .controlRead({
+          controlRule: false,
+          decides: false,
+          policyInForce: false,
+        })
+    ),
   },
 }));
 jest.mock("@/lib/chain-identity/operation", () => ({
   ...jest.requireActual("@/lib/chain-identity/operation"),
   draftOperation: jest.fn(),
   submitAndAwait: jest.fn(async () => ({ status: "final" })),
+}));
+// The follower and its moves, driven by the tests.
+type MockListener = (record: Record<string, unknown>) => void;
+const mockListeners: MockListener[] = [];
+jest.mock("@/lib/chain-waves/followWrite", () => ({
+  followWrite: jest.fn(async (draft: unknown) => draft),
+  writeOutcome: jest.fn(() => new Promise(() => undefined)),
+}));
+jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
+  subscribeInBlock: (listener: MockListener) => {
+    mockListeners.push(listener);
+    return () => {
+      const at = mockListeners.indexOf(listener);
+      if (at >= 0) {
+        mockListeners.splice(at, 1);
+      }
+    };
+  },
 }));
 jest.mock("@/lib/chain-identity/signers", () => ({
   walletSigner: () => ({ keyType: 1, sign: async () => "0x5151" }),
@@ -80,6 +135,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockAddress = WALLET;
   mockActive = true;
+  // Signed in to 6529.io as the identity with this wallet.
+  mockAuth = signedInAs(SIGNED_IN);
   gateway["getOps"]!.mockResolvedValue({
     ruleVersion: 6,
     currencyAsset: ASSET,
@@ -111,6 +168,85 @@ it("says changes open at the switch-on, and reads nothing, before it", () => {
   expect(gateway["getOps"]).not.toHaveBeenCalled();
 });
 
+describe("while the 6529 chain doesn't answer", () => {
+  it("says it couldn't reach the chain once the last try failed, and Try again reads again", async () => {
+    gateway["getIdentityByWallet"]!.mockRejectedValueOnce(
+      new Error("gateway down")
+    ).mockResolvedValue(null);
+    render(<ChainIdentityPage />);
+    expect(
+      await screen.findByText(
+        "Couldn't reach the 6529 Network, so you can't change your identity here right now."
+      )
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("heading", { name: "Create your identity" })
+    ).toBeInTheDocument();
+  });
+
+  it("says the chain is slow to answer once a try failed, and Try again reads again at once", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: 3, retryDelay: 0 } },
+    });
+    gateway["getIdentityByWallet"]!.mockRejectedValueOnce(
+      new Error("gateway down")
+    )
+      // The next try doesn't answer: Try again doesn't wait for it.
+      .mockReturnValueOnce(new Promise(() => undefined))
+      .mockResolvedValue(null);
+    render(
+      <QueryClientProvider client={client}>
+        <ChainIdentityPage />
+      </QueryClientProvider>
+    );
+    expect(
+      await screen.findByText(
+        "The 6529 Network is slow to answer. Still trying…"
+      )
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("heading", { name: "Create your identity" })
+    ).toBeInTheDocument();
+    client.clear();
+  });
+
+  it("opens on the read /network/identity's decision found failed, with Try again, and tries no more", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: 3, retryDelay: 0 } },
+    });
+    gateway["getIdentityByWallet"]!.mockRejectedValue(
+      new Error("gateway down")
+    );
+    // The decision's read of the same wallet, which failed after its tries.
+    await client.prefetchQuery({
+      ...chainIdentityByWalletQuery(WALLET as Hex),
+      retry: false,
+    });
+    expect(gateway["getIdentityByWallet"]).toHaveBeenCalledTimes(1);
+    render(
+      <QueryClientProvider client={client}>
+        <ChainIdentityPage />
+      </QueryClientProvider>
+    );
+    // A missing line fails as a count, not as a throw.
+    expect(
+      screen.queryAllByText(
+        "Couldn't reach the 6529 Network, so you can't change your identity here right now."
+      )
+    ).toHaveLength(1);
+    expect(
+      screen.getByRole("button", { name: "Try again" })
+    ).toBeInTheDocument();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(gateway["getIdentityByWallet"]).toHaveBeenCalledTimes(1);
+    client.clear();
+  });
+});
+
 it("asks for a wallet first", () => {
   mockAddress = undefined;
   render(<ChainIdentityPage />);
@@ -128,7 +264,8 @@ it("creates an identity after showing the fee, paid by the wallet", async () => 
   gateway["getIdentityByWallet"]!.mockResolvedValue(null);
   render(<ChainIdentityPage />);
   await screen.findByRole("heading", { name: "Create your identity" });
-  expect(await screen.findByText("2 $fake6529")).toBeInTheDocument();
+  // The wallet balance in cards: two decimals.
+  expect(await screen.findByText("2.00 $fake6529")).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText("Handle (optional)"), {
     target: { value: "Tester_Two" },
@@ -155,11 +292,192 @@ it("creates an identity after showing the fee, paid by the wallet", async () => 
 
   fireEvent.click(screen.getByRole("button", { name: "Sign with wallet" }));
   await waitFor(() =>
-    expect(submitAndAwait).toHaveBeenCalledWith(draft, [
-      { role: 0, keyType: 1, sig: "0x5151" },
-    ])
+    expect(submitAndAwait).toHaveBeenCalledWith(
+      draft,
+      [{ role: 0, keyType: 1, sig: "0x5151" }],
+      undefined,
+      "included"
+    )
   );
   expect(await screen.findByText("Done.")).toBeInTheDocument();
+});
+
+it("keeps saying where a create stands after the identity appears and its section goes", async () => {
+  // No identity, until a block holds the create: read at the head, the
+  // identity is there from then.
+  let created = false;
+  gateway["getIdentityByWallet"]!.mockImplementation(async () =>
+    created
+      ? {
+          principalId: PRINCIPAL,
+          handle: "tester_two",
+          wallets: [WALLET],
+          level: { level: 1, tdh: "0" },
+        }
+      : null
+  );
+  (submitAndAwait as jest.Mock).mockImplementationOnce(async () => {
+    created = true;
+    return { status: "in_block", final: false, height: 5 };
+  });
+  render(<ChainIdentityPage />);
+  await screen.findByRole("heading", { name: "Create your identity" });
+  fireEvent.change(screen.getByLabelText("Handle (optional)"), {
+    target: { value: "Tester_Two" },
+  });
+  expect(await screen.findByText("Available.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Create identity" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  // The create section goes once the identity reads; the page says it is
+  // done and final in a few minutes, once.
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("heading", { name: "Create your identity" })
+    ).not.toBeInTheDocument()
+  );
+  expect(
+    await screen.findAllByText("Done. Final in a few minutes.")
+  ).toHaveLength(1);
+});
+
+it("offers no second create while the first may still go in, and offers it again once its time passed", async () => {
+  let created = false;
+  gateway["getIdentityByWallet"]!.mockImplementation(async () =>
+    created
+      ? {
+          principalId: PRINCIPAL,
+          handle: "tester_two",
+          wallets: [WALLET],
+          level: { level: 1, tdh: "0" },
+        }
+      : null
+  );
+  (submitAndAwait as jest.Mock).mockImplementationOnce(async () => {
+    created = true;
+    return { status: "in_block", final: false, height: 5 };
+  });
+  render(<ChainIdentityPage />);
+  await screen.findByRole("heading", { name: "Create your identity" });
+  fireEvent.change(screen.getByLabelText("Handle (optional)"), {
+    target: { value: "Tester_Two" },
+  });
+  expect(await screen.findByText("Available.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Create identity" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("heading", { name: "Create your identity" })
+    ).not.toBeInTheDocument()
+  );
+  // The block that held the create isn't kept: the identity reads without
+  // it again, but the create may still go into a later block.
+  created = false;
+  const record = (phase: string) => ({
+    txId: draft.txId,
+    primaryType: "IdentityCreate",
+    expiresAt: 0,
+    height: 5,
+    block: null,
+    phase,
+    resultName: null,
+    scope: null,
+    amount: null,
+    wallet: null,
+    seenAt: 0,
+    misses: 0,
+    lapses: 0,
+  });
+  await waitFor(() => expect(mockListeners.length).toBeGreaterThan(0));
+  act(() => {
+    for (const listener of [...mockListeners]) {
+      listener(record("waiting"));
+    }
+  });
+  expect(await screen.findByText("Waiting for a block.")).toBeInTheDocument();
+  // The page reads the identity again on the move, without it now.
+  await waitFor(() =>
+    expect(
+      (gateway["getIdentityByWallet"] as jest.Mock).mock.calls.length
+    ).toBeGreaterThanOrEqual(3)
+  );
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(
+    screen.queryByRole("heading", { name: "Create your identity" })
+  ).not.toBeInTheDocument();
+  // Nor the join requests; the page says when they come back.
+  expect(
+    screen.queryByText(
+      "Asked to add this wallet to an identity? Sign in to 6529.io with it to see the request."
+    )
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText("You can create or join once this is final.")
+  ).toBeInTheDocument();
+  // Its time to go into a block passed: create is offered again.
+  act(() => {
+    for (const listener of [...mockListeners]) {
+      listener(record("lapsed"));
+    }
+  });
+  expect(
+    await screen.findByRole("heading", { name: "Create your identity" })
+  ).toBeInTheDocument();
+});
+
+it("offers no create or join request while a leave may still go in, and says why", async () => {
+  const OTHER_WALLET = "0x00000000000000000000000000000000000000bb";
+  // Two wallets, until a block holds the leave: read at the head, this
+  // wallet has no identity from then.
+  let left = false;
+  gateway["getIdentityByWallet"]!.mockImplementation(async () =>
+    left
+      ? null
+      : {
+          principalId: PRINCIPAL,
+          handle: "tester_one",
+          wallets: [WALLET, OTHER_WALLET],
+          profile: null,
+        }
+  );
+  (submitAndAwait as jest.Mock).mockImplementationOnce(async () => {
+    left = true;
+    return { status: "in_block", final: false, height: 5 };
+  });
+  render(<ChainIdentityPage />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Leave this identity" })
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  // The wallets section goes once the identity reads without this wallet;
+  // the page says where the leave stands, once.
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("heading", { name: "Wallets" })
+    ).not.toBeInTheDocument()
+  );
+  expect(
+    await screen.findAllByText("Done. Final in a few minutes.")
+  ).toHaveLength(1);
+  // Neither create nor the join requests while the leave may still go in.
+  expect(
+    screen.queryByRole("heading", { name: "Create your identity" })
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(
+      "Asked to add this wallet to an identity? Sign in to 6529.io with it to see the request."
+    )
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText("You can create or join once this is final.")
+  ).toBeInTheDocument();
 });
 
 it("refuses a handle the chain doesn't take before drafting anything", async () => {
@@ -189,7 +507,7 @@ it("shows an identity's sections and its handle", async () => {
   for (const heading of [
     "REP and NIC",
     "Handle",
-    "Profile",
+    "Your details",
     "Wallets",
     "Sign on this browser",
     "Delegations",
@@ -222,7 +540,7 @@ it("shows the REP and NIC left to give: the TDH less what was given", async () =
   render(<ChainIdentityPage />);
   expect(
     await screen.findByText(
-      "Your TDH, 5,000, is the most REP you can give across everyone, and the most NIC. To give REP or NIC, open the person's profile page."
+      "Your TDH, 5,000, is the most REP you can give across everyone, and the most NIC. To give REP or NIC, open the person's identity page."
     )
   ).toBeInTheDocument();
   expect(await screen.findByText("3,800 of 5,000")).toBeInTheDocument();
@@ -444,6 +762,9 @@ describe("create, then claim a handle, from rule version 8", () => {
     });
   const claimButton = () =>
     screen.getByRole("button", { name: "Claim handle" });
+  // An identity that has a handle changes it.
+  const changeButton = () =>
+    screen.getByRole("button", { name: "Change handle" });
 
   beforeEach(() => {
     gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 8 });
@@ -512,6 +833,38 @@ describe("create, then claim a handle, from rule version 8", () => {
     expect(screen.queryByText(LATER)).not.toBeInTheDocument();
   });
 
+  it("discards a handle confirmation when another wallet of the same identity takes over", async () => {
+    const other = "0x00000000000000000000000000000000000000bb";
+    const identity = {
+      principalId: PRINCIPAL,
+      handle: "tester_one",
+      wallets: [WALLET, other],
+      profile: null,
+      handleClaim: OPEN,
+    };
+    gateway["getIdentityByWallet"]!.mockResolvedValue(identity);
+    const client = new QueryClient();
+    // A cached read lets the second wallet open the same page without a loading step.
+    client.setQueryData(chainIdentityByWalletQuery(other).queryKey, identity);
+    const view = () => (
+      <QueryClientProvider client={client}>
+        <ChainIdentityPage />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(view());
+    await type("tester_two");
+    await waitFor(() => expect(changeButton()).toBeEnabled());
+    fireEvent.click(changeButton());
+    const sign = { name: "Sign with wallet" };
+    expect(await screen.findByRole("button", sign)).toBeInTheDocument();
+
+    mockAddress = other;
+    rerender(view());
+    expect(screen.queryByRole("button", sign)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("New handle")).toHaveValue("");
+    expect(submitAndAwait).not.toHaveBeenCalled();
+  });
+
   it("asks the chain whether this identity may claim the handle, and claims it", async () => {
     withIdentity(OPEN);
     answer({ claimable: true, handleClaim: OPEN });
@@ -528,6 +881,10 @@ describe("create, then claim a handle, from rule version 8", () => {
       expect.anything(),
       PRINCIPAL
     );
+    // A first handle is claimed, not changed.
+    expect(
+      screen.queryByRole("button", { name: "Change handle" })
+    ).not.toBeInTheDocument();
     fireEvent.click(claimButton());
     await waitFor(() =>
       expect(draftOperation).toHaveBeenCalledWith(
@@ -567,7 +924,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     render(<ChainIdentityPage />);
     await type("ally");
     expect(await screen.findByText(SHORT)).toBeInTheDocument();
-    expect(claimButton()).toBeDisabled();
+    expect(changeButton()).toBeDisabled();
   });
 
   it("never reads as available when the chain says the claim can't go ahead", async () => {
@@ -580,7 +937,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     await type("tester_two");
     expect(await screen.findByText(NOT_YET)).toBeInTheDocument();
     expect(screen.queryByText("Available.")).not.toBeInTheDocument();
-    expect(claimButton()).toBeDisabled();
+    expect(changeButton()).toBeDisabled();
   });
 
   it("holds short handles back on an older gateway's plain answer too", async () => {
@@ -608,7 +965,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     ).toBeInTheDocument();
     await type("tester_two");
     expect(await screen.findByText(NOT_YET)).toBeInTheDocument();
-    expect(claimButton()).toBeDisabled();
+    expect(changeButton()).toBeDisabled();
   });
 
   it("says how much TDH a handle needs when the identity has too little", async () => {
@@ -642,7 +999,7 @@ describe("create, then claim a handle, from rule version 8", () => {
         "Handles need 1,000 TDH from wallets that have been in your identity for 30 days. Your identity has 200."
       )
     ).toBeInTheDocument();
-    expect(claimButton()).toBeDisabled();
+    expect(changeButton()).toBeDisabled();
   });
 
   it("lets a claim go ahead when the TDH can only be checked when it runs", async () => {
@@ -667,6 +1024,70 @@ describe("create, then claim a handle, from rule version 8", () => {
     ).toBeInTheDocument();
     await type("abc");
     expect(await screen.findByText("Available.")).toBeInTheDocument();
-    expect(claimButton()).toBeEnabled();
+    expect(changeButton()).toBeEnabled();
+    expect(
+      screen.queryByRole("button", { name: "Claim handle" })
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("checked against the identity 6529.io shows as signed in", () => {
+  describe("when 6529.io's identity for this wallet is out of date", () => {
+    it("shows the node's identity for the wallet, passes the check, and drafts the leave for it", async () => {
+      // 6529.io still files this wallet under another id, handle and
+      // primary wallet; the node's identity for it is tester_one.
+      mockAuth = signedInAs(STALE);
+      // The chain has an identity for 6529.io's primary wallet too, so a
+      // target looked up through that wallet would be OLD_PRINCIPAL.
+      const OLD_PRINCIPAL = `0x${"0c".repeat(32)}`;
+      gateway["getIdentityByWallet"]!.mockImplementation(
+        async (wallet: string) =>
+          wallet.toLowerCase() === STALE_PRIMARY
+            ? {
+                principalId: OLD_PRINCIPAL,
+                handle: "old_name",
+                wallets: [STALE_PRIMARY],
+                profile: null,
+              }
+            : {
+                principalId: PRINCIPAL,
+                handle: "tester_one",
+                wallets: [WALLET, "0x00000000000000000000000000000000000000bb"],
+                profile: null,
+              }
+      );
+      render(<ChainIdentityPage />);
+      expect(await screen.findByText("tester_one")).toBeInTheDocument();
+      expect(screen.queryByText("old_name")).not.toBeInTheDocument();
+      expect(gateway["getIdentityByWallet"]).toHaveBeenCalledWith(
+        WALLET,
+        expect.anything()
+      );
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Leave this identity" })
+      );
+      expect(
+        await screen.findByRole("button", { name: "Sign with wallet" })
+      ).toBeInTheDocument();
+      expect(checkChainSigner).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ wallet: WALLET, identity: STALE })
+      );
+      expect(checkChainSigner).toHaveReturnedWith(WALLET);
+      expect(draftOperation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          opType: "IDENTITY_REMOVE",
+          principal: PRINCIPAL,
+          body: { wallet: WALLET },
+        }),
+        "IdentityRemove"
+      );
+      // Nothing was looked up through 6529.io's primary wallet.
+      expect(
+        gateway["getIdentityByWallet"]!.mock.calls.map(([wallet]) =>
+          String(wallet).toLowerCase()
+        )
+      ).not.toContain(STALE_PRIMARY);
+    });
   });
 });

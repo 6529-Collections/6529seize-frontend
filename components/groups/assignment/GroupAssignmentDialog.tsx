@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/group-criteria";
 import useDialogKeyboard, {
   DIALOG_KEYBOARD_VIEWPORT_STYLE,
 } from "@/hooks/useDialogKeyboard";
@@ -56,6 +57,7 @@ export default function GroupAssignmentDialog({
   onClose,
   onChange,
   onCreateGroup,
+  onReplaceGroup,
 }: {
   readonly title: string;
   readonly description: string;
@@ -88,6 +90,10 @@ export default function GroupAssignmentDialog({
     | undefined;
   readonly onCreateGroup?:
     | ((payload: ApiCreateGroup) => Promise<ApiGroupDetails | null>)
+    | undefined;
+  /** Changes the selected group itself; see the panel's option. */
+  readonly onReplaceGroup?:
+    | ((payload: ApiCreateGroup) => Promise<boolean>)
     | undefined;
 }) {
   const mobilePage = useContext(MobilePageContext);
@@ -182,6 +188,7 @@ export default function GroupAssignmentDialog({
       startMode={startMode}
       onChange={onChange}
       onCreateGroup={onCreateGroup}
+      onReplaceGroup={onReplaceGroup}
     />
   );
   if (contentError) {
@@ -302,11 +309,11 @@ export default function GroupAssignmentDialog({
               <IconButton
                 onClick={onClose}
                 type="button"
-                aria-label="Close dialog"
+                aria-label={t(locale, "groupCriteria.dialog.closeName")}
                 size={36}
                 variant="ghost"
               >
-                <span className="tw-sr-only">Close</span>
+                <span className="tw-sr-only">{t(locale, "common.close")}</span>
                 <FontAwesomeIcon icon={faXmark} className="tw-size-4" />
               </IconButton>
             </div>

@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import TheMemesMint from "@/components/the-memes/TheMemesMint";
 import { render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
@@ -129,6 +130,24 @@ describe("TheMemesMint purchasing visibility", () => {
 });
 
 describe("TheMemesMint artwork", () => {
+  it("keeps the artwork name, token identifier and collection brand when the title language changes", () => {
+    const { rerender } = render(
+      <RouteLanguageContext.Provider value="fr-FR">
+        <TheMemesMint nft={{ ...nft, id: 1234, name: "  First film  " }} />
+      </RouteLanguageContext.Provider>
+    );
+    expect(mockSetTitle).toHaveBeenLastCalledWith(
+      "Frapper le nº 1234 | First film | The Memes"
+    );
+    rerender(
+      <RouteLanguageContext.Provider value="ja-JP">
+        <TheMemesMint nft={{ ...nft, name: null }} standalone />
+      </RouteLanguageContext.Provider>
+    );
+    expect(mockSetTitle).toHaveBeenLastCalledWith("ミント｜The Memes by 6529");
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
   it("passes each mint's API animation instead of its metadata or derivative", () => {
     const { rerender } = render(<TheMemesMint nft={nft} />);
 

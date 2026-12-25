@@ -7,6 +7,16 @@ jest.mock("@/hooks/useCapacitor", () => ({
   default: () => ({ isCapacitor: mockIsCapacitor }),
 }));
 
+// Android app versions with the MediaSave plugin save to the phone.
+let mockCanSaveToDevice = false;
+jest.mock("@/hooks/useNativeSaveToDevice", () => ({
+  __esModule: true,
+  default: () => ({
+    canSaveToDevice: mockCanSaveToDevice,
+    saveWithFeedback: jest.fn(),
+  }),
+}));
+
 jest.mock("react-use-downloader", () => ({
   __esModule: true,
   default: () => ({ download: jest.fn(), isInProgress: false, error: null }),
@@ -32,6 +42,7 @@ function renderFooter() {
 describe("LeaderboardFooter downloads", () => {
   beforeEach(() => {
     mockIsCapacitor = false;
+    mockCanSaveToDevice = false;
   });
 
   it("keeps the download labels on the web", () => {
@@ -56,5 +67,21 @@ describe("LeaderboardFooter downloads", () => {
       screen.getByRole("button", { name: "Save or share all pages" })
     ).toBeInTheDocument();
     expect(screen.queryByText(/Download/)).not.toBeInTheDocument();
+  });
+
+  it("offers Download and Share for each export in apps that save to the phone", () => {
+    mockIsCapacitor = true;
+    mockCanSaveToDevice = true;
+    renderFooter();
+
+    for (const name of [
+      "Download Page",
+      "Download All Pages",
+      "Share page",
+      "Share all pages",
+    ]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+    expect(screen.queryByText(/Save or share/)).not.toBeInTheDocument();
   });
 });

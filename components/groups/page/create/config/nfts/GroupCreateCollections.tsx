@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/group-criteria";
 import {
   GROUP_CREATE_PANEL_STYLES,
   GROUP_CREATE_TITLE_STYLES,
@@ -25,6 +28,7 @@ export default function GroupCreateCollections({
   readonly setNfts: (nfts: ApiCreateGroupDescription["owns_nfts"]) => void;
   readonly singleRowOnDesktop?: boolean;
 }) {
+  const locale = useBrowserLocale();
   const toggleCollection = (collection: ApiGroupOwnsNftNameEnum) => {
     const existingCollection = nfts.find((n) => n.name === collection);
 
@@ -44,9 +48,11 @@ export default function GroupCreateCollections({
   return (
     <div className={GROUP_CREATE_PANEL_STYLES}>
       <div>
-        <p className={GROUP_CREATE_TITLE_STYLES}>Collection Access</p>
+        <p className={GROUP_CREATE_TITLE_STYLES}>
+          {t(locale, "network.groupFilter.collections")}
+        </p>
         <p className={GROUP_CREATE_DESCRIPTION_STYLES}>
-          Identity must own any token from these collections.
+          {t(locale, "groupCriteria.collections.ownershipRequirement")}
         </p>
       </div>
       <div className="tw-mt-4">

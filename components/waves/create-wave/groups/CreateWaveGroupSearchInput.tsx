@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-creation-settings";
 import type { KeyboardEvent, RefObject } from "react";
 
 export default function CreateWaveGroupSearchInput({
@@ -33,8 +36,10 @@ export default function CreateWaveGroupSearchInput({
   readonly onInputKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
   readonly onClearSelection: () => void;
 }) {
+  const locale = useBrowserLocale();
   const inputClasses = [
-    "tw-form-input tw-peer tw-block tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-bg-iron-950 tw-pb-3 tw-pl-10 tw-pr-4 tw-pt-3 tw-text-base sm:tw-text-sm tw-font-medium tw-shadow-inner tw-ring-1 tw-ring-inset tw-ring-white/5 tw-transition tw-duration-300 tw-ease-out",
+    "tw-form-input tw-peer tw-block tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-bg-iron-950 tw-pb-3 tw-pl-10 tw-pt-3 tw-text-base sm:tw-text-sm tw-font-medium tw-shadow-inner tw-ring-1 tw-ring-inset tw-ring-white/5 tw-transition tw-duration-300 tw-ease-out",
+    showClearButton ? "tw-pr-10" : "tw-pr-4",
     disabled
       ? "tw-bg-iron-900/80 tw-text-iron-500 tw-caret-iron-500 placeholder:tw-text-iron-500"
       : "tw-caret-primary-400 placeholder:tw-text-iron-500 desktop-hover:hover:tw-ring-white/10 desktop-hover:hover:focus:tw-ring-primary-400 focus:tw-border-primary-400 focus:tw-bg-iron-950 focus:tw-ring-2 focus:tw-ring-inset focus:tw-ring-primary-400",
@@ -81,9 +86,14 @@ export default function CreateWaveGroupSearchInput({
           type="button"
           onClick={onClearSelection}
           aria-label={
-            hasSelectedGroup ? "Clear selected group" : "Clear search"
+            hasSelectedGroup
+              ? t(
+                  locale,
+                  "waves.creationSettings.groups.clearSelectedGroupLabel"
+                )
+              : t(locale, "waves.creationSettings.groups.clearSearchLabel")
           }
-          className="tw-absolute tw-right-3 tw-top-3.5 tw-flex tw-h-5 tw-w-5 tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 tw-transition tw-duration-300 tw-ease-out hover:tw-text-error"
+          className="tw-absolute tw-right-2.5 tw-top-3 tw-flex tw-size-6 tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 tw-transition tw-duration-300 tw-ease-out hover:tw-text-error"
         >
           <svg
             className="tw-h-5 tw-w-5"

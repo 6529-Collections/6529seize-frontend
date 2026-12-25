@@ -1,5 +1,4 @@
-import { render } from "@testing-library/react";
-import React from "react";
+import { render, screen } from "@testing-library/react";
 import { WaveSmallLeaderboardDefaultDrop } from "@/components/waves/small-leaderboard/WaveSmallLeaderboardDefaultDrop";
 import { CICType } from "@/entities/IProfile";
 
@@ -72,13 +71,35 @@ describe("WaveSmallLeaderboardDefaultDrop", () => {
     realtime_rating: 3,
     rating_prediction: 2,
   };
-  const wave: any = { id: "w" };
+
+  it.each([
+    { handle: "artist", alt: "" },
+    { handle: null, alt: "0x123's profile picture" },
+  ])(
+    "names the avatar only without an adjacent handle ($handle)",
+    ({ handle, alt }) => {
+      const author = {
+        ...drop.author,
+        handle,
+        primary_address: "0x123",
+        pfp: "https://example.com/pfp.jpg",
+      };
+      render(
+        <WaveSmallLeaderboardDefaultDrop
+          drop={{ ...drop, author }}
+          onDropClick={jest.fn()}
+        />
+      );
+
+      if (handle) expect(screen.getByText(handle)).toBeVisible();
+      expect(screen.getByAltText(alt)).toBeInTheDocument();
+    }
+  );
 
   it("shows winner badge when rank present", () => {
     render(
       <WaveSmallLeaderboardDefaultDrop
         drop={{ ...drop, rank: 1 }}
-        wave={wave}
         onDropClick={jest.fn()}
       />
     );
@@ -89,7 +110,6 @@ describe("WaveSmallLeaderboardDefaultDrop", () => {
     const { container } = render(
       <WaveSmallLeaderboardDefaultDrop
         drop={{ ...drop, rank: 1, winning_context: null }}
-        wave={wave}
         isApproveWave={true}
         onDropClick={jest.fn()}
       />
@@ -112,7 +132,6 @@ describe("WaveSmallLeaderboardDefaultDrop", () => {
           rank: 1,
           winning_context: { decision_time: 123, place: 1 },
         }}
-        wave={wave}
         isApproveWave={true}
         onDropClick={jest.fn()}
       />
@@ -130,7 +149,6 @@ describe("WaveSmallLeaderboardDefaultDrop", () => {
     const { container } = render(
       <WaveSmallLeaderboardDefaultDrop
         drop={{ ...drop, rank: null }}
-        wave={wave}
         onDropClick={jest.fn()}
       />
     );
@@ -141,7 +159,6 @@ describe("WaveSmallLeaderboardDefaultDrop", () => {
     const { container } = render(
       <WaveSmallLeaderboardDefaultDrop
         drop={{ ...drop, rank: null }}
-        wave={wave}
         onDropClick={jest.fn()}
       />
     );
@@ -154,7 +171,6 @@ describe("WaveSmallLeaderboardDefaultDrop", () => {
     render(
       <WaveSmallLeaderboardDefaultDrop
         drop={{ ...drop, rank: null }}
-        wave={wave}
         onDropClick={jest.fn()}
       />
     );
@@ -165,7 +181,6 @@ describe("WaveSmallLeaderboardDefaultDrop", () => {
     render(
       <WaveSmallLeaderboardDefaultDrop
         drop={{ ...drop, rank: null }}
-        wave={wave}
         isVotingClosed={true}
         onDropClick={jest.fn()}
       />
@@ -179,7 +194,6 @@ describe("WaveSmallLeaderboardDefaultDrop", () => {
     render(
       <WaveSmallLeaderboardDefaultDrop
         drop={{ ...drop, rank: null }}
-        wave={wave}
         isVotingControlsLocked={true}
         onDropClick={jest.fn()}
       />
@@ -193,7 +207,6 @@ describe("WaveSmallLeaderboardDefaultDrop", () => {
     render(
       <WaveSmallLeaderboardDefaultDrop
         drop={drop}
-        wave={wave}
         isApproveWave={true}
         onDropClick={jest.fn()}
       />
@@ -206,5 +219,45 @@ describe("WaveSmallLeaderboardDefaultDrop", () => {
       "data-tooltip-label",
       "Votes given now"
     );
+  });
+});
+
+describe("WaveSmallLeaderboardDefaultDrop level badge", () => {
+  const renderLevel = (level: number) =>
+    render(
+      <WaveSmallLeaderboardDefaultDrop
+        drop={
+          {
+            id: "d",
+            author: { handle: "h", level, cic: 0 },
+            rating: 1,
+            realtime_rating: 3,
+            rating_prediction: 2,
+            rank: null,
+          } as any
+        }
+        onDropClick={jest.fn()}
+      />
+    );
+
+  it("draws a two-digit level in the 16px circle", () => {
+    const { getByText } = renderLevel(99);
+
+    const badge = getByText("99").parentElement;
+    expect(badge).toHaveClass("tw-h-4", "tw-w-4", "tw-rounded-full");
+    expect(badge).not.toHaveClass("tw-min-w-4");
+  });
+
+  it("draws a three-digit level in a pill of the same height", () => {
+    const { getByText } = renderLevel(134);
+
+    const badge = getByText("134").parentElement;
+    expect(badge).toHaveClass(
+      "tw-h-4",
+      "tw-min-w-4",
+      "tw-px-[3px]",
+      "tw-rounded-full"
+    );
+    expect(badge).not.toHaveClass("tw-w-4");
   });
 });

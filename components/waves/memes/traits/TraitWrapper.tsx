@@ -12,6 +12,8 @@ interface TraitWrapperProps {
   readonly id?: string | undefined;
   readonly isFieldFilled?: boolean | undefined;
   readonly labelRightAdornment?: React.ReactNode;
+  /** Opt in with logical input padding. Other fields still reserve physical right padding. */
+  readonly fieldDirection?: "ltr" | "rtl";
   readonly showRequiredMarker?: boolean | undefined;
   readonly labelTone?: "default" | "muted" | undefined;
   readonly size?: "default" | "sm" | undefined;
@@ -27,6 +29,7 @@ export const TraitWrapper: React.FC<TraitWrapperProps> = ({
   id,
   isFieldFilled = false,
   labelRightAdornment,
+  fieldDirection,
   showRequiredMarker = false,
   labelTone = "default",
   size = "default",
@@ -36,6 +39,8 @@ export const TraitWrapper: React.FC<TraitWrapperProps> = ({
   const hasLabelRightAdornment =
     labelRightAdornment !== undefined && labelRightAdornment !== null;
 
+  const checkPosition = fieldDirection ? "tw-end-3" : "tw-right-3";
+  const smallCheckPosition = fieldDirection ? "tw-end-2.5" : "tw-right-2.5";
   const hasError = !!error && !readOnly;
 
   let labelClassName =
@@ -50,16 +55,23 @@ export const TraitWrapper: React.FC<TraitWrapperProps> = ({
 
   if (isBoolean) {
     return (
-      <div id={fieldId} className={`tw-group tw-relative ${className ?? ""}`}>
+      <div
+        id={fieldId}
+        role="group"
+        aria-labelledby={`${fieldId}-label`}
+        aria-describedby={hasError ? errorId : undefined}
+        className={`tw-group tw-relative ${className ?? ""}`}
+      >
         <div className="tw-flex tw-items-center tw-justify-between tw-rounded-lg tw-border tw-border-solid tw-border-iron-700/60 tw-bg-iron-900 tw-px-4 tw-py-2.5">
-          <label
-            htmlFor={fieldId}
-            className="tw-min-w-0 tw-flex-1 tw-cursor-pointer tw-truncate tw-text-sm tw-font-medium tw-text-iron-300"
+          <span
+            id={`${fieldId}-label`}
+            className="tw-min-w-0 tw-flex-1 tw-break-words tw-text-sm tw-font-medium tw-text-iron-300"
           >
             {label}
-          </label>
+          </span>
           <div className="tw-flex-shrink-0">{children}</div>
         </div>
+        {hasError && <ValidationError error={error} id={errorId} />}
       </div>
     );
   }
@@ -69,7 +81,7 @@ export const TraitWrapper: React.FC<TraitWrapperProps> = ({
       <div className="tw-relative">
         <label
           htmlFor={fieldId}
-          className={`tw-absolute -tw-top-2 tw-left-3 tw-z-10 tw-whitespace-nowrap tw-rounded-sm tw-bg-iron-900 tw-px-1 tw-font-medium tw-transition-all ${hasLabelRightAdornment ? "tw-flex tw-items-center tw-gap-1" : ""} ${size === "sm" ? "tw-text-[11px]" : "tw-text-xs"} ${labelClassName}`}
+          className={`tw-absolute -tw-top-2 ${fieldDirection ? "tw-start-3" : "tw-left-3"} tw-z-10 tw-whitespace-nowrap tw-rounded-sm tw-bg-iron-900 tw-px-1 tw-font-medium tw-transition-all ${hasLabelRightAdornment ? "tw-flex tw-items-center tw-gap-1" : ""} ${size === "sm" ? "tw-text-[11px]" : "tw-text-xs"} ${labelClassName}`}
         >
           <span className="tw-inline-flex tw-items-center tw-gap-0.5">
             <span>{label}</span>
@@ -82,7 +94,10 @@ export const TraitWrapper: React.FC<TraitWrapperProps> = ({
           {labelRightAdornment}
         </label>
 
-        <div className="tw-relative tw-rounded-xl tw-bg-iron-950 tw-transition-all tw-duration-200">
+        <div
+          dir={fieldDirection}
+          className="tw-relative tw-rounded-xl tw-bg-iron-950 tw-transition-all tw-duration-200"
+        >
           {React.Children.map(children, (child) => {
             if (React.isValidElement<Record<string, unknown>>(child)) {
               return React.cloneElement(child, {
@@ -99,7 +114,7 @@ export const TraitWrapper: React.FC<TraitWrapperProps> = ({
           {!hasLabelRightAdornment && isFieldFilled && !hasError && (
             <div
               className={`tw-pointer-events-none tw-absolute tw-inset-y-0 tw-flex tw-items-center ${
-                size === "sm" ? "tw-right-2.5" : "tw-right-3"
+                size === "sm" ? smallCheckPosition : checkPosition
               }`}
             >
               <CheckCircleIcon

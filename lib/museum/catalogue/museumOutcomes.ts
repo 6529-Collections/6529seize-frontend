@@ -6,8 +6,11 @@
 
 /** Outcomes by which a Museum decision refused. */
 const REFUSED = /declin|reject|refus|withdr|not_/u;
-/** Outcomes by which a Museum decision did what its type says. */
-const ACTED = /accept|approv|adopt|accession|select|award|grant/u;
+/**
+ * Outcomes by which a Museum decision did what its type says; a correction's
+ * `amended` is its act.
+ */
+const ACTED = /accept|approv|adopt|accession|select|award|grant|amend|correct/u;
 
 export function isMuseumRefusal(stated: string): boolean {
   return REFUSED.test(stated);

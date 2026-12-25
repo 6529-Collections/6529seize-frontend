@@ -1,5 +1,10 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-composition";
+import "@/i18n/namespaces/wave-interactions";
+import type { MessageLocale } from "@/i18n/locales";
 import IdentitySearch, {
   IdentitySearchSize,
 } from "@/components/utils/input/identity/IdentitySearch";
@@ -16,15 +21,16 @@ interface CreateDropIdentityPickerContentProps {
 }
 
 const getHelperText = (
+  locale: MessageLocale,
   mode: ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted
 ) => {
   switch (mode) {
     case ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted.OnlyOthers:
-      return "Search for someone else to nominate.";
+      return t(locale, "waves.interactions.identity.searchOthers");
     case ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted.Everyone:
-      return "Search for the identity you want to nominate.";
+      return t(locale, "waves.interactions.identity.searchAnyone");
     case ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted.OnlyMyself:
-      return "Your identity will be used automatically.";
+      return t(locale, "waves.interactions.identity.automatic");
   }
 };
 
@@ -36,6 +42,7 @@ export default function CreateDropIdentityPickerContent({
   autoFocus = true,
   onSelect,
 }: CreateDropIdentityPickerContentProps) {
+  const locale = useBrowserLocale();
   const onSelectionChange = disabled
     ? () => {}
     : (selection: SelectableIdentityOption | null) => {
@@ -47,7 +54,7 @@ export default function CreateDropIdentityPickerContent({
   return (
     <>
       <p className="tw-mb-6 tw-text-sm tw-font-normal tw-text-iron-400">
-        {getHelperText(mode)}
+        {getHelperText(locale, mode)}
       </p>
 
       <IdentitySearch
@@ -55,7 +62,7 @@ export default function CreateDropIdentityPickerContent({
         selectedDisplayValue={selectedIdentity?.label ?? null}
         setIdentity={() => {}}
         onSelectionChange={onSelectionChange}
-        label="Search identity"
+        label={t(locale, "waves.composition.dropComposer.searchIdentity")}
         size={IdentitySearchSize.MD}
         autoFocus={autoFocus}
         clearable={false}
@@ -67,7 +74,10 @@ export default function CreateDropIdentityPickerContent({
 
       {disabled && (
         <p className="tw-mb-0 tw-mt-3 tw-text-xs tw-font-medium tw-text-iron-500">
-          Identity selection is disabled while the drop is submitting.
+          {t(
+            locale,
+            "waves.composition.dropComposer.identitySelectionDisabled"
+          )}
         </p>
       )}
     </>

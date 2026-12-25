@@ -7,8 +7,9 @@ import {
 } from "./DropImagePreview";
 import { GiphyPlaybackToggle, GiphyVideoPreview } from "./GiphyVideoPreview";
 import Button from "@/components/utils/button/Button";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
 import Image from "next/image";
 import { resolveIpfsUrlSync } from "@/components/ipfs/IPFSContext";
 import { ImageScale } from "@/helpers/image.helpers";
@@ -24,6 +25,7 @@ import useKeyPressEvent from "react-use/lib/useKeyPressEvent";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { ExpandedMediaToolbar } from "./MediaActionToolbar";
 import { useLocalImagePreviewSource } from "./LocalImagePreviewContext";
+import { ImageZoomControls } from "./ImageZoomControls";
 import { ImageQualityToggle } from "./ImageQualityToggle";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 import {
@@ -194,12 +196,14 @@ export function ImageMediaModal({
   onOpen,
   openLabel,
   onDownload,
+  onShare,
   isDownloading,
   onFullscreen,
   fullscreenTargetAvailable = true,
   gallery,
   originalQuality,
   preferHighQualityPreview = false,
+  preferGifPoster = false,
   onAnimatedPreviewUnavailable,
   videoAlt,
 }: {
@@ -209,11 +213,13 @@ export function ImageMediaModal({
   readonly onOpen?: (() => void) | undefined;
   readonly openLabel?: string | undefined;
   readonly onDownload: () => void;
+  readonly onShare?: (() => void) | undefined;
   readonly isDownloading: boolean;
   readonly onFullscreen: () => void;
   readonly fullscreenTargetAvailable?: boolean | undefined;
   readonly originalQuality?: OriginalImageQuality | undefined;
   readonly preferHighQualityPreview?: boolean | undefined;
+  readonly preferGifPoster?: boolean | undefined;
   readonly onAnimatedPreviewUnavailable?: (() => void) | undefined;
   // A caller's description names the expanded Giphy video.
   readonly videoAlt?: string | undefined;
@@ -228,6 +234,7 @@ export function ImageMediaModal({
       }
     | undefined;
 }) {
+  const locale = useBrowserLocale();
   const dialogRef = useRef<HTMLDialogElement>(null);
   useAndroidBackLayer(true, dialogRef, onClose);
   const localOriginalQuality = useOriginalImage(src);
@@ -237,11 +244,11 @@ export function ImageMediaModal({
   const isGif = isGifImageUrl(src);
   const requestGifOriginal =
     onAnimatedPreviewUnavailable ??
-    (!originalQuality && isUploadedDropGif(src)
+    (!preferGifPoster && !originalQuality && isUploadedDropGif(src)
       ? quality.requestAutomatically
       : undefined);
   const loadingOriginalLabel = t(
-    DEFAULT_LOCALE,
+    locale,
     isGif ? "drop.media.loadingOriginalGif" : "drop.media.loadingOriginalImage"
   );
   const [zoomState, setZoomState] = useState({ src, isZoomed: false });
@@ -326,7 +333,7 @@ export function ImageMediaModal({
         ref={dialogRef}
         tabIndex={-1}
         aria-modal="true"
-        aria-label={t(DEFAULT_LOCALE, "drop.media.previewAlt")}
+        aria-label={t(locale, "drop.media.previewAlt")}
         className="tailwind-scope tw-relative tw-z-[1100] tw-m-0 tw-cursor-default tw-border-0 tw-bg-transparent tw-p-0 tw-text-inherit focus:tw-outline-none"
         onTouchStart={(event) => event.stopPropagation()}
         onTouchEnd={(event) => event.stopPropagation()}
@@ -334,7 +341,7 @@ export function ImageMediaModal({
       >
         <button
           type="button"
-          aria-label="Close modal"
+          aria-label={t(locale, "common.closeModal")}
           data-testid="modal-backdrop"
           onClick={(event) => {
             event.stopPropagation();
@@ -345,13 +352,15 @@ export function ImageMediaModal({
         <TransformWrapper
           key={src}
           panning={{ disabled: true }}
-          limitToBounds={!isZoomed}
+          limitToBounds
+          disablePadding
           smooth
-          onZoom={(event) =>
-            setZoomState({ src, isZoomed: event.state.scale > 1 })
-          }
+          onTransformed={(_, state) => {
+            const zoomed = state.scale > 1;
+            if (zoomed !== isZoomed) setZoomState({ src, isZoomed: zoomed });
+          }}
         >
-          {() => (
+          {(controls) => (
             <div className="tw-pointer-events-none tw-fixed tw-inset-0 tw-z-[1001] tw-flex tw-items-center tw-justify-center tw-overflow-hidden">
               <div className="tw-pointer-events-auto tw-relative tw-flex tw-h-[90dvh] tw-w-[95vw] tw-flex-col">
                 <div className="tw-flex tw-min-h-0 tw-min-w-0 tw-flex-1 tw-flex-col tw-items-center tw-justify-center">
@@ -363,7 +372,7 @@ export function ImageMediaModal({
                   >
                     <button
                       type="button"
-                      aria-label="Close modal"
+                      aria-label={t(locale, "common.closeModal")}
                       className="tw-relative tw-h-full tw-w-full tw-border-0 tw-bg-transparent tw-p-0"
                       onClick={handleExpandedImageButtonClick}
                     >
@@ -374,7 +383,7 @@ export function ImageMediaModal({
                           ref={playingOriginal ? imageRef : null}
                           src={resolveIpfsUrlSync(src)}
                           alt={t(
-                            DEFAULT_LOCALE,
+                            locale,
                             isGif
                               ? "drop.media.originalGifAlt"
                               : "drop.media.originalImageAlt"
@@ -396,10 +405,7 @@ export function ImageMediaModal({
                           videoRef={videoRef}
                           alt={
                             videoAlt ??
-                            t(
-                              DEFAULT_LOCALE,
-                              "drop.media.expandedGifAnimationAlt"
-                            )
+                            t(locale, "drop.media.expandedGifAnimationAlt")
                           }
                           onLoad={video.onLoad}
                           onError={video.onError}
@@ -419,9 +425,10 @@ export function ImageMediaModal({
                             originalSrc={src}
                             imageScale={ImageScale.AUTOx1080}
                             preferHighQuality={preferHighQualityPreview}
+                            preferGifPoster={preferGifPoster}
                             allowOriginalGif={false}
                             onAnimatedPreviewUnavailable={requestGifOriginal}
-                            alt={t(DEFAULT_LOCALE, "drop.media.previewAlt")}
+                            alt={t(locale, "drop.media.previewAlt")}
                             fill
                             sizes="95vw"
                             style={EXPANDED_MEDIA_STYLE}
@@ -432,6 +439,16 @@ export function ImageMediaModal({
                   </TransformComponent>
                 </div>
               </div>
+              <ImageZoomControls
+                controls={controls}
+                locale={locale}
+                isZoomed={isZoomed}
+                counter={
+                  showGalleryControls && gallery
+                    ? `${formatInteger(locale, gallery.currentIndex + 1)} / ${formatInteger(locale, gallery.total)}`
+                    : null
+                }
+              />
             </div>
           )}
         </TransformWrapper>
@@ -448,7 +465,12 @@ export function ImageMediaModal({
           </output>
         )}
         {!playingOriginal && !quality.loading && previewUnavailable && (
-          <div className="tw-fixed tw-bottom-20 tw-left-1/2 tw-z-[1102] -tw-translate-x-1/2">
+          <div
+            className="tw-fixed tw-left-1/2 tw-z-[1102] -tw-translate-x-1/2"
+            style={{
+              bottom: `calc(env(safe-area-inset-bottom, 0px) + ${isZoomed ? "7rem" : "5rem"})`,
+            }}
+          >
             <Button
               type="button"
               variant="tertiary"
@@ -458,7 +480,7 @@ export function ImageMediaModal({
                 retryPreview();
               }}
             >
-              {t(DEFAULT_LOCALE, "drop.media.retryPreview")}
+              {t(locale, "drop.media.retryPreview")}
             </Button>
           </div>
         )}
@@ -466,8 +488,8 @@ export function ImageMediaModal({
           <>
             <button
               type="button"
-              aria-label="Previous image"
-              title="Previous image"
+              aria-label={t(locale, "drop.media.previousImage")}
+              title={t(locale, "drop.media.previousImage")}
               disabled={!gallery.canGoPrevious}
               onClick={(event) => {
                 event.stopPropagation();
@@ -479,8 +501,8 @@ export function ImageMediaModal({
             </button>
             <button
               type="button"
-              aria-label="Next image"
-              title="Next image"
+              aria-label={t(locale, "drop.media.nextImage")}
+              title={t(locale, "drop.media.nextImage")}
               disabled={!gallery.canGoNext}
               onClick={(event) => {
                 event.stopPropagation();
@@ -490,21 +512,13 @@ export function ImageMediaModal({
             >
               <ChevronRightIcon className="tw-size-6" aria-hidden="true" />
             </button>
-            <div
-              className="tw-fixed tw-left-1/2 tw-z-[1101] -tw-translate-x-1/2 tw-rounded-lg tw-bg-iron-900/95 tw-px-3 tw-py-1.5 tw-text-sm tw-font-medium tw-text-iron-100 tw-shadow-lg tw-shadow-black/30 tw-ring-1 tw-ring-inset tw-ring-iron-700/70 tw-backdrop-blur"
-              data-testid="image-gallery-counter"
-              style={{
-                bottom: "calc(env(safe-area-inset-bottom, 0px) + 1rem)",
-              }}
-            >
-              {gallery.currentIndex + 1} / {gallery.total}
-            </div>
           </>
         )}
         <ExpandedMediaToolbar
           onOpen={onOpen}
           openLabel={openLabel}
           onDownload={onDownload}
+          onShare={onShare}
           isDownloading={isDownloading}
           onFullscreen={handleFullscreen}
           fullscreenTargetAvailable={

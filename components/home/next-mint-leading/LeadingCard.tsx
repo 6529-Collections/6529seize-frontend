@@ -1,8 +1,11 @@
 "use client";
+import { getMessageLocale, t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/latest-drop";
 
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import MediaDisplay from "@/components/drops/view/item/content/media/MediaDisplay";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatInteger, formatNumber } from "@/i18n/format";
 import { formatOrdinal } from "@/helpers/format.helpers";
 import { ImageScale } from "@/helpers/image.helpers";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
@@ -32,6 +35,8 @@ const getRankLabelClass = (rank: number) => {
 };
 
 export const LeadingCard = ({ drop, rank }: LeadingCardProps) => {
+  const locale = useBrowserLocale();
+
   const { hasTouchScreen } = useDeviceInfo();
   const media = drop.parts[0]?.media[0];
   const isTabletOrSmaller = useMediaQuery("(max-width: 1023px)");
@@ -44,9 +49,17 @@ export const LeadingCard = ({ drop, rank }: LeadingCardProps) => {
   const title =
     drop.title ??
     drop.metadata.find((m) => m.data_key === "title")?.data_value ??
-    "Untitled";
+    t(locale, "home.nextMint.untitled");
   const author = drop.author;
   const rankLabelClass = getRankLabelClass(rank);
+  const rankLocale = getMessageLocale(locale, "home.comingUp.place");
+  const place = rankLocale.startsWith("en-")
+    ? formatOrdinal(rank)
+    : formatInteger(rankLocale, rank);
+  const rankLabel =
+    rank === 1
+      ? t(locale, "home.comingUp.leading")
+      : t(locale, "home.comingUp.place", { rank: place });
 
   const htmlPreviewImageUrl = shouldGate
     ? (getDropPreviewImageUrl(drop.metadata) ?? undefined)
@@ -55,7 +68,9 @@ export const LeadingCard = ({ drop, rank }: LeadingCardProps) => {
     if (!media) {
       return (
         <div className="tw-flex tw-size-full tw-items-center tw-justify-center tw-bg-iron-950">
-          <span className="tw-text-sm tw-text-white/40">No image</span>
+          <span className="tw-text-sm tw-text-iron-400">
+            {t(locale, "latestDrop.noImage")}
+          </span>
         </div>
       );
     }
@@ -79,10 +94,14 @@ export const LeadingCard = ({ drop, rank }: LeadingCardProps) => {
           <span
             className={`tw-text-[11px] tw-font-semibold tw-uppercase tw-leading-4 tw-tracking-[0.08em] ${rankLabelClass}`}
           >
-            {rank === 1 ? "LEADING" : `${formatOrdinal(rank)} PLACE`}
+            {rankLabel}
           </span>
           <span className="tw-text-xs tw-font-medium tw-tabular-nums tw-leading-4 tw-text-iron-400">
-            {formatNumberWithCommas(drop.rating)} TDH
+            {formatNumber(locale, drop.rating, {
+              maximumFractionDigits: 20,
+              useGrouping: true,
+            })}{" "}
+            TDH
           </span>
         </div>
         <div

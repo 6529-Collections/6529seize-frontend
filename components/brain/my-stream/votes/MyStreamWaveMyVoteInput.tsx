@@ -122,7 +122,8 @@ const MyStreamWaveMyVoteInput: React.FC<MyStreamWaveMyVoteInputProps> = ({
     parsedVoteValue < minRating || parsedVoteValue > liveMaxRating;
   const voteLabel = WAVE_VOTING_LABELS[drop.wave.voting_credit_type];
   const maxRatingLabel = getWaveVoteScopeMaxLabel(
-    drop.wave.voting_credit_scope
+    drop.wave.voting_credit_scope,
+    locale
   );
   const voteInputId = `my-vote-input-${drop.id}`;
 
@@ -239,10 +240,13 @@ const MyStreamWaveMyVoteInput: React.FC<MyStreamWaveMyVoteInputProps> = ({
       });
       setVoteDraftState(null);
       setVoteLimitMessage(null);
-      setToast({
-        message: t(locale, "waves.myVotes.voteUpdated"),
-        type: "success",
-      });
+      // On the 6529 Network the vote's own toast says it is in.
+      if (!chainWriters) {
+        setToast({
+          message: t(locale, "waves.myVotes.voteUpdated"),
+          type: "success",
+        });
+      }
       applyWaveDropVoteUpdate(queryClient, response, drop.wave.id, {
         contextProfile: activeProfileProxy
           ? undefined

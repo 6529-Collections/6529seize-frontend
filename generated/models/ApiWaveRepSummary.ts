@@ -15,9 +15,21 @@ import { ApiWaveRepCategorySummary } from '../models/ApiWaveRepCategorySummary';
 import { HttpFile } from '../http/http';
 
 export class ApiWaveRepSummary {
+    /**
+    * The sum of the REP the wave received.
+    */
     'total_rep': number;
+    /**
+    * The sum of the positive REP the wave received.
+    */
     'positive_rep': number;
+    /**
+    * The sum of the negative REP the wave received.
+    */
     'negative_rep': number;
+    /**
+    * The number of identities that gave the wave REP.
+    */
     'contributor_count': number;
     'positive_contributor_count': number;
     'negative_contributor_count': number;

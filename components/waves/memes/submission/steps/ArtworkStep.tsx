@@ -1,4 +1,6 @@
 "use client";
+import "@/i18n/namespaces/artwork-feedback";
+import "@/i18n/namespaces/wave-art-submission";
 import { MemeCollaboratorPicker } from "@/components/waves/memes/collaborations/MemeCollaboratorPicker";
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
 import type { ApiMemeCollaboratorProfile } from "@/generated/models/ApiMemeCollaboratorProfile";
@@ -9,7 +11,12 @@ import MemesArtSubmissionFile from "@/components/waves/memes/MemesArtSubmissionF
 import MemesArtSubmissionTraits from "@/components/waves/memes/MemesArtSubmissionTraits";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import React, { useCallback, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useMemo,
+  useState,
+  type ReactElement,
+} from "react";
 import type {
   InteractiveMediaMimeType,
   InteractiveMediaProvider,
@@ -25,6 +32,8 @@ import { ProposalCardOption } from "../components/ProposalCardOption";
 import { getProposalCardMimeType } from "@/lib/proposal-card/media";
 
 interface ArtworkStepProps {
+  /** Above the media, where the step opens: an edit's note on the terms. */
+  readonly agreementNote?: ReactElement | undefined;
   readonly competition?: ApiCompetition | null;
   readonly collaborators?: ApiMemeCollaboratorProfile[];
   readonly onCollaboratorsChange?: (
@@ -82,6 +91,7 @@ interface ArtworkStepProps {
  * appearance based on the current submission phase.
  */
 const ArtworkStep: React.FC<ArtworkStepProps> = ({
+  agreementNote,
   competition,
   collaborators = [],
   onCollaboratorsChange,
@@ -255,15 +265,15 @@ const ArtworkStep: React.FC<ArtworkStepProps> = ({
       return t(locale, "memes.submission.traits.checking");
     switch (submissionPhase) {
       case "uploading":
-        return "Uploading...";
+        return t(locale, "artworkFeedback.uploading");
       case "processing":
-        return "Processing...";
+        return t(locale, "artworkFeedback.processing");
       case "success":
-        return "✓ Submission Complete";
+        return t(locale, "artworkFeedback.success");
       case "error":
-        return "Try Again";
+        return t(locale, "waves.artSubmission.compatibility.tryAgain");
       default:
-        return "Continue";
+        return t(locale, "artworkFeedback.continue");
     }
   };
 
@@ -357,6 +367,9 @@ const ArtworkStep: React.FC<ArtworkStepProps> = ({
       >
         <div className="tw-flex tw-min-h-full tw-w-full tw-flex-col lg:tw-h-full lg:tw-min-h-0 lg:tw-flex-row">
           <div className="tw-flex tw-w-full tw-flex-col tw-px-4 tw-pb-6 tw-pt-4 md:tw-pl-8 lg:tw-h-full lg:tw-min-h-0 lg:tw-w-1/2 lg:tw-overflow-y-auto lg:tw-pr-4 lg:tw-scrollbar-thin lg:tw-scrollbar-track-iron-800 lg:tw-scrollbar-thumb-iron-500 lg:desktop-hover:hover:tw-scrollbar-thumb-iron-300">
+            {agreementNote !== undefined && (
+              <div className="tw-mb-6">{agreementNote}</div>
+            )}
             {renderMediaSubmissionPanel()}
           </div>
 
@@ -406,7 +419,7 @@ const ArtworkStep: React.FC<ArtworkStepProps> = ({
                   submissionPhase === "processing"
                 }
               >
-                Cancel
+                {t(locale, "common.cancel")}
               </SecondaryButton>
             ) : (
               /* Keep this invisible div when button is not shown to maintain layout */

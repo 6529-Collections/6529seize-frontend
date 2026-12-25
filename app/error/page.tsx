@@ -10,11 +10,11 @@ export default async function ErrorPage({ searchParams }: ErrorPageProps) {
   const stackTraceParam = (await searchParams)?.stack ?? null;
 
   return (
-    <main className={styles["main"]}>
+    <div className={styles["main"]}>
       <Suspense fallback={null}>
         <ErrorComponent stackTrace={stackTraceParam} />
       </Suspense>
-    </main>
+    </div>
   );
 }
 

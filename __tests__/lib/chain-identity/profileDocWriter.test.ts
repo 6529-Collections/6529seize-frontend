@@ -18,6 +18,11 @@ import {
 import { usableSessionKey } from "@/lib/chain-identity/session";
 import { readGrant } from "@/lib/chain-identity/state";
 import { ProfileDocWriteError } from "@/lib/profile-cms/chain/profile-doc-writer";
+import {
+  followRefusedNotFinal,
+  followWrite,
+  writeOutcome,
+} from "@/lib/chain-waves/followWrite";
 import { getWalletAddress } from "@/services/auth/auth.utils";
 
 jest.mock("wagmi/actions", () => ({ getAccount: jest.fn() }));
@@ -38,6 +43,11 @@ jest.mock("@/lib/chain-identity/session", () => ({
   usableSessionKey: jest.fn(),
 }));
 jest.mock("@/lib/chain-identity/state", () => ({ readGrant: jest.fn() }));
+jest.mock("@/lib/chain-waves/followWrite", () => ({
+  followWrite: jest.fn(async (draft: unknown) => draft),
+  followRefusedNotFinal: jest.fn(async () => true),
+  writeOutcome: jest.fn(),
+}));
 
 const gateway = chainGateway as unknown as Record<string, jest.Mock>;
 const WALLET = "0x00000000000000000000000000000000000000aa";
@@ -139,7 +149,7 @@ describe("replacing the profile document", () => {
       setSite,
       "session-key"
     );
-    expect(result).toEqual({ txId: `0x${"1".padStart(64, "0")}` });
+    expect(result).toEqual({ txId: `0x${"1".padStart(64, "0")}`, final: true });
     const [, fields, signing] = (prepareProfileReplace as jest.Mock).mock.calls[0];
     expect(Object.fromEntries(fields)).toEqual({
       bio: "gm",
@@ -148,9 +158,26 @@ describe("replacing the profile document", () => {
       "cms.primary.package": PACKAGE,
     });
     expect(signing).toMatchObject({ wallet: WALLET, sessionKey: key });
-    expect(submitAndAwait).toHaveBeenCalledWith({ txId: result.txId }, [
-      { role: 0, keyType: 2, sig: `0x${"5a".repeat(64)}` },
-    ]);
+    expect(submitAndAwait).toHaveBeenCalledWith(
+      { txId: result.txId },
+      [{ role: 0, keyType: 2, sig: `0x${"5a".repeat(64)}` }],
+      undefined,
+      "included"
+    );
+  });
+
+  it("is done once a block holds it, and follows it until its block is final", async () => {
+    const status = { status: "in_block", final: false, height: 4 };
+    (submitAndAwait as jest.Mock).mockResolvedValueOnce(status);
+    const result = await chainProfileDocWriter(config).replaceProfileDoc(
+      setSite,
+      "session-key"
+    );
+    expect(result).toEqual({ txId: `0x${"1".padStart(64, "0")}`, final: false });
+    expect(followWrite).toHaveBeenCalledWith({ txId: result.txId }, status, {
+      wallet: WALLET,
+      write: null,
+    });
   });
 
   it("signs with the wallet when asked to", async () => {
@@ -283,6 +310,68 @@ describe("replacing the profile document", () => {
     expect(edit).toHaveBeenCalledTimes(2);
     expect(edit).toHaveBeenLastCalledWith(new Map([["bio", "newer"]]));
     expect(result.txId).toBe(`0x${"2".padStart(64, "0")}`);
+  });
+
+  describe("a conflict in a block not final yet", () => {
+    const notFinal = () =>
+      new ChainOperationError("failed", "refused", "STALE_VERSION", {}, {
+        status: { status: "failed", final: false, height: 4 },
+        draft: { txId: `0x${"1".padStart(64, "0")}` } as never,
+      });
+
+    it("applies the edit again only once a final block keeps the refusal", async () => {
+      const refusal = notFinal();
+      (submitAndAwait as jest.Mock)
+        .mockRejectedValueOnce(refusal)
+        .mockResolvedValueOnce({ status: "in_block", final: false, height: 5 });
+      let keep: (outcome: string) => void = () => undefined;
+      (writeOutcome as jest.Mock).mockReturnValueOnce(
+        new Promise((resolve) => {
+          keep = resolve;
+        })
+      );
+      const edit = jest.fn(setSite);
+      const pending = chainProfileDocWriter(config).replaceProfileDoc(
+        edit,
+        "wallet"
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(followRefusedNotFinal).toHaveBeenCalledWith(refusal, {
+        wallet: WALLET,
+        write: null,
+      });
+      expect(writeOutcome).toHaveBeenCalledWith(`0x${"1".padStart(64, "0")}`);
+      expect(submitAndAwait).toHaveBeenCalledTimes(1);
+      keep("failed");
+      const result = await pending;
+      expect(submitAndAwait).toHaveBeenCalledTimes(2);
+      expect(edit).toHaveBeenCalledTimes(2);
+      expect(result).toEqual({ txId: `0x${"2".padStart(64, "0")}`, final: false });
+    });
+
+    it("pays for no second write when a block takes the first after all", async () => {
+      (submitAndAwait as jest.Mock).mockRejectedValueOnce(notFinal());
+      (writeOutcome as jest.Mock).mockResolvedValueOnce("final");
+      const result = await chainProfileDocWriter(config).replaceProfileDoc(
+        setSite,
+        "wallet"
+      );
+      expect(submitAndAwait).toHaveBeenCalledTimes(1);
+      expect(result).toEqual({ txId: `0x${"1".padStart(64, "0")}`, final: true });
+    });
+
+    it("stops with the refusal's reason, and no fee sentence, when it can't tell", async () => {
+      (submitAndAwait as jest.Mock).mockRejectedValueOnce(notFinal());
+      (writeOutcome as jest.Mock).mockResolvedValueOnce(null);
+      const error = await chainProfileDocWriter(config, (refusal) =>
+        chainErrorMessage("en-US", refusal)
+      )
+        .replaceProfileDoc(setSite, "wallet")
+        .catch((caught: unknown) => caught);
+      expect(error).toMatchObject({ code: "submit_failed" });
+      expect((error as Error).message).not.toMatch(/fee|didn't go through|Nothing changed/);
+      expect(submitAndAwait).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("tries once more after a conflict, not again: each failed try costs a fee", async () => {

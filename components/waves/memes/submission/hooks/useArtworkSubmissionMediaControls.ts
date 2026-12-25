@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/artwork-feedback";
 
 import type { Dispatch } from "react";
 import { useCallback, useEffect, useRef } from "react";
@@ -12,17 +13,22 @@ import type {
   FormState,
   MediaSource,
 } from "./artworkSubmissionFormState";
-import { buildExternalMediaState } from "./artworkSubmissionFormState";
+import {
+  buildExternalMediaState,
+  type LocalMediaError,
+} from "./artworkExternalMediaState";
 
 interface UseArtworkSubmissionMediaControlsParams {
   readonly state: FormState;
   readonly dispatch: Dispatch<FormAction>;
 }
 
-const FILE_READ_ERROR_MESSAGE =
-  "Unable to read the selected file. Please try again.";
-const FILE_READ_ABORT_MESSAGE =
-  "File reading was cancelled. Select the artwork again.";
+const FILE_READ_ERROR_MESSAGE: LocalMediaError = {
+  key: "artworkFeedback.media.file",
+};
+const FILE_READ_ABORT_MESSAGE: LocalMediaError = {
+  key: "artworkFeedback.media.aborted",
+};
 
 export function useArtworkSubmissionMediaControls({
   state,
@@ -84,7 +90,7 @@ export function useArtworkSubmissionMediaControls({
       const reader = new FileReader();
       let readFailed = false;
 
-      const setUploadError = (message: string): void => {
+      const setUploadError = (message: LocalMediaError): void => {
         if (readFailed) {
           return;
         }
@@ -204,9 +210,7 @@ function useExternalMediaValidation({
             type: "SET_EXTERNAL_MEDIA_VALIDATION",
             payload: {
               status: "invalid",
-              error:
-                result.reason ??
-                "Interactive media must respond with an HTML document.",
+              error: result.reason ?? { key: "artworkFeedback.media.html" },
             },
           });
         }
@@ -228,7 +232,7 @@ function useExternalMediaValidation({
           type: "SET_EXTERNAL_MEDIA_VALIDATION",
           payload: {
             status: "invalid",
-            error: "Unable to verify media URL. Try again later.",
+            error: { key: "artworkFeedback.media.unavailable" },
           },
         });
         validationRequestKeyRef.current = null;

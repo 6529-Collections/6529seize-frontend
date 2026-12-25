@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { areEqualAddresses } from "@/helpers/Helpers";
@@ -9,7 +10,7 @@ import { useIdentity } from "@/hooks/useIdentity";
 import { formatInteger, formatNumber } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t as translate } from "@/i18n/messages";
-import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 import { faAnglesDown, faAnglesUp } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useQuery } from "@tanstack/react-query";
@@ -40,18 +41,21 @@ function getSearchStatusText(
   if (needsMoreSearchCharacters) {
     return translate(
       locale,
-      remainingSearchCharacters === 1
-        ? "recipientSelector.search.charactersRemaining.one"
-        : "recipientSelector.search.charactersRemaining.many",
+      selectCountKey(locale, remainingSearchCharacters, {
+        one: "recipientSelector.search.charactersRemaining.one",
+        other: "recipientSelector.search.charactersRemaining.many",
+        few: "recipientSelector.search.charactersRemaining.few",
+      }),
       { count: formatInteger(locale, remainingSearchCharacters) }
     );
   }
   if (resultsLen > 0) {
     return translate(
       locale,
-      resultsLen === 1
-        ? "recipientSelector.search.results.one"
-        : "recipientSelector.search.results.many",
+      selectCountKey(locale, resultsLen, {
+        one: "recipientSelector.search.results.one",
+        other: "recipientSelector.search.results.many",
+      }),
       { count: formatInteger(locale, resultsLen) }
     );
   }
@@ -154,7 +158,7 @@ function RecipientSelectedDisplay({
               })
             : null;
         const classes = [
-          "tw-flex tw-min-h-[58px] tw-w-full tw-flex-col tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900/50 tw-p-3 tw-transition-all",
+          "tw-flex tw-min-h-[58px] tw-w-full tw-flex-col tw-rounded-xl tw-[overflow-wrap:anywhere] tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900/50 tw-p-3 tw-transition-all",
           hasDisplay
             ? "tw-items-start tw-justify-between"
             : "tw-items-start tw-justify-center",
@@ -195,7 +199,7 @@ function RecipientSelectedDisplay({
               {w.display || w.wallet}
             </div>
             {hasDisplay && (
-              <div className="tw-text-[11px] tw-font-medium tw-text-iron-500">
+              <div className="tw-text-[11px] tw-font-medium tw-text-iron-400">
                 {w.wallet}
               </div>
             )}
@@ -279,6 +283,7 @@ function RecipientSearchDisplay({
   query,
   setQuery,
   searchStatusText,
+  searchPending,
   results,
   onPick,
   resultsListRef,
@@ -294,6 +299,7 @@ function RecipientSearchDisplay({
   readonly query: string;
   readonly setQuery: (v: string) => void;
   readonly searchStatusText: string;
+  readonly searchPending: boolean;
   /** Why an ENS query could not be matched to a result, if it could not. */
   readonly ensNote: EnsVerificationNote | null;
   readonly results: CommunityMemberMinimal[];
@@ -324,7 +330,12 @@ function RecipientSearchDisplay({
           ref={searchInputRef}
         />
       </div>
-      <div className="tw-text-[10px] tw-font-bold tw-uppercase tw-tracking-wider tw-text-iron-500">
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        aria-busy={searchPending}
+        className="tw-text-[10px] tw-font-bold tw-uppercase tw-tracking-wider tw-text-iron-500"
+      >
         {searchStatusText}
       </div>
       {ensNote !== null && (
@@ -355,7 +366,7 @@ function RecipientSearchDisplay({
               <div className="tw-truncate tw-text-sm tw-font-bold tw-text-white">
                 {r.handle || r.display}
               </div>
-              <div className="tw-truncate tw-text-[11px] tw-font-medium tw-text-iron-500">
+              <div className="tw-truncate tw-text-[11px] tw-font-medium tw-text-iron-400">
                 {translate(locale, "recipientSelector.profileStats", {
                   tdh: formatNumber(locale, r.tdh),
                   level: formatInteger(locale, r.level),
@@ -528,13 +539,12 @@ export default function RecipientSelector({
     gcTime: 300_000,
     queryFn: async ({ signal }: { signal: AbortSignal }) => {
       try {
-        const arr = await commonApiFetch<CommunityMemberMinimal[]>({
-          endpoint: "community-members",
-          params: { param: debouncedQuery },
+        const arr = await searchIdentities({
+          search: debouncedQuery,
           signal,
         });
 
-        if (arr && arr.length > 0) return arr;
+        if (arr.length > 0) return arr;
 
         const identity = await getUserProfile({
           user: debouncedQuery,
@@ -735,6 +745,7 @@ export default function RecipientSelector({
             onSearchChange?.(nextQuery);
           }}
           searchStatusText={searchStatusText}
+          searchPending={isSearching}
           ensNote={ensNote}
           results={results}
           onPick={(r) => {

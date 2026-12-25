@@ -114,6 +114,103 @@ reached), select the header restriction control to see the reason, then use
   If loading fails, select `Retry loading submission` or `Close` and try later.
 - Closing the modal discards an unsaved plan with the rest of the draft.
 
+## Edit a Submission in Its First 15 Minutes
+
+You cannot edit a submission in a wave that still runs on 6529.io, including
+The Memes Main Stage. The 15-minute edit window applies only to eligible
+entries created on the 6529 Network.
+
+If submissions are open and you have a free slot, you can use
+`Resubmit Drop` to submit a new version. It starts with zero votes. The
+original stays live. After the new version goes live, you can choose whether
+to delete the original. At the submission limit, you cannot resubmit.
+
+### In a Wave That Moved to the 6529 Network
+
+- For 15 minutes after the first submission, the artist's own entry page
+  says, for example, `Edit your entry? 12 minutes left. Editing resets every
+  vote on it, and the voters get their votes back.`, with `Edit`.
+- The 6529 Network counts the 15 minutes, from the entry's first
+  submission. Several edits all count from that start.
+- The page offers `Edit` only on the artist's own entry made on the 6529
+  Network, while it is in the running and inside its 15 minutes. An entry
+  brought over from 6529.io never shows it. Before any wallet prompt, saving
+  reads the entry and its decision on the 6529 Network again. If the entry
+  has left the running or its 15 minutes are over, the form says so and
+  nothing is signed.
+- Saving takes one or two wallet prompts. If the decision asks new
+  submissions for a signature, the wallet first signs the 6529 message that
+  `What to expect` describes, which moves no funds and costs no gas. Then the
+  wallet signs the edit itself, which costs a fee in $fake6529.
+- The new version takes the entry's place and keeps its first submission
+  time. Every vote on it is reset, and each voter can use those votes again.
+  The entry's page then shows `Edited`, and tells a voter whose votes the
+  edit reset how many there were.
+
+### The Edit Form
+
+- `Edit` opens the submission form on `Artwork`, filled with your saved
+  artwork, supporting media, title, description, traits, and additional
+  information. You don't accept the terms again. The form says
+  `You agreed to the submission terms when you submitted.`, and
+  `View the terms` shows them. If the wave's terms change while the form is
+  open, it returns to `Agreement` with your changes kept, and you accept the
+  new terms to continue.
+- Change what you need and select `Save Changes`. Your wallet signs every
+  edit. For an edit on the 6529 Network, the line above the button says
+  `Wallet signature · Fee in $fake6529`.
+- The button says what is happening: `Checking…`, `Sign in Wallet…`,
+  `Saving…`, then `Saved`. If you decline the signature, the form
+  says `Signature declined. Nothing was saved.`; if your wallet can't sign,
+  it says `Your wallet couldn't sign the edit. Nothing was saved.` While
+  supporting media is still uploading, `Save Changes` waits for it.
+- **Editing resets the votes the entry has received.** If the entry has votes,
+  you are asked before signing: `Editing resets the votes this entry has
+  received.`, with the number of voters. The dialog also says what your
+  wallet asks next. `Keep Editing` returns to the form without saving.
+- If the window closes while the form is open, the form stays where you were,
+  with what you typed, and `Save Changes` becomes `Editing Closed`.
+
+### 6529.io's Edit, Which Is Off
+
+These describe the edit 6529.io saves itself. It is off for now, so none of
+them happens today.
+
+- Your own Main Stage submission would show `Edit` with the time left. The
+  grid card shows a compact `Edit · 12 min left`; the list card, its touch
+  menu, and the single-drop details (`Edit · 12 minutes left`, with
+  `Resubmit Drop` as the secondary action) offer it too. It disappears when
+  the window closes, and the single-drop details then say `Editing closed 15
+  minutes after you submitted. To change this work, resubmit it.`
+- The wallet signs a 6529 message with the action `ENTRY_CREATE`, this
+  entry's ID and your wallet address, even in a decision where new
+  submissions need no signature. It moves no funds and costs no gas.
+- The 15 minutes count from the original submission and are measured by the
+  6529.io servers.
+- If a save doesn't go through, the reason stays in the form until you try
+  again. When a new try can't help (the window closed, the entry is no longer
+  active or was withdrawn, or the decision closed or isn't taking entries),
+  `Save Changes` becomes a disabled `Editing Closed`. If collaborators have
+  accepted the artwork, its title, description, artwork and artist can't
+  change: undo those changes and save again, or resubmit. A refusal says
+  `Your changes weren't saved. Check the form and try again.`, and an
+  unexpected failure says `Your changes may not have been saved. Select Save
+  Changes to try again.`
+- The edit replaces the submission in place. It stays in the same wave and
+  decision, and keeps its place in the submission order. In the wave's drop
+  list its text shows `(edited)`, like an edited chat message.
+  Collaborator invitations can't be changed by an edit.
+- Reset votes count as never cast, so their voting power is free again. Each
+  voter whose vote an edit resets gets a notification (and push, if their
+  vote notifications are on), with a link to the edited submission. You get
+  no notice for your own vote.
+- An edit also clears the submission's reactions, curations and bookmarks, and
+  removes other people's subscriptions to it. You are subscribed to your own
+  submission again, even if you had unsubscribed. Mentions and collaborator
+  invitations stay, and only people newly mentioned by the edit are notified.
+- After a save, the leaderboard card shows the edited version and the reset
+  votes right away.
+
 ## Common Scenarios
 
 - `I Agree & Continue` stays disabled until the agreement checkbox is checked.
@@ -234,8 +331,8 @@ reached), select the header restriction control to see the reason, then use
 - Interactive mode is fixed to `text/html`.
 - `Additional Information`, preview, and submit phases are documented in
   dedicated pages.
-- Localization fallback debt: Additional Action messages use the `en-US` source
-  copy for `en-GB`, `fr-FR`, `es-ES`, and `de-DE`.
+- `Additional Action` controls use your browser language where available.
+  Missing translations appear in US English.
 
 ## Related Pages
 
@@ -261,7 +358,11 @@ Acceptance is final, with no withdrawal. The submitter cannot replace the
 accepted artwork or original artist name; replacing the submission requires
 fresh invitations. Admins can edit the final mint artwork and credits in Craft.
 
-Public submission cards and details show only accepted collaborators. Details show their avatar, handle, level and profile badges in the same style as the submitter. Previews use smaller profile rows with the same identity information. Profile links and avatars remain available if the additional level/badge lookup fails. Pending
+Public submission cards and artwork details list only accepted collaborators.
+On the Leaderboard and in artwork details, look below the submitter’s name for
+**Collaborators**. Each credit shows the artist’s avatar, handle, level and
+profile badges. On phones, the names appear below the label. If levels and
+badges fail to load, the avatars and profile links still work. Pending
 names are private to the submitter and their own invitee. Accepted submissions
 appear on each collaborating artist's profile with the same active/winner
 status, votes and result. There is one entry and one submitter; collaborators do

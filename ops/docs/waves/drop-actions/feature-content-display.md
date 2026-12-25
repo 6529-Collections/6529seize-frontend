@@ -16,6 +16,11 @@ original proposal.
 The shared body renderer handles markdown, mentions, emoji shortcodes, and links.
 Multipart drops ("storms") stay in one card while users switch parts.
 
+In Waves and direct messages, `Copy link`, `Edit` and `More actions` can follow
+your [display language](../../navigation/flow-navigation-entry-and-switching.md#choose-a-display-language).
+This also applies to image viewer controls and PDF navigation. Artwork,
+Drop text and filenames stay as supplied. Some errors appear in English.
+
 ## Location in the Site
 
 - Public or group waves: `/waves/{waveId}`
@@ -35,7 +40,9 @@ Multipart drops ("storms") stay in one card while users switch parts.
    select `Show more` to reveal the complete markdown.
 3. Use markdown links, mentions, and quoted-drop content from the body.
 4. Select `Show less` to shorten an expanded body again.
-5. If the drop is a storm, switch parts with previous/next controls and the part counter.
+5. On a storm, use `Previous part` or `Next part`. Press `Tab` to reach an
+   available arrow, then `Enter` or `Space` to activate it. The counter shows
+   the current part.
 6. In click-through surfaces, open drop detail only when no text is selected.
 7. Marketplace preview-card interactions stay scoped to the preview and do not
    bubble to parent-card click-through navigation.
@@ -84,6 +91,10 @@ Multipart drops ("storms") stay in one card while users switch parts.
   remain in the attachment options menu.
 - The eye button appears only for PDFs served by 6529's own media host. Other
   PDF links keep **Download** and **Copy link** without an inline preview.
+- In the phone apps the attachment menu's download item reads **Save or
+  share** and opens the share panel. Android app versions that can save to the
+  phone keep **Download**, which saves the file to Downloads (images and
+  videos to the gallery), and add **Share** for the share panel.
 - Markdown images from other sites display as before. Images on 6529.io itself
   display only when the path is an image file (for example `/6529.png`) with
   no query string; `/api/...` and `/_next/image` paths are not loaded as

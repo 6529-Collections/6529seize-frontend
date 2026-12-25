@@ -1,9 +1,12 @@
 "use client";
 
+import "@/i18n/namespaces/profile-display";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ApiMemesLite } from "@/generated/models/ApiMemesLite";
 import { AnimatePresence, LazyMotion, domAnimation, m } from "framer-motion";
 import Image from "next/image";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useClickAway } from "react-use";
 
 export default function UserSettingsImgSelectMeme({
@@ -15,6 +18,7 @@ export default function UserSettingsImgSelectMeme({
   readonly onMeme: (meme: ApiMemesLite) => void;
   readonly compact?: boolean;
 }) {
+  const locale = useBrowserLocale();
   const [input, setInput] = useState<string>("");
 
   const filteredMemes = useMemo(() => {
@@ -29,8 +33,18 @@ export default function UserSettingsImgSelectMeme({
   }, [input, memes]);
 
   const [isOpen, setIsOpen] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   useClickAway(listRef, () => setIsOpen(false));
+
+  const dismissResults = (event: KeyboardEvent<HTMLElement>) => {
+    if (!isOpen || event.key !== "Escape" || event.nativeEvent.isComposing)
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    inputRef.current?.focus({ preventScroll: true });
+    setIsOpen(false);
+  };
 
   const setMemeAndCloseDropdown = (meme: ApiMemesLite) => {
     onMeme(meme);
@@ -42,7 +56,7 @@ export default function UserSettingsImgSelectMeme({
         htmlFor="search-meme"
         className={`tw-block tw-font-medium tw-leading-5 ${compact ? "tw-text-xs tw-text-iron-400" : "tw-text-sm tw-text-iron-200"}`}
       >
-        Select Meme
+        {t(locale, "profileDisplay.controls.selectMeme")}
       </label>
       <div className="tw-group tw-relative tw-mt-2">
         <input
@@ -50,11 +64,17 @@ export default function UserSettingsImgSelectMeme({
           type="text"
           name="search-meme"
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          ref={inputRef}
+          onKeyDown={dismissResults}
+          onClick={() => setIsOpen(true)}
+          onChange={(e) => {
+            setInput(e.target.value);
+            setIsOpen(true);
+          }}
           onFocus={() => setIsOpen(true)}
           aria-controls={isOpen ? "meme-search-results" : undefined}
           autoComplete="off"
-          placeholder="Search"
+          placeholder={t(locale, "common.search")}
           className={`tw-block tw-min-h-11 tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-py-3 tw-pl-11 tw-pr-4 tw-text-left tw-text-base tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-ring-1 tw-ring-inset tw-transition-colors tw-duration-150 tw-ease-out placeholder:tw-text-iron-500 hover:tw-ring-white/15 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-inset focus:tw-ring-primary-400 motion-reduce:tw-transition-none sm:tw-leading-6 ${compact ? "tw-bg-white/[0.025] tw-ring-white/[0.08]" : "tw-bg-iron-900 tw-shadow-inner tw-ring-white/10"}`}
         />
         <div className="tw-pointer-events-none tw-absolute tw-inset-y-0 tw-left-3.5 tw-flex tw-items-center">
@@ -76,55 +96,64 @@ export default function UserSettingsImgSelectMeme({
         </div>
       </div>
       <LazyMotion features={domAnimation}>
-        <AnimatePresence mode="wait" initial={false}>
-          {isOpen && (
-            <m.div
-              className="tw-absolute tw-right-0 tw-z-30 tw-mt-2 tw-w-full tw-origin-top-right tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-shadow-2xl tw-shadow-black/50"
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-            >
-              <div className="tw-max-h-[calc(20rem_-_5vh)] tw-overflow-y-auto tw-overflow-x-hidden tw-p-1.5">
-                <ul
-                  id="meme-search-results"
-                  className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-p-0"
-                >
-                  {filteredMemes.map((meme) => {
-                    const imageUrl =
-                      meme.thumbnail ?? meme.image ?? meme.scaled;
+        <div className="tw-contents" inert={!isOpen}>
+          <AnimatePresence mode="wait" initial={false}>
+            {isOpen && (
+              <m.div
+                className="tw-absolute tw-right-0 tw-z-30 tw-mt-2 tw-w-full tw-origin-top-right tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-shadow-2xl tw-shadow-black/50"
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+              >
+                <div className="tw-max-h-[calc(20rem_-_5vh)] tw-overflow-y-auto tw-overflow-x-hidden tw-p-1.5">
+                  <ul
+                    id="meme-search-results"
+                    className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-p-0"
+                  >
+                    {filteredMemes.map((meme) => {
+                      const imageUrl =
+                        meme.thumbnail ?? meme.image ?? meme.scaled;
 
-                    return (
-                      <li key={meme.id}>
-                        <button
-                          type="button"
-                          onClick={() => setMemeAndCloseDropdown(meme)}
-                          className="tw-flex tw-w-full tw-cursor-pointer tw-select-none tw-items-center tw-rounded-lg tw-border-0 tw-bg-transparent tw-p-2 tw-text-left tw-transition-colors tw-duration-150 focus:tw-outline-none focus-visible:tw-bg-iron-800 focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-bg-iron-800"
-                        >
-                          <span className="tw-relative tw-size-7 tw-flex-shrink-0 tw-overflow-hidden tw-rounded-full tw-bg-iron-800">
-                            {imageUrl && (
-                              <Image
-                                src={imageUrl}
-                                alt=""
-                                fill
-                                sizes="28px"
-                                unoptimized
-                                className="tw-object-cover"
-                              />
-                            )}
-                          </span>
-                          <span className="tw-ml-2.5 tw-text-sm tw-font-medium tw-text-iron-100">
-                            {`#${meme.id} ${meme.name ?? ""}`}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            </m.div>
-          )}
-        </AnimatePresence>
+                      return (
+                        <li key={meme.id}>
+                          <button
+                            type="button"
+                            onKeyDown={dismissResults}
+                            onClick={(event) => {
+                              if (event.detail === 0)
+                                inputRef.current?.focus({
+                                  preventScroll: true,
+                                });
+                              setMemeAndCloseDropdown(meme);
+                            }}
+                            className="tw-flex tw-w-full tw-cursor-pointer tw-select-none tw-items-center tw-rounded-lg tw-border-0 tw-bg-transparent tw-p-2 tw-text-left tw-transition-colors tw-duration-150 focus:tw-outline-none focus-visible:tw-bg-iron-800 focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-bg-iron-800"
+                          >
+                            <span className="tw-relative tw-size-7 tw-flex-shrink-0 tw-overflow-hidden tw-rounded-full tw-bg-iron-800">
+                              {imageUrl && (
+                                <Image
+                                  src={imageUrl}
+                                  alt=""
+                                  fill
+                                  sizes="28px"
+                                  unoptimized
+                                  className="tw-object-cover"
+                                />
+                              )}
+                            </span>
+                            <span className="tw-ml-2.5 tw-text-sm tw-font-medium tw-text-iron-100">
+                              {`#${meme.id} ${meme.name ?? ""}`}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </m.div>
+            )}
+          </AnimatePresence>
+        </div>
       </LazyMotion>
     </div>
   );

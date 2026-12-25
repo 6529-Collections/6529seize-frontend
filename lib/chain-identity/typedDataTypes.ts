@@ -1,9 +1,14 @@
 /**
  * The EIP-712 types of the operations this site signs, pinned here from the
- * chain's schema registry (chain-tx `schema.rs`, P40, P61 1.14 to 1.16) so the
- * digest a wallet or session key signs never depends on types the gateway
- * sends. A draft whose txId is not the digest under these types is refused.
+ * chain's schema registry (chain-tx `schema.rs`, P40, P61 1.14 to 1.16 and
+ * P65) so the digest a wallet or session key signs never depends on types
+ * the gateway sends. A draft whose txId is not the digest under these types
+ * is refused. The operations of the family files (lib/chain/codec/families)
+ * are pinned in those files and read in here. An operation pinned both
+ * there and here keeps the pins here.
  */
+
+import { FAMILY_BODIES, FAMILY_NESTED } from "@/lib/chain/codec/families";
 
 type Field = readonly [name: string, type: string];
 
@@ -111,6 +116,14 @@ const WAVES_BODIES: Readonly<Record<string, readonly Field[]>> = {
   SubmissionWithdraw: [
     ["entryId", "bytes32"],
     ["expectedVersion", "uint32"],
+  ],
+  // Rule version 17 (P61 "Submission edits"): withdrawal's fields, then
+  // the new content's as SUBMISSION_CREATE has them.
+  SubmissionEdit: [
+    ["entryId", "bytes32"],
+    ["expectedVersion", "uint32"],
+    ["manifestHash", "bytes32"],
+    ["contentCid", "bytes"],
   ],
   VoteSet: [
     ["decisionId", "bytes32"],
@@ -233,6 +246,7 @@ const DELEGATION_KEY: readonly Field[] = [
 
 /** Each operation's body; nested structs are listed in NESTED. */
 const BODIES: Readonly<Record<string, readonly Field[]>> = {
+  ...FAMILY_BODIES,
   IdentityCreate: [
     ["legacyId", "bytes16"],
     ["handle", "string"],
@@ -275,6 +289,12 @@ const BODIES: Readonly<Record<string, readonly Field[]>> = {
   ],
   IdentityJoin: [["wallet", "address"]],
   IdentityRemove: [["wallet", "address"]],
+  // Signed as kind 4 for an identity's waiting change of control, and as
+  // kinds 1 and 2 for a wallet's own waiting change.
+  PolicyCancel: [
+    ["kind", "uint8"],
+    ["proposalId", "bytes32"],
+  ],
   DelegationSet: [...DELEGATION_KEY, ["expiry", "uint64"]],
   DelegationRevoke: [
     ["scope", "uint8"],
@@ -288,12 +308,82 @@ const BODIES: Readonly<Record<string, readonly Field[]>> = {
     ["recipient", "bytes32"],
     ["memo", "bytes32"],
   ],
+  // P61 1.10: an address claims the transfers held for it (Transactions).
+  PendingClaim: [["pendingIds", "bytes32[]"]],
   // Rule version 7 (P61 1.15 and 1.16): groups, waves, decisions, entries,
-  // votes and polls (lib/chain-waves).
+  // votes and polls (lib/chain-waves); and rule version 17's entry edit.
   ...WAVES_BODIES,
+  // Rule version 10 (P65, proxy TDH): a grant and its end (lib/chain-ptdh).
+  PtdhGrant: [
+    ["scope", "GrantScope"],
+    ["endDay", "uint32"],
+    ["grantees", "PtdhGrantee[]"],
+    ["amounts", "uint64[]"],
+  ],
+  PtdhRevoke: [["grantIds", "bytes32[]"]],
+  // The Transactions page's other screens (lib/chain-transactions): a
+  // handle given up, statements, a wallet leaving, merges, delegation
+  // managers, a nonce skip, and a proxy TDH grant's end and ratings.
+  HandleRelease: [["expectedCurrent", "string"]],
+  ProfileStatementSet: [
+    ["slot", "uint8"],
+    ["expectedVersion", "uint32"],
+    ["type", "uint16"],
+    ["contentHash", "bytes32"],
+  ],
+  ProfileStatementRemove: [
+    ["slot", "uint8"],
+    ["expectedVersion", "uint32"],
+  ],
+  IdentityExit: [["from", "bytes32"]],
+  IdentityMerge: [
+    ["from", "bytes32"],
+    ["keepHandle", "uint8"],
+    ["maxUnits", "uint16"],
+  ],
+  IdentityMergeStep: [
+    ["into", "bytes32"],
+    ["maxUnits", "uint16"],
+  ],
+  DelegationManagerSet: [
+    ["scope", "uint8"],
+    ["holder", "bytes32"],
+    ...DELEGATION_KEY,
+    ["expiry", "uint64"],
+  ],
+  DelegationManagerRevoke: [
+    ["scope", "uint8"],
+    ["holder", "bytes32"],
+    ...DELEGATION_KEY,
+  ],
+  DelegationRenounce: [
+    ["scope", "uint8"],
+    ["holder", "bytes32"],
+    ...DELEGATION_KEY,
+  ],
+  NonceSkip: [
+    ["keyId", "bytes32"],
+    ["lane", "uint32"],
+    ["newNext", "uint64"],
+  ],
+  PtdhEndSet: [
+    ["grantId", "bytes32"],
+    ["endDay", "uint32"],
+  ],
+  PtdhRate: [
+    ["matter", "uint8"],
+    ["targetKind", "uint8"],
+    ["target", "bytes32"],
+    ["category", "bytes32"],
+    ["categoryName", "string"],
+    ["value", "int64"],
+    ["priorVersion", "uint64"],
+    ["grantId", "bytes32"],
+  ],
 };
 
 const NESTED: Readonly<Record<string, readonly Field[]>> = {
+  ...FAMILY_NESTED,
   Scope: [
     ["objectKind", "uint16"],
     ["objectId", "bytes32"],
@@ -304,6 +394,17 @@ const NESTED: Readonly<Record<string, readonly Field[]>> = {
     ["limit", "uint128"],
   ],
   ...WAVES_NESTED,
+  GrantScope: [
+    ["flags", "uint8"],
+    ["categories", "bytes32[]"],
+    ["repWaves", "bytes32[]"],
+    ["waves", "bytes32[]"],
+    ["decisions", "bytes32[]"],
+  ],
+  PtdhGrantee: [
+    ["kind", "uint8"],
+    ["id", "bytes32"],
+  ],
 };
 
 export type PinnedTypes = Record<string, { name: string; type: string }[]>;
@@ -311,9 +412,48 @@ export type PinnedTypes = Record<string, { name: string; type: string }[]>;
 const members = (fields: readonly Field[]) =>
   fields.map(([name, type]) => ({ name, type }));
 
-/** The pinned types for `primaryType`, or null for one this site doesn't sign. */
+/**
+ * A field's type without its array marks: the struct it names, if any.
+ * The marks come off one at a time, so no pattern repeats a repeat.
+ */
+function baseOf(type: string): string {
+  let base = type;
+  while (/\[\d*\]$/.test(base)) {
+    base = base.slice(0, base.lastIndexOf("["));
+  }
+  return base;
+}
+
+/** EIP-712's own types, which no nested struct's name may take. */
+const ATOMIC = /^(address|bool|string|bytes\d*|u?int\d*)$/;
+
+/**
+ * A nested struct's pinned fields: those in NESTED, or else, for
+ * `<Op>Body`, operation `<Op>`'s own body, which a proposal carries as its
+ * action (PROPOSAL_CREATE 2's `action`, chain-tx proposal_actions.rs).
+ */
+function nestedFields(name: string): readonly Field[] | undefined {
+  if (ATOMIC.test(name)) {
+    return undefined;
+  }
+  if (Object.hasOwn(NESTED, name)) {
+    return NESTED[name];
+  }
+  const op = name.endsWith("Body") ? name.slice(0, -"Body".length) : "";
+  return Object.hasOwn(BODIES, op) ? BODIES[op] : undefined;
+}
+
+/**
+ * The pinned types for `primaryType`, or null for one this site doesn't
+ * sign: its header and body, and every nested struct the body uses,
+ * however deep, in the order first named: the body's, field by field,
+ * then theirs, level by level. The shared wallet vectors pin that order
+ * for the body's own structs.
+ */
 export function pinnedTypes(primaryType: string): PinnedTypes | null {
-  const body = BODIES[primaryType];
+  const body = Object.hasOwn(BODIES, primaryType)
+    ? BODIES[primaryType]
+    : undefined;
   if (body === undefined) {
     return null;
   }
@@ -325,10 +465,12 @@ export function pinnedTypes(primaryType: string): PinnedTypes | null {
     TxHeader: members(TX_HEADER),
     [`${primaryType}Body`]: members(body),
   };
-  for (const [, type] of body) {
-    const nested = NESTED[type.replace("[]", "")];
+  const pending = body.map(([, type]) => baseOf(type));
+  for (let name = pending.shift(); name !== undefined; name = pending.shift()) {
+    const nested = Object.hasOwn(types, name) ? undefined : nestedFields(name);
     if (nested !== undefined) {
-      types[type.replace("[]", "")] = members(nested);
+      types[name] = members(nested);
+      pending.push(...nested.map(([, type]) => baseOf(type)));
     }
   }
   return types;

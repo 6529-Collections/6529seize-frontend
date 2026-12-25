@@ -6,6 +6,7 @@ const { spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const ts = require("typescript");
+const { preparePinnedOpenApiJar } = require("./openapi-jar.cjs");
 
 const repoRoot = path.resolve(__dirname, "..");
 const generatedDir = path.join(repoRoot, "generated");
@@ -15,11 +16,23 @@ const backupDir = path.join(
   repoRoot,
   `.generated-backup-${process.pid}-${Date.now()}`
 );
-const chainRelayContractModels = new Set([
+const contractModelsWithUnusedImports = new Set([
+  "ApiSubscriptionEligibilityRollover.ts",
   "ApiChainRelayPendingRequest.ts",
   "ApiChainRelayPendingRequestOpType.ts",
   "ApiChainRelayPendingSigner.ts",
   "ApiChainRelaySubmitResult.ts",
+  "ApiCompletedIdentity.ts",
+  "ApiCompletedWave.ts",
+  "ApiDropForgeManualProgress.ts",
+  "ApiWavePendingEntries.ts",
+  "ApiWavePendingEntry.ts",
+]);
+const contractSerializerImports = new Set([
+  "../models/ApiCompletedWave",
+  "../models/ApiDropForgeAction",
+  "../models/ApiDropForgeLaunch",
+  "../models/ApiDropForgeManualProgress",
 ]);
 
 function removePath(targetPath) {
@@ -87,7 +100,8 @@ function removeUnusedGeneratedImports(fileName, source) {
     if (
       serializer &&
       (!ts.isStringLiteral(moduleSpecifier) ||
-        !moduleSpecifier.text.startsWith("../models/ApiChainRelay"))
+        (!moduleSpecifier.text.startsWith("../models/ApiChainRelay") &&
+          !contractSerializerImports.has(moduleSpecifier.text)))
     )
       continue;
 
@@ -129,10 +143,10 @@ function normalizeGeneratedTypes(rootDir) {
 
     const original = fs.readFileSync(entryPath, "utf8");
     let normalized = original.replace(/\r\n?/g, "\n");
-    // Keep the cleanup scoped to the Chain Relay models and their serializer imports.
+    // Keep the cleanup scoped to the affected models and serializer imports.
     if (
       entry.name === "ObjectSerializer.ts" ||
-      chainRelayContractModels.has(entry.name) ||
+      contractModelsWithUnusedImports.has(entry.name) ||
       /^ApiChainRelay(?:PendingOperation|PendingRequestRequired|SubmitSignature)Not\w*\.ts$/u.test(
         entry.name
       )
@@ -179,18 +193,82 @@ function replaceGeneratedDir() {
   }
 }
 
-function runGenerator() {
-  const generatorMain = path.join(
-    "node_modules",
-    "@openapitools",
-    "openapi-generator-cli",
-    "main"
-  );
+function invalidJavaOptions() {
+  throw new Error("Expected JVM flags in JAVA_OPTS");
+}
 
-  const result = spawnSync(
-    process.execPath,
+// shell-quote tokenizes valid fragments even when the last quote is missing.
+// Reject incomplete input instead of silently changing the last JVM flag.
+function checkQuoting(source, escape) {
+  let quote;
+  let escaped = false;
+  for (const char of source) {
+    if (escaped) escaped = false;
+    else if (char === escape && quote !== "'") escaped = true;
+    else if (char === quote) quote = undefined;
+    else if (!quote && (char === "'" || char === '"')) quote = char;
+  }
+  if (quote || escaped) invalidJavaOptions();
+}
+
+function parseFlags(source) {
+  const escape = process.platform === "win32" ? "^" : "\\";
+  checkQuoting(source, escape);
+  try {
+    return require("shell-quote/parse")(source, invalidJavaOptions, { escape });
+  } catch {
+    // The parser error can include a property value supplied by the user.
+    invalidJavaOptions();
+  }
+}
+
+// JAVA_OPTS comes from the trusted build environment. Keep quoted properties
+// and module access flags, but reject explicit launcher and code-loading flags.
+const unsupportedJavaFlags = new Set([
+  "-jar",
+  "-m",
+  "--module",
+  "--source",
+  "-javaagent",
+  "-agentpath",
+  "-agentlib",
+  "-Xbootclasspath",
+  "-Xbootclasspath/a",
+  "-Xbootclasspath/p",
+  "--patch-module",
+]);
+
+function javaOptions(source) {
+  if (!source?.trim()) return [];
+  const args = parseFlags(source);
+  const options = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (typeof arg !== "string" || !arg.startsWith("-")) invalidJavaOptions();
+    const [flag] = arg.split(/[:=]/u, 1);
+    if (unsupportedJavaFlags.has(flag)) {
+      throw new Error("Unsupported JVM flag in JAVA_OPTS");
+    }
+    if (/^--(?:add-opens|add-exports|add-reads|add-modules)$/u.test(arg)) {
+      const operand = args[++i];
+      if (typeof operand !== "string" || !operand || /^[-@]/u.test(operand)) {
+        invalidJavaOptions();
+      }
+      options.push(arg + "=" + operand);
+    } else {
+      options.push(arg);
+    }
+  }
+  return options;
+}
+
+function runGenerator(jar, directory, javaOpts, spawn = spawnSync) {
+  const result = spawn(
+    "java",
     [
-      generatorMain,
+      ...javaOptions(javaOpts),
+      "-jar",
+      jar,
       "generate",
       "-i",
       "openapi.yaml",
@@ -201,7 +279,7 @@ function runGenerator() {
       "--additional-properties=modelPropertyNaming=snake_case",
     ],
     {
-      cwd: repoRoot,
+      cwd: directory,
       stdio: "inherit",
       shell: false,
     }
@@ -222,41 +300,60 @@ function runGenerator() {
     error.exitCode = result.status ?? 1;
     throw error;
   }
+
+  // JVM options like -version can exit successfully without producing models.
+  const models = path.join(directory, "tmp_gen_outp", "models");
+  assertDirectory(models, "generated models directory");
+  const model = fs.lstatSync(path.join(models, "ApiDrop.ts"), {
+    throwIfNoEntry: false,
+  });
+  if (!model?.isFile() || model.size === 0) {
+    throw new Error("OpenAPI Generator produced no ApiDrop model");
+  }
+  return models;
 }
 
-try {
-  removePath(tmpGeneratorDir);
-  removePath(tmpFinalDir);
-  removePath(backupDir);
+async function main() {
+  try {
+    removePath(tmpGeneratorDir);
+    removePath(tmpFinalDir);
+    removePath(backupDir);
 
-  runGenerator();
+    const jar = await preparePinnedOpenApiJar();
+    const generatedModelsDir = runGenerator(
+      jar,
+      repoRoot,
+      process.env.JAVA_OPTS
+    );
 
-  const generatedModelsDir = path.join(tmpGeneratorDir, "models");
-  assertDirectory(generatedModelsDir, "generated models directory");
+    fs.mkdirSync(tmpFinalDir, { recursive: true });
+    fs.renameSync(generatedModelsDir, path.join(tmpFinalDir, "models"));
 
-  fs.mkdirSync(tmpFinalDir, { recursive: true });
-  fs.renameSync(generatedModelsDir, path.join(tmpFinalDir, "models"));
+    const httpDir = path.join(tmpFinalDir, "http");
+    fs.mkdirSync(httpDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(httpDir, "http.ts"),
+      "export type HttpFile = any;\n",
+      "utf8"
+    );
 
-  const httpDir = path.join(tmpFinalDir, "http");
-  fs.mkdirSync(httpDir, { recursive: true });
-  fs.writeFileSync(
-    path.join(httpDir, "http.ts"),
-    "export type HttpFile = any;\n",
-    "utf8"
-  );
+    removePath(path.join(tmpFinalDir, "models", "all.ts"));
+    normalizeGeneratedTypes(tmpFinalDir);
+    replaceGeneratedDir();
 
-  removePath(path.join(tmpFinalDir, "models", "all.ts"));
-  normalizeGeneratedTypes(tmpFinalDir);
-  replaceGeneratedDir();
-
-  removePath(tmpGeneratorDir);
-} catch (error) {
-  console.error(errorMessage(error));
-  process.exitCode = exitCodeFor(error);
-} finally {
-  removePathBestEffort(tmpGeneratorDir, "OpenAPI generator output directory");
-  removePathBestEffort(tmpFinalDir, "OpenAPI final staging directory");
-  if (fs.existsSync(generatedDir)) {
-    removePathBestEffort(backupDir, "generated backup directory");
+    removePath(tmpGeneratorDir);
+  } catch (error) {
+    console.error(errorMessage(error));
+    process.exitCode = exitCodeFor(error);
+  } finally {
+    removePathBestEffort(tmpGeneratorDir, "OpenAPI generator output directory");
+    removePathBestEffort(tmpFinalDir, "OpenAPI final staging directory");
+    if (fs.existsSync(generatedDir)) {
+      removePathBestEffort(backupDir, "generated backup directory");
+    }
   }
 }
+
+if (require.main === module) void main();
+
+module.exports = { runGenerator };

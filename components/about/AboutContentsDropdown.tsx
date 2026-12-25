@@ -9,7 +9,8 @@ import { CompactMenu, type CompactMenuItem } from "@/components/compact-menu";
 import { DEFAULT_ITEM_CLASSES } from "@/components/compact-menu/constants";
 import { useOptionalHeaderContext } from "@/contexts/HeaderContext";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
-import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { AboutSection } from "@/types/enums";
 import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
@@ -48,10 +49,12 @@ export function AboutContentsDropdown({
   className,
   desktopFlush = true,
   flushBottom = false,
-  locale = DEFAULT_LOCALE,
+  locale: localeOverride,
   leadingAction,
   withDivider = true,
 }: AboutContentsDropdownProps) {
+  const browserLocale = useBrowserLocale();
+  const locale = localeOverride ?? browserLocale;
   const capacitor = useCapacitor();
   const hasHydrated = useHasHydrated();
   const hasLeadingAction = Boolean(leadingAction);
@@ -66,6 +69,7 @@ export function AboutContentsDropdown({
   const groups = getVisibleAboutNavGroups({
     hideSubscriptions,
     appWalletsSupported,
+    inNativeApp: capacitor.isCapacitor,
   });
   const normalizedCurrentHref = normalizeAboutHref(currentHref);
   const currentItem = groups
@@ -143,6 +147,7 @@ export function AboutContentsDropdown({
           "tw-order-1 tw-flex tw-justify-end",
           hasLeadingAction && "sm:tw-order-2"
         )}
+        lang={locale}
         data-testid="about-contents-menu-trigger"
       >
         <CompactMenu

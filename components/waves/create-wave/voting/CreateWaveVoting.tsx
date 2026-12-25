@@ -22,24 +22,21 @@ import TimeWeightedVoting from "./TimeWeightedVoting";
 import type { TimeWeightedVotingConfig } from "./types";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import type { MessageLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-creation-settings";
 import CreateWaveAdvancedSection from "../utils/CreateWaveAdvancedSection";
 import CreateWaveStepHeader from "../utils/CreateWaveStepHeader";
 import { DECISION_EDITOR_MOBILE_STYLES } from "../utils/createWaveFormStyles";
 
+// xTDH is retired, so new waves can't pick TDH + XTDH or XTDH.
 const VOTING_TYPES_ORDER: Record<ApiWaveCreditType, number | undefined> = {
-  [ApiWaveCreditType.TdhPlusXtdh]: 0,
-  [ApiWaveCreditType.Tdh]: 1,
-  [ApiWaveCreditType.Rep]: 2,
-  [ApiWaveCreditType.CardSetTdh]: 3,
+  [ApiWaveCreditType.Tdh]: 0,
+  [ApiWaveCreditType.Rep]: 1,
+  [ApiWaveCreditType.CardSetTdh]: 2,
+  [ApiWaveCreditType.TdhPlusXtdh]: undefined,
   [ApiWaveCreditType.Xtdh]: undefined,
 };
 
-const TIME_WEIGHTED_DURATION_ERROR =
-  "This interval is longer than the wave duration. Choose a shorter interval, extend the wave end date, or clear the end date.";
-const APPROVAL_THRESHOLD_TIME_INVALID_ERROR =
-  "Enter a whole number greater than 0, or leave blank for immediate approval.";
-const APPROVAL_THRESHOLD_TIME_DURATION_ERROR =
-  "This time is longer than the wave duration. Choose a shorter time, extend the wave end date, or clear the end date.";
 const DEFAULT_APPROVAL_THRESHOLD_TIME_MS = 60 * 1000;
 
 const ADVANCED_VOTING_ERRORS = new Set<CREATE_WAVE_VALIDATION_ERROR>([
@@ -57,15 +54,25 @@ const VOTING_OPTIONS_GRID_CLASSES =
   "tw-mt-3 tw-grid tw-grid-cols-1 tw-gap-3 sm:tw-grid-cols-2 md:tw-grid-cols-4 [&>div]:tw-gap-x-2 [&>div]:tw-px-3 [&>div]:tw-py-3";
 const CREDIT_SCOPE_PREVIEW_ITEMS = [0, 1, 2] as const;
 
-const getCreateWaveVotingLabel = (votingType: ApiWaveCreditType): string => {
+/** The credits a decision on the 6529 Network takes (rule version 7). */
+const CHAIN_VOTING_TYPES: ReadonlySet<ApiWaveCreditType> = new Set([
+  ApiWaveCreditType.Tdh,
+  ApiWaveCreditType.Rep,
+]);
+
+const getCreateWaveVotingLabel = (
+  locale: MessageLocale,
+  votingType: ApiWaveCreditType
+): string => {
   if (votingType === ApiWaveCreditType.CardSetTdh) {
-    return "Memes TDH";
+    return t(locale, "waveCreationSettings.voting.memesTdh");
   }
 
   return WAVE_VOTING_LABELS[votingType];
 };
 
 const getApprovalThresholdTimeErrorMessage = (
+  locale: MessageLocale,
   errors: CREATE_WAVE_VALIDATION_ERROR[]
 ): string | undefined => {
   if (
@@ -73,7 +80,7 @@ const getApprovalThresholdTimeErrorMessage = (
       CREATE_WAVE_VALIDATION_ERROR.APPROVAL_THRESHOLD_TIME_EXCEEDS_WAVE_DURATION
     )
   ) {
-    return APPROVAL_THRESHOLD_TIME_DURATION_ERROR;
+    return t(locale, "waveCreationSettings.voting.approvalDuration");
   }
 
   if (
@@ -81,7 +88,7 @@ const getApprovalThresholdTimeErrorMessage = (
       CREATE_WAVE_VALIDATION_ERROR.APPROVAL_THRESHOLD_TIME_INVALID
     )
   ) {
-    return APPROVAL_THRESHOLD_TIME_INVALID_ERROR;
+    return t(locale, "waveCreationSettings.voting.approvalInvalid");
   }
 
   return undefined;
@@ -283,6 +290,7 @@ function CreateWaveCreditScopeSelect({
 export default function CreateWaveVoting({
   isCompetition = false,
   lockVotingCredits = false,
+  chainDecision = false,
   waveType,
   selectedType,
   category,
@@ -316,6 +324,11 @@ export default function CreateWaveVoting({
   readonly creditNfts: ApiWaveCreditNft[];
   readonly isCompetition?: boolean;
   readonly lockVotingCredits?: boolean;
+  /**
+   * A decision published on the 6529 Network, which takes TDH or REP votes
+   * and, for approvals, no time weighting and no threshold hold yet.
+   */
+  readonly chainDecision?: boolean;
   readonly creditScope: ApiWaveCreditScope;
   readonly memeCount: number | null;
   readonly isMemeCountLoading: boolean;
@@ -348,13 +361,13 @@ export default function CreateWaveVoting({
   const timeWeightedErrorMessage = errors.includes(
     CREATE_WAVE_VALIDATION_ERROR.TIME_WEIGHTED_VOTING_INTERVAL_EXCEEDS_WAVE_DURATION
   )
-    ? TIME_WEIGHTED_DURATION_ERROR
+    ? t(locale, "waveCreationSettings.voting.intervalDuration")
     : undefined;
   const approvalThresholdError = errors.includes(
     CREATE_WAVE_VALIDATION_ERROR.APPROVAL_THRESHOLD_REQUIRED
   );
   const approvalThresholdTimeErrorMessage =
-    getApprovalThresholdTimeErrorMessage(errors);
+    getApprovalThresholdTimeErrorMessage(locale, errors);
   const showVotingSettings = waveType !== ApiWaveType.Chat;
   const hasAdvancedError = errors.some((error) =>
     ADVANCED_VOTING_ERRORS.has(error)
@@ -419,7 +432,9 @@ export default function CreateWaveVoting({
         <div className={VOTING_OPTIONS_GRID_CLASSES}>
           {(Object.keys(VOTING_TYPES_ORDER) as ApiWaveCreditType[])
             .filter(
-              (votingType) => VOTING_TYPES_ORDER[votingType] !== undefined
+              (votingType) =>
+                VOTING_TYPES_ORDER[votingType] !== undefined &&
+                (!chainDecision || CHAIN_VOTING_TYPES.has(votingType))
             )
             .map((votingType) => (
               <CommonBorderedRadioButton
@@ -429,7 +444,7 @@ export default function CreateWaveVoting({
                 disabled={false}
                 variant="subtle"
                 name="create-wave-credit-type"
-                ariaLabel={getCreateWaveVotingLabel(votingType)}
+                ariaLabel={getCreateWaveVotingLabel(locale, votingType)}
                 onChange={onTypeChange}
               >
                 <span
@@ -439,7 +454,7 @@ export default function CreateWaveVoting({
                       : "tw-text-iron-300 group-hover:tw-text-white"
                   } ${DECISION_EDITOR_MOBILE_STYLES.optionTitle}`}
                 >
-                  {getCreateWaveVotingLabel(votingType)}
+                  {getCreateWaveVotingLabel(locale, votingType)}
                 </span>
               </CommonBorderedRadioButton>
             ))}
@@ -510,28 +525,33 @@ export default function CreateWaveVoting({
 
               {waveType === ApiWaveType.Approve ? (
                 <>
-                  <TimeWeightedVoting
-                    decisionEditor={isCompetition}
-                    config={timeWeighted}
-                    errorMessage={timeWeightedErrorMessage}
-                    onChange={onTimeWeightedChange}
-                  />
-
-                  <CreateWaveApprovalHold
-                    selectedMode={approvalHoldMode}
-                    onModeChange={onApprovalHoldModeChange}
-                  />
-
-                  {approvalHoldMode === CreateWaveApprovalHoldMode.HOLD && (
-                    <div data-testid="approval-hold-detail">
-                      <CreateWaveVotingThresholdTime
-                        thresholdTimeMs={approvalThresholdTimeMs}
-                        errorMessage={approvalThresholdTimeErrorMessage}
-                        usesTimeWeightedScore={timeWeighted.enabled}
-                        setThresholdTimeMs={onApprovalThresholdTimeChange}
-                      />
-                    </div>
+                  {!chainDecision && (
+                    <TimeWeightedVoting
+                      decisionEditor={isCompetition}
+                      config={timeWeighted}
+                      errorMessage={timeWeightedErrorMessage}
+                      onChange={onTimeWeightedChange}
+                    />
                   )}
+
+                  {!chainDecision && (
+                    <CreateWaveApprovalHold
+                      selectedMode={approvalHoldMode}
+                      onModeChange={onApprovalHoldModeChange}
+                    />
+                  )}
+
+                  {!chainDecision &&
+                    approvalHoldMode === CreateWaveApprovalHoldMode.HOLD && (
+                      <div data-testid="approval-hold-detail">
+                        <CreateWaveVotingThresholdTime
+                          thresholdTimeMs={approvalThresholdTimeMs}
+                          errorMessage={approvalThresholdTimeErrorMessage}
+                          usesTimeWeightedScore={timeWeighted.enabled}
+                          setThresholdTimeMs={onApprovalThresholdTimeChange}
+                        />
+                      </div>
+                    )}
 
                   <NegativeVotingToggle
                     decisionEditor={isCompetition}

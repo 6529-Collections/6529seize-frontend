@@ -18,7 +18,7 @@ import {
   conversationListRow,
   conversationTitle,
   enroll,
-  ENCRYPTED_ROUTE,
+  INBOX_ROUTE,
   expectMessage,
   gotoPath,
   messageRow,
@@ -152,7 +152,7 @@ test.describe("Encrypted groups @medium @local-only @e2ee", () => {
     );
 
     // Story 8: a mention while dave is on the list raises his badges.
-    await gotoPath(dave.page, ENCRYPTED_ROUTE);
+    await gotoPath(dave.page, INBOX_ROUTE);
     await expect(conversationListRow(dave.page, "Planning v2")).toBeVisible({
       timeout: E2EE_UI_TIMEOUT_MS,
     });
@@ -168,7 +168,7 @@ test.describe("Encrypted groups @medium @local-only @e2ee", () => {
     await expect(daveRow.getByText("1 unread message")).toBeAttached();
     await daveRow.click();
     await expectMessage(dave.page, mention);
-    await gotoPath(dave.page, ENCRYPTED_ROUTE);
+    await gotoPath(dave.page, INBOX_ROUTE);
     const readRow = conversationListRow(dave.page, "Planning v2");
     await expect(readRow).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
     await expect(readRow.getByText("1 mention")).toHaveCount(0);

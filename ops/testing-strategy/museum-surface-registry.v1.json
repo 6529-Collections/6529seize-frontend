@@ -87,6 +87,11 @@
       "surface_ids": ["museum.about.proposition"]
     },
     {
+      "file": "app/museum/network/about/standards/page.tsx",
+      "path": "/museum/network/about/standards",
+      "surface_ids": ["museum.about.proposition"]
+    },
+    {
       "file": "app/museum/network/acquisitions/[slug]/page.tsx",
       "path": "/museum/network/acquisitions/[slug]",
       "surface_ids": ["museum.acquisition"]
@@ -132,6 +137,11 @@
       "surface_ids": ["museum.essay"]
     },
     {
+      "file": "app/museum/network/faq/page.tsx",
+      "path": "/museum/network/faq",
+      "surface_ids": ["museum.about.proposition"]
+    },
+    {
       "file": "app/museum/network/organizations/[slug]/page.tsx",
       "path": "/museum/network/organizations/[slug]",
       "surface_ids": ["museum.organization"]
@@ -152,8 +162,58 @@
       "surface_ids": ["museum.search"]
     },
     {
+      "file": "app/museum/network/series/[slug]/acquisition/page.tsx",
+      "path": "/museum/network/series/[slug]/acquisition",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/[slug]/day-0/page.tsx",
+      "path": "/museum/network/series/[slug]/day-0",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/[slug]/kept/page.tsx",
+      "path": "/museum/network/series/[slug]/kept",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/[slug]/lore/page.tsx",
+      "path": "/museum/network/series/[slug]/lore",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/[slug]/numbers/page.tsx",
+      "path": "/museum/network/series/[slug]/numbers",
+      "surface_ids": ["museum.series"]
+    },
+    {
       "file": "app/museum/network/series/[slug]/page.tsx",
       "path": "/museum/network/series/[slug]",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/[slug]/script/page.tsx",
+      "path": "/museum/network/series/[slug]/script",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/[slug]/snowfro/page.tsx",
+      "path": "/museum/network/series/[slug]/snowfro",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/[slug]/squiggles/[token]/page.tsx",
+      "path": "/museum/network/series/[slug]/squiggles/[token]",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/[slug]/squiggles/page.tsx",
+      "path": "/museum/network/series/[slug]/squiggles",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/[slug]/types/page.tsx",
+      "path": "/museum/network/series/[slug]/types",
       "surface_ids": ["museum.series"]
     },
     {
@@ -164,7 +224,11 @@
   ],
   "support_files": [
     {
-      "file": "app/museum/network/_home/HomeMechanism.tsx",
+      "file": "app/museum/network/_home/HeroSlideshow.tsx",
+      "surface_ids": ["museum.home"]
+    },
+    {
+      "file": "app/museum/network/_home/HomeLoop.tsx",
       "surface_ids": ["museum.home"]
     },
     {
@@ -180,6 +244,10 @@
       "surface_ids": ["museum.home"]
     },
     {
+      "file": "app/museum/network/_home/heroShow.ts",
+      "surface_ids": ["museum.home"]
+    },
+    {
       "file": "app/museum/network/_home/homeFormat.tsx",
       "surface_ids": ["museum.home"]
     },
@@ -188,7 +256,23 @@
       "surface_ids": ["museum.home"]
     },
     {
-      "file": "app/museum/network/_home/mechanismGeometry.ts",
+      "file": "app/museum/network/_home/loop/LoopProof.tsx",
+      "surface_ids": ["museum.home"]
+    },
+    {
+      "file": "app/museum/network/_home/loop/LoopStations.tsx",
+      "surface_ids": ["museum.home"]
+    },
+    {
+      "file": "app/museum/network/_home/loop/loopParts.tsx",
+      "surface_ids": ["museum.home"]
+    },
+    {
+      "file": "app/museum/network/_home/loop/loopText.ts",
+      "surface_ids": ["museum.home"]
+    },
+    {
+      "file": "app/museum/network/_home/loopModel.ts",
       "surface_ids": ["museum.home"]
     },
     {
@@ -259,12 +343,32 @@
       ]
     },
     {
+      "file": "app/museum/network/about/AboutPractical.tsx",
+      "surface_ids": ["museum.about.proposition"]
+    },
+    {
+      "file": "app/museum/network/about/AboutSigners.tsx",
+      "surface_ids": ["museum.about.proposition"]
+    },
+    {
       "file": "app/museum/network/about/aboutFigures.ts",
+      "surface_ids": ["museum.about.proposition"]
+    },
+    {
+      "file": "app/museum/network/about/aboutStatement.ts",
       "surface_ids": ["museum.about.proposition"]
     },
     {
       "file": "app/museum/network/about/aboutTexts.ts",
       "surface_ids": ["museum.about.proposition"]
+    },
+    {
+      "file": "app/museum/network/about/signers.json/route.ts",
+      "surface_ids": ["museum.about.proposition"]
+    },
+    {
+      "file": "app/museum/network/acquisitions/_components/AcquisitionWords.tsx",
+      "surface_ids": ["museum.acquisition"]
     },
     {
       "file": "app/museum/network/acquisitions/_components/acquisitionData.ts",
@@ -295,6 +399,14 @@
       "surface_ids": ["museum.collection"]
     },
     {
+      "file": "app/museum/network/decisions/LeadSentence.tsx",
+      "surface_ids": ["museum.decision"]
+    },
+    {
+      "file": "app/museum/network/decisions/VoteSection.tsx",
+      "surface_ids": ["museum.decision"]
+    },
+    {
       "file": "app/museum/network/decisions/decisionLead.ts",
       "surface_ids": ["museum.decision"]
     },
@@ -309,6 +421,10 @@
     {
       "file": "app/museum/network/essays/essayList.ts",
       "surface_ids": ["museum.essay"]
+    },
+    {
+      "file": "app/museum/network/faq/faqContent.ts",
+      "surface_ids": ["museum.about.proposition"]
     },
     {
       "file": "app/museum/network/layout.tsx",
@@ -327,7 +443,187 @@
       "surface_ids": ["museum.search"]
     },
     {
+      "file": "app/museum/network/series/[slug]/tokens.json/route.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
       "file": "app/museum/network/series/_lib/seriesFacts.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/ExplorerFilters.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/ExplorerGrid.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/FrameCover.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/LiveSquiggle.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/RoomBarList.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/RoomShell.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/SizedFrame.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/SquiggleExplorer.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/SquiggleImage.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/SquiggleValues.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/acquisition/AcquisitionRoom.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/acquisition/acquisitionModel.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/day0/DayZeroRoom.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/day0/dayZeroModel.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/explorerModel.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/hub/SquiggleHub.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/kept/KeptRecord.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/kept/KeptSources.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/kept/chain.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/kept/checks.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/kept/record.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/kept/switch.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/lore/LoreRoom.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/lore/loreModel.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/lore/storyParts.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/numbers/ChartParts.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/numbers/NumbersRoom.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/numbers/numbersModel.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/numbers/numbersText.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/roomPage.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/snowfro/SnowfroRoom.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/snowfro/snowfroModel.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/steps/AnotherToken.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/steps/ByteGrid.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/steps/ChangesPanel.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/steps/ExplorerCanvas.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/steps/ScriptExplorer.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/steps/ScriptPanel.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/steps/explorerDraw.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/steps/scriptSource.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/steps/stepModel.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/steps/stepText.ts",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/types/TypesRoom.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/types/typesModel.ts",
       "surface_ids": ["museum.series"]
     },
     {
@@ -340,6 +636,10 @@
     },
     {
       "file": "app/museum/network/works/_components/CatalogueTextBody.tsx",
+      "surface_ids": ["museum.work"]
+    },
+    {
+      "file": "app/museum/network/works/_components/WorkDetailText.tsx",
       "surface_ids": ["museum.work"]
     },
     {
@@ -359,6 +659,10 @@
     {
       "file": "components/museum/MuseumMarkdown.tsx",
       "surface_ids": ["museum.shell"]
+    },
+    {
+      "file": "components/museum/catalogue/AnimatedArtwork.tsx",
+      "surface_ids": ["museum.work"]
     },
     {
       "file": "components/museum/catalogue/ArtworkViewer.tsx",
@@ -386,6 +690,10 @@
     },
     {
       "file": "components/museum/catalogue/MuseumFooter.tsx",
+      "surface_ids": ["museum.shell"]
+    },
+    {
+      "file": "components/museum/catalogue/MuseumLanguage.tsx",
       "surface_ids": ["museum.shell"]
     },
     {
@@ -437,6 +745,10 @@
       "surface_ids": ["museum.collection"]
     },
     {
+      "file": "components/museum/catalogue/captionDate.ts",
+      "surface_ids": ["museum.shell"]
+    },
+    {
       "file": "components/museum/catalogue/decisionName.ts",
       "surface_ids": ["museum.shell"]
     },
@@ -454,6 +766,10 @@
     },
     {
       "file": "components/museum/catalogue/museumDate.ts",
+      "surface_ids": ["museum.shell"]
+    },
+    {
+      "file": "components/museum/catalogue/museumText.tsx",
       "surface_ids": ["museum.shell"]
     },
     {
@@ -478,6 +794,10 @@
     },
     {
       "file": "components/museum/catalogue/verifiedImage.ts",
+      "surface_ids": ["museum.shell"]
+    },
+    {
+      "file": "components/museum/catalogue/workCaption.ts",
       "surface_ids": ["museum.shell"]
     }
   ],

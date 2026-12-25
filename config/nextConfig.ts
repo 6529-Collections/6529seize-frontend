@@ -202,6 +202,18 @@ export function sharedConfig(
     },
     redirects() {
       return Promise.resolve([
+        // The 6529 Stream Sepolia test tools moved under /stream/developers.
+        // Temporary (307): the test instance and its pages will change again.
+        {
+          source: "/stream/sepolia",
+          destination: "/stream/developers/tools",
+          permanent: false,
+        },
+        {
+          source: "/stream/sepolia/:path*",
+          destination: "/stream/developers/tools/:path*",
+          permanent: false,
+        },
         {
           source: "/delegation/delegation-center",
           destination: "/safe-collecting",
@@ -234,13 +246,16 @@ export function sharedConfig(
           destination: "/waves/:wave/decisions/:path*",
           permanent: true,
         },
-        // Devices and encrypted backup moved to Preferences → Devices &
-        // security. A config redirect is a real 308 before rendering; the
-        // page's own redirect would stream as a meta refresh under the
-        // messages loading boundary. Only where encrypted messages exist:
-        // otherwise the page answers 404, as every encrypted route does.
+        // Redirect old inbox and devices links before the loading boundary
+        // streams. Next forwards the push wake query to Messages. Disabled
+        // builds still serve 404 for these routes.
         ...(isE2eeFlagEnabled(publicEnv.NEXT_PUBLIC_E2EE_DM_ENABLED)
           ? [
+              {
+                source: "/messages/encrypted",
+                destination: "/messages",
+                permanent: true,
+              },
               {
                 source: "/messages/encrypted/devices",
                 destination: "/preferences?tab=security",
@@ -248,8 +263,8 @@ export function sharedConfig(
               },
             ]
           : []),
-        // The 6529 Stream public contract review was removed; its section is
-        // being rebuilt at /stream.
+        // The 6529 Stream public contract review was removed; its old links
+        // go to the 6529 Stream pages at /stream.
         {
           source: "/reviews/6529-stream/:path*",
           destination: "/stream",
@@ -260,6 +275,18 @@ export function sharedConfig(
         {
           source: "/network/prenodes",
           destination: "/validator",
+          permanent: true,
+        },
+        // The xTDH allocations dashboard and the xTDH Overview page were
+        // removed; their old links go to the TDH page.
+        {
+          source: "/xtdh",
+          destination: "/network/tdh",
+          permanent: true,
+        },
+        {
+          source: "/network/xtdh",
+          destination: "/network/tdh",
           permanent: true,
         },
       ]);
@@ -294,6 +321,7 @@ export function sharedConfig(
                   publicEnv.NEXT_PUBLIC_E2EE_DM_ENABLED
                 ),
                 webSocketEndpoint: publicEnv["WS_ENDPOINT"],
+                chainGatewayEndpoint: publicEnv.NEXT_PUBLIC_CHAIN_GATEWAY_URL,
                 userMediaEndpoint: publicEnv.NEXT_PUBLIC_CLOUDFRONT_DOMAIN,
                 allowDesktopIpc: isDesktopAppBuild(),
                 // Local development violations are expected noise; only
@@ -348,7 +376,10 @@ export function sharedConfig(
         "react-native": "./stubs/empty.js",
         "idb-keyval": "./lib/storage/idb-keyval.ts",
         // Browser bundles load non-default locale dictionaries on demand;
-        // server rendering keeps every locale synchronous.
+        // the server only renders explicit route locales. Exclude the other
+        // dictionaries from both server graphs, including their factories.
+        "@/i18n/browserPreferenceDictionaries":
+          "./i18n/browserPreferenceDictionaries.server.ts",
         "@/i18n/localeDictionaries": {
           browser: "./i18n/localeDictionaries.browser.ts",
         },
@@ -385,6 +416,13 @@ export function sharedConfig(
       // through Dependabot and the weekly Dependency Audit workflow instead,
       // so builds and dev servers keep running without that lookup.
       agentUpgrade: false,
+      // The client router filter is a pair of Bloom filters of every app
+      // route, inlined into the first-load JavaScript. Only the Pages
+      // Router reads them, to hard-navigate from a pages route to an app
+      // route. This app has no pages/ directory, so the filter is dead
+      // weight, and it grows with each route.
+      // Turn it back on if a pages/ directory is ever added.
+      clientRouterFilter: false,
     },
   };
 }

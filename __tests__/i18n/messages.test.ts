@@ -1,3 +1,4 @@
+import searchSource from "@/i18n/catalogs/header-search/en-US.json";
 import {
   compareLocalized,
   formatDate,
@@ -8,8 +9,10 @@ import {
   formatTime,
   selectPluralCategory,
 } from "@/i18n/format";
+import { getLocaleDictionary } from "@/i18n/localeDictionaries";
 import {
   DEFAULT_LOCALE,
+  MESSAGE_LOCALES,
   SUPPORTED_LOCALES,
   isSupportedLocale,
   normalizeLocale,
@@ -20,6 +23,12 @@ import { EN_GB_MESSAGES } from "@/i18n/messages/en-GB";
 import { EN_US_MESSAGES } from "@/i18n/messages/en-US.complete";
 import { ES_ES_MESSAGES } from "@/i18n/messages/es-ES";
 import { FR_FR_MESSAGES } from "@/i18n/messages/fr-FR";
+
+// Exercise English fallback with the optional sitewide overlays absent.
+// sitewideMessages.test.ts checks the real overlays against the live registry.
+jest.mock("@/i18n/catalogs/sitewide/fr-FR.json", () => ({}));
+jest.mock("@/i18n/catalogs/sitewide/es-ES.json", () => ({}));
+jest.mock("@/i18n/catalogs/sitewide/de-DE.json", () => ({}));
 
 const PROFILE_WAVE_FEED_MESSAGE_KEYS = [
   "waves.profileFeed.title",
@@ -100,6 +109,24 @@ describe("frontend i18n helpers", () => {
     );
   });
 
+  it("preserves Safe{Wallet} as a product name next to a nonce", () => {
+    const key = "provenance.governance.post.done";
+    const params = { Wallet: "replacement", nonce: 42 };
+    const message = t("en-US", key, params);
+    expect(message).toContain("Safe{Wallet}");
+    expect(message).toContain("nonce 42");
+    expect(tRich("en-US", key, params).join("")).toBe(message);
+  });
+
+  it("describes the effect of pausing and resuming results", () => {
+    expect(t("en-US", "transactions.rows.votes.pause.line")).toContain(
+      "Pauses results for a decision. Voting continues."
+    );
+    expect(t("en-US", "transactions.rows.votes.pauseEnd.line")).toContain(
+      "Resumes results for a decision."
+    );
+  });
+
   it("keeps rich values in the message-defined order", () => {
     const artistLink = { type: "artist-link" } as const;
 
@@ -129,6 +156,24 @@ describe("frontend i18n helpers", () => {
     expect(normalizeLocale("en-UK")).toBe(DEFAULT_LOCALE);
   });
 
+  it.each([
+    "pt-BR",
+    "es-MX",
+    "fr",
+    "en-GB-u-nu-latn",
+    "constructor",
+    "__proto__",
+  ])("keeps explicit route locale matching strict for %s", (tag) => {
+    expect(isSupportedLocale(tag)).toBe(false);
+    expect(normalizeLocale(tag)).toBe(DEFAULT_LOCALE);
+  });
+
+  it("uses Brazilian Portuguese number and plural rules in search", () => {
+    expect(formatInteger("pt-BR", 12345)).toBe("12.345");
+    expect(selectPluralCategory("pt-BR", 0)).toBe("one");
+    expect(selectPluralCategory("pt-BR", 2)).toBe("other");
+  });
+
   it("translates known keys and falls back to en-US for missing locale keys", () => {
     expect(t("es-ES", "theMemes.sorting.sortBy")).toBe("Ordenar por");
     expect(
@@ -153,10 +198,10 @@ describe("frontend i18n helpers", () => {
     expect(t("en-US", "media.video.player")).toBe("Video player");
     expect(t("en-US", "media.video.seek")).toBe("Seek video");
     expect(t("en-GB", "media.video.exitFullscreen")).toBe("Exit full screen");
-    expect(t("fr-FR", "media.video.play")).toBe("Lire la video");
+    expect(t("fr-FR", "media.video.play")).toBe("Lire la vidéo");
     expect(t("es-ES", "media.video.fullscreen")).toBe("Pantalla completa");
     expect(t("de-DE", "media.video.unsupported")).toBe(
-      "Ihr Browser unterstuetzt das Video-Tag nicht."
+      "Dein Browser unterstützt das Video-Tag nicht."
     );
     expect(t("fr-FR", "waves.leaderboard.timeline.nextWinner")).toBe(
       "Prochain gagnant"
@@ -533,6 +578,7 @@ describe("frontend i18n helpers", () => {
     expect(formatDecimalString("de-DE", "-0.000000000000000001")).toBe(
       "-0,000000000000000001"
     );
+    expect(formatDecimalString("ne-NP", "+0.0012300")).toBe("+०.००१२३००");
     expect(formatDecimalString("en-US", "+0")).toBe("+0");
     expect(formatDecimalString("en-US", null)).toBe("—");
   });
@@ -574,7 +620,7 @@ describe("frontend i18n helpers", () => {
     expect(t("en-US", "waves.drop.actions.copyFailed")).toBe("Copy failed");
     expect(t("en-GB", "waves.drop.actions.copyFailed")).toBe("Copy failed");
     expect(t("fr-FR", "waves.drop.actions.copyFailed")).toBe(
-      "Echec de la copie"
+      "Échec de la copie"
     );
     expect(t("es-ES", "waves.drop.actions.copyFailed")).toBe(
       "No se pudo copiar"
@@ -644,6 +690,27 @@ describe("frontend i18n helpers", () => {
       "Neueste Beiträge aus Profile Waves"
     );
   });
+
+  it.each(MESSAGE_LOCALES.filter((locale) => locale !== "en-US"))(
+    "preserves the shared search keys and parameters in %s",
+    (locale) => {
+      const messages = getLocaleDictionary(locale);
+      const keys = Object.keys(searchSource) as (keyof typeof searchSource)[];
+      const params = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+
+      for (const key of keys) {
+        const template = t(locale, key);
+        expect(template.trim()).not.toBe("");
+        expect(params(template)).toEqual(params(searchSource[key]));
+        // British English deliberately inherits most of the source catalog.
+        if (locale === "en-GB") {
+          expect(template).toBe(messages?.[key] ?? searchSource[key]);
+        } else {
+          expect(messages?.[key]).toBe(template);
+        }
+      }
+    }
+  );
 
   it("keeps shared search control copy namespaced", () => {
     expect(EN_US_MESSAGES["headerSearch.clear"]).toBe("Clear search");

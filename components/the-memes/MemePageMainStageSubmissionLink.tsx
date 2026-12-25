@@ -9,7 +9,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { commonApiFetch } from "@/services/api/common-api";
 import { ArrowUpRightIcon } from "@heroicons/react/20/solid";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useId, useEffect, useMemo, useState } from "react";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 
 interface MemePageMainStageSubmissionLinkProps {
@@ -30,6 +30,8 @@ export default function MemePageMainStageSubmissionLink({
 }: MemePageMainStageSubmissionLinkProps) {
   const { seizeSettings } = useSeizeSettings();
   const browserLocale = useBrowserLocale();
+  const viewId = useId();
+  const labelId = useId();
   const resolvedLocale = locale ?? browserLocale;
   const [mapping, setMapping] = useState<MemeCardDropState | null>(null);
 
@@ -79,24 +81,22 @@ export default function MemePageMainStageSubmissionLink({
   if (variant === "details-row") {
     return (
       <div className="tw-flex tw-justify-between tw-gap-4">
-        <span className="tw-text-iron-400">{label}</span>
+        <span id={labelId} className="tw-text-iron-400">
+          {label}
+        </span>
         <Link
           href={href}
-          aria-label={`View ${label}`}
+          aria-labelledby={`${viewId} ${labelId}`}
           className="tw-text-iron-200 tw-underline tw-underline-offset-2 tw-transition-colors tw-duration-300 hover:tw-text-iron-50 focus-visible:tw-rounded-sm focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
         >
-          View
+          <span id={viewId}>{t(resolvedLocale, "common.view")}</span>
         </Link>
       </div>
     );
   }
 
   return (
-    <ButtonLink
-      href={href}
-      variant="tertiary"
-      size="xs"
-    >
+    <ButtonLink href={href} variant="tertiary" size="xs">
       <span>{label}</span>
       <ArrowUpRightIcon
         aria-hidden="true"

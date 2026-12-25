@@ -167,7 +167,7 @@ export type INotificationVotingCreditsReturned = Omit<
   readonly related_wave?: NotificationWaveOverview;
   readonly additional_context: {
     readonly event_id: string;
-    readonly reason: "WIN" | "AUTHOR_DELETED";
+    readonly reason: "WIN" | "AUTHOR_DELETED" | "AUTHOR_EDITED";
     readonly wave_id: string;
     readonly competition_id: string;
     readonly competition_title: string;

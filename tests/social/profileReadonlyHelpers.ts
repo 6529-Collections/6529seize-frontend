@@ -17,7 +17,7 @@ export async function gotoReady(page: Page, path: string) {
 
 function getProfileSections(page: Page) {
   return page.getByRole("navigation", {
-    name: "Profile sections",
+    name: "Identity sections",
   });
 }
 
@@ -47,7 +47,7 @@ export async function expectProfileTabLinks(page: Page) {
   ).toHaveAttribute("href", `/${PROFILE_HANDLE}/collected`);
   await expect(
     profileSections.getByRole("link", { name: /xTDH/ })
-  ).toHaveAttribute("href", `/${PROFILE_HANDLE}/xtdh?tab=granted`);
+  ).toHaveCount(0);
 }
 
 export async function expectPersonalCollectedActionsAbsent(page: Page) {

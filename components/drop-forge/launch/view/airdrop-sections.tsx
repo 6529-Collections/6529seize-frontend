@@ -1,9 +1,14 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import DropForgeFieldBox from "@/components/drop-forge/DropForgeFieldBox";
 import {
   DropForgeInlineStatus,
+  getLaunchResearchStatus,
   type getLaunchInlineStatuses,
 } from "@/components/drop-forge/launch/DropForgeInlineStatus";
-import type { ComponentProps } from "react";
+import { useId, type ComponentProps } from "react";
 import {
   BTN_METADATA_UPDATE_ACTION,
   BTN_SUBSCRIPTIONS_AIRDROP,
@@ -47,6 +52,7 @@ function DropForgeAirdropSummaryActionRow({
   onActionToggle: (action: string, completed: boolean) => Promise<void>;
   inlineStatus?: ComponentProps<typeof DropForgeInlineStatus>["status"];
 }>) {
+  const locale = useBrowserLocale();
   const isCompleted = action?.completed ?? false;
   const isActionToggleDisabled =
     !isInitialized || claimWritePending || actionPending !== null;
@@ -58,14 +64,18 @@ function DropForgeAirdropSummaryActionRow({
         status={<DropForgeInlineStatus status={inlineStatus} />}
         action={action}
         toggleDisabled={isActionToggleDisabled}
-        toggleAriaLabel={`${title} completed`}
+        toggleAriaLabel={t(locale, "dropForge.titleCompletedStatus", {
+          title: `${title}`,
+        })}
         onActionToggle={onActionToggle}
       />
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-[minmax(0,1fr)_auto] lg:tw-items-start lg:tw-gap-x-5">
-        <DropForgeFieldBox label="Address Count / Total Airdrops">
+        <DropForgeFieldBox
+          label={t(locale, "dropForge.addressCountTotalAirdropsLabel")}
+        >
           {loading
-            ? "loading / loading"
-            : `${summary.addresses.toLocaleString()} / ${summary.totalAirdrops.toLocaleString()}`}
+            ? t(locale, "dropForge.loadingPlaceholder")
+            : `${formatInteger(locale, summary.addresses)} / ${formatInteger(locale, summary.totalAirdrops)}`}
         </DropForgeFieldBox>
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-4 lg:tw-self-end">
           <button
@@ -116,6 +126,7 @@ export function DropForgePhase0AirdropsSection({
     completed: boolean
   ) => Promise<void>;
 }>) {
+  const locale = useBrowserLocale();
   if (!visible) {
     return null;
   }
@@ -145,7 +156,7 @@ export function DropForgePhase0AirdropsSection({
       )}
 
       <DropForgeAirdropSummaryActionRow
-        title="Artist Airdrops"
+        title={t(locale, "dropForge.craft.artistAirdropsTitle")}
         inlineStatus={inlineStatuses?.artist}
         loading={phase0AirdropsLoading}
         summary={artistAirdropSummary}
@@ -156,7 +167,9 @@ export function DropForgePhase0AirdropsSection({
           phase0AirdropsLoading ||
           artistAirdropSummary.totalAirdrops <= 0
         }
-        buttonLabel={`Airdrop Artist x${artistAirdropSummary.totalAirdrops.toLocaleString()}`}
+        buttonLabel={t(locale, "dropForge.feedback.airdropArtist", {
+          count: formatInteger(locale, artistAirdropSummary.totalAirdrops),
+        })}
         onClick={() =>
           runAirdropWrite({
             entries: artistAirdrops,
@@ -171,7 +184,7 @@ export function DropForgePhase0AirdropsSection({
       />
 
       <DropForgeAirdropSummaryActionRow
-        title="Team Airdrops"
+        title={t(locale, "dropForge.craft.teamAirdropsTitle")}
         inlineStatus={inlineStatuses?.team}
         loading={phase0AirdropsLoading}
         summary={teamAirdropSummary}
@@ -182,7 +195,9 @@ export function DropForgePhase0AirdropsSection({
           phase0AirdropsLoading ||
           teamAirdropSummary.totalAirdrops <= 0
         }
-        buttonLabel={`Airdrop Team x${teamAirdropSummary.totalAirdrops.toLocaleString()}`}
+        buttonLabel={t(locale, "dropForge.feedback.airdropTeam", {
+          count: formatInteger(locale, teamAirdropSummary.totalAirdrops),
+        })}
         onClick={() =>
           runAirdropWrite({
             entries: teamAirdrops,
@@ -221,6 +236,7 @@ export function DropForgeSubscriptionAirdropSections({
     completed: boolean
   ) => Promise<void>;
 }>) {
+  const locale = useBrowserLocale();
   if (sections.length === 0) {
     return null;
   }
@@ -239,8 +255,10 @@ export function DropForgeSubscriptionAirdropSections({
           : null;
         const buttonLabel =
           section.airdropCount > 0
-            ? `Airdrop Subscriptions x${section.airdropCount.toLocaleString()}`
-            : "Airdrop Subscriptions";
+            ? t(locale, "dropForge.feedback.airdropSubscriptions", {
+                count: formatInteger(locale, section.airdropCount),
+              })
+            : t(locale, "dropForge.feedback.subscriptions");
         return (
           <div key={section.phaseKey} className="tw-space-y-5">
             {section.error ? (
@@ -294,14 +312,16 @@ export function DropForgeMetadataUpdateSection({
   isInitialized: boolean;
   onUpdate: () => void;
 }>) {
+  const uiLocale = useBrowserLocale();
+
   return (
     <div className="tw-space-y-4">
       <div className="tw-text-base tw-font-semibold tw-text-white">
-        Metadata Changed
+        {t(uiLocale, "dropForge.metadataChangedStatus")}
       </div>
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:tw-items-start lg:tw-gap-x-5">
         <DropForgeFieldBox
-          label="On-Chain Metadata"
+          label={t(uiLocale, "dropForge.onChainMetadataLabel")}
           contentClassName="tw-text-sm"
         >
           <span className="tw-block tw-max-w-full tw-truncate">
@@ -312,7 +332,7 @@ export function DropForgeMetadataUpdateSection({
           </span>
         </DropForgeFieldBox>
         <DropForgeFieldBox
-          label="Updated Metadata"
+          label={t(uiLocale, "dropForge.updatedMetadataStatus")}
           contentClassName="tw-text-sm"
         >
           <span className="tw-block tw-max-w-full tw-truncate">
@@ -330,7 +350,9 @@ export function DropForgeMetadataUpdateSection({
           onClick={onUpdate}
           className={`${BTN_METADATA_UPDATE_ACTION} lg:tw-self-end`}
         >
-          {claimWritePending ? "Processing..." : "Update On-Chain"}
+          {claimWritePending
+            ? t(uiLocale, "dropForge.processingStatus")
+            : t(uiLocale, "dropForge.updateOnChainAction")}
         </button>
       </div>
     </div>
@@ -347,6 +369,7 @@ export function DropForgeResearchAirdropSection({
   researchAirdropCount,
   runResearchAirdropWrite,
   researchAction,
+  automationLaunch,
   mintingClaimActionPending,
   onMintingClaimActionToggle,
 }: Readonly<{
@@ -359,36 +382,50 @@ export function DropForgeResearchAirdropSection({
   researchAirdropCount: number;
   runResearchAirdropWrite: (mintingClaimAction: string | null) => void;
   researchAction?: ApiMintingClaimAction | null;
+  automationLaunch?: Parameters<typeof getLaunchResearchStatus>[0];
   mintingClaimActionPending: string | null;
   onMintingClaimActionToggle: (
     action: string,
     completed: boolean
   ) => Promise<void>;
 }>) {
+  const locale = useBrowserLocale();
+  const targetEditionId = useId();
   const isCompleted = researchAction?.completed ?? false;
   const isActionToggleDisabled =
     !isInitialized || claimWritePending || mintingClaimActionPending !== null;
   const researchActionName = researchAction?.action ?? null;
-  const researchButtonCountSuffix =
+  const researchButtonLabel =
     researchAirdropCount > 0
-      ? ` x${researchAirdropCount.toLocaleString()}`
-      : "";
+      ? t(locale, "dropForge.research.airdropCount", {
+          count: formatInteger(locale, researchAirdropCount),
+        })
+      : t(locale, "dropForge.research.airdrop");
 
   return (
     <div className="tw-space-y-5 tw-pt-4">
       <DropForgeSectionTitleWithToggle
-        title="Research Airdrop"
+        title={t(locale, "dropForge.research.heading")}
+        status={
+          <DropForgeInlineStatus
+            status={getLaunchResearchStatus(automationLaunch)}
+          />
+        }
         action={researchAction}
         toggleDisabled={isActionToggleDisabled}
-        toggleAriaLabel="Research airdrop completed"
+        toggleAriaLabel={t(locale, "dropForge.research.completed")}
         onActionToggle={onMintingClaimActionToggle}
       />
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:tw-items-start lg:tw-gap-x-5">
-        <DropForgeFieldBox label="Total Minted">
-          {totalMinted.toLocaleString()}
+        <DropForgeFieldBox label={t(locale, "dropForge.research.totalMinted")}>
+          {formatInteger(locale, totalMinted)}
         </DropForgeFieldBox>
-        <DropForgeFieldBox label="Target Edition Size">
+        <DropForgeFieldBox
+          label={t(locale, "dropForge.research.targetEditionSize")}
+          htmlFor={targetEditionId}
+        >
           <input
+            id={targetEditionId}
             type="number"
             inputMode="numeric"
             min="0"
@@ -413,8 +450,8 @@ export function DropForgeResearchAirdropSection({
             className={BTN_SUBSCRIPTIONS_AIRDROP}
           >
             {claimWritePending
-              ? "Processing..."
-              : `Airdrop to Research${researchButtonCountSuffix}`}
+              ? t(locale, "dropForge.research.processing")
+              : researchButtonLabel}
           </button>
         </div>
       </div>

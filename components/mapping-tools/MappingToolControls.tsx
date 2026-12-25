@@ -16,6 +16,7 @@ export function MappingToolUpload({
   fileName,
   onFileSelected,
 }: MappingToolUploadProps) {
+  const locale = useBrowserLocale();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
 
@@ -44,7 +45,8 @@ export function MappingToolUpload({
     <>
       <div className="-tw-mx-3 tw-flex tw-flex-wrap">
         <div className="tw-w-full tw-px-3">
-          Upload File <span className="tw-text-iron-400">(.csv)</span>
+          {t(locale, "mappingTools.uploadFile")}{" "}
+          <span className="tw-text-iron-400">(.csv)</span>
         </div>
       </div>
       <div className="-tw-mx-3 tw-flex tw-flex-wrap tw-pt-2">
@@ -69,7 +71,7 @@ export function MappingToolUpload({
             {fileName ? (
               <div>{fileName}</div>
             ) : (
-              <div>Drag and drop your file here, or click to upload</div>
+              <div>{t(locale, "mappingTools.dropFile")}</div>
             )}
           </button>
         </div>
@@ -83,7 +85,7 @@ export function MappingToolUpload({
         className={`tw-form-input ${styles["formInputHidden"]}`}
         type="file"
         accept=".csv"
-        aria-label="Upload CSV file"
+        aria-label={t(locale, "mappingTools.uploadCsvFile")}
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) {
@@ -106,6 +108,7 @@ export function MappingToolSubmitButton({
   processing,
   onSubmit,
 }: MappingToolSubmitButtonProps) {
+  const locale = useBrowserLocale();
   return (
     <div className="-tw-mx-3 tw-flex tw-flex-wrap tw-pt-3">
       <div className="tw-w-full tw-px-3">
@@ -117,7 +120,9 @@ export function MappingToolSubmitButton({
           disabled={disabled}
           onClick={onSubmit}
         >
-          {processing ? "Processing" : "Submit"}
+          {processing
+            ? t(locale, "common.processing")
+            : t(locale, "common.submit")}
           {processing && (
             <div className="tw-inline">
               <output

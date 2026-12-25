@@ -26,6 +26,18 @@ export interface StoredSessionKey {
   readonly ops?: readonly number[] | undefined;
 }
 
+/**
+ * A key whose grant a block holds but isn't final yet: kept so a page
+ * closed meanwhile doesn't lose it, and signs nothing until its grant is
+ * final.
+ */
+export interface PendingSessionKey extends StoredSessionKey {
+  /** The CAPABILITY_GRANT that enrols it. */
+  readonly grantTxId: Hex;
+  /** The grant's expiresAt (ms): no block at or after it takes the grant. */
+  readonly pendingUntilMs: number;
+}
+
 const ED25519 = { name: "Ed25519" } as const;
 const KEY_TYPE_ED25519 = 2;
 
@@ -90,6 +102,8 @@ export async function signWithSessionKey(
 }
 
 const keyOf = (principalId: Hex): string => principalId.toLowerCase();
+const pendingKeyOf = (principalId: Hex): string =>
+  `${keyOf(principalId)}:pending`;
 
 export const sessionKeyStore = {
   read: async (principalId: Hex): Promise<StoredSessionKey | null> => {
@@ -100,4 +114,16 @@ export const sessionKeyStore = {
     set(keyOf(record.principalId), record, getStore()),
   remove: (principalId: Hex): Promise<void> =>
     del(keyOf(principalId), getStore()),
+  /** The identity's key waiting for its grant to be final, beside its key. */
+  readPending: async (principalId: Hex): Promise<PendingSessionKey | null> => {
+    const record = await get<PendingSessionKey>(
+      pendingKeyOf(principalId),
+      getStore()
+    );
+    return record ?? null;
+  },
+  writePending: (record: PendingSessionKey): Promise<void> =>
+    set(pendingKeyOf(record.principalId), record, getStore()),
+  removePending: (principalId: Hex): Promise<void> =>
+    del(pendingKeyOf(principalId), getStore()),
 };

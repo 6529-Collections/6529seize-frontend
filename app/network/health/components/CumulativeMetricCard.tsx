@@ -1,14 +1,13 @@
+import { formatNumber } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/network-browse";
 import CustomTooltip from "@/components/utils/tooltip/CustomTooltip";
 import type { MetricData } from "@/hooks/useCommunityMetrics";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import {
-  formatChange,
-  formatCompactNumber,
-  formatNumberWithCommas,
-  formatPercent,
-} from "../utils/formatNumbers";
+import { formatCompactNumber, formatPercent } from "../utils/formatNumbers";
 import MetricSparkline from "./MetricSparkline";
 
 interface CumulativeMetricCardProps {
@@ -36,6 +35,7 @@ function ChangeRow({
   readonly changePercent: number | null;
   readonly unit: string;
 }) {
+  const locale = useBrowserLocale();
   const isPositive = change >= 0;
   const colorClasses = isPositive ? "tw-text-green" : "tw-text-red";
   const badgeClasses = isPositive
@@ -43,26 +43,26 @@ function ChangeRow({
     : "tw-bg-red/20 tw-text-red";
 
   return (
-    <div className="tw-grid tw-grid-cols-[36px_1fr_auto] tw-items-center tw-gap-2">
+    <div className="tw-grid tw-grid-cols-[minmax(36px,max-content)_1fr_auto] tw-items-center tw-gap-2">
       <span className="tw-text-xs tw-font-medium tw-uppercase tw-leading-none tw-tracking-wider tw-text-iron-500">
         {label}
       </span>
       <div className="tw-flex tw-min-w-0 tw-justify-end">
         <CustomTooltip
-          content={`${change >= 0 ? "+" : ""}${formatNumberWithCommas(change)} ${unit}`}
+          content={`${formatNumber(locale, change, { signDisplay: "always" })} ${unit}`}
           placement="top"
         >
           <span
             className={`tw-whitespace-nowrap tw-text-right tw-text-sm tw-font-semibold tw-leading-none ${colorClasses}`}
           >
-            {formatChange(change)}
+            {formatCompactNumber(locale, change, true)}
           </span>
         </CustomTooltip>
       </div>
       <span
         className={`tw-inline-flex tw-min-w-[52px] tw-justify-center tw-rounded tw-px-2 tw-py-0.5 tw-text-[11px] tw-font-semibold tw-leading-none ${badgeClasses}`}
       >
-        {formatPercent(changePercent)}
+        {formatPercent(locale, changePercent)}
       </span>
     </div>
   );
@@ -81,6 +81,8 @@ export default function CumulativeMetricCard({
   sparklineColor,
   sparklineDates,
 }: CumulativeMetricCardProps) {
+  const locale = useBrowserLocale();
+
   const total = dailyData.current.valueCount;
   const daily24hChange =
     dailyData.current.valueCount - dailyData.previous.valueCount;
@@ -111,18 +113,18 @@ export default function CumulativeMetricCard({
           <p
             className={`tw-mb-1 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wider ${accentColor}`}
           >
-            Total
+            {t(locale, "networkBrowse.total")}
           </p>
           <CustomTooltip
             content={
               unit
-                ? `${formatNumberWithCommas(total)} ${unit}`
-                : formatNumberWithCommas(total)
+                ? `${formatNumber(locale, total)} ${unit}`
+                : formatNumber(locale, total)
             }
             placement="top"
           >
             <p className="tw-cursor-default tw-text-3xl tw-font-bold tw-leading-none tw-text-white">
-              {formatCompactNumber(total)}
+              {formatCompactNumber(locale, total)}
             </p>
           </CustomTooltip>
           {unit && <p className="tw-text-xs tw-text-iron-500">{unit}</p>}
@@ -136,16 +138,24 @@ export default function CumulativeMetricCard({
           <p
             className={`tw-text-xs tw-font-medium tw-uppercase tw-tracking-wider ${accentColor}`}
           >
-            Changes
+            {t(locale, "networkBrowse.changes")}
           </p>
           <ChangeRow
-            label="24h"
+            label={formatNumber(locale, 24, {
+              style: "unit",
+              unit: "hour",
+              unitDisplay: "narrow",
+            })}
             change={daily24hChange}
             changePercent={dailyData.valueCountChangePercent}
             unit={unit}
           />
           <ChangeRow
-            label="7d"
+            label={formatNumber(locale, 7, {
+              style: "unit",
+              unit: "day",
+              unitDisplay: "narrow",
+            })}
             change={weekly7dChange}
             changePercent={weeklyData.valueCountChangePercent}
             unit={unit}

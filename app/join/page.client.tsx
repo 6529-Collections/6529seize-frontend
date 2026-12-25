@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/join-6529";
 
 import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -27,7 +28,7 @@ export default function Join6529PageClient() {
   const links = { profileHref, subscriptionsHref };
 
   return (
-    <main className="tailwind-scope tw-relative tw-isolate tw-min-h-screen tw-overflow-x-clip tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800 tw-bg-[#030303] tw-text-iron-100">
+    <div className="tailwind-scope tw-relative tw-isolate tw-min-h-screen tw-overflow-x-clip tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800 tw-bg-[#030303] tw-text-iron-100">
       <JoinPageAmbient />
       <JoinHeader
         locale={locale}
@@ -54,7 +55,7 @@ export default function Join6529PageClient() {
           hideNftPurchasing={hideNftPurchasing}
         />
       </div>
-    </main>
+    </div>
   );
 }
 

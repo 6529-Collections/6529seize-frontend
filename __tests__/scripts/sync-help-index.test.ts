@@ -43,11 +43,11 @@ describe("sync-help-index publication policy", () => {
     expect(getPublicationEnvironment("invalid")).toBe("production");
   });
 
-  it("publishes the /stream rebuild notice and no Stream review records", () => {
+  it("publishes the /stream collection record and no Stream review records", () => {
     for (const baseEndpoint of ["https://6529.io", "https://staging.6529.io"]) {
       const publishedRecordIds = getPublishedRecordIds(baseEndpoint);
 
-      expect(publishedRecordIds.has("stream.rebuild-notice")).toBe(true);
+      expect(publishedRecordIds.has("stream.collection")).toBe(true);
       expect(
         [...publishedRecordIds].filter((id) => id.startsWith("public-reviews."))
       ).toEqual([]);

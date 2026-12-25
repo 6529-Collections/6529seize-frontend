@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import {
   SIDEBAR_HOVER_CLOSE_DELAY_MS,
@@ -16,6 +17,11 @@ import {
 } from "@/components/navigation/aiNavigation";
 import WatchTowerIcon from "@/components/common/icons/WatchTowerIcon";
 import {
+  isTransactionsNavigationActive,
+  showTransactionsNavigation,
+  TRANSACTIONS_NAVIGATION,
+} from "@/components/navigation/transactionsNavigation";
+import {
   DROP_FORGE_PATH,
   DROP_FORGE_TITLE,
 } from "@/components/drop-forge/drop-forge.constants";
@@ -24,7 +30,6 @@ import { useDropForgePermissions } from "@/hooks/useDropForgePermissions";
 import { useContentModeratorAccess } from "@/hooks/content-moderation/useContentModeratorAccess";
 import { useSectionMap, useSidebarSections } from "@/hooks/useSidebarSections";
 import { useUnreadIndicator } from "@/hooks/useUnreadIndicator";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { usePathname } from "next/navigation";
 import React, {
@@ -48,6 +53,15 @@ type BrowserGlobal = typeof globalThis & {
   readonly window?: Window;
 };
 
+function getMenuAnchor(trigger: HTMLElement) {
+  const rect = trigger.getBoundingClientRect();
+  const rtl = getComputedStyle(trigger).direction === "rtl";
+  const edge = rtl
+    ? trigger.ownerDocument.documentElement.clientWidth - rect.left
+    : rect.right;
+  return { start: edge + 12, top: rect.top, height: rect.height };
+}
+
 const getBrowserWindow = (): Window | undefined =>
   (globalThis as BrowserGlobal).window;
 
@@ -57,6 +71,7 @@ const WebSidebarNav = React.forwardRef<
   { closeSubmenu: () => void },
   WebSidebarNavProps
 >(({ isCollapsed = false }, ref) => {
+  const locale = useBrowserLocale();
   const membershipNavigation = useMembershipNavigation();
   const pathname = usePathname();
   const safePathname = getSafePathname(pathname);
@@ -76,7 +91,7 @@ const WebSidebarNav = React.forwardRef<
   const [manualCollapsedKeys, setManualCollapsedKeys] = useState<string[]>([]);
   const [openSubmenuKey, setOpenSubmenuKey] = useState<string | null>(null);
   const [submenuAnchor, setSubmenuAnchor] = useState<{
-    left: number;
+    start: number;
     top: number;
     height: number;
   } | null>(null);
@@ -127,13 +142,8 @@ const WebSidebarNav = React.forwardRef<
       clearHoverOpenTimer();
       clearHoverCloseTimer();
 
-      const rect = trigger.getBoundingClientRect();
       setOpenSubmenuKey(sectionKey);
-      setSubmenuAnchor({
-        left: rect.right + 12,
-        top: rect.top,
-        height: rect.height,
-      });
+      setSubmenuAnchor(getMenuAnchor(trigger));
       setSubmenuTrigger(trigger);
       setSubmenuFocusRequest((previous) => (focusFirstItem ? previous + 1 : 0));
     },
@@ -287,14 +297,9 @@ const WebSidebarNav = React.forwardRef<
   useEffect(() => {
     if (isCollapsed && submenuTrigger) {
       const updateAnchor = () => {
-        const rect = submenuTrigger.getBoundingClientRect();
-        const nextAnchor = {
-          left: rect.right + 12,
-          top: rect.top,
-          height: rect.height,
-        };
+        const nextAnchor = getMenuAnchor(submenuTrigger);
         setSubmenuAnchor((previous) =>
-          previous?.left === nextAnchor.left &&
+          previous?.start === nextAnchor.start &&
           previous.top === nextAnchor.top &&
           previous.height === nextAnchor.height
             ? previous
@@ -350,7 +355,7 @@ const WebSidebarNav = React.forwardRef<
             section={openSection}
             pathname={pathname}
             onClose={closeSubmenu}
-            leftOffset={submenuAnchor.left}
+            startOffset={submenuAnchor.start}
             anchorTop={submenuAnchor.top}
             anchorHeight={submenuAnchor.height}
             triggerElement={submenuTrigger}
@@ -434,7 +439,7 @@ const WebSidebarNav = React.forwardRef<
           ? "tw-pt-4"
           : "tw-mt-4 tw-flex tw-h-full tw-flex-col tw-overflow-y-auto tw-overflow-x-hidden tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 desktop-hover:hover:tw-scrollbar-thumb-iron-300"
       }`}
-      aria-label="Desktop navigation"
+      aria-label={t(locale, "navigation.sidebar.desktop")}
     >
       <ul className="tw-m-0 tw-list-none tw-p-0">
         {nftsSection && renderExpandableSection(nftsSection)}
@@ -449,7 +454,7 @@ const WebSidebarNav = React.forwardRef<
             icon={ChatBubbleIcon}
             active={safePathname.startsWith("/messages")}
             collapsed={isCollapsed}
-            label={t(DEFAULT_LOCALE, "navigation.primary.dms")}
+            label={t(locale, "navigation.primary.dms")}
             hasIndicator={hasUnreadMessages}
           />
         </li>
@@ -478,9 +483,20 @@ const WebSidebarNav = React.forwardRef<
             icon={AI_NAVIGATION.icon}
             active={isAiNavigationActive(safePathname)}
             collapsed={isCollapsed}
-            label={AI_NAVIGATION.label}
+            label={t(locale, "navigation.primary.ai")}
           />
         </li>
+        {showTransactionsNavigation() && (
+          <li>
+            <WebSidebarNavItem
+              href={TRANSACTIONS_NAVIGATION.href}
+              icon={TRANSACTIONS_NAVIGATION.icon}
+              active={isTransactionsNavigationActive(safePathname)}
+              collapsed={isCollapsed}
+              label={t(locale, "navigation.primary.transactions")}
+            />
+          </li>
+        )}
 
         {aboutSection && renderExpandableSection(aboutSection)}
 
@@ -509,10 +525,10 @@ const WebSidebarNav = React.forwardRef<
                 safePathname.startsWith("/content-moderation/")
               }
               collapsed={isCollapsed}
-              label={t(DEFAULT_LOCALE, "contentModeration.moderator.menu")}
+              label={t(locale, "contentModeration.moderator.menu")}
               hasIndicator={hasPendingModerationCases}
               indicatorLabel={t(
-                DEFAULT_LOCALE,
+                locale,
                 "contentModeration.moderator.openReportsIndicator"
               )}
             />

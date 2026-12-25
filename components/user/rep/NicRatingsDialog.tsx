@@ -1,5 +1,6 @@
 "use client";
 
+import RatingDisplaySource from "./RatingDisplaySource";
 import { AuthContext } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import ProfileAvatar, {
@@ -38,7 +39,7 @@ import {
   isWithinRatingAllowance,
   withRatingRecipientIdentity,
 } from "./ratingsManagement";
-import type { RepDirection } from "./UserPageRep.helpers";
+import { getContributorLabel, type RepDirection } from "./UserPageRep.helpers";
 import RatingSortSelect, { type RatingListOrder } from "./RatingSortSelect";
 import {
   RATING_CONTRIBUTOR_ROW_CLASS,
@@ -181,7 +182,7 @@ function RatingsList({
   const identities = useQueries({
     queries: targets.map((target) => ({
       ...getIdentityQueryOptions({ handleOrWallet: target.identity }),
-      staleTime: 5 * 60 * 1000,
+      staleTime: 0,
     })),
   });
   // The allowance belongs to the rater, so changing list order needs no new read.
@@ -281,7 +282,7 @@ function RatingsList({
           profile: withRatingRecipientIdentity(
             await queryClient.fetchQuery({
               ...getIdentityQueryOptions({ handleOrWallet: draft.identity }),
-              staleTime: 5 * 60 * 1000,
+              staleTime: 0,
             }),
             draft.identity
           ),
@@ -303,9 +304,6 @@ function RatingsList({
     }
   };
   const count = contributorCount ?? items.length;
-  const countKey = direction === "given" ? "receivers" : "raters";
-  const plural =
-    new Intl.PluralRules(locale).select(count) === "one" ? "one" : "other";
   const footer = (
     <RatingEditorFooter
       matter={matter}
@@ -370,12 +368,13 @@ function RatingsList({
           void submit();
         }}
       >
+        {isOpen && (
+          <RatingDisplaySource
+            identity={`profiles/${encodeURIComponent(identity)}/cic/ratings/by-rater`}
+          />
+        )}
         <div className="tw-mb-3 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-text-xs tw-text-iron-400">
-          <span>
-            {t(locale, `user.profile.rep.contributors.${countKey}.${plural}`, {
-              count: formatInteger(locale, count),
-            })}
-          </span>
+          <span>{getContributorLabel(locale, direction, count)}</span>
           <RatingSortSelect
             matter="NIC"
             direction={direction}

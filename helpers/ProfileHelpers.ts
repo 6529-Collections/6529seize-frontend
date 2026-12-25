@@ -2,6 +2,7 @@ import { ProfileConnectedStatus } from "@/entities/IProfile";
 import type { ProfileMinWithoutSubs } from "./ProfileTypes";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { getBannerColorValue } from "@/helpers/profile-banner.helpers";
+import { pickValidatorSince } from "@/helpers/validator-badge.helpers";
 
 type ProfileIdentityForOwnership =
   | Pick<ApiIdentity, "normalised_handle" | "wallets">
@@ -50,6 +51,27 @@ export const isOwnProfileRoute = ({
     ) ?? false
   );
 };
+
+const lowerOrNull = (value: string | null | undefined): string | null =>
+  value ? value.toLowerCase() : null;
+
+/**
+ * Whether the signed-in identity is the page's identity: the same
+ * consolidation key, or the same handle. The Proxy tab uses this one check
+ * for its "you" words and for the older proxies.
+ */
+export const isOwnIdentity = (
+  connectedProfile:
+    | Pick<ApiIdentity, "consolidation_key" | "handle">
+    | null
+    | undefined,
+  profile: Pick<ApiIdentity, "consolidation_key" | "handle">
+): boolean =>
+  !!connectedProfile &&
+  ((!!connectedProfile.consolidation_key &&
+    connectedProfile.consolidation_key === profile.consolidation_key) ||
+    (lowerOrNull(connectedProfile.handle) !== null &&
+      lowerOrNull(connectedProfile.handle) === lowerOrNull(profile.handle)));
 
 export const getProfileViewerContext = ({
   connectedProfile,
@@ -136,6 +158,7 @@ export const profileAndConsolidationsToProfileMin = ({
     ? (() => {
         return {
           id: profile.id,
+          chain_id: profile.chain_id ?? null,
           active_main_stage_submission_ids:
             profile.active_main_stage_submission_ids,
           winner_main_stage_drop_ids: profile.winner_main_stage_drop_ids,
@@ -155,6 +178,7 @@ export const profileAndConsolidationsToProfileMin = ({
           is_wave_creator: profile.is_wave_creator,
           artist_of_prevote_cards: profile.artist_of_prevote_cards,
           profile_wave_id: profile.profile_wave_id,
+          ...pickValidatorSince(profile),
           classification: profile.classification,
           sub_classification: profile.sub_classification,
         };

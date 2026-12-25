@@ -43,11 +43,14 @@ import WaveDropBookmarkAction from "./WaveDropBookmarkAction";
 import WaveDropMobileMenuCopyText from "./WaveDropMobileMenuCopyText";
 import ContentModerationDropActions from "@/components/content-moderation/ContentModerationDropActions";
 import ReportDropModal from "@/components/content-moderation/ReportDropModal";
+import ChainEntryDisqualifyDialog from "@/components/chain-waves/ChainEntryDisqualifyDialog";
+import WaveDropActionsDisqualify from "./WaveDropActionsDisqualify";
 import WaveDropMobileMenuReactionPicker from "./WaveDropMobileMenuReactionPicker";
 import WaveDropDocumentationAction from "./WaveDropDocumentationAction";
 import DropSignatureDialog from "./signature/DropSignatureDialog";
 import DropSignatureMenuItem from "./signature/DropSignatureMenuItem";
 import DisplayTimeZoneMobileMenuItem from "@/components/display-time-zone/DisplayTimeZoneMobileMenuItem";
+import WaveDropTime from "./time/WaveDropTime";
 import WaveDropShareImageAction from "./share-image/WaveDropShareImageAction";
 
 export interface WaveDropMobileMenuProps {
@@ -125,6 +128,7 @@ function WaveDropMobileMenuAuthenticatedActions({
   closeMenu,
   showVoting,
   onReport,
+  onDisqualify,
   onShowSignature,
   showOnlyQuickRemove,
 }: {
@@ -152,6 +156,7 @@ function WaveDropMobileMenuAuthenticatedActions({
   readonly closeMenu: () => void;
   readonly showVoting: boolean;
   readonly onReport: () => void;
+  readonly onDisqualify: () => void;
   readonly onShowSignature: () => void;
   readonly showOnlyQuickRemove: boolean;
 }) {
@@ -334,6 +339,7 @@ function WaveDropMobileMenuAuthenticatedActions({
       {canDelete && (
         <WaveDropMobileMenuDelete drop={drop} onDropDeleted={closeMenu} />
       )}
+      <WaveDropActionsDisqualify drop={drop} mobile onSelect={onDisqualify} />
       <ContentModerationDropActions drop={drop} mobile onReport={onReport} />
     </>
   );
@@ -385,6 +391,7 @@ const WaveDropMobileMenuContent: FC<WaveDropMobileMenuProps> = ({
   const reactionButtonRef = useRef<HTMLButtonElement>(null);
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [isSignatureOpen, setIsSignatureOpen] = useState(false);
+  const [isDisqualifyOpen, setIsDisqualifyOpen] = useState(false);
   const [replyHandoff, setReplyHandoff] = useState(false);
   const curationsDialogTimeoutRef = useRef<ReturnType<
     typeof setTimeout
@@ -526,10 +533,11 @@ const WaveDropMobileMenuContent: FC<WaveDropMobileMenuProps> = ({
       {!replyHandoff && (
         <MobileWrapperDialog
           ariaLabel={dialogLabel}
+          // The fixed overlay and sheet cannot size their absolute dialog root.
           className={
             activeView === "reactions"
-              ? "[--mobile-wrapper-dialog-viewport-reserve:max(4rem,env(safe-area-inset-top,0px))]"
-              : undefined
+              ? "tw-inset-0 [--mobile-wrapper-dialog-viewport-reserve:max(4rem,env(safe-area-inset-top,0px))]"
+              : "tw-inset-0"
           }
           avoidKeyboard={activeView === "reactions"}
           scrollableContent={activeView === "actions"}
@@ -556,6 +564,15 @@ const WaveDropMobileMenuContent: FC<WaveDropMobileMenuProps> = ({
         >
           {activeView === "actions" ? (
             <div className="tw-px-4 sm:tw-px-6">
+              {drop.drop_type === ApiDropType.Chat && !showOnlyQuickRemove && (
+                <div className="tw-px-3.5 tw-py-2">
+                  <WaveDropTime
+                    timestamp={drop.created_at}
+                    variant="compactReveal"
+                    color="iron-400"
+                  />
+                </div>
+              )}
               <div
                 className={`tw-grid tw-grid-cols-1 tw-gap-y-1 [&>button>span]:tw-text-base [&>button>span]:tw-font-medium [&>button]:tw-min-h-12 [&>button]:tw-gap-x-3 [&>button]:tw-rounded-lg [&>button]:tw-px-3.5 [&>button]:tw-py-2.5 ${
                   longPressTriggered && "tw-select-none"
@@ -621,6 +638,10 @@ const WaveDropMobileMenuContent: FC<WaveDropMobileMenuProps> = ({
                       closeMenu();
                       setIsReportOpen(true);
                     }}
+                    onDisqualify={() => {
+                      closeMenu();
+                      setIsDisqualifyOpen(true);
+                    }}
                     onShowSignature={() => {
                       closeMenu();
                       setIsSignatureOpen(true);
@@ -658,6 +679,12 @@ const WaveDropMobileMenuContent: FC<WaveDropMobileMenuProps> = ({
         isOpen={isSignatureOpen}
         onClose={() => setIsSignatureOpen(false)}
       />
+      {isDisqualifyOpen && (
+        <ChainEntryDisqualifyDialog
+          drop={drop}
+          onClose={() => setIsDisqualifyOpen(false)}
+        />
+      )}
     </>
   );
 };

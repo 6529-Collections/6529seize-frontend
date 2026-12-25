@@ -24,6 +24,7 @@ import { createPortal } from "react-dom";
 import {
   chainWriteDetails,
   chainWriteFailure,
+  withdrawalPendingMessage,
 } from "@/components/chain-waves/chainWavesErrorMessage";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
 import {
@@ -38,6 +39,7 @@ import {
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
 import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { useProfileActionSession } from "@/hooks/useProfileActionSession";
 
@@ -129,10 +131,16 @@ export default function DropsListItemDeleteDropModal({
         ? await chainWithdrawal.withdrawEntry({ dropId: drop.id })
         : await deleteDrop({ dropId: drop.id, waveId: drop.wave.id }),
     onSuccess: () => {
-      setToast({
-        message: t(locale, copy.done),
-        type: "warning",
-      });
+      // On the 6529 Network a block holds it; its block is final later.
+      setToast(
+        chainWithdrawal
+          ? {
+              title: t(locale, copy.done),
+              description: inBlockWords(locale).note,
+              type: "warning",
+            }
+          : { message: t(locale, copy.done), type: "warning" }
+      );
       invalidateDrops();
       if (chainWithdrawal) {
         void invalidateChainEntryQueries(queryClient, drop.wave.id).catch(
@@ -151,9 +159,12 @@ export default function DropsListItemDeleteDropModal({
       if (isSignedWriteCancelled(error) || isUserRejectedSigningError(error)) {
         return;
       }
-      // Sent, not final yet: it may still land.
+      // Sent, in no block yet: it may still land.
       if (error instanceof ChainEntryPendingError) {
-        setToast({ message: error.message, type: "warning" });
+        setToast({
+          message: withdrawalPendingMessage(locale, error.message),
+          type: "warning",
+        });
         return;
       }
       // The 6529 Network's reason in plain words, with no second line;
@@ -163,7 +174,12 @@ export default function DropsListItemDeleteDropModal({
         title: t(locale, copy.failed),
         description:
           chainIdentityPointer(locale, error) ??
-          chainWriteFailure(locale, error, "Please try again.", "withdrawal"),
+          chainWriteFailure(
+            locale,
+            error,
+            t(locale, "common.pleaseTryAgain"),
+            "withdrawal"
+          ),
         details: chainWriteDetails(error),
       });
     },
@@ -263,7 +279,9 @@ export default function DropsListItemDeleteDropModal({
                       disabled={mutating}
                       className="tw-flex tw-size-10 tw-items-center tw-justify-center tw-rounded-lg tw-border-0 tw-bg-iron-950 tw-p-2 tw-text-iron-400 tw-transition tw-duration-200 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 desktop-hover:hover:tw-text-iron-50"
                     >
-                      <span className="tw-sr-only tw-text-sm">Close</span>
+                      <span className="tw-sr-only tw-text-sm">
+                        {t(locale, "common.close")}
+                      </span>
                       <svg
                         className="tw-h-6 tw-w-6"
                         aria-hidden="true"
@@ -304,7 +322,7 @@ export default function DropsListItemDeleteDropModal({
                       fullWidth
                       className="tw-mt-3 sm:tw-mt-0 sm:tw-w-auto"
                     >
-                      Cancel
+                      {t(locale, "common.cancel")}
                     </Button>
                   </div>
                 </div>

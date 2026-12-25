@@ -1,5 +1,7 @@
 import { createLazyComponentLoader } from "@/components/utils/lazy-load/createLazyComponentLoader";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { useLayoutEffect } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 
 // The interaction helper has its own tests. Here it is replaced by a recorder so
@@ -60,8 +62,13 @@ function setup() {
     Probe,
     EarlyProbe,
     arrive: () => act(async () => gate.resolve({ default: Greeting })),
+    arriveOutsideAct: () => gate.resolve({ default: Greeting }),
   };
 }
+
+const actHost = globalThis as unknown as {
+  IS_REACT_ACT_ENVIRONMENT?: boolean | undefined;
+};
 
 const idleHost = globalThis as unknown as {
   requestIdleCallback?: unknown;
@@ -122,6 +129,44 @@ describe("createLazyComponentLoader", () => {
     expect(frames).toEqual(["ready"]);
     expect(screen.getByTestId("greeting")).toBeInTheDocument();
     expect(screen.queryByTestId("pending")).toBeNull();
+  });
+
+  it("renders a module that arrives after the render and before the effect", async () => {
+    const { Probe, loader, frames, arriveOutsideAct } = setup();
+    // A layout effect runs after the probe has committed as pending and
+    // before React runs the probe's own effect.
+    function ArrivesAfterCommit() {
+      useLayoutEffect(() => {
+        arriveOutsideAct();
+      }, []);
+      return null;
+    }
+    // The download is already under way, as it is after a preload.
+    loader.preload();
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    // Outside act, React commits and runs effects in a later task, as it does
+    // in a browser. Inside act the two run together, so the module cannot
+    // arrive between them.
+    const previous = actHost.IS_REACT_ACT_ENVIRONMENT;
+    actHost.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      root.render(
+        <>
+          <Probe />
+          <ArrivesAfterCommit />
+        </>
+      );
+
+      await waitFor(() => expect(container).toHaveTextContent("Hello 6529"));
+      expect(frames).toEqual(["pending", "ready"]);
+    } finally {
+      root.unmount();
+      container.remove();
+      actHost.IS_REACT_ACT_ENVIRONMENT = previous;
+    }
   });
 
   it("does not fetch while disabled", () => {

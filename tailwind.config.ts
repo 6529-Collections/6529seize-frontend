@@ -11,6 +11,9 @@ const tailwindConfig: Config = {
     "./pages/**/*.{js,ts,jsx,tsx}",
     "./components/**/*.{js,ts,jsx,tsx}",
     "./standalone/**/*.{js,ts,jsx,tsx,mdx}",
+    // The API docs are their own install root with Tailwind CSS 4. Scanning
+    // them would also walk their node_modules and build output.
+    "!./standalone/api-docs/**",
   ],
   prefix: "tw-",
   corePlugins: {

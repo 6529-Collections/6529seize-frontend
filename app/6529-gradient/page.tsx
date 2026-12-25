@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 export default function GradientsPage() {
   return (
-    <main className={styles["main"]}>
+    <div className={styles["main"]}>
       <JsonLdScript
         data={buildCollectionPageJsonLd({
           path: "/6529-gradient",
@@ -26,7 +26,7 @@ export default function GradientsPage() {
         })}
       />
       <GradientsComponent />
-    </main>
+    </div>
   );
 }
 

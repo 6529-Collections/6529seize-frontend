@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n/messages";
 import { useMobileBatterySavings } from "@/hooks/useMobileAppActivity";
 import { useInView } from "@/hooks/useInView";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
@@ -71,11 +72,11 @@ function DropListItemContentMediaVideo({
     !disableAutoPlay &&
     canAutoPlayInCurrentEnvironment &&
     !savedPlayback?.userControlled;
-  const { downloadMedia, isDownloading, openLabel, openMedia } =
+  const { downloadMedia, shareMedia, isDownloading, openLabel, openMedia } =
     useMediaActions({
       url: src,
       fallbackFileName: "video",
-      dialogTitle: "Save video",
+      dialogTitle: t(locale, "drop.additionalInfo.saveVideo"),
       mimeType,
     });
 
@@ -203,6 +204,7 @@ function DropListItemContentMediaVideo({
         align={align}
         showFullscreen={showFullscreen}
         onDownload={downloadMedia}
+        onShare={shareMedia}
         onOpen={openMedia}
         openLabel={openLabel}
         isDownloading={isDownloading}

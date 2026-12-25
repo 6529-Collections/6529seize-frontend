@@ -13,6 +13,7 @@ import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import {
   chainWriteDetails,
   chainWriteFailure,
+  withdrawalPendingMessage,
 } from "@/components/chain-waves/chainWavesErrorMessage";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
 import {
@@ -24,6 +25,7 @@ import { isEntryDrop } from "@/helpers/waves/entry-drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import Button from "@/components/utils/button/Button";
 import { useProfileActionSession } from "@/hooks/useProfileActionSession";
 
@@ -63,15 +65,22 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
         ? await chainWithdrawal.withdrawEntry({ dropId: drop.id })
         : await deleteDrop({ dropId: drop.id, waveId: drop.wave.id }),
     onSuccess: () => {
-      setToast({
-        message: t(
-          locale,
-          withdrawCopy
-            ? "waves.drop.actions.delete.entryWithdrawn"
-            : "waves.drop.actions.delete.dropDeleted"
-        ),
-        type: "warning",
-      });
+      const done = t(
+        locale,
+        withdrawCopy
+          ? "waves.drop.actions.delete.entryWithdrawn"
+          : "waves.drop.actions.delete.dropDeleted"
+      );
+      // On the 6529 Network a block holds it; its block is final later.
+      setToast(
+        chainWithdrawal
+          ? {
+              title: done,
+              description: inBlockWords(locale).note,
+              type: "warning",
+            }
+          : { message: done, type: "warning" }
+      );
       invalidateDrops();
       if (chainWithdrawal) {
         void invalidateChainEntryQueries(queryClient, drop.wave.id).catch(
@@ -86,9 +95,12 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
       if (isSignedWriteCancelled(error) || isUserRejectedSigningError(error)) {
         return;
       }
-      // Sent, not final yet: it may still land.
+      // Sent, in no block yet: it may still land.
       if (error instanceof ChainEntryPendingError) {
-        setToast({ message: error.message, type: "warning" });
+        setToast({
+          message: withdrawalPendingMessage(locale, error.message),
+          type: "warning",
+        });
         return;
       }
       // The 6529 Network's reason in plain words, with no second line;
@@ -103,7 +115,12 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
         ),
         description:
           chainIdentityPointer(locale, error) ??
-          chainWriteFailure(locale, error, "Please try again.", "withdrawal"),
+          chainWriteFailure(
+            locale,
+            error,
+            t(locale, "common.pleaseTryAgain"),
+            "withdrawal"
+          ),
         details: chainWriteDetails(error),
       });
     },
@@ -204,7 +221,7 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
               size="lg"
               fullWidth
             >
-              Cancel
+              {t(locale, "common.cancel")}
             </Button>
           </motion.div>
         )}

@@ -15,7 +15,13 @@ import { HttpFile } from '../http/http';
 
 export class ApiCompetitionDecisionWinner {
     'entry_id': string;
+    /**
+    * The entry\'s place in the decision.
+    */
     'rank': number;
+    /**
+    * The entry\'s `rating` when the decision ran.
+    */
     'final_rating': number;
 
     static readonly discriminator: string | undefined = undefined;

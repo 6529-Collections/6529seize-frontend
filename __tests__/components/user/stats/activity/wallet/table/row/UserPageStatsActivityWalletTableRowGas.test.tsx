@@ -24,6 +24,32 @@ jest.mock("react-tooltip", () => ({
 }));
 
 describe("UserPageStatsActivityWalletTableRowGas", () => {
+  it("keeps five gas decimals, full Gwei precision and two price decimals in the selected locale", () => {
+    render(
+      <UserPageStatsActivityWalletTableRowGas
+        locale="de-DE"
+        gas={1.234567}
+        gasGwei={12345.1234567}
+        gasPriceGwei={1234.568}
+      />
+    );
+    expect(screen.getByText("1,23457")).toBeInTheDocument();
+    expect(screen.getByText("12.345,1234567")).toBeInTheDocument();
+    expect(screen.getByText("1.234,57")).toBeInTheDocument();
+  });
+
+  it("keeps a dash for amounts rounded to zero", () => {
+    render(
+      <UserPageStatsActivityWalletTableRowGas
+        locale="fr-FR"
+        gas={0.000001}
+        gasGwei={0}
+        gasPriceGwei={0.001}
+      />
+    );
+    expect(screen.getAllByText("-")).toHaveLength(3);
+  });
+
   it("shows gas information with the shared tooltip style", () => {
     render(
       <UserPageStatsActivityWalletTableRowGas

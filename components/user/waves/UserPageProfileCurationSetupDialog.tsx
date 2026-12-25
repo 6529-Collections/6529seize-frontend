@@ -14,9 +14,11 @@ import type { ApiWaveCuration } from "@/generated/models/ApiWaveCuration";
 import type { ApiWaveCurationRequest } from "@/generated/models/ApiWaveCurationRequest";
 import { getWaveCurationsQueryKey } from "@/hooks/waves/useWaveCurations";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { setProfileWaveQueryData } from "@/hooks/useProfileWave";
 import { useProfileWaveMutation } from "@/hooks/useProfileWaveMutation";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
+import type { ApiProfileWaveResponse } from "@/services/api/profile-wave-api";
 import { commonApiPost } from "@/services/api/common-api";
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
@@ -26,6 +28,13 @@ import {
   getProfileCurationSourceWaveName,
   getProfileCurationSourceWaveRequest,
 } from "./userPageProfileWave.helpers";
+
+import { useProfileCurationSession } from "./useProfileCurationSession";
+import {
+  CurationSetupIssue,
+  createProfileCuration,
+  loadCurationProgress,
+} from "./profileCurationNetwork";
 
 type SetupStep = "permissions" | "source" | "curation" | "profile";
 
@@ -75,11 +84,19 @@ const SETUP_STEP_MESSAGE_KEYS = {
 
 export default function UserPageProfileCurationSetupDialog({
   profile,
+  onChain = false,
+  selection,
+  waveName,
+  curationName,
   isOpen,
   onClose,
   onReady,
 }: {
   readonly profile: ApiIdentity;
+  readonly onChain?: boolean;
+  readonly waveName?: string | undefined;
+  readonly curationName?: string | undefined;
+  readonly selection?: ApiProfileWaveResponse | undefined;
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly onReady: (result: {
@@ -92,7 +109,23 @@ export default function UserPageProfileCurationSetupDialog({
   const { requestAuth, setToast } = useAuth();
   const { onWaveCreated } = useContext(ReactQueryWrapperContext);
   const { updateProfileWaveOrThrow } = useProfileWaveMutation(profile);
-  const [name, setName] = useState(DEFAULT_PROFILE_CURATION_NAME);
+  const beginSession = useProfileCurationSession(profile, isOpen);
+  const running = useRef(false);
+  const [confirmed, setConfirmed] = useState<string | null>(null);
+  const previous = onChain ? selection?.profile_wave_id : null;
+  const priorCuration = selection?.profile_curation_id;
+  const confirmationKey = JSON.stringify([profile.id, previous, priorCuration]);
+  const needsConfirmation = !!previous && confirmed !== confirmationKey;
+  const readName = () => {
+    try {
+      return onChain ? loadCurationProgress(profile)?.name : undefined;
+    } catch {
+      // Loading again on submit reports unavailable storage before any write.
+      return undefined;
+    }
+  };
+  const [savedName, setSavedName] = useState(readName);
+  const [name, setName] = useState(savedName ?? DEFAULT_PROFILE_CURATION_NAME);
   const [activeStep, setActiveStep] = useState<SetupStep | null>(null);
   const [completedSteps, setCompletedSteps] = useState<SetupStep[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -203,11 +236,77 @@ export default function UserPageProfileCurationSetupDialog({
     }
   };
 
+  const legacySetup = async () => {
+    const adminGroupId = await ensureAdminGroup();
+    const wave = await ensureSourceWave(adminGroupId);
+    const curation = await ensureCuration({ adminGroupId, wave });
+    setActiveStep("profile");
+    try {
+      await updateProfileWaveOrThrow(wave.id, curation.id, {
+        suppressSuccessToast: true,
+      });
+    } catch (error) {
+      throw new ProfileCurationSetupError("profile", error);
+    }
+    return { wave, curation };
+  };
+
+  const networkSetup = async () => {
+    let current: SetupStep = "permissions";
+    try {
+      const session = beginSession();
+      const result = await createProfileCuration({
+        ...session,
+        selection,
+        profile,
+        name: trimmedName,
+        step(next) {
+          current = next;
+          setActiveStep(next);
+          setCompletedSteps(SETUP_STEPS.slice(0, SETUP_STEPS.indexOf(next)));
+        },
+        async finish(wave, curation) {
+          await updateProfileWaveOrThrow(wave.id, curation.id, {
+            suppressSuccessToast: true,
+            expected: selection ?? {
+              profile_wave_id: null,
+              profile_curation_id: null,
+            },
+            assertCurrent: session.assertCurrent,
+          });
+        },
+      });
+      // A lost assignment response can be recovered by GET alone.
+      setProfileWaveQueryData(queryClient, [profile], {
+        profile_wave_id: result.wave.id,
+        profile_curation_id: result.curation.id,
+      });
+      onWaveCreated();
+      queryClient.setQueryData(
+        getWaveCurationsQueryKey(result.wave.id),
+        result.curations
+      );
+      return result;
+    } catch (error) {
+      setSavedName(readName());
+      if (error instanceof CurationSetupIssue) throw error;
+      throw new ProfileCurationSetupError(current, error);
+    }
+  };
+
   const handleCreate = async () => {
-    if (isSubmitting || !handle || !trimmedName) {
+    if (
+      running.current ||
+      isSubmitting ||
+      !handle ||
+      !trimmedName ||
+      needsConfirmation
+    ) {
       return;
     }
 
+    running.current = true;
+    setActiveStep("permissions");
     setErrorMessage(null);
 
     try {
@@ -219,17 +318,9 @@ export default function UserPageProfileCurationSetupDialog({
         );
       }
 
-      const adminGroupId = await ensureAdminGroup();
-      const wave = await ensureSourceWave(adminGroupId);
-      const curation = await ensureCuration({ adminGroupId, wave });
-      setActiveStep("profile");
-      try {
-        await updateProfileWaveOrThrow(wave.id, curation.id, {
-          suppressSuccessToast: true,
-        });
-      } catch (error) {
-        throw new ProfileCurationSetupError("profile", error);
-      }
+      const { wave, curation } = await (onChain
+        ? networkSetup()
+        : legacySetup());
       markStepComplete("profile");
       setActiveStep(null);
       setToast({
@@ -239,7 +330,13 @@ export default function UserPageProfileCurationSetupDialog({
       onReady({ wave, curation });
     } catch (error) {
       setActiveStep(null);
-      setErrorMessage(getSetupErrorMessage(locale, error));
+      setErrorMessage(
+        error instanceof CurationSetupIssue
+          ? t(locale, `profileCuration.setup.issue.${error.issue}`)
+          : getSetupErrorMessage(locale, error)
+      );
+    } finally {
+      running.current = false;
     }
   };
 
@@ -259,9 +356,50 @@ export default function UserPageProfileCurationSetupDialog({
       <div className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col">
         <div className="tw-min-h-0 tw-flex-1 tw-overflow-y-auto tw-px-4 tw-py-6 sm:tw-px-6">
           <p className="tw-m-0 tw-text-md tw-font-normal tw-leading-6 tw-text-iron-300">
-            {t(locale, "profileCuration.setup.intro")}
+            {t(
+              locale,
+              onChain
+                ? "profileCuration.setup.network"
+                : "profileCuration.setup.intro"
+            )}
+            {savedName && <> {t(locale, "profileCuration.setup.resume")}</>}
           </p>
 
+          {previous && (
+            <label className="tw-mt-4 tw-flex tw-cursor-pointer tw-items-start tw-gap-3 tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm tw-leading-5 tw-text-iron-100">
+              <input
+                type="checkbox"
+                checked={!needsConfirmation}
+                disabled={isSubmitting}
+                onChange={(event) =>
+                  setConfirmed(event.target.checked ? confirmationKey : null)
+                }
+                className="tw-mt-0.5 tw-size-5 tw-shrink-0 tw-rounded tw-accent-primary-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+              />
+              <span className="tw-min-w-0 tw-break-words">
+                {priorCuration
+                  ? t(locale, "profileCuration.setup.replace", {
+                      wave:
+                        waveName ??
+                        t(locale, "profileCuration.setup.unavailableName", {
+                          ending: previous.slice(-6),
+                        }),
+                      curation:
+                        curationName ??
+                        t(locale, "profileCuration.setup.unavailableName", {
+                          ending: priorCuration.slice(-6),
+                        }),
+                    })
+                  : t(locale, "profileCuration.setup.replaceWave", {
+                      wave:
+                        waveName ??
+                        t(locale, "profileCuration.setup.unavailableName", {
+                          ending: previous.slice(-6),
+                        }),
+                    })}
+              </span>
+            </label>
+          )}
           <div className="tw-mt-6">
             <label
               htmlFor="profile-curation-name"
@@ -275,7 +413,11 @@ export default function UserPageProfileCurationSetupDialog({
               onChange={(event) => setName(event.target.value)}
               maxLength={50}
               autoComplete="off"
-              disabled={isSubmitting || completedSteps.includes("curation")}
+              disabled={
+                isSubmitting ||
+                !!savedName ||
+                completedSteps.includes("curation")
+              }
               aria-describedby="profile-curation-name-help"
               className="tw-form-input tw-mt-2 tw-block tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-4 tw-py-3 tw-text-base tw-font-normal tw-text-iron-100 tw-ring-1 tw-ring-inset tw-ring-iron-700 placeholder:tw-text-iron-500 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-60 md:desktop-hover:tw-text-sm"
             />
@@ -366,9 +508,9 @@ export default function UserPageProfileCurationSetupDialog({
             variant="primary"
             size="md"
             loading={isSubmitting}
-            disabled={!handle || !trimmedName}
+            disabled={!handle || !trimmedName || needsConfirmation}
           >
-            {errorMessage
+            {errorMessage || savedName
               ? t(locale, "profileCuration.setup.continue")
               : t(locale, "profileCuration.setup.create")}
           </Button>

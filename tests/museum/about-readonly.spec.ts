@@ -96,7 +96,8 @@ test.describe("Museum About @surface @readonly", () => {
     try {
       await openMuseumAcceptanceRoute(page, ABOUT_PATH);
       await expectMuseumNavigation(page, { label: "About", exact: true });
-      await expectMuseumHeading(page, "About");
+      // The page opens on its idea; its document title stays "About".
+      await expectMuseumHeading(page, "The museum of the network");
       await expect(page).toHaveTitle(museumDocumentTitle("About"));
       await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
       await expectSafeLinks(page);
@@ -144,20 +145,18 @@ test.describe("Museum About @surface @readonly", () => {
         luminance(hierarchy.body.color)
       );
 
-      // Policies are listed under Decisions and About. A policy has a page
-      // only once a recorded decision adopts it, so the list appears only
-      // when the registry holds an adopted policy; when it does, every link
-      // in it opens a policy page.
-      const policiesHeading = page
-        .getByRole("main")
-        .getByRole("heading", { level: 3, name: "Policies", exact: true });
-      if ((await policiesHeading.count()) > 0) {
-        await expect(policiesHeading).toBeVisible();
-        const policyLinks = page
-          .getByRole("main")
-          .getByRole("heading", { level: 3, name: "Policies", exact: true })
-          .locator("xpath=..")
-          .getByRole("link");
+      // Policies are listed under Decisions and, on About, as the Policies
+      // line of How the Museum works. A policy has a page only once a
+      // recorded decision adopts it, so the line appears only when the
+      // registry holds an adopted policy; when it does, every link in it
+      // opens a policy page.
+      const policiesLine = page
+        .getByRole("region", { name: "How the Museum works", exact: true })
+        .getByRole("listitem")
+        .filter({ hasText: /^Policies\./u });
+      if ((await policiesLine.count()) > 0) {
+        await expect(policiesLine).toBeVisible();
+        const policyLinks = policiesLine.getByRole("link");
         await expect(policyLinks.first()).toBeVisible();
         const policyHrefs = await policyLinks.evaluateAll((anchors) =>
           anchors.map(

@@ -1,5 +1,6 @@
+import { NetworkWavePicker } from "@/components/waves/create-wave/groups/networkWaveGroups";
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ApiGroupBeneficiaryGrantMatchMode } from "@/generated/models/ApiGroupBeneficiaryGrantMatchMode";
 import { ApiGroupFilterDirection } from "@/generated/models/ApiGroupFilterDirection";
@@ -118,29 +119,6 @@ jest.mock(
 );
 
 jest.mock(
-  "@/components/waves/create-wave/groups/CreateWaveInlineGroupXtdhGrant",
-  () =>
-    function MockCreateWaveInlineGroupXtdhGrant(props: any) {
-      return (
-        <div data-testid="rule-xtdh-grant">
-          xTDH Grant
-          <button
-            type="button"
-            onClick={() =>
-              props.setBeneficiaryGrant(
-                "1884c41e-d366-432f-a473-5f8e99dc61ab",
-                "ANY_TOKEN"
-              )
-            }
-          >
-            select xTDH grant
-          </button>
-        </div>
-      );
-    }
-);
-
-jest.mock(
   "@/components/waves/create-wave/groups/CreateWaveGroupSearchField",
   () =>
     function MockCreateWaveGroupSearchField(props: any) {
@@ -183,6 +161,14 @@ jest.mock("@/components/groups/page/create/config/GroupCreateTDH", () => {
           onClick={() => props.setTDH({ ...props.tdh, min: 10, max: 5 })}
         >
           set invalid tdh
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            props.setTDH({ ...props.tdh, inclusion_strategy: "TDH" })
+          }
+        >
+          Count TDH alone
         </button>
       </div>
     );
@@ -414,6 +400,26 @@ function renderInlinePanelWithDisabledControls({
 }
 
 describe("CreateWaveGroupInlinePanel", () => {
+  it("offers saved groups instead of an unavailable editor in Network creation", () => {
+    const onChange = jest.fn();
+    render(
+      <NetworkWavePicker.Provider value={true}>
+        <CreateWaveGroupInlinePanel
+          suggestedName="Access"
+          defaultLabel="Everyone"
+          selectedGroup={null}
+          onChange={onChange}
+          onCreateGroup={jest.fn()}
+        />
+      </NetworkWavePicker.Provider>
+    );
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Choose group" }));
+    fireEvent.click(screen.getByRole("button", { name: "select group" }));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "group-2" })
+    );
+  });
   beforeEach(() => {
     useMediaQueryMock.mockImplementation(
       (query) => query === "(min-width: 1024px)"
@@ -699,7 +705,6 @@ describe("CreateWaveGroupInlinePanel", () => {
       "Rep",
       "Required NFTs",
       "Collection Access",
-      "xTDH Grant",
     ]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
@@ -708,22 +713,12 @@ describe("CreateWaveGroupInlinePanel", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows the selected grant collection in the after-editing summary", async () => {
-    useXtdhGrantQueryMock.mockReturnValue({
-      grant: { target_collection_name: "Argonauts" },
-    } as ReturnType<typeof useXtdhGrantQuery>);
+  it("hides the retired grant picker from new groups", async () => {
     const user = userEvent.setup();
     renderInlinePanel();
-
     await user.click(screen.getByRole("button", { name: "Edit" }));
-    await user.click(screen.getByRole("button", { name: "xTDH Grant" }));
-    await user.click(screen.getByRole("button", { name: "select xTDH grant" }));
-
     expect(
-      screen.getAllByText("xTDH grant for Argonauts").length
-    ).toBeGreaterThan(0);
-    expect(
-      screen.queryByText("1884c41e-d366-432f-a473-5f8e99dc61ab")
+      screen.queryByRole("button", { name: "xTDH Grant" })
     ).not.toBeInTheDocument();
   });
 
@@ -808,14 +803,29 @@ describe("CreateWaveGroupInlinePanel", () => {
       screen.getByTestId("restored-excluded-identities")
     ).toHaveTextContent("0xbbb");
 
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    const save = screen.getByRole("button", { name: "Save changes" });
+    expect(save).toBeDisabled();
+    await user.click(
+      screen.getByRole("button", { name: "xTDH Grant Configured" })
+    );
+    await user.click(screen.getByRole("button", { name: "Remove grant rule" }));
+    expect(
+      screen.getByText("You removed the xTDH grant rule from this draft.")
+    ).toHaveFocus();
+    expect(
+      screen.queryByRole("button", { name: /xTDH Grant/ })
+    ).not.toBeInTheDocument();
+    expect(save).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "TDH Configured" }));
+    await user.click(screen.getByRole("button", { name: "Count TDH alone" }));
+    await user.click(save);
 
     await waitFor(() => {
       expect(onCreateGroup).toHaveBeenCalledWith({
         name: "My Wave Visibility",
         is_private: true,
         group: {
-          tdh: { min: 1, max: null, inclusion_strategy: "BOTH" },
+          tdh: { min: 1, max: null, inclusion_strategy: "TDH" },
           rep: {
             min: 4,
             max: null,
@@ -836,7 +846,7 @@ describe("CreateWaveGroupInlinePanel", () => {
           ],
           identity_addresses: ["0xaaa"],
           excluded_identity_addresses: ["0xbbb"],
-          is_beneficiary_of_grant_id: "f03ed989-0fe2-46db-89c1-8ab8b89efb01",
+          is_beneficiary_of_grant_id: null,
           is_beneficiary_of_grant_match_mode: "ANY_TOKEN",
         },
       });

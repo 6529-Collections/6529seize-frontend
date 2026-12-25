@@ -1,4 +1,9 @@
 "use client";
+import "@/i18n/namespaces/wave-sidebar";
+import { formatInteger } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
 
 import React, { useMemo } from "react";
 import { useMyStream } from "@/contexts/wave/MyStreamContext";
@@ -16,15 +21,11 @@ interface WaveHeaderPinButtonProps {
   readonly waveId: string;
 }
 
-// Constants to reduce string duplication
-const PIN_ACTIONS = {
-  PIN: "Pin wave",
-  UNPIN: "Unpin wave",
-} as const;
-
 const WaveHeaderPinButton: React.FC<WaveHeaderPinButtonProps> = ({
   waveId,
 }) => {
+  const locale = useBrowserLocale();
+
   const { waves } = useMyStream();
   const { isAnnouncementsWave, isLoaded: isSettingsLoaded } =
     useSeizeSettings();
@@ -43,13 +44,15 @@ const WaveHeaderPinButton: React.FC<WaveHeaderPinButtonProps> = ({
     [canPinWave, waveId]
   );
 
-  const tooltipContent = useMemo(() => {
-    if (isPinned) return PIN_ACTIONS.UNPIN;
-    if (canPinCurrentWave) return PIN_ACTIONS.PIN;
-    return `Max ${MAX_PINNED_WAVES} pinned waves. Unpin another wave first.`;
-  }, [isPinned, canPinCurrentWave]);
-
-  const ariaLabel = isPinned ? PIN_ACTIONS.UNPIN : PIN_ACTIONS.PIN;
+  const ariaLabel = isPinned
+    ? t(locale, "waves.sidebar.pinControl.unpinAriaLabel")
+    : t(locale, "waves.sidebar.pinControl.pinAriaLabel");
+  const tooltipContent =
+    isPinned || canPinCurrentWave
+      ? ariaLabel
+      : t(locale, "waves.sidebar.pinControl.limitTooltip", {
+          count: formatInteger(locale, MAX_PINNED_WAVES),
+        });
 
   // Don't render if user is not authenticated or using proxy
   if (!connectedProfile?.handle || activeProfileProxy) {
@@ -86,8 +89,10 @@ const WaveHeaderPinButton: React.FC<WaveHeaderPinButtonProps> = ({
         if (!canPinWave(waveId)) {
           setToast({
             type: "error",
-            title: `Maximum ${MAX_PINNED_WAVES} pinned waves reached.`,
-            description: "Unpin another wave first.",
+            title: t(locale, "waveStreamControls.pinnedWavesMaximumReached", {
+              value: formatInteger(locale, MAX_PINNED_WAVES),
+            }),
+            description: t(locale, "waveStreamControls.unpinAnotherWaveFirst"),
           });
           return;
         }
@@ -99,9 +104,9 @@ const WaveHeaderPinButton: React.FC<WaveHeaderPinButtonProps> = ({
         setToast({
           type: "error",
           title: isPinned
-            ? "Couldn't unpin this wave."
-            : "Couldn't pin this wave.",
-          description: "Please try again.",
+            ? t(locale, "waveStreamControls.waveUnpinFailed")
+            : t(locale, "waveStreamControls.wavePinFailed"),
+          description: t(locale, "waveStreamControls.tryAgainMessage"),
           details: getToastErrorDetails(error),
         });
       }

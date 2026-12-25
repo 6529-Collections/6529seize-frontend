@@ -258,6 +258,87 @@ describe("DelegationSubmitGroups", () => {
     }
   );
 
+  it("does not replay a successful receipt when the translated title changes", () => {
+    const onSetToast = jest.fn();
+    mockUseWriteContract.mockReturnValue({
+      data: "0xabc",
+      writeContract: mockWriteContract,
+    });
+    mockUseWaitForTransactionReceipt.mockReturnValue({ isSuccess: true });
+    const props = {
+      writeParams: {
+        address: DELEGATION_CONTRACT.contract,
+        abi: DELEGATION_ABI,
+        chainId: DELEGATION_CONTRACT.chain_id,
+        functionName: "registerDelegationAddress",
+        args: [],
+      },
+      showCancel: false,
+      validate: () => [],
+      onHide: jest.fn(),
+      onSetToast,
+    };
+    const { rerender } = render(
+      <DelegationSubmitGroups {...props} title="Register Delegation" />
+    );
+    expect(onSetToast).toHaveBeenCalledTimes(1);
+    rerender(
+      <DelegationSubmitGroups {...props} title="Enregistrer la délégation" />
+    );
+    expect(onSetToast).toHaveBeenCalledTimes(1);
+    expect(mockWriteContract).not.toHaveBeenCalled();
+  });
+
+  it("uses the latest listener only for new wallet and receipt events", () => {
+    const first = jest.fn();
+    const next = jest.fn();
+    const writeError = new Error("Request rejected Request Arguments");
+    mockUseWriteContract.mockReturnValue({
+      writeContract: mockWriteContract,
+      error: writeError,
+    });
+    const props = {
+      writeParams: {
+        address: DELEGATION_CONTRACT.contract,
+        abi: DELEGATION_ABI,
+        chainId: DELEGATION_CONTRACT.chain_id,
+        functionName: "registerDelegationAddress",
+        args: [],
+      },
+      showCancel: false,
+      validate: () => [],
+      onHide: jest.fn(),
+    };
+    const { rerender } = render(
+      <DelegationSubmitGroups {...props} title="Register" onSetToast={first} />
+    );
+    expect(first).toHaveBeenCalledWith({
+      status: "error",
+      title: "Register",
+      message: "Request rejected",
+    });
+    const updated = () => (
+      <DelegationSubmitGroups {...props} title="Inscrire" onSetToast={next} />
+    );
+    rerender(updated());
+    expect(next).not.toHaveBeenCalled();
+
+    mockUseWriteContract.mockReturnValue({
+      writeContract: mockWriteContract,
+      data: "0xabc",
+    });
+    mockUseWaitForTransactionReceipt.mockReturnValue({ isLoading: true });
+    rerender(updated());
+    expect(next).toHaveBeenCalledWith({
+      status: "submitted",
+      title: "Inscrire",
+      transactionHash: "0xabc",
+    });
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(mockWriteContract).not.toHaveBeenCalled();
+  });
+
   it("shows receipt errors instead of success toast", () => {
     const onSetToast = jest.fn();
     mockUseWriteContract.mockReturnValue({

@@ -1,5 +1,9 @@
 "use client";
 
+import "@/i18n/namespaces/nextgen-gallery";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { getApiBase } from "@/services/api/api-endpoints";
 import { useEffect, useRef, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
@@ -21,6 +25,10 @@ import {
 } from "../nextgen_helpers";
 import { printAdminErrors } from "./NextGenAdmin";
 import {
+  getAdminSigningError,
+  getAdminResponseError,
+} from "./NextGenAdminErrors";
+import {
   Button,
   Col,
   Container,
@@ -40,6 +48,7 @@ enum Type {
 }
 
 export default function NextGenAdminUploadAL(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
   const signMessage = useSignMessage();
   const uuid = useRef(uuidv4()).current;
@@ -104,7 +113,7 @@ export default function NextGenAdminUploadAL(props: Readonly<Props>) {
     const signerAddress = account.address;
     if (!signerAddress) {
       setUploading(false);
-      setUploadError("Error: Connect a wallet before signing");
+      setUploadError(t(locale, "nextgenActions.admin.connectToSign"));
       return;
     }
     const payload = buildNextgenAllowlistPayload();
@@ -126,7 +135,13 @@ export default function NextGenAdminUploadAL(props: Readonly<Props>) {
   useEffect(() => {
     if (signMessage.isError) {
       setUploading(false);
-      setUploadError(`Error: ${signMessage.error?.message.split(".")[0]}`);
+      setUploadError(
+        t(locale, "nextgenActions.admin.form.error", {
+          message:
+            getAdminSigningError(signMessage.error) ??
+            t(locale, "nextgenActions.admin.form.unknownError"),
+        })
+      );
     }
   }, [signMessage.isError]);
 
@@ -135,7 +150,7 @@ export default function NextGenAdminUploadAL(props: Readonly<Props>) {
       const signerAddress = signerAddressRef.current;
       if (!signerAddress) {
         setUploading(false);
-        setUploadError("Error: Connect a wallet before signing");
+        setUploadError(t(locale, "nextgenActions.admin.connectToSign"));
         return;
       }
       const formData = new FormData();
@@ -161,11 +176,11 @@ export default function NextGenAdminUploadAL(props: Readonly<Props>) {
           setUploadSuccess(true);
         } else {
           setUploadError(
-            `Error: ${
-              response.response.error
-                ? response.response.error
-                : "Unknown error"
-            }`
+            t(locale, "nextgenActions.admin.form.error", {
+              message:
+                getAdminResponseError(response.response) ??
+                t(locale, "nextgenActions.admin.form.unknownError"),
+            })
           );
         }
       });
@@ -186,7 +201,10 @@ export default function NextGenAdminUploadAL(props: Readonly<Props>) {
 
   return (
     <Container className="!tw-p-0">
-      <NextGenAdminHeadingRow close={props.close} title="UPLOAD ALLOWLIST" />
+      <NextGenAdminHeadingRow
+        close={props.close}
+        title={t(locale, "nextgenActions.admin.form.upload")}
+      />
       <Row className="tw-pt-4">
         <Col>
           <Form>
@@ -203,7 +221,7 @@ export default function NextGenAdminUploadAL(props: Readonly<Props>) {
                 <Form.Check
                   checked={type == Type.ALLOWLIST}
                   type="radio"
-                  label="Allowlist"
+                  label={t(locale, "nextgenGallery.labelAllowlist")}
                   name="hasAllowlistRadio"
                   onChange={() => {
                     setType(Type.ALLOWLIST);
@@ -212,7 +230,7 @@ export default function NextGenAdminUploadAL(props: Readonly<Props>) {
                 <Form.Check
                   checked={type === Type.EXTERNAL_BURN}
                   type="radio"
-                  label="Burn Allowlist"
+                  label={t(locale, "nextgenActions.admin.form.burnList")}
                   name="hasAllowlistRadio"
                   onChange={() => {
                     setType(Type.EXTERNAL_BURN);
@@ -222,10 +240,10 @@ export default function NextGenAdminUploadAL(props: Readonly<Props>) {
             </Form.Group>
 
             <Form.Group className="tw-mb-4">
-              <Form.Label>Phase</Form.Label>
+              <Form.Label>{t(locale, "nextgenGallery.labelPhase")}</Form.Label>
               <Form.Control
                 type="string"
-                placeholder="...Phase name"
+                placeholder={t(locale, "nextgenActions.admin.form.phaseHint")}
                 value={phaseName}
                 onChange={(e) => setPhaseName(e.target.value)}
               />
@@ -244,25 +262,31 @@ export default function NextGenAdminUploadAL(props: Readonly<Props>) {
               />
             </Form.Group>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Allowlist Start Time</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.allowStart")}
+              </Form.Label>
               <Form.Control
                 type="integer"
-                placeholder="Unix epoch time"
+                placeholder={t(locale, "nextgenActions.admin.form.epoch")}
                 value={allowlistStartTime}
                 onChange={(e) => setAllowlistStartTime(e.target.value)}
               />
             </Form.Group>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Allowlist end Time</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.allowEnd")}
+              </Form.Label>
               <Form.Control
                 type="integer"
-                placeholder="Unix epoch time"
+                placeholder={t(locale, "nextgenActions.admin.form.epoch")}
                 value={allowlistEndTime}
                 onChange={(e) => setAllowlistEndTime(e.target.value)}
               />
             </Form.Group>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Mint Price (ETH)</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.price")}
+              </Form.Label>
               <Form.Control
                 type="integer"
                 placeholder="...0.06529"
@@ -286,16 +310,19 @@ export default function NextGenAdminUploadAL(props: Readonly<Props>) {
                 }
                 onClick={() => uploadFile()}
               >
-                Upload
+                {t(locale, "nextgenActions.admin.upload")}
               </Button>
               {uploading && (
                 <span>
-                  Uploading... Sign Message <code>{uuid}</code> in your
-                  wallet...
+                  {tRich(locale, "nextgenActions.admin.uploadSigning", {
+                    message: <code key="message">{uuid}</code>,
+                  })}
                 </span>
               )}
               {uploadSuccess && (
-                <span className="tw-text-success">Uploaded</span>
+                <span className="tw-text-success">
+                  {t(locale, "nextgenActions.admin.uploaded")}
+                </span>
               )}
               {!uploading && uploadError && (
                 <span className="tw-text-error">{uploadError}</span>

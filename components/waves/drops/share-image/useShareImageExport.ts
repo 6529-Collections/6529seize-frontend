@@ -1,13 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState, type RefObject } from "react";
-import { shareFetchedBlobInNativeApp } from "@/helpers/capacitorBlobDownload.helpers";
+import {
+  saveFetchedBlobToDeviceInNativeApp,
+  shareFetchedBlobInNativeApp,
+} from "@/helpers/capacitorBlobDownload.helpers";
+import type { SaveToDeviceOutcome } from "@/hooks/useNativeSaveToDevice";
 
 type ShareImageActionStatus =
   | "idle"
   | "working"
   | "copied"
   | "downloaded"
+  | "saved"
   | "shared"
   | "failed";
 
@@ -85,18 +90,24 @@ export function useShareImageExport({
   cardRef,
   fileName,
   isNativeApp,
+  saveToDevice = false,
   nativeDialogTitle,
   refreshKey,
 }: {
   readonly cardRef: RefObject<HTMLDivElement | null>;
   readonly fileName: string;
   readonly isNativeApp: boolean;
+  /** A phone app whose download saves the image to the device. */
+  readonly saveToDevice?: boolean | undefined;
   readonly nativeDialogTitle: string;
   /** Changes whenever the card's content changes. */
   readonly refreshKey: string;
 }) {
   const [status, setStatus] = useState<ShareImageActionStatus>("idle");
   const [unreadableImages, setUnreadableImages] = useState(0);
+  const [saveOutcome, setSaveOutcome] = useState<SaveToDeviceOutcome | null>(
+    null
+  );
 
   useEffect(() => {
     const node = cardRef.current;
@@ -153,9 +164,24 @@ export function useShareImageExport({
     [fileName, nativeDialogTitle]
   );
 
+  // The status reports where the image went, or why it was not saved.
+  const saveNative = useCallback(
+    async (blob: Blob) => {
+      try {
+        const result = await saveFetchedBlobToDeviceInNativeApp(blob, fileName);
+        setSaveOutcome({ result });
+      } catch (error) {
+        setSaveOutcome({ error });
+      }
+    },
+    [fileName]
+  );
+
   const download = useCallback(() => {
     if (isNativeApp) {
-      return run(shareNative, "shared");
+      return saveToDevice
+        ? run(saveNative, "saved")
+        : run(shareNative, "shared");
     }
     return run((blob) => {
       const url = URL.createObjectURL(blob);
@@ -168,7 +194,7 @@ export function useShareImageExport({
       link.remove();
       globalThis.setTimeout(() => URL.revokeObjectURL(url), 10_000);
     }, "downloaded");
-  }, [fileName, isNativeApp, run, shareNative]);
+  }, [fileName, isNativeApp, run, saveNative, saveToDevice, shareNative]);
 
   const share = useCallback(() => {
     if (isNativeApp) {
@@ -180,5 +206,12 @@ export function useShareImageExport({
     }, "shared");
   }, [fileName, isNativeApp, run, shareNative]);
 
-  return { status, unreadableImages, copyImage, download, share };
+  return {
+    status,
+    saveOutcome,
+    unreadableImages,
+    copyImage,
+    download,
+    share,
+  };
 }

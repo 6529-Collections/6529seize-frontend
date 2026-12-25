@@ -1,11 +1,14 @@
 "use client";
 
 import { App } from "@capacitor/app";
-import type { PluginListenerHandle } from "@capacitor/core";
-import { Capacitor } from "@capacitor/core";
+import {
+  Capacitor,
+  registerPlugin,
+  type PluginListenerHandle,
+} from "@capacitor/core";
 
 /**
- * Shared native-shell state behind `useCapacitor`.
+ * Shared native-shell state for `useCapacitor` and `useAppStorefront`.
  *
  * Every `useCapacitor` consumer used to run its own `App.getState()` read plus
  * `appStateChange` and `orientationchange` listeners, so the cost multiplied
@@ -176,5 +179,109 @@ export const subscribeCapacitorOrientation = createSharedSubscribe((notify) => {
   return () => {
     window.removeEventListener("orientationchange", handleOrientationChange);
     isPortraitSnapshot = undefined;
+  };
+});
+
+type AppStorefrontPlugin = {
+  getCurrent(): Promise<{ countryCode: string | null }>;
+  addListener(
+    eventName: "storefrontChanged",
+    listener: () => void
+  ): Promise<PluginListenerHandle>;
+};
+
+type AppStorefrontSnapshot = {
+  readonly countryCode: string | null;
+  readonly status: "unsupported" | "loading" | "unavailable" | "available";
+  readonly supportsExternalPurchases: boolean;
+};
+
+const APP_STOREFRONT_PLUGIN = "AppStorefront";
+const EXTERNAL_PURCHASE_STOREFRONTS = new Set(["USA"]);
+const UNSUPPORTED_STOREFRONT = {
+  countryCode: null,
+  status: "unsupported",
+  supportsExternalPurchases: false,
+} as const;
+const LOADING_STOREFRONT = {
+  ...UNSUPPORTED_STOREFRONT,
+  status: "loading",
+} as const;
+const UNAVAILABLE_STOREFRONT = {
+  ...UNSUPPORTED_STOREFRONT,
+  status: "unavailable",
+} as const;
+
+let storefrontPlugin: AppStorefrontPlugin | undefined;
+let storefrontSnapshot: AppStorefrontSnapshot = UNSUPPORTED_STOREFRONT;
+
+export const getCapacitorStorefront = () => storefrontSnapshot;
+export const getServerCapacitorStorefront = () => UNSUPPORTED_STOREFRONT;
+
+export const subscribeCapacitorStorefront = createSharedSubscribe((notify) => {
+  if (
+    Capacitor.getPlatform() !== "ios" ||
+    !Capacitor.isPluginAvailable(APP_STOREFRONT_PLUGIN)
+  ) {
+    return () => undefined;
+  }
+
+  const plugin = (storefrontPlugin ??= registerPlugin<AppStorefrontPlugin>(
+    APP_STOREFRONT_PLUGIN
+  ));
+  let stopped = false;
+  let readVersion = 0;
+  let handle: PluginListenerHandle | undefined;
+
+  const publish = (next: AppStorefrontSnapshot) => {
+    if (
+      next.status === storefrontSnapshot.status &&
+      next.countryCode === storefrontSnapshot.countryCode
+    ) {
+      return;
+    }
+    storefrontSnapshot = next;
+    notify();
+  };
+
+  const refresh = async () => {
+    const version = ++readVersion;
+    publish(LOADING_STOREFRONT);
+    const current = await plugin.getCurrent().catch(() => null);
+    if (stopped || version !== readVersion) return;
+
+    const countryCode = current?.countryCode;
+    if (typeof countryCode !== "string" || countryCode.length === 0) {
+      publish(UNAVAILABLE_STOREFRONT);
+      return;
+    }
+    publish({
+      countryCode,
+      status: "available",
+      supportsExternalPurchases: EXTERNAL_PURCHASE_STOREFRONTS.has(countryCode),
+    });
+  };
+
+  publish(LOADING_STOREFRONT);
+  void plugin
+    .addListener("storefrontChanged", () => {
+      if (!stopped) void refresh();
+    })
+    .then(async (listener) => {
+      if (stopped) {
+        await listener.remove();
+        return;
+      }
+      handle = listener;
+      await refresh();
+    })
+    .catch(() => {
+      if (!stopped) publish(UNAVAILABLE_STOREFRONT);
+    });
+
+  return () => {
+    stopped = true;
+    storefrontSnapshot = UNSUPPORTED_STOREFRONT;
+    if (handle) void handle.remove().catch(() => undefined);
   };
 });

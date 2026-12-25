@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/wave-link-previews";
+import { t } from "@/i18n/messages";
+import type { SupportedLocale } from "@/i18n/locales";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -10,6 +13,7 @@ import MarketplaceExternalOpenIcon from "./MarketplaceExternalOpenIcon";
 interface MarketplaceCompactCtaProps {
   readonly resolvedPreviewHref: ResolvedPreviewHref;
   readonly ctaAriaLabel: string;
+  readonly locale: SupportedLocale;
   readonly hideActions: boolean;
   readonly hasPrice: boolean;
   readonly priceValueText: string;
@@ -20,6 +24,7 @@ interface MarketplaceCompactCtaProps {
 export default function MarketplaceCompactCta({
   resolvedPreviewHref,
   ctaAriaLabel,
+  locale,
   hideActions,
   hasPrice,
   priceValueText,
@@ -49,7 +54,9 @@ export default function MarketplaceCompactCta({
       {hasMarketplaceBrand ? (
         <Image
           src={marketplaceBrand.logoSrc}
-          alt={`${marketplaceBrand.displayName} logo`}
+          alt={t(locale, "waves.linkPreview.marketplace.logo", {
+            name: marketplaceBrand.displayName,
+          })}
           width={16}
           height={16}
           className="tw-h-4 tw-w-4 tw-flex-shrink-0 tw-rounded-sm tw-object-cover"

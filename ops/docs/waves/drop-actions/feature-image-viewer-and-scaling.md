@@ -55,13 +55,20 @@ HD highlights when the original is selected. Choose
    - `Open in new tab` opens the source URL in a new tab; in the native app it
      is `Open in browser`.
    - `Download media` saves the source image; in the native app it is
-     `Save or share media` and opens the share sheet.
+     `Save or share media` and opens the share sheet. On supported iOS builds,
+     that sheet offers `Save to Photos` for compatible images and videos.
+     Android app versions
+     that can save to the phone keep `Download media`, which saves the image
+     to the phone's gallery (videos too; other files to Downloads), and add
+     `Share media`, which opens the share sheet.
    - `HD` switches GIFs between original and optimized versions inside the popup.
      In the Memes submission artwork view, it also supports still images and is
      available before opening the popup. HD is the leftmost action in both
      toolbars, before fullscreen, open-original, and download.
    - `Full screen` enters browser fullscreen when supported and not in native app.
-   - `Reset zoom` appears after zooming in.
+   - Use `Zoom in` or `Zoom out`. `Reset zoom` restores the original view.
+     While the image is enlarged, use the four pan arrows to move around it.
+     With a keyboard, press Tab to reach a button, then Enter or Space.
    - `Close` exits the modal.
 5. Close with the close button, backdrop click, or `Escape`.
    Opening, navigating and closing the viewer keeps the background Wave header,
@@ -117,7 +124,10 @@ HD highlights when the original is selected. Choose
 - `Open in browser` / `Open in new tab` and `Download media` deliberately access
   the original. In the native app, the download control is labelled
   `Save or share media`: it goes directly to a temporary native file and the
-  share sheet, without loading the file into the image viewer.
+  share sheet, without loading the file into the image viewer. In Android app
+  versions that can save to the phone, `Download media` takes the same route
+  to the phone's gallery or Downloads and a short message says where the file
+  went.
 - `Open in browser` / `Open in new tab` appears only for `https:` media (and
   IPFS/Arweave media through the 6529 media resolver). The new tab opens
   without a link back to the page or a referrer.

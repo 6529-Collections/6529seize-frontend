@@ -1,5 +1,6 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import DownloadUrlWidget from "../downloadUrlWidget/DownloadUrlWidget";
 import { getLeaderboardDownloadFileName } from "./leaderboard_helpers";
 import Pagination from "../pagination/Pagination";
@@ -18,6 +19,7 @@ function LeaderboardDownload(
       <DownloadUrlWidget
         preview={t(locale, "leaderboard.downloadPage")}
         nativePreview={t(locale, "leaderboard.saveOrSharePage")}
+        sharePreview={t(locale, "saveToDevice.sharePage")}
         name={getLeaderboardDownloadFileName(
           props.name,
           props.block ?? 0,
@@ -28,6 +30,7 @@ function LeaderboardDownload(
       <DownloadUrlWidget
         preview={t(locale, "leaderboard.downloadAllPages")}
         nativePreview={t(locale, "leaderboard.saveOrShareAllPages")}
+        sharePreview={t(locale, "saveToDevice.shareAllPages")}
         name={getLeaderboardDownloadFileName(props.name, props.block ?? 0, 0)}
         url={`${props.url}&download_all=true`}
       />

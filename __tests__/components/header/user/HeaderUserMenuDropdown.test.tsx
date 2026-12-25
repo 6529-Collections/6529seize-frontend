@@ -18,6 +18,11 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
+import type { ApiProfileProxyAction } from "@/generated/models/ApiProfileProxyAction";
+import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
+import * as identityMovePhase from "@/hooks/useIdentityMovePhase";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { mainnet } from "viem/chains";
 import { ImageScale } from "@/helpers/image.helpers";
 import {
@@ -117,6 +122,7 @@ const mockUseChainSwitcher = jest.mocked(useChainSwitcher);
 
 const profileBase: ApiIdentity = {
   id: "profile-1",
+  chain_id: null,
   handle: "alice",
   normalised_handle: "alice",
   pfp: null,
@@ -144,6 +150,7 @@ const profileBase: ApiIdentity = {
 
 const profileMin: ApiProfileMin = {
   id: "profile-min-1",
+  chain_id: null,
   handle: "proxy",
   pfp: null,
   banner1_color: null,
@@ -212,6 +219,8 @@ interface RenderOptions {
     | (() => Promise<{ success: boolean }>)
     | undefined;
   readonly sessionUpgradeRequired?: boolean | undefined;
+  readonly receivedProfileProxies?: ApiProfileProxy[] | undefined;
+  readonly activeProfileProxy?: ApiProfileProxy | null | undefined;
   readonly chains?: readonly { readonly id: number; readonly name: string }[];
   readonly currentChainName?: string | undefined;
   readonly nextChainName?: string | undefined;
@@ -347,6 +356,12 @@ function renderDropdown(options: RenderOptions) {
       jest.fn().mockResolvedValue({ success: true }),
     sessionUpgradeRequired: options.sessionUpgradeRequired ?? false,
     setToast: jest.fn(),
+    ...(options.receivedProfileProxies === undefined
+      ? {}
+      : { receivedProfileProxies: options.receivedProfileProxies }),
+    ...(options.activeProfileProxy === undefined
+      ? {}
+      : { activeProfileProxy: options.activeProfileProxy }),
   });
   mockUseChainSwitcher.mockReturnValue({
     chains: (options.chains ?? []) as ReturnType<
@@ -383,6 +398,54 @@ function renderDropdown(options: RenderOptions) {
 afterEach(() => jest.clearAllMocks());
 
 describe("HeaderUserMenuDropdown", () => {
+  describe("from the identity freeze", () => {
+    const withActions = (
+      id: string,
+      types: readonly ApiProfileProxyActionType[]
+    ): ApiProfileProxy => ({
+      ...profileProxy,
+      id,
+      actions: types.map(
+        (action_type, index) =>
+          ({ id: `${id}-${index}`, action_type }) as ApiProfileProxyAction
+      ),
+    });
+    const ratingsOnly = withActions("ratings-only", [
+      ApiProfileProxyActionType.AllocateRep,
+      ApiProfileProxyActionType.AllocateCic,
+    ]);
+    const waveDrops = withActions("wave-drops", [
+      ApiProfileProxyActionType.AllocateRep,
+      ApiProfileProxyActionType.RateWaveDrop,
+    ]);
+
+    let paused: jest.SpyInstance;
+    beforeEach(() => {
+      paused = jest
+        .spyOn(identityMovePhase, "useIdentityEditingPaused")
+        .mockReturnValue(true);
+    });
+    afterEach(() => paused.mockRestore());
+
+    it("leaves out a received proxy with only REP and NIC actions", () => {
+      renderDropdown({ receivedProfileProxies: [ratingsOnly] });
+      expect(screen.queryByTestId("item")).toBeNull();
+    });
+
+    it("keeps a received proxy with another action", () => {
+      renderDropdown({ receivedProfileProxies: [ratingsOnly, waveDrops] });
+      expect(screen.getAllByTestId("item")).toHaveLength(1);
+    });
+
+    it("keeps the proxy in use, so you can see it and switch back", () => {
+      renderDropdown({
+        receivedProfileProxies: [ratingsOnly],
+        activeProfileProxy: ratingsOnly,
+      });
+      expect(screen.getAllByTestId("item")).toHaveLength(1);
+    });
+  });
+
   it("disables primary and proxy rows until a failed switch finishes", async () => {
     const pending = createDeferredPromise<boolean>();
     const { setActiveProfileProxy, onClose } = renderDropdown({});
@@ -507,7 +570,7 @@ describe("HeaderUserMenuDropdown", () => {
     });
 
     const connectWalletButton = screen.getByRole("button", {
-      name: "Connect",
+      name: "Connect Wallet",
     });
     const connectDeviceButton = screen.getByRole("button", {
       name: "Connect Device",
@@ -663,6 +726,44 @@ describe("HeaderUserMenuDropdown", () => {
     expect(seizeSwitchConnectedAccount).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [false, "Conectar monedero"],
+    [true, "Desconectar monedero"],
+  ] as const)(
+    "matches the wallet action name to its translated label (connected: %s)",
+    async (isConnected, label) => {
+      await loadLocaleMessages("es-ES");
+      try {
+        act(() => setLanguagePreference("es-ES"));
+        renderDropdown({
+          address: "0xabc",
+          isConnected,
+          profile: { ...profileBase, pfp: CDN_AVATAR_URL },
+          chains: [
+            { id: 1, name: "Ethereum" },
+            { id: 137, name: "Polygon" },
+          ],
+          nextChainName: "Polygon",
+        });
+        const wallet = screen.getByRole("button", { name: label });
+        expect(screen.getByAltText("Avatar de alice")).toHaveAttribute(
+          "lang",
+          "es-ES"
+        );
+        expect(wallet).toHaveTextContent(label);
+        expect(wallet).toHaveAttribute("aria-label", label);
+        if (isConnected) {
+          const name = "Cambiar a Polygon";
+          const changeChain = screen.getByRole("button", { name });
+          expect(changeChain).toHaveTextContent(name);
+          expect(changeChain).toHaveAttribute("aria-label", name);
+        }
+      } finally {
+        act(() => setLanguagePreference(null));
+      }
+    }
+  );
+
   it("connects wallet when not connected", async () => {
     const seizeConnectFresh = jest.fn().mockResolvedValue(undefined);
     const { onClose } = renderDropdown({
@@ -671,7 +772,7 @@ describe("HeaderUserMenuDropdown", () => {
       isConnected: false,
       seizeConnectFresh,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Wallet" }));
     await waitFor(() => {
       expect(seizeConnectFresh).toHaveBeenCalled();
       expect(onClose).toHaveBeenCalled();
@@ -686,7 +787,7 @@ describe("HeaderUserMenuDropdown", () => {
       isConnected: true,
       seizeDisconnect,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect Wallet" }));
     await waitFor(() => {
       expect(seizeDisconnect).toHaveBeenCalled();
       expect(onClose).toHaveBeenCalled();
@@ -723,7 +824,9 @@ describe("HeaderUserMenuDropdown", () => {
       sessionUpgradeRequired: true,
     });
 
-    expect(screen.getByRole("button", { name: "Connect" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Connect Wallet" })
+    ).toBeInTheDocument();
     expect(screen.getByText("Connect Wallet")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Upgrade Authentication" })
@@ -746,7 +849,7 @@ describe("HeaderUserMenuDropdown", () => {
     });
 
     expect(screen.getByText("Network: Ethereum")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Switch Chain" }));
+    fireEvent.click(screen.getByRole("button", { name: "Switch to Polygon" }));
 
     expect(switchToNextChain).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
@@ -822,6 +925,54 @@ describe("HeaderUserMenuDropdown", () => {
     });
   });
 
+  it.each([
+    [
+      "Add profile",
+      "seizeAddConnectedAccount",
+      "No se pudo añadir la cuenta conectada. Inténtalo de nuevo.",
+    ],
+    [
+      "Desconectar monedero",
+      "seizeDisconnect",
+      "No se pudo desconectar el monedero. Inténtalo de nuevo.",
+    ],
+    [
+      "Actualizar autenticación",
+      "requestSessionUpgrade",
+      "No se pudo iniciar la actualización de la autenticación. Inténtalo de nuevo.",
+    ],
+  ] as const)(
+    "keeps the menu open and translates the %s error",
+    async (label, action, message) => {
+      await loadLocaleMessages("es-ES");
+      const failure = jest.fn(() => {
+        throw new Error("Account action failed");
+      });
+      const log = jest.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        act(() => setLanguagePreference("es-ES"));
+        const { setToast, onClose } = renderDropdown({
+          address: "0xabc",
+          isConnected: true,
+          connectedAccounts: [connectedAccount("0xabc", true)],
+          canAddConnectedAccount: true,
+          sessionUpgradeRequired: true,
+          [action]: failure,
+        });
+        fireEvent.click(screen.getByRole("button", { name: label }));
+        await waitFor(() => {
+          expect(setToast).toHaveBeenCalledWith({ type: "error", message });
+        });
+        expect(failure).toHaveBeenCalledTimes(1);
+        expect(log).toHaveBeenCalledWith(message, expect.any(Error));
+        expect(onClose).not.toHaveBeenCalled();
+      } finally {
+        log.mockRestore();
+        act(() => setLanguagePreference(null));
+      }
+    }
+  );
+
   it("shows an error toast when switching account fails", async () => {
     const seizeSwitchConnectedAccount = jest.fn().mockImplementation(() => {
       throw new Error("Switch failed");
@@ -843,7 +994,10 @@ describe("HeaderUserMenuDropdown", () => {
     await waitFor(() => {
       expect(seizeSwitchConnectedAccount).toHaveBeenCalledWith("0xdef");
       expect(setToast).toHaveBeenCalledWith(
-        expect.objectContaining({ type: "error" })
+        expect.objectContaining({
+          type: "error",
+          message: "Failed to switch connected account. Please try again.",
+        })
       );
       expect(onClose).not.toHaveBeenCalled();
     });

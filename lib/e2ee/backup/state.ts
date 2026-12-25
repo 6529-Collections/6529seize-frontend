@@ -28,6 +28,11 @@ export interface BackupLocalState {
   readsAt?: number;
   /** Latest uploaded pin and rank decision IDs. Rank keys are prefixed. */
   pinIds?: Record<string, string>;
+  /**
+   * What the backup holds, as of the last completed run. Kept apart from
+   * the prints, which a compaction resets before it re-uploads.
+   */
+  counts?: { readonly chats: number; readonly messages: number };
 }
 
 export interface BackupStateStore {

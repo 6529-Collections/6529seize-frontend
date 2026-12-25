@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/profile-display";
 import UserPageProfileWaveMasonry, {
   type ProfileIdentitySummary,
 } from "@/components/user/waves/UserPageProfileWaveMasonry";
@@ -69,6 +70,7 @@ export default function UserPageProfileWaveContent({
     refetch: refetchDrops,
   } = order;
   const state = resolveProfileCurationViewState({
+    locale,
     areCurationsError,
     areCurationsLoading,
     canManageOwnOfficialWave,
@@ -88,7 +90,7 @@ export default function UserPageProfileWaveContent({
   };
   const createCurationAction = canManageOwnOfficialWave ? (
     <ProfileCurationActionButton
-      label="Create curation"
+      label={t(locale, "profileCuration.editor.createTitle")}
       onClick={onCreateCuration}
     />
   ) : undefined;
@@ -97,8 +99,8 @@ export default function UserPageProfileWaveContent({
     case "curations_error":
       return (
         <InfoPanel
-          title="Unable to load curations"
-          message="There was a temporary problem loading the curations in this wave."
+          title={t(locale, "profileDisplay.curations.unableToLoadCurations")}
+          message={t(locale, "profileDisplay.curations.loadFailedMessage")}
           actions={
             <RetryButton
               isLoading={areCurationsFetching}
@@ -108,7 +110,11 @@ export default function UserPageProfileWaveContent({
         />
       );
     case "loading_curations":
-      return <LoadingPanel label="Loading curations..." />;
+      return (
+        <LoadingPanel
+          label={t(locale, "profileDisplay.curations.loadingCurations")}
+        />
+      );
     case "no_curation":
       return (
         <CurationEmptyPanel
@@ -135,8 +141,8 @@ export default function UserPageProfileWaveContent({
     case "drops_error":
       return (
         <InfoPanel
-          title="Unable to load curation"
-          message="There was a temporary problem loading drops for this curation."
+          title={t(locale, "profileDisplay.curations.unableToLoadCuration")}
+          message={t(locale, "profileDisplay.curations.dropsFailedMessage")}
           actions={
             <RetryButton
               isLoading={areDropsFetching}
@@ -146,7 +152,11 @@ export default function UserPageProfileWaveContent({
         />
       );
     case "loading_drops":
-      return <LoadingPanel label="Loading curation..." />;
+      return (
+        <LoadingPanel
+          label={t(locale, "profileDisplay.curations.loadingCuration")}
+        />
+      );
     case "ready":
       return (
         <CurationOrganize

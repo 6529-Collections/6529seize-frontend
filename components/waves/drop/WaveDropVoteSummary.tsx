@@ -1,14 +1,12 @@
+import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { Tooltip } from "react-tooltip";
 import clsx from "clsx";
 import type { RefObject } from "react";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatNumber } from "@/i18n/format";
 import Button from "@/components/utils/button/Button";
-import {
-  WAVE_VOTING_LABELS,
-  WAVE_VOTE_STATS_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -36,6 +34,15 @@ export const WaveDropVoteSummary = ({
   summaryRef,
 }: WaveDropVoteSummaryProps) => {
   const locale = useBrowserLocale();
+  const creditType = WAVE_VOTING_LABELS[drop.wave.voting_credit_type];
+  // Main Stage uses title case for the English inline label. Other
+  // languages determine where the credit type belongs in the phrase.
+  const totalLabel =
+    locale === "en-US" || locale === "en-GB"
+      ? `${creditType} ${t(locale, "waves.myVotes.total")}`
+      : t(locale, "waves.leaderboard.voteSummary.total", { creditType });
+  const formatVotes = (value: number) =>
+    formatNumber(locale, value, { maximumFractionDigits: 20 });
   const isBar = variant === "bar";
   const progressTooltipId = `drop-vote-progress-${drop.id}${isBar ? "-bar" : ""}`;
   const hasUserVoted =
@@ -75,7 +82,7 @@ export const WaveDropVoteSummary = ({
           data-wave-typography="preserve"
           className="tw-text-sm tw-font-semibold tw-tabular-nums tw-text-white sm:tw-text-base"
         >
-          {formatNumberWithCommas(drop.rating)}
+          {formatVotes(drop.rating)}
         </span>
         {drop.rating !== progressVote && (
           <>
@@ -92,7 +99,7 @@ export const WaveDropVoteSummary = ({
               }`}
               data-tooltip-id={progressTooltipId}
             >
-              {formatNumberWithCommas(progressVote)}
+              {formatVotes(progressVote)}
             </span>
             <Tooltip
               id={progressTooltipId}
@@ -101,27 +108,29 @@ export const WaveDropVoteSummary = ({
               opacity={1}
               style={TOOLTIP_STYLES}
             >
-              {progressTooltipLabel}: {formatNumberWithCommas(progressVote)}
+              {progressTooltipLabel}: {formatVotes(progressVote)}
             </Tooltip>
           </>
         )}
         <span className="tw-whitespace-nowrap tw-text-sm tw-font-normal tw-text-iron-500 sm:tw-text-base">
-          {WAVE_VOTING_LABELS[drop.wave.voting_credit_type]} Total
+          {totalLabel}
         </span>
       </div>
 
       {shouldShowUserVote && (
         <div className="tw-flex tw-items-baseline tw-gap-1 tw-border-y-0 tw-border-l tw-border-r-0 tw-border-solid tw-border-white/5 tw-px-4">
           <span className="tw-text-sm tw-font-normal tw-text-iron-500 sm:tw-text-base">
-            {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:
+            {t(locale, "waves.myVotes.yourVotes")}:
           </span>
           <span
             className={`tw-text-sm tw-font-semibold sm:tw-text-base ${
               isUserVoteNegative ? "tw-text-rose-500" : "tw-text-emerald-500"
             }`}
           >
-            {isUserVoteNegative && "-"}
-            {formatNumberWithCommas(Math.abs(userVote))}
+            <ChainVoteStageDetail dropId={drop.id} amount={userVote}>
+              {isUserVoteNegative && "-"}
+              {formatVotes(Math.abs(userVote))}
+            </ChainVoteStageDetail>
           </span>
           <span className="tw-text-sm tw-font-normal tw-text-iron-500 sm:tw-text-base">
             {WAVE_VOTING_LABELS[drop.wave.voting_credit_type]}
@@ -137,7 +146,7 @@ export const WaveDropVoteSummary = ({
           size="md"
           className={isBar ? "tw-min-h-11 tw-shrink-0" : undefined}
         >
-          Vote
+          {t(locale, "waves.myVotes.vote")}
         </Button>
       )}
     </div>

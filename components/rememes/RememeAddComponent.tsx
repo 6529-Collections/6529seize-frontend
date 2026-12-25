@@ -1,5 +1,10 @@
 "use client";
 
+import "@/i18n/namespaces/art-browse";
+import { formatInteger } from "@/i18n/format";
+import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/collection-controls";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   getDropdownTriggerClasses,
   DROPDOWN_OPTION_ACTIVE_CLASSES,
@@ -110,13 +115,14 @@ function isCompleteValidResponse(
 }
 
 const INPUT_CLASS =
-  "tw-form-input tw-block tw-min-h-11 tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-3 tw-py-2.5 tw-text-base tw-text-iron-50 tw-ring-1 tw-ring-inset tw-transition placeholder:tw-text-iron-500 focus:tw-outline-none focus:tw-ring-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-60 sm:tw-text-sm";
+  "tw-form-input tw-block tw-min-h-11 tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-3 tw-py-2.5 tw-text-base tw-text-iron-50 tw-ring-1 tw-ring-inset tw-transition placeholder:tw-text-iron-400 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-primary-400 motion-reduce:tw-transition-none disabled:tw-cursor-not-allowed disabled:tw-opacity-60 sm:tw-text-sm";
 
 export default function RememeAddComponent({
   memes,
   verifiedAction,
   verifiedRememe,
 }: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const [contract, setContract] = useState("");
   const [tokenIdDisplay, setTokenIdDisplay] = useState("");
   const [tokenIds, setTokenIds] = useState<string[]>([]);
@@ -127,7 +133,9 @@ export default function RememeAddComponent({
   const [references, setReferences] = useState<ApiMemesLite[]>([]);
   const [referenceSearch, setReferenceSearch] = useState("");
   const referenceSearchRef = useRef<HTMLInputElement>(null);
-  const [verificationErrors, setVerificationErrors] = useState<string[]>([]);
+  const [verificationErrors, setVerificationErrors] = useState<
+    (string | { readonly message: MessageKey })[]
+  >([]);
   const [verified, setVerified] = useState(false);
 
   const sortedMemes = useMemo(
@@ -135,7 +143,7 @@ export default function RememeAddComponent({
     [memes]
   );
   const availableReferences = useMemo(() => {
-    const query = referenceSearch.trim().toLowerCase();
+    const query = referenceSearch.trim().toLocaleLowerCase(locale);
     const normalizedNumberQuery = query.replace(/^#/u, "");
     const isNumberQuery = /^\d+$/u.test(normalizedNumberQuery);
     return sortedMemes
@@ -145,14 +153,27 @@ export default function RememeAddComponent({
         if (isNumberQuery) {
           return meme.id.toString() === normalizedNumberQuery;
         }
-        return meme.name?.toLowerCase().includes(query) ?? false;
+        return meme.name?.toLocaleLowerCase(locale).includes(query) ?? false;
       });
-  }, [referenceSearch, references, sortedMemes]);
+  }, [locale, referenceSearch, references, sortedMemes]);
   const displayedReferences = availableReferences.slice(
     0,
     MAX_REFERENCE_RESULTS
   );
 
+  const hasErrors = verificationErrors.length > 0;
+  const invalidIds = verificationErrors.some(
+    (error) =>
+      typeof error !== "string" &&
+      (error.message === "collectionControls.rememes.invalid" ||
+        error.message === "collectionControls.rememes.someInvalid")
+  );
+  const verifiedLabel = areEqualAddresses(
+    contract,
+    OPENSEA_STORE_FRONT_CONTRACT
+  )
+    ? "collectionControls.rememes.verifiedStorefront"
+    : "collectionControls.rememes.verified";
   const contractDeployer = contractResponse?.contractDeployer ?? undefined;
   const ensResolution = useEnsName({
     query: {
@@ -198,7 +219,9 @@ export default function RememeAddComponent({
           setVerificationErrors([response.error]);
         }
         if (responseNfts.some(getRememeTokenError)) {
-          setVerificationErrors(["Some Token IDs are invalid"]);
+          setVerificationErrors([
+            { message: "collectionControls.rememes.someInvalid" },
+          ]);
         }
         const hasCompleteValidResponse = isCompleteValidResponse(response);
         setVerified(hasCompleteValidResponse);
@@ -209,11 +232,20 @@ export default function RememeAddComponent({
           );
         }
       } catch (error) {
-        const record = error as { message?: unknown } | null;
-        setVerificationErrors([String(record?.message)]);
+        const detail =
+          error !== null && typeof error === "object" && "message" in error
+            ? error.message
+            : error;
+        setVerificationErrors([
+          typeof detail === "string" && detail.trim() !== ""
+            ? detail
+            : { message: "collectionControls.rememes.validationFailed" },
+        ]);
       }
     } else {
-      setVerificationErrors(["Invalid token ID(s)"]);
+      setVerificationErrors([
+        { message: "collectionControls.rememes.invalid" },
+      ]);
     }
     setVerifying(false);
   }
@@ -232,24 +264,31 @@ export default function RememeAddComponent({
   }
 
   return (
-    <form className="tw-space-y-8">
+    <form lang={locale} className="tw-space-y-8 tw-break-words">
       <div className="tw-grid tw-grid-cols-1 tw-gap-5 md:tw-grid-cols-2">
         <div>
           <label
             className="tw-mb-1.5 tw-block tw-text-sm tw-font-medium tw-text-iron-100"
             htmlFor="rememe-contract"
           >
-            Contract
+            {t(locale, "artBrowse.contract")}
           </label>
           <input
             id="rememe-contract"
-            autoFocus
+            aria-describedby={
+              hasErrors && !invalidIds
+                ? "rememe-verification-errors"
+                : undefined
+            }
             className={`${INPUT_CLASS} tw-ring-iron-700 hover:tw-ring-iron-600`}
             type="text"
             placeholder="0x..."
             value={contract}
             disabled={verifying || verified}
-            onChange={(event) => setContract(event.target.value)}
+            onChange={(event) => {
+              setContract(event.target.value);
+              if (hasErrors) setVerificationErrors([]);
+            }}
           />
         </div>
         <div>
@@ -257,16 +296,23 @@ export default function RememeAddComponent({
             className="tw-mb-1.5 tw-block tw-text-sm tw-font-medium tw-text-iron-100"
             htmlFor="rememe-token-ids"
           >
-            Token IDs
+            {t(locale, "artBrowse.rememes.tokenIdsLabel")}
           </label>
           <input
             id="rememe-token-ids"
+            aria-invalid={invalidIds || undefined}
+            aria-describedby={
+              hasErrors ? "rememe-verification-errors" : undefined
+            }
             className={`${INPUT_CLASS} tw-ring-iron-700 hover:tw-ring-iron-600`}
             type="text"
-            placeholder="1,2,3 or 1-3 or 1,2-5 or 1-3,5"
+            placeholder={t(locale, "artBrowse.tokenRangeExample")}
             value={tokenIdDisplay}
             disabled={verifying || verified}
-            onChange={(event) => setTokenIdDisplay(event.target.value)}
+            onChange={(event) => {
+              setTokenIdDisplay(event.target.value);
+              if (hasErrors) setVerificationErrors([]);
+            }}
           />
         </div>
       </div>
@@ -276,7 +322,11 @@ export default function RememeAddComponent({
           className="tw-block tw-text-sm tw-font-medium tw-text-iron-100"
           htmlFor="rememe-reference-search"
         >
-          Meme References{references.length > 0 && ` (${references.length})`}
+          {references.length > 0
+            ? t(locale, "collectionControls.rememes.referenceCount", {
+                count: formatInteger(locale, references.length),
+              })
+            : t(locale, "artBrowse.rememes.memeReferencesLabel")}
         </label>
         <Combobox<ApiMemesLite | null>
           value={null}
@@ -295,12 +345,12 @@ export default function RememeAddComponent({
               type="search"
               value={referenceSearch}
               onChange={(event) => setReferenceSearch(event.target.value)}
-              placeholder="Meme References"
+              placeholder={t(locale, "artBrowse.rememes.memeReferencesLabel")}
               autoComplete="off"
-              className={`${getDropdownTriggerClasses({ variant: "form", border: "inset", textInput: true, metrics: { minHeight: 44, x: 12, y: 10, left: 40, right: 44, text: "responsive" } })} tw-form-input tw-block tw-w-full tw-text-iron-50 placeholder:tw-text-iron-500 [&::-webkit-search-cancel-button]:tw-hidden`}
+              className={`${getDropdownTriggerClasses({ variant: "form", border: "inset", textInput: true, metrics: { minHeight: 44, x: 12, y: 10, left: 40, right: 44, text: "responsive" } })} tw-form-input tw-block tw-w-full tw-text-iron-50 placeholder:tw-text-iron-400 [&::-webkit-search-cancel-button]:tw-hidden`}
             />
             <ComboboxButton
-              aria-label="Meme References"
+              aria-label={t(locale, "artBrowse.rememes.memeReferencesLabel")}
               className="tw-absolute tw-right-0 tw-top-0 tw-flex tw-size-11 tw-items-center tw-justify-center tw-rounded-lg tw-border-0 tw-bg-transparent tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-text-iron-100"
             >
               <ChevronUpDownIcon aria-hidden="true" className="tw-size-5" />
@@ -316,7 +366,7 @@ export default function RememeAddComponent({
                     aria-hidden="true"
                     className="tw-size-4 tw-shrink-0 tw-text-iron-400"
                   />
-                  <span className="tw-min-w-0 tw-truncate">
+                  <span className="tw-min-w-0 tw-break-words">
                     #{meme.id} - {meme.name}
                   </span>
                 </ComboboxOption>
@@ -324,12 +374,20 @@ export default function RememeAddComponent({
             </ComboboxOptions>
           </div>
         </Combobox>
+        {referenceSearch.trim() &&
+          !verifying &&
+          !verified &&
+          displayedReferences.length === 0 && (
+            <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
+              {t(locale, "collectionControls.rememes.noMatches")}
+            </p>
+          )}
         {references.length > 0 && (
           <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-2 tw-p-0">
             {references.map((meme) => (
-              <li key={meme.id}>
-                <span className="tw-inline-flex tw-min-h-10 tw-items-center tw-gap-2 tw-rounded-full tw-bg-iron-800 tw-py-1 tw-pl-3 tw-pr-1 tw-text-sm tw-text-iron-100">
-                  <span>
+              <li className="tw-min-w-0 tw-max-w-full" key={meme.id}>
+                <span className="tw-inline-flex tw-min-h-10 tw-max-w-full tw-items-center tw-gap-2 tw-rounded-full tw-bg-iron-800 tw-py-1 tw-pl-3 tw-pr-1 tw-text-sm tw-text-iron-100">
+                  <span className="tw-min-w-0 tw-break-words">
                     #{meme.id} - {meme.name}
                   </span>
                   <button
@@ -340,8 +398,10 @@ export default function RememeAddComponent({
                         current.filter((item) => item.id !== meme.id)
                       )
                     }
-                    className="tw-flex tw-size-8 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-transparent tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 desktop-hover:hover:tw-bg-iron-700 desktop-hover:hover:tw-text-iron-50"
-                    aria-label={`Clear reference #${meme.id}`}
+                    className="tw-flex tw-size-8 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-transparent tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 desktop-hover:hover:tw-bg-iron-700 desktop-hover:hover:tw-text-iron-50"
+                    aria-label={t(locale, "artBrowse.clearReferenceId", {
+                      id: `${meme.id}`,
+                    })}
                   >
                     <XMarkIcon aria-hidden="true" className="tw-size-4" />
                   </button>
@@ -359,16 +419,17 @@ export default function RememeAddComponent({
               {contractResponse && (
                 <div className="tw-rounded-lg tw-bg-iron-900 tw-p-4">
                   <h3 className="tw-mb-3 tw-mt-0 tw-text-sm tw-font-semibold tw-text-iron-100">
-                    Contract
+                    {t(locale, "artBrowse.contract")}
                   </h3>
                   {contractResponse.name && (
                     <p className="tw-mb-2 tw-text-sm tw-text-iron-300">
-                      Name: {contractResponse.name}
+                      {t(locale, "artBrowse.reMemesNameLabel")}{" "}
+                      {contractResponse.name}
                     </p>
                   )}
                   {contractResponse.contractDeployer && (
                     <p className="tw-mb-2 tw-text-sm tw-text-iron-300">
-                      Deployer:{" "}
+                      {t(locale, "collectionControls.rememes.deployer")}{" "}
                       {ensResolution.isSuccess &&
                         ensResolution.data &&
                         `${ensResolution.data} - `}
@@ -377,7 +438,7 @@ export default function RememeAddComponent({
                   )}
                   {contractResponse.openSeaMetadata?.collectionName && (
                     <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-                      Collection Name:{" "}
+                      {t(locale, "artBrowse.reMemesCollectionNameLabel")}{" "}
                       {contractResponse.openSeaMetadata.collectionName}
                     </p>
                   )}
@@ -386,7 +447,7 @@ export default function RememeAddComponent({
               {nftResponses.length > 0 && (
                 <div className="tw-rounded-lg tw-bg-iron-900 tw-p-4">
                   <h3 className="tw-mb-3 tw-mt-0 tw-text-sm tw-font-semibold tw-text-iron-100">
-                    Tokens
+                    {t(locale, "artBrowse.rememes.tokensLabel")}
                   </h3>
                   <ul className="tw-m-0 tw-space-y-2 tw-pl-5 tw-text-sm tw-text-iron-300">
                     {nftResponses.map((nft) =>
@@ -399,12 +460,21 @@ export default function RememeAddComponent({
                               #{nft.tokenId} - {nft.raw.error}
                             </>
                           ) : (
-                            <span className="tw-inline-flex tw-items-center tw-gap-2">
+                            <span className="tw-inline-flex tw-max-w-full tw-flex-wrap tw-items-center tw-gap-2">
                               #{nft.tokenId}
                               {nft.name && ` - ${nft.name}`}
                               <NftPurchasingGate>
                                 <a
-                                  className="tw-inline-flex focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+                                  aria-label={t(
+                                    locale,
+                                    "collectionControls.rememes.openSeaToken",
+                                    { id: nft.tokenId }
+                                  )}
+                                  lang={getMessageLocale(
+                                    locale,
+                                    "collectionControls.rememes.openSeaToken"
+                                  )}
+                                  className="tw-inline-flex tw-size-8 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-md focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
                                   href={`https://opensea.io/assets/ethereum/${encodeURIComponent(contract)}/${encodeURIComponent(nft.tokenId)}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
@@ -412,7 +482,7 @@ export default function RememeAddComponent({
                                   <Image
                                     unoptimized
                                     src="/opensea.png"
-                                    alt="opensea"
+                                    alt=""
                                     width={20}
                                     height={20}
                                   />
@@ -429,19 +499,22 @@ export default function RememeAddComponent({
             </div>
           )}
 
-        {verificationErrors.length > 0 && (
+        {hasErrors && (
           <div
             role="alert"
-            className="tw-rounded-lg tw-bg-error/10 tw-p-4 tw-text-sm tw-text-error"
+            id="rememe-verification-errors"
+            className="tw-rounded-lg tw-bg-error/10 tw-p-4 tw-text-sm tw-text-rose-300"
           >
             <p className="tw-m-0 tw-flex tw-items-center tw-gap-2 tw-font-semibold">
               <FontAwesomeIcon icon={faTimesCircle} className="tw-size-4" />
-              Verification Failed - Fix errors and revalidate
+              {t(locale, "artBrowse.verificationFailedFixErrorsAndRevalidate")}
             </p>
             <ul className="tw-mb-0 tw-mt-2 tw-space-y-1 tw-pl-5">
-              {verificationErrors.map((error) => (
-                <li key={error}>- {error}</li>
-              ))}
+              {verificationErrors.map((error) => {
+                const message =
+                  typeof error === "string" ? error : t(locale, error.message);
+                return <li key={message}>- {message}</li>;
+              })}
             </ul>
           </div>
         )}
@@ -455,23 +528,29 @@ export default function RememeAddComponent({
             loading={verifying}
             disabled={!contract || !tokenIdDisplay || references.length === 0}
           >
-            Validate
+            {t(locale, "artBrowse.rememes.validateAction")}
           </Button>
         ) : (
           <div className="tw-flex tw-flex-col tw-items-start tw-gap-3 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between">
             <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
-              <span className="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-font-semibold tw-text-emerald-400">
-                <FontAwesomeIcon icon={faCheckCircle} className="tw-size-5" />
-                Verified
-                {areEqualAddresses(contract, OPENSEA_STORE_FRONT_CONTRACT) &&
-                  " (OpenSea Shared Storefront Contract)"}
+              <span
+                role="status"
+                lang={getMessageLocale(locale, verifiedLabel)}
+                className="tw-flex tw-min-w-0 tw-items-center tw-gap-2 tw-break-words tw-text-sm tw-font-semibold tw-text-emerald-400"
+              >
+                <FontAwesomeIcon
+                  aria-hidden="true"
+                  icon={faCheckCircle}
+                  className="tw-size-5 tw-shrink-0"
+                />
+                {t(locale, verifiedLabel)}
               </span>
               <button
                 type="button"
                 onClick={editVerifiedDetails}
                 className="tw-rounded-md tw-border-0 tw-bg-transparent tw-px-2 tw-py-1 tw-text-sm tw-font-semibold tw-text-iron-200 tw-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-text-white"
               >
-                Edit
+                {t(locale, "common.edit")}
               </button>
             </div>
             {verifiedAction}

@@ -1,3 +1,4 @@
+import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t as translate } from "@/i18n/messages";
@@ -20,6 +21,13 @@ const PROGRESS_RADIUS = 24;
 const PROGRESS_CIRCUMFERENCE = 2 * Math.PI * PROGRESS_RADIUS;
 const PROGRESS_ANIMATION_DURATION = "1.2s";
 const PROGRESS_ANIMATION_KEY_SPLINES = "0.22 1 0.36 1";
+
+function startProgressAnimation(
+  animation: (SVGElement & { beginElement?: () => void }) | null
+) {
+  // The server-rendered SVG timeline can already be past the entry duration.
+  animation?.beginElement?.();
+}
 
 const PROGRESS_COLOR_TRANSITION_STYLE = {
   transition: "color 300ms ease",
@@ -52,7 +60,7 @@ const getLabelClassName = (
   isSelected: boolean
 ): string => {
   if (!season.isStarted) {
-    return "tw-text-iron-600";
+    return "tw-text-iron-400";
   }
 
   return isSelected ? "tw-text-iron-100" : "tw-text-iron-300";
@@ -67,7 +75,7 @@ const getSetsHeldClassName = (season: DisplaySeason): string => {
     return "tw-text-iron-300";
   }
 
-  return season.isStarted ? "tw-text-iron-500" : "tw-text-iron-650";
+  return season.isStarted ? "tw-text-iron-400" : "tw-text-iron-500";
 };
 
 const getDetailTextClassName = (
@@ -115,6 +123,7 @@ export function CollectedStatsSeasonTile({
   onPreview,
   onSelect,
 }: Readonly<CollectedStatsSeasonTileProps>) {
+  const hasHydrated = useHasHydrated();
   const shouldReduceMotion = useReducedMotion() ?? false;
   const strokeDashoffset =
     PROGRESS_CIRCUMFERENCE - season.progressPct * PROGRESS_CIRCUMFERENCE;
@@ -145,7 +154,7 @@ export function CollectedStatsSeasonTile({
       onFocus={onPreview}
       onClick={onSelect}
       className={[
-        "tw-flex tw-w-[70px] tw-flex-none tw-cursor-pointer tw-flex-col tw-items-center tw-rounded-xl tw-border tw-border-solid tw-px-2 tw-py-1 tw-text-center tw-transition-all tw-duration-300 md:tw-w-[88px] md:tw-py-2",
+        "tw-flex tw-w-[70px] tw-flex-none tw-cursor-pointer tw-flex-col tw-items-center tw-rounded-xl tw-border tw-border-solid tw-px-2 tw-py-1 tw-text-center tw-transition tw-duration-300 md:tw-w-[88px] md:tw-py-2",
         getButtonClassName(isSelected),
         "desktop-hover:hover:tw-scale-105",
         "focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-iron-500",
@@ -180,8 +189,10 @@ export function CollectedStatsSeasonTile({
               style={PROGRESS_COLOR_TRANSITION_STYLE}
               className={progressStrokeClass}
             >
-              {progressAnimation && (
+              {hasHydrated && progressAnimation && (
                 <animate
+                  ref={startProgressAnimation}
+                  begin="indefinite"
                   attributeName="stroke-dashoffset"
                   from={progressAnimation.from}
                   to={progressAnimation.to}

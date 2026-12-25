@@ -3,6 +3,7 @@ import {
   installSurfaceSimulation,
   isCapacitorSimulationProject,
 } from "../support/surfaceSimulation";
+import { isolateSandboxWalletReads } from "../support/localSandbox";
 import { RESPONSE_TIMEOUT_MS } from "../support/routeReadiness";
 import { expectUrlState } from "../support/urlState";
 import {
@@ -19,7 +20,7 @@ const test = baseTest.extend<{ sandboxProfilePath: string | null }>({
         return;
       }
 
-      // Compile the sandbox profile before starting the timed navigation test.
+      // devRoutes compiled the sandbox profile; check that the sandbox serves it.
       const path = "/collector-63";
       const response = await request.get(path, { timeout: 110_000 });
       expect(response.ok()).toBe(true);
@@ -29,6 +30,19 @@ const test = baseTest.extend<{ sandboxProfilePath: string | null }>({
   ],
 });
 
+// The tab test opens the profile and then two of its tabs, each compiled on
+// first request by a fresh dev server. Sandbox runs open the sandbox profile.
+test.use({
+  devRoutes:
+    process.env["PLAYWRIGHT_COMPOSER_SANDBOX"] === "1"
+      ? ["/collector-63"]
+      : [
+          `/${PROFILE_HANDLE}`,
+          `/${PROFILE_HANDLE}/collected`,
+          `/${PROFILE_HANDLE}/history`,
+        ],
+});
+
 test("keeps the profile shell and scroll while the last tab click wins", async ({
   page,
   isMobile,
@@ -36,20 +50,27 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
   await gotoReady(page, `/${PROFILE_HANDLE}`);
   await expectProfileShell(page);
   const navigation = page.getByRole("navigation", {
-    name: "Profile sections",
+    name: "Identity sections",
+  });
+  const collected = navigation.getByRole("link", {
+    name: "Collected",
+    exact: true,
   });
   // The underline is positioned after hydration; SSR alone isn't interactive.
   await expect(
     page
-      .getByRole("navigation", { name: "Profile sections" })
+      .getByRole("navigation", { name: "Identity sections" })
       .locator('span[aria-hidden="true"]')
   ).toHaveCSS("opacity", "1");
-  const main = await page.getByRole("main").last().elementHandle();
+  const profileShell = page.getByRole("main").locator("[data-profile-shell]");
+  const originalShell = await profileShell.elementHandle();
   const navElement = await navigation.elementHandle();
   const content = page
     .getByRole("main")
-    .last()
-    .locator("[data-profile-tab-content]");
+    .locator("[data-profile-shell] [data-profile-tab-content]");
+  const contentLayers = page
+    .getByRole("main")
+    .locator("[data-profile-shell] [data-profile-tab-content] > div");
   if (isMobile) {
     // The tab links are interactive before the mobile REP panel finishes
     // rendering its overview, category pills, and activity rows.
@@ -73,6 +94,11 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
   await page.evaluate(() =>
     globalThis.scrollTo({ top: 200, behavior: "instant" })
   );
+  if (isMobile) {
+    // Let Playwright scroll the tab into click range before measuring the
+    // application's scroll. A clickable tab need not be fully in view.
+    await collected.click({ trial: true });
+  }
   const originalScroll = await page.evaluate(() => globalThis.scrollY);
   expect(originalScroll).toBeGreaterThan(0);
 
@@ -127,9 +153,7 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
       })
   );
   try {
-    await navigation
-      .getByRole("link", { name: "Collected", exact: true })
-      .click();
+    await collected.click();
     expect(await firstPendingFrame).toEqual({
       opacity: "0",
       inert: true,
@@ -139,42 +163,47 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
       skeletonDelay: "0.1s",
     });
     await expect(content).toHaveAttribute("aria-busy", "true");
-    await expect(
-      navigation.getByRole("link", { name: "Collected", exact: true })
-    ).toHaveAttribute("aria-current", "page");
+    await expect(collected).toHaveAttribute("aria-current", "page");
     expect(await page.evaluate(() => globalThis.scrollY)).toBe(originalScroll);
     // A slow navigation reveals the placeholder while the response is held.
-    await expect(
-      page
-        .getByRole("main")
-        .last()
-        .locator("[data-profile-tab-content] > div")
-        .last()
-    ).toHaveCSS("opacity", "1");
+    await expect(contentLayers.last()).toHaveCSS("opacity", "1");
+    // Simulate leaving a short tab, such as Validators with no validators.
+    const skeletonFits = await content.evaluate((container) => {
+      const outgoing = container.firstElementChild as HTMLElement;
+      const skeleton = container.lastElementChild!;
+      const previous = outgoing.style.maxHeight;
+      try {
+        outgoing.style.maxHeight = "4rem";
+        return (
+          skeleton.getBoundingClientRect().bottom <=
+          container.getBoundingClientRect().bottom
+        );
+      } finally {
+        outgoing.style.maxHeight = previous;
+      }
+    });
+    expect(skeletonFits, "The skeleton stays above the footer").toBe(true);
 
-    const xtdh = navigation.getByRole("link", { name: /xTDH/ });
-    await xtdh.click();
-    await expect(xtdh).toHaveAttribute("aria-current", "page");
+    const history = navigation.getByRole("link", {
+      name: "History",
+      exact: true,
+    });
+    await history.click();
+    await expect(history).toHaveAttribute("aria-current", "page");
     await expectUrlState(
       page,
-      (url) =>
-        url.pathname === `/${PROFILE_HANDLE}/xtdh` &&
-        url.searchParams.get("tab") === "granted"
+      (url) => url.pathname === `/${PROFILE_HANDLE}/history`
     );
     await expect(content).toHaveAttribute("aria-busy", "false");
-    const destination = page
-      .getByRole("main")
-      .last()
-      .locator("[data-profile-tab-content] > div")
-      .first();
+    const destination = contentLayers.first();
     await expect(destination).toHaveCSS("opacity", "1");
     await expect(destination).not.toHaveAttribute("inert");
     expect(visited).not.toContain(`/${PROFILE_HANDLE}/collected`);
     expect(
-      await page
-        .getByRole("main")
-        .last()
-        .evaluate((current, previous) => current === previous, main)
+      await profileShell.evaluate(
+        (current, previous) => current === previous,
+        originalShell
+      )
     ).toBe(true);
     expect(
       await navigation.evaluate(
@@ -197,7 +226,7 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
         )
       )
       .toBeLessThanOrEqual(2);
-    if (!isMobile) await expect(xtdh).toBeFocused();
+    if (!isMobile) await expect(history).toBeFocused();
   } finally {
     releaseCollected();
     await Promise.all(heldRequests);
@@ -225,6 +254,10 @@ test("Network profile Back restores page, sorting and reading position without h
   );
   if (!isCapacitorSimulationProject(testInfo.project.name)) {
     await installSurfaceSimulation(context, "capacitor-ios-sim", baseURL);
+  }
+  if (sandboxProfilePath) {
+    // Network Back needs real navigation, but no external wallet balances.
+    await isolateSandboxWalletReads(page, baseURL);
   }
   const source = "/network?page=2&sort-by=rep&sort-direction=asc";
   await gotoReady(page, source);
@@ -260,7 +293,7 @@ test("Network profile Back restores page, sorting and reading position without h
   ).toHaveCount(0);
   await profileEntry.click();
   await expect(
-    page.getByRole("navigation", { name: "Profile sections" })
+    page.getByRole("navigation", { name: "Identity sections" })
   ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
   // Clicking Back would scroll it into view and hide an incorrect entry offset.
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
@@ -294,7 +327,7 @@ test("Network profile Back restores page, sorting and reading position without h
   await expectUrlState(page, (url) => url.hash === "#network-reading-position");
   await profileEntry.click();
   await expect(
-    page.getByRole("navigation", { name: "Profile sections" })
+    page.getByRole("navigation", { name: "Identity sections" })
   ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await expectUrlState(

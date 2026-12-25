@@ -252,7 +252,7 @@ describe("Subscriptions report page", () => {
         </CookieConsentProvider>
       </AuthContext.Provider>
     );
-    expect(container.querySelector("main")).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass("tailwind-scope");
     await waitFor(() => {
       expect(getCardsRemainingUntilEndOf).toHaveBeenCalledWith("szn");
       expect(commonApiFetch).toHaveBeenCalledTimes(4);
@@ -302,15 +302,19 @@ describe("Subscriptions report page", () => {
         </AuthContext.Provider>
       );
       expect(
-        screen.getByRole("heading", { name: "Subscriptions Report" })
+        screen.getByRole("heading", {
+          name: t(locale, "tools.contents.pages.subscriptionsReport"),
+        })
       ).toBeInTheDocument();
       const link = await screen.findByRole("link", {
-        name: "Learn more about The Memes subscriptions",
+        name: t(locale, "tools.subscriptionsReport.learnMore.ariaLabel"),
       });
-      expect(link).toHaveTextContent("Learn More");
+      expect(link).toHaveTextContent(
+        t(locale, "tools.subscriptionsReport.learnMore.label")
+      );
       expect(link).toHaveAttribute("href", "/about/subscriptions");
       expect(
-        await screen.findAllByText("No Subscriptions Found")
+        await screen.findAllByText(t(locale, "tools.subscriptionsReport.empty"))
       ).not.toHaveLength(0);
     }
   );
@@ -365,6 +369,15 @@ describe("Subscriptions report page", () => {
       "subscriptions-report-upcoming-drops"
     );
     expect(within(upcomingDrops).queryByText("The Memes #700")).toBeNull();
+    expect(
+      within(upcomingDrops).getByText(/Upcoming counts are estimates/)
+    ).toBeVisible();
+    expect(
+      within(activeDrop).queryByText(/Upcoming counts are estimates/)
+    ).toBeNull();
+    expect(
+      within(pastDrops).queryByText(/Upcoming counts are estimates/)
+    ).toBeNull();
     expect(
       within(upcomingDrops).getByText("The Memes #701")
     ).toBeInTheDocument();
@@ -646,6 +659,35 @@ describe("Subscriptions report page", () => {
       ).not.toBeInTheDocument();
     } finally {
       nativeSpy.mockRestore();
+    }
+  });
+
+  it("offers Download and Share for the csv in apps that save to the phone", async () => {
+    const nativeSpy = jest
+      .spyOn(Capacitor, "isNativePlatform")
+      .mockReturnValue(true);
+    const pluginSpy = jest
+      .spyOn(Capacitor, "isPluginAvailable")
+      .mockImplementation((name) => name === "MediaSave");
+    try {
+      render(
+        <AuthContext.Provider value={{ setToast } as any}>
+          <CookieConsentProvider>
+            <Page />
+          </CookieConsentProvider>
+        </AuthContext.Provider>
+      );
+
+      expect(
+        await screen.findByRole("button", { name: "Download" })
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Share" })).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Save or share" })
+      ).not.toBeInTheDocument();
+    } finally {
+      nativeSpy.mockRestore();
+      pluginSpy.mockRestore();
     }
   });
 

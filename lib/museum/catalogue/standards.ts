@@ -29,8 +29,13 @@ import type {
  * exporters read to write it as Linked Art, IIIF, LIDO and PREMIS.
  */
 
-const SEPOLIA_CHAIN_ID = 11155111;
 const IDENTITY_SCHEMES = ["caip19", "accession_number"] as const;
+/**
+ * Under profile V1.3 a `counterparty` identifier names a Counterparty asset,
+ * which the toolkit's exports join records by (`entityTokens`, v0.7.0); an
+ * earlier record gives the scheme no meaning.
+ */
+const V13_IDENTITY_SCHEMES = [...IDENTITY_SCHEMES, "counterparty"] as const;
 
 function stringsOf(value: unknown): string[] {
   return Array.isArray(value)
@@ -92,15 +97,19 @@ function standardsRecord(record: Rec): StandardsRecord | null {
 }
 
 interface Indexes {
-  /** Listed entities by `scheme\u0000value` of their token and accession identifiers. */
+  /** Listed entities by `scheme\u0000value` of their token and accession identifiers (`identityKeys`). */
   readonly byIdentity: ReadonlyMap<string, readonly Rec[]>;
   /** Getty AAT role terms by the subject of the agent a `created_by` entry names. */
   readonly rolesByAgent: ReadonlyMap<string, readonly string[]>;
 }
 
 /** A record's token and accession identifiers, as index keys. */
-function identityKeys(record: Rec): string[] {
-  return IDENTITY_SCHEMES.flatMap((scheme) =>
+export function identityKeys(record: Rec): string[] {
+  const schemes: readonly string[] =
+    record.profile?.profileVersion === "PRV_PROFILE_V1.3"
+      ? V13_IDENTITY_SCHEMES
+      : IDENTITY_SCHEMES;
+  return schemes.flatMap((scheme) =>
     identifiersOf(record, scheme).map((value) => `${scheme}\u0000${value}`)
   );
 }
@@ -278,7 +287,7 @@ function rowsOf(
 export function standardsBuilder(
   context: CatalogueContext
 ): (subjectId: Hex, href: string) => CatalogueStandards | null {
-  const registryAddress = sourceOf(context.view).registryAddress;
+  const { chainId, registryAddress } = sourceOf(context.view);
   let indexes: Indexes | null = null;
   const cache = new Map<string, CatalogueStandards | null>();
   const build = (subjectId: Hex, href: string): CatalogueStandards | null => {
@@ -310,7 +319,7 @@ export function standardsBuilder(
         subjectId: subject.subjectId,
         localId: localIdOf(subject) ?? subject.subjectId,
         subjectKind: isWork ? "work" : "other",
-        registry: registryCaip10(SEPOLIA_CHAIN_ID, registryAddress),
+        registry: registryCaip10(chainId, registryAddress),
         href,
         records: records
           .map(standardsRecord)

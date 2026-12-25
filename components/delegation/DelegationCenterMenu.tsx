@@ -1,8 +1,12 @@
 "use client";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-display";
 
+import "@/i18n/namespaces/safe-collecting-network";
 import { isWalletConnectionResolving } from "@/components/auth/authResolution";
 import AuthLoadingPlaceholder from "@/components/auth/AuthLoadingPlaceholder";
 import NftDelegationMoveNotice from "@/components/identity-move/NftDelegationMoveNotice";
+import NftDelegationContractToolsNote from "@/components/identity-move/NftDelegationContractToolsNote";
 import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import dynamic from "next/dynamic";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -10,8 +14,8 @@ import Button from "@/components/utils/button/Button";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import { DELEGATION_CONTRACT } from "@/constants/constants";
 import { areEqualAddresses } from "@/helpers/Helpers";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/delegation-forms";
+import { t, type MessageKey } from "@/i18n/messages";
 import { DelegationCenterSection } from "@/types/enums";
 import {
   faArrowLeft,
@@ -38,6 +42,7 @@ import {
   MEME_LAB_COLLECTION,
 } from "./delegation-constants";
 import DelegationHTML from "./html/DelegationHTML";
+import { isDelegationFaqChildArticle } from "./html/delegationContent";
 import SafeCollecting from "./safe-collecting/SafeCollecting";
 import TapGuide from "./tap-guide/TapGuide";
 import WalletCheckerComponent from "./walletChecker/WalletChecker";
@@ -50,27 +55,27 @@ import {
 
 const DELEGATION_MENU_ITEMS: ReadonlyArray<{
   section: DelegationCenterSection;
-  label: string;
+  label: MessageKey;
 }> = [
   {
     section: DelegationCenterSection.CENTER,
-    label: t(DEFAULT_LOCALE, "safeCollecting.navLabel"),
+    label: "safeCollecting.navLabel",
   },
   {
     section: DelegationCenterSection.WALLET_ARCHITECTURE,
-    label: t(DEFAULT_LOCALE, "delegation.tapGuide.navLabel"),
+    label: "delegation.tapGuide.navLabel",
   },
   {
     section: DelegationCenterSection.FAQ,
-    label: "FAQ",
+    label: "wave.navigation.faq",
   },
   {
     section: DelegationCenterSection.CONSOLIDATION_USE_CASES,
-    label: "Consolidation Use Cases",
+    label: "delegationForms.useCases",
   },
   {
     section: DelegationCenterSection.CHECKER,
-    label: "Wallet Checker",
+    label: "profileDisplay.headingWalletChecker",
   },
 ];
 
@@ -92,6 +97,22 @@ const SECTIONS_WITHOUT_NAVIGATION = new Set<DelegationCenterSection>([
   DelegationCenterSection.GRADIENTS_COLLECTION,
 ]);
 
+// Sections that register on, or read, the NFTDelegation contract. Once
+// identities live on the 6529 Network they are labelled as contract tools.
+const NFT_DELEGATION_TOOL_SECTIONS: ReadonlySet<DelegationCenterSection> =
+  new Set([
+    DelegationCenterSection.REGISTER_DELEGATION,
+    DelegationCenterSection.REGISTER_SUB_DELEGATION,
+    DelegationCenterSection.REGISTER_CONSOLIDATION,
+    DelegationCenterSection.BUILD_CONSOLIDATION,
+    DelegationCenterSection.ASSIGN_PRIMARY_ADDRESS,
+    DelegationCenterSection.ANY_COLLECTION,
+    DelegationCenterSection.MEMES_COLLECTION,
+    DelegationCenterSection.MEME_LAB_COLLECTION,
+    DelegationCenterSection.GRADIENTS_COLLECTION,
+    DelegationCenterSection.CHECKER,
+  ]);
+
 interface Props {
   section: DelegationCenterSection;
   path?: string[] | undefined;
@@ -102,9 +123,12 @@ interface Props {
   setCollectionQuery(collection: string): void;
   use_case_query: number;
   setUseCaseQuery(use_case: number): void;
+  /** The visitor came from an nftdelegation.com redirect. */
+  fromNftDelegation?: boolean | undefined;
 }
 
 export default function DelegationCenterMenu(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const { section, setAddressQuery } = props;
   const pathname = usePathname();
   const accountResolution = useSeizeConnectContext();
@@ -117,6 +141,19 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
   });
   const showNavigation = !SECTIONS_WITHOUT_NAVIGATION.has(props.section);
   const chainIdentityActive = useChainIdentityActive();
+  const htmlPath = props.path?.[props.path.length - 1];
+  // On a phone, the notice and the menu above a FAQ article would push its
+  // back link and title off the first screen, so the article shows the
+  // notice under its header instead.
+  const noticeUnderFaqArticleHeader =
+    props.section === DelegationCenterSection.HTML &&
+    isDelegationFaqChildArticle(htmlPath);
+  const moveNotice = (
+    <NftDelegationMoveNotice
+      className="tw-mb-6"
+      fromNftDelegation={props.fromNftDelegation ?? false}
+    />
+  );
   const previousConnectedAddress = useRef(connectedAddress);
 
   useEffect(() => {
@@ -166,8 +203,8 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
         if (!hasConnectedWallet || !connectedAddress) {
           return (
             <DelegationConnectWalletState
-              title="Connect Wallet to Register a Delegation"
-              body="Connect the wallet that owns the NFTs or controls the delegation manager rights. No on-chain delegation can be registered while disconnected."
+              title={t(locale, "delegationForms.connect.delegation.title")}
+              body={t(locale, "delegationForms.connect.delegation.body")}
               onConnect={accountResolution.seizeConnect}
             />
           );
@@ -191,8 +228,8 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
         if (!hasConnectedWallet || !connectedAddress) {
           return (
             <DelegationConnectWalletState
-              title="Connect Wallet to Register a Delegation Manager"
-              body="Connect the wallet that should grant manager rights. No on-chain delegation manager record can be registered while disconnected."
+              title={t(locale, "delegationForms.connect.manager.title")}
+              body={t(locale, "delegationForms.connect.manager.body")}
               onConnect={accountResolution.seizeConnect}
             />
           );
@@ -212,8 +249,8 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
         if (!hasConnectedWallet || !connectedAddress) {
           return (
             <DelegationConnectWalletState
-              title="Connect Wallet to Register a Consolidation"
-              body="Connect one of the wallets you control. No on-chain consolidation can be registered while disconnected."
+              title={t(locale, "delegationForms.connect.consolidation.title")}
+              body={t(locale, "delegationForms.connect.consolidation.body")}
               onConnect={accountResolution.seizeConnect}
             />
           );
@@ -247,8 +284,8 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
         if (!hasConnectedWallet || !connectedAddress) {
           return (
             <DelegationConnectWalletState
-              title="Connect Wallet to Assign a Primary Address"
-              body="Connect the wallet that should assign its primary address. No primary-address record can be registered while disconnected."
+              title={t(locale, "delegationForms.connect.primary.title")}
+              body={t(locale, "delegationForms.connect.primary.body")}
               onConnect={accountResolution.seizeConnect}
             />
           );
@@ -297,18 +334,24 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
       case DelegationCenterSection.WALLET_ARCHITECTURE:
         return <TapGuide />;
       case DelegationCenterSection.FAQ:
-        return <DelegationHTML title="FAQ" path="delegation-faq" />;
+        return (
+          <DelegationHTML
+            title={t(locale, "wave.navigation.faq")}
+            path="delegation-faq"
+          />
+        );
       case DelegationCenterSection.CONSOLIDATION_USE_CASES:
         return (
           <DelegationHTML
-            title="Consolidation Use Cases"
+            title={t(locale, "delegationForms.useCases")}
             path="consolidation-use-cases"
           />
         );
       case DelegationCenterSection.HTML:
         return (
           <DelegationHTML
-            path={props.path && props.path[props.path?.length - 1]}
+            path={htmlPath}
+            faqArticleNotice={noticeUnderFaqArticleHeader ? moveNotice : null}
           />
         );
       case DelegationCenterSection.CHECKER:
@@ -352,7 +395,9 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
 
   function printMenuRows() {
     return DELEGATION_MENU_ITEMS.map((item) => (
-      <div key={item.section}>{printMenuButton(item.section, item.label)}</div>
+      <div key={item.section}>
+        {printMenuButton(item.section, t(locale, item.label))}
+      </div>
     ));
   }
 
@@ -362,7 +407,14 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
 
   return (
     <div className={DELEGATION_PAGE_CONTAINER_CLASS_NAME}>
-      <NftDelegationMoveNotice className="tw-mb-6" />
+      {!noticeUnderFaqArticleHeader && moveNotice}
+      {chainIdentityActive &&
+        NFT_DELEGATION_TOOL_SECTIONS.has(props.section) && (
+          <NftDelegationContractToolsNote
+            className="tw-mb-6"
+            checker={props.section === DelegationCenterSection.CHECKER}
+          />
+        )}
       {chainIdentityActive &&
         props.section === DelegationCenterSection.CENTER && (
           <div className="tw-mb-6">
@@ -371,7 +423,7 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
         )}
       {showNavigation && (
         <nav
-          aria-label={t(DEFAULT_LOCALE, "safeCollecting.menuLabel")}
+          aria-label={t(locale, "safeCollecting.menuLabel")}
           className="tw-mb-7 sm:tw-mb-8"
         >
           <div className="tw-mb-3 tw-flex tw-flex-wrap tw-gap-x-5 tw-gap-y-2 sm:tw-justify-end">
@@ -451,6 +503,8 @@ function GithubLink() {
 }
 
 function SafeCollectingBackLink() {
+  const locale = useBrowserLocale();
+
   return (
     <ButtonLink
       href="/safe-collecting"
@@ -463,7 +517,7 @@ function SafeCollectingBackLink() {
         className="tw-size-3"
         aria-hidden="true"
       />
-      Back to Safe Collecting
+      {t(locale, "profileDisplay.actionBackToSafeCollecting")}
     </ButtonLink>
   );
 }
@@ -475,6 +529,8 @@ function DelegationConnectWalletState(
     onConnect: () => void;
   }>
 ) {
+  const uiLocale = useBrowserLocale();
+
   return (
     <>
       <SafeCollectingBackLink />
@@ -499,7 +555,7 @@ function DelegationConnectWalletState(
             props.onConnect();
           }}
         >
-          Connect Wallet
+          {t(uiLocale, "profileDisplay.actionConnectWallet")}
         </Button>
       </section>
     </>

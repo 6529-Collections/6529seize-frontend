@@ -1,5 +1,7 @@
 "use client";
 
+import "@/i18n/namespaces/controls-feedback";
+import type { MessageLocale } from "@/i18n/locales";
 import { useContext, useLayoutEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -11,6 +13,7 @@ import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/React
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import { updateWaveHub } from "@/services/api/wave-hub-api";
 import { multiPartUpload } from "../../create-wave/services/multiPartUpload";
 import CreateWaveImageInput from "../../create-wave/overview/CreateWaveImageInput";
@@ -18,7 +21,10 @@ import WavePicturePreview from "./WavePicturePreview";
 import { MobilePageDraft } from "@/components/mobile-navigation/MobilePageContext";
 import Button from "@/components/utils/button/Button";
 
-function getPictureUpdateErrorMessage(error: unknown): string {
+function getPictureUpdateErrorMessage(
+  error: unknown,
+  locale: MessageLocale
+): string {
   if (error instanceof Error && error.message) return error.message;
   if (typeof error === "string") return error;
   if (
@@ -28,11 +34,11 @@ function getPictureUpdateErrorMessage(error: unknown): string {
     typeof error.message === "string"
   )
     return error.message;
-  if (error === undefined) return "Failed to update wave picture";
+  if (error === undefined) return t(locale, "controlsFeedback.wave.picture");
   try {
     return JSON.stringify(error);
   } catch {
-    return "Failed to update wave picture";
+    return t(locale, "controlsFeedback.wave.picture");
   }
 }
 
@@ -87,8 +93,7 @@ export default function WaveHeaderPictureEditModal({
       if (!success) {
         setToast({
           type: "error",
-          message:
-            "Couldn't authenticate. Reconnect your wallet and try again.",
+          message: t(locale, "auth.signIn.reconnectWallet"),
         });
         return;
       }
@@ -104,8 +109,11 @@ export default function WaveHeaderPictureEditModal({
         if (isCurrent())
           setToast({
             type: "error",
-            title: "Couldn't update the wave picture.",
-            description: "Please try again.",
+            title: t(
+              locale,
+              "waves.streamControls.waveHeader.pictureUpdateFailed"
+            ),
+            description: t(locale, "common.pleaseTryAgain"),
             details: getToastErrorDetails(error),
           });
         return;
@@ -121,7 +129,7 @@ export default function WaveHeaderPictureEditModal({
         if (!isCurrent()) return;
         setToast({
           type: "error",
-          message: getPictureUpdateErrorMessage(error),
+          message: getPictureUpdateErrorMessage(error, locale),
         });
       }
     } finally {

@@ -1,4 +1,7 @@
 /** @jest-environment node */
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { loadLocaleMessages } from "@/i18n/messages";
+import { useSetTitle } from "@/contexts/TitleContext";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { AiBucketObject } from "@/lib/ai-page/releasesBucket";
@@ -16,6 +19,8 @@ const mockPresign = jest.fn(
   async (key: string) => `https://bucket.example/${key}`
 );
 let mockUserAgent = "";
+
+jest.mock("@/contexts/TitleContext", () => ({ useSetTitle: jest.fn() }));
 
 jest.mock("@/lib/ai-page/releasesBucket", () => ({
   AI_FEED_OBJECT_KEY: "feed/releases.json",
@@ -45,6 +50,9 @@ import AiKnownIssuesRoute, {
 import AiModelsRoute, {
   metadata as modelsMetadata,
 } from "@/app/ai/models/page";
+import AiPinnedModelsRoute, {
+  metadata as pinnedMetadata,
+} from "@/app/ai/models/pinned/page";
 import AiUseRoute, { metadata as useMetadata } from "@/app/ai/use/page";
 import { resetAiReleaseFeedCacheForTests } from "@/lib/ai-page/releaseFeed";
 
@@ -99,12 +107,31 @@ describe("the /ai pages", () => {
     mockUserAgent = WINDOWS_UA;
   });
 
+  it("uses the selected language for the install guide and keeps the product name", async () => {
+    await loadLocaleMessages("es-ES");
+    storeHasSignedFeed();
+    renderToStaticMarkup(
+      <RouteLanguageContext.Provider value="es-ES">
+        {await AiRoute()}
+        {await AiGuideRoute()}
+      </RouteLanguageContext.Provider>
+    );
+    expect(useSetTitle).toHaveBeenCalledWith("6529 AI");
+    expect(useSetTitle).toHaveBeenLastCalledWith(
+      "Guía de instalación | 6529 AI"
+    );
+    expect(guideMetadata.title).toBe("Install guide | 6529 AI");
+  });
+
   it("say on every page, before its text, that 6529 AI is untested", async () => {
     storeHasSignedFeed();
     const [download, guide, knownIssues] = await renderAll();
     const models = renderToStaticMarkup(await AiModelsRoute());
     const use = renderToStaticMarkup(await AiUseRoute());
-    for (const html of [download!, guide!, models, use]) {
+    const pinned = renderToStaticMarkup(<AiPinnedModelsRoute />);
+    for (const html of [download!, guide!, models, use, pinned]) {
+      expect(html).not.toContain("<main");
+      expect(html).toContain('<div lang="en-US"');
       expect(html).toContain(NOTICE);
       expect(html).toContain(DISCLAIMER);
       const notice = html.indexOf(NOTICE);
@@ -126,6 +153,7 @@ describe("the /ai pages", () => {
       guideMetadata,
       knownIssuesMetadata,
       modelsMetadata,
+      pinnedMetadata,
       useMetadata,
     ]) {
       expect(metadata.robots).toMatchObject({ index: false, follow: false });

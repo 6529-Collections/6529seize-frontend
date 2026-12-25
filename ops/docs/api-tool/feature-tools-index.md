@@ -63,7 +63,7 @@ destination; primary discovery for these routes lives under About.
 ## Related Pages
 
 - [API Tool Index](README.md)
-- [API Authentication and Media Drop Flow](feature-api-authentication-and-media-drop-flow.md)
+- [API Docs](feature-api-docs.md)
 - [Block Finder](feature-block-finder.md)
 - [World Time Zones](feature-world-time-zones.md)
 - [Memes Subscriptions Report](feature-memes-subscriptions-report.md)

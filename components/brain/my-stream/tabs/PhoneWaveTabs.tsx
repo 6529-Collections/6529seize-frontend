@@ -1,14 +1,18 @@
 "use client";
 
 import {
+  createContext,
+  useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
   type Ref,
 } from "react";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
+import { useHorizontalTabs } from "@/components/common/useHorizontalTabs";
 import { TabCountBadge } from "@/components/common/TabCountBadge";
 import TabButton from "@/components/common/TabButton";
 import {
@@ -19,6 +23,7 @@ import {
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import MobileTabsScrollControls from "../MobileTabsScrollControls";
 
 const TAB_LAYOUT =
   "tw-flex tw-min-h-11 tw-min-w-11 tw-flex-none tw-items-center tw-justify-center tw-gap-1 tw-px-2 tw-text-center tw-text-sm tw-leading-4";
@@ -47,6 +52,33 @@ interface PhoneWaveTabsProps {
   readonly trailingAction?: ReactNode;
   readonly settingsRef?: Ref<HTMLButtonElement> | undefined;
   readonly settingsKey?: string | undefined;
+}
+
+interface WaveSectionsOpen {
+  readonly isOpen: boolean;
+  readonly setIsOpen: (open: boolean) => void;
+}
+
+const WaveSectionsOpenContext = createContext<WaveSectionsOpen | null>(null);
+
+/**
+ * Whether the "Wave sections" sheet is open, held above a row that can be
+ * swapped for another while it is open: a wave's tabs change from the
+ * default row to the competition row once the competition loads, and the
+ * new row keeps the sheet open. Rows under no provider keep their own.
+ */
+export function WaveSectionsOpenProvider({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const value = useMemo(() => ({ isOpen, setIsOpen }), [isOpen]);
+  return (
+    <WaveSectionsOpenContext.Provider value={value}>
+      {children}
+    </WaveSectionsOpenContext.Provider>
+  );
 }
 
 function TabBadge({ tab }: { readonly tab: PhoneWaveTab }) {
@@ -88,7 +120,10 @@ export default function PhoneWaveTabs({
   settingsRef,
   settingsKey,
 }: PhoneWaveTabsProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const shared = useContext(WaveSectionsOpenContext);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const [reserveControls, setReserveControls] = useState(false);
+  const setIsOpen = shared?.setIsOpen ?? setOwnOpen;
   const rowRef = useRef<HTMLDivElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const dialogId = useId();
@@ -111,7 +146,21 @@ export default function PhoneWaveTabs({
   const showAll = tabs.length <= 5;
   const primary = showAll ? [...everyday, ...reference] : everyday.slice(0, 4);
   const secondary = showAll ? [] : [...everyday.slice(4), ...reference];
+  // No sections to show: the sheet closes, so it doesn't come back open when
+  // sections return. A row's own state closes as it renders; the shared one
+  // belongs to the provider, so it closes once this render is in.
+  if (!shared && ownOpen && secondary.length === 0) setOwnOpen(false);
+  const sharedOpen = shared?.isOpen ?? false;
+  const closeShared = shared?.setIsOpen;
+  useEffect(() => {
+    if (sharedOpen && secondary.length === 0) closeShared?.(false);
+  }, [sharedOpen, secondary.length, closeShared]);
+  const isOpen = (shared ? sharedOpen : ownOpen) && secondary.length > 0;
   const activeSecondary = secondary.find((tab) => tab.key === activeKey);
+  const tabProps = useHorizontalTabs(
+    activeSecondary ? [...primary, activeSecondary] : primary,
+    activeKey
+  );
   const overflowTabId = activeSecondary?.panelId
     ? `${dialogId}-tab`
     : undefined;
@@ -119,7 +168,6 @@ export default function PhoneWaveTabs({
     [activeSecondary?.panelId, isOpen ? dialogId : undefined]
       .filter(Boolean)
       .join(" ") || undefined;
-  if (isOpen && secondary.length === 0) setIsOpen(false);
   const rowLayout = JSON.stringify(
     primary.map((tab) => [
       tab.key,
@@ -138,12 +186,22 @@ export default function PhoneWaveTabs({
       '[aria-selected="true"], [aria-current="true"]'
     );
     const label = active?.querySelector<HTMLElement>("[data-wave-tab-label]");
-    const revealActiveTab = () => {
-      active?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const revealTab = () => {
+      // Keyboard focus can move ahead of selection. Keep it in view on reflow.
+      const target = row.querySelector<HTMLElement>(":focus-visible") ?? active;
+      target?.scrollIntoView({ block: "nearest", inline: "nearest" });
       positionIndicator(indicator, row, label);
     };
-    revealActiveTab();
-    const observer = new ResizeObserver(revealActiveTab);
+    revealTab();
+    const observer = new ResizeObserver(() => {
+      // Measure the whole strip so the buttons never cause their own overflow.
+      if (row.parentElement) {
+        setReserveControls(
+          hasTabPanels && row.scrollWidth > row.parentElement.clientWidth + 2
+        );
+      }
+      revealTab();
+    });
     observer.observe(row);
     if (label) observer.observe(label);
     row
@@ -152,17 +210,17 @@ export default function PhoneWaveTabs({
       )
       .forEach((tab) => observer.observe(tab));
     return () => observer.disconnect();
-  }, [activeKey, activeSecondary?.label, rowLayout]);
+  }, [activeKey, activeSecondary?.label, hasTabPanels, rowLayout]);
 
   return (
-    <>
+    <div className="tw-flex tw-w-full tw-min-w-0 tw-items-center tw-gap-1">
       <span id={`${dialogId}-description`} hidden>
         {sections}
       </span>
-      <div className="tw-flex tw-w-full tw-min-w-0 tw-items-center tw-gap-1">
+      <div className="tw-relative tw-flex tw-min-w-0 tw-flex-1">
         <div
           ref={rowRef}
-          className="tw-relative tw-flex tw-min-w-0 tw-flex-1 tw-scroll-px-px tw-items-stretch tw-gap-1 tw-overflow-x-auto tw-overflow-y-hidden tw-overscroll-x-contain tw-pr-px tw-scrollbar-none"
+          className={`tw-relative tw-flex tw-min-w-0 tw-flex-1 tw-scroll-px-px tw-items-stretch tw-gap-1 tw-overflow-x-auto tw-overflow-y-hidden tw-overscroll-x-contain tw-pr-px tw-scrollbar-none ${reserveControls ? "tw-mx-11" : ""}`}
           data-wave-phone-tabs=""
         >
           <div
@@ -192,7 +250,9 @@ export default function PhoneWaveTabs({
                   className={`${TAB_LAYOUT} ${getUnderlineTabClasses({ active: selected, externalIndicator: true, inactiveTone })}`}
                   onClick={tab.onSelect}
                   onPointerEnter={tab.onIntent}
-                  onFocus={tab.onIntent}
+                  {...(tab.panelId
+                    ? tabProps(tab.key, tab.onIntent)
+                    : { onFocus: tab.onIntent })}
                 >
                   {tab.leadingIcon}
                   <span className={TAB_LABEL} data-wave-tab-label="">
@@ -220,6 +280,9 @@ export default function PhoneWaveTabs({
               ref={settingsRef}
               type="button"
               role={overflowTabId ? "tab" : undefined}
+              {...(overflowTabId && activeSecondary
+                ? tabProps(activeSecondary.key)
+                : {})}
               aria-selected={overflowTabId ? true : undefined}
               aria-haspopup="dialog"
               aria-describedby={`${dialogId}-description`}
@@ -248,8 +311,9 @@ export default function PhoneWaveTabs({
             style={{ opacity: 0 }}
           />
         </div>
-        {trailingAction}
+        {hasTabPanels && <MobileTabsScrollControls scrollerRef={rowRef} />}
       </div>
+      {trailingAction}
       {secondary.length > 0 && (
         <MobileWrapperDialog
           id={dialogId}
@@ -288,6 +352,6 @@ export default function PhoneWaveTabs({
           </div>
         </MobileWrapperDialog>
       )}
-    </>
+    </div>
   );
 }

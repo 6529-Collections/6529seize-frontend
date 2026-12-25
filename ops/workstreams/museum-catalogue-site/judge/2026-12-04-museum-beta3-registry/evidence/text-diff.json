@@ -1,0 +1,370 @@
+{
+  "before": "https://6529.io (beta.1 registry)",
+  "after": "http://localhost:3293 (candidate)",
+  "pagesBefore": 496,
+  "pagesAfter": 497,
+  "onlyAfter": ["/museum/network/decisions/6529nm-2026-001-field-amd-01"],
+  "note": "Record-block identity lines (addresses, digests, CIDs, version, release, block, record counts) are set aside",
+  "templates": {
+    "/essays": {
+      "pages": 1,
+      "identical": 0,
+      "recordBlockOnly": 0,
+      "contentChanged": 1,
+      "examples": [
+        {
+          "path": "/museum/network/essays",
+          "removed": [],
+          "added": ["5 August 2026"],
+          "removedCount": 0,
+          "addedCount": 1
+        }
+      ]
+    },
+    "/acquisitions": {
+      "pages": 1,
+      "identical": 0,
+      "recordBlockOnly": 1,
+      "contentChanged": 0,
+      "examples": []
+    },
+    "/decisions": {
+      "pages": 1,
+      "identical": 0,
+      "recordBlockOnly": 0,
+      "contentChanged": 1,
+      "examples": [
+        {
+          "path": "/museum/network/decisions",
+          "removed": ["55 decisions"],
+          "added": ["56 decisions", "3 December 2026Governance"],
+          "removedCount": 1,
+          "addedCount": 2
+        }
+      ]
+    },
+    "/artists": {
+      "pages": 1,
+      "identical": 0,
+      "recordBlockOnly": 1,
+      "contentChanged": 0,
+      "examples": []
+    },
+    "/": {
+      "pages": 1,
+      "identical": 0,
+      "recordBlockOnly": 0,
+      "contentChanged": 1,
+      "examples": [
+        {
+          "path": "/museum/network",
+          "removed": [
+            "Artists in the Collection are also represented in 69 public collections, including Victoria and Albert Museum, London, The Cleveland Museum of Art, and The J. Paul Getty Museum, Los Angeles.▾",
+            "Gregory Eddi Jones: Flowers for Donald and Countries glorious",
+            "Robin Friend: Bastard Countryside (book, Loose Joints, 2018), National Art Library",
+            "The Metropolitan Museum of Art, Thomas J. Watson Library",
+            "Laurent Chevalier: Enough (book, Kris Graves Projects, 2020)",
+            "29 November 2026A Community-Funded Acquisition of MAX PAIN #4188/7394"
+          ],
+          "added": [
+            "Artists in the Collection are also represented in 73 public collections, including Victoria and Albert Museum, London, San Francisco Museum of Modern Art, and The J. Paul Getty Museum, Los Angeles.▾",
+            "Alberto Rizzo: Harper's Bazaar cover image, 1970",
+            "Gregory Crewdson: Untitled, from the series Twilight",
+            "Guy Bourdin: Charles Jourdan, Spring 1975",
+            "Kris Graves: Self-portrait at Stonewall Jackson Shrine, Woodford, Virginia",
+            "Mona Kuhn: Group"
+          ],
+          "removedCount": 6,
+          "addedCount": 19
+        }
+      ]
+    },
+    "/collection": {
+      "pages": 1,
+      "identical": 0,
+      "recordBlockOnly": 0,
+      "contentChanged": 1,
+      "examples": [
+        {
+          "path": "/museum/network/collection",
+          "removed": [
+            "SeriesAll series28 Hats for Lamu49/23923 EMPTY ROOMSA Portrait Study of HairAeroglyph VariationsAmazon FacadesAmazôniaAndromeda of AethiopiaAnxious PleasuresApiaryBastard CountrysideBehold The OceanBe",
+            "Guy Bourdin, [Woman in a field before an empty goal]"
+          ],
+          "added": [
+            "SeriesAll series28 Hats for Lamu49/23923 EMPTY ROOMSA Portrait Study of HairA Southern HorrorAeroglyph VariationsAmazon FacadesAmazôniaAndromeda of AethiopiaAnxious PleasuresApiaryBastard CountrysideB",
+            "Guy Bourdin, Guy Bourdin Archives, 1974"
+          ],
+          "removedCount": 2,
+          "addedCount": 2
+        }
+      ]
+    },
+    "/about": {
+      "pages": 1,
+      "identical": 0,
+      "recordBlockOnly": 1,
+      "contentChanged": 0,
+      "examples": []
+    },
+    "/essays/[x]": {
+      "pages": 33,
+      "identical": 0,
+      "recordBlockOnly": 29,
+      "contentChanged": 4,
+      "examples": [
+        {
+          "path": "/museum/network/essays/a-field-of-practice",
+          "removed": [],
+          "added": ["Published 29 November 2026"],
+          "removedCount": 0,
+          "addedCount": 1
+        },
+        {
+          "path": "/museum/network/essays/rights-for-collectors",
+          "removed": [],
+          "added": ["Published 29 November 2026"],
+          "removedCount": 0,
+          "addedCount": 1
+        },
+        {
+          "path": "/museum/network/essays/rights-and-licenses",
+          "removed": [],
+          "added": ["Published 29 November 2026"],
+          "removedCount": 0,
+          "addedCount": 1
+        }
+      ]
+    },
+    "/acquisitions/[x]": {
+      "pages": 8,
+      "identical": 0,
+      "recordBlockOnly": 3,
+      "contentChanged": 5,
+      "examples": [
+        {
+          "path": "/museum/network/acquisitions/a-gift-of-themes-and-variations-210",
+          "removed": [],
+          "added": ["4 December 2026"],
+          "removedCount": 0,
+          "addedCount": 1
+        },
+        {
+          "path": "/museum/network/acquisitions/the-system-in-seven-states",
+          "removed": [],
+          "added": [
+            "4 December 2026",
+            "4 December 2026",
+            "4 December 2026",
+            "4 December 2026",
+            "4 December 2026",
+            "4 December 2026"
+          ],
+          "removedCount": 0,
+          "addedCount": 7
+        },
+        {
+          "path": "/museum/network/acquisitions/keys-and-gates",
+          "removed": [
+            "Keys and Gates — institutional and source record12 August 2026",
+            "The program terms record a planned price of 0.5 ETH per acquired work and a planned custody reference of networkmuseum.6529.eth. Those are program terms and planning references. The evidence set conta",
+            "effective CC0 instrument and depicted-person consent;",
+            "The manifest’s rights_effective_status remains controlling for each outcome. Artist statements that say “CC0,” “CCO,” or that all rights are held are submission assertions until the Museum receives an",
+            "purchase, payment, sale completion, title passage, or acquisition completion;",
+            "effective CC0, model release, depicted-person consent, or unrestricted reproduction rights;"
+          ],
+          "added": [
+            "Keys and Gates — institutional and source record4 December 2026",
+            "The program terms record a planned price of 0.5 ETH per acquired work and a planned custody reference of networkmuseum.6529.eth. Those are program terms and planning references. The Museum Safe's paym",
+            "depicted-person consent;",
+            "Each artist declared the work CC0 on the terms of the call, most on condition that the Museum select and buy it. The 6529 Network selected the sixteen works in the vote that closed on 9 July 2026, and",
+            "title passage or acquisition completion (the payments of 16 September 2026 are recorded separately);",
+            "a model release, depicted-person consent, or rights that CC0 does not cover, such as privacy and publicity rights;"
+          ],
+          "removedCount": 32,
+          "addedCount": 280
+        }
+      ]
+    },
+    "/decisions/[x]": {
+      "pages": 55,
+      "identical": 0,
+      "recordBlockOnly": 52,
+      "contentChanged": 3,
+      "examples": [
+        {
+          "path": "/museum/network/decisions/6529nm-acc-2026-007",
+          "removed": ["Guy Bourdin, [Woman in a field before an empty goal]"],
+          "added": ["Guy Bourdin, Guy Bourdin Archives, 1974"],
+          "removedCount": 1,
+          "addedCount": 1
+        },
+        {
+          "path": "/museum/network/decisions/6529nm-2026-007-gaa-01",
+          "removed": ["Guy Bourdin, [Woman in a field before an empty goal]"],
+          "added": ["Guy Bourdin, Guy Bourdin Archives, 1974"],
+          "removedCount": 1,
+          "addedCount": 1
+        },
+        {
+          "path": "/museum/network/decisions/1623969",
+          "removed": ["Guy Bourdin, [Woman in a field before an empty goal]"],
+          "added": ["Guy Bourdin, Guy Bourdin Archives, 1974"],
+          "removedCount": 1,
+          "addedCount": 1
+        }
+      ]
+    },
+    "/policies/[x]": {
+      "pages": 4,
+      "identical": 0,
+      "recordBlockOnly": 4,
+      "contentChanged": 0,
+      "examples": []
+    },
+    "/artists/[x]": {
+      "pages": 95,
+      "identical": 0,
+      "recordBlockOnly": 75,
+      "contentChanged": 20,
+      "examples": [
+        {
+          "path": "/museum/network/artists/alberto-rizzo",
+          "removed": [],
+          "added": [
+            "Victoria and Albert Museum, London: Harper's Bazaar cover image, 1970"
+          ],
+          "removedCount": 0,
+          "addedCount": 1
+        },
+        {
+          "path": "/museum/network/artists/alec-soth",
+          "removed": [],
+          "added": ["Los Angeles County Museum of Art: Charles, Vasa, MN"],
+          "removedCount": 0,
+          "addedCount": 1
+        },
+        {
+          "path": "/museum/network/artists/daniel-gordon",
+          "removed": [],
+          "added": [
+            "Solomon R. Guggenheim Museum, New York: Still Life with Fish and Forsythia"
+          ],
+          "removedCount": 0,
+          "addedCount": 1
+        }
+      ]
+    },
+    "/organizations/[x]": {
+      "pages": 1,
+      "identical": 0,
+      "recordBlockOnly": 1,
+      "contentChanged": 0,
+      "examples": []
+    },
+    "/works/[x]": {
+      "pages": 197,
+      "identical": 0,
+      "recordBlockOnly": 0,
+      "contentChanged": 197,
+      "examples": [
+        {
+          "path": "/museum/network/works/6529NM-W-0144",
+          "removed": ["Shows one image, with 4 catalogue fields."],
+          "added": [
+            "Shows one image, with 5 catalogue fields.",
+            "Rights",
+            "In Copyright",
+            "Rights statement, 29 November 2026",
+            "Rights record"
+          ],
+          "removedCount": 1,
+          "addedCount": 5
+        },
+        {
+          "path": "/museum/network/works/6529NM-W-0001",
+          "removed": [
+            "Gift acceptance: The System in Seven States",
+            "non-fungible tokensGetty AAT",
+            "Describes a visual work, with one classification and 3 identifiers."
+          ],
+          "added": [
+            "generative art, digital art (visual works), non-fungible tokensGetty AAT",
+            "Describes a visual work, with 3 classifications and 3 identifiers.",
+            "Rights statement, 4 December 2026",
+            "Rights record"
+          ],
+          "removedCount": 3,
+          "addedCount": 4
+        },
+        {
+          "path": "/museum/network/works/6529NM-W-0002",
+          "removed": [
+            "Gift acceptance: The System in Seven States",
+            "non-fungible tokensGetty AAT",
+            "Describes a visual work, with one classification and 3 identifiers."
+          ],
+          "added": [
+            "generative art, digital art (visual works), non-fungible tokensGetty AAT",
+            "Describes a visual work, with 3 classifications and 3 identifiers.",
+            "Rights statement, 4 December 2026",
+            "Rights record"
+          ],
+          "removedCount": 3,
+          "addedCount": 4
+        }
+      ]
+    },
+    "/about/[x]": {
+      "pages": 22,
+      "identical": 0,
+      "recordBlockOnly": 21,
+      "contentChanged": 1,
+      "examples": [
+        {
+          "path": "/museum/network/about/curatorial-publication-standard",
+          "removed": [
+            "12. Editorial voice and style",
+            "The body of an essay should be fluent and direct. Notes carry most factual attribution. A caveat belongs in the body only when it changes the meaning of the work—for example, when a still image cannot",
+            "The comparative study identifies publication forms that have proved useful in practice. They supply structure and evidence discipline. The Museum writes in its own voice and applies each form to the e",
+            "12. Editorial voice and style",
+            "The Museum's voice should be informed, exact, lucid, and willing to make judgments.",
+            "Prefer:"
+          ],
+          "added": [
+            "12. Attribution, genre, and uncertainty",
+            "Notes carry most factual attribution. A caveat belongs in the body only when it changes the meaning of the work—for example, when a still image cannot represent a continuous software performance, when",
+            "The comparative study identifies publication forms that have proved useful in practice. They supply structure and evidence discipline. The Museum applies each form to the exact work and record at hand",
+            "12. Attribution, genre, and uncertainty",
+            "12.1 Distinguish voices",
+            "Artist statement, Museum interpretation, donor account, platform description, technical observation, and conservation decision have different authority. Preserve that difference through attribution an"
+          ],
+          "removedCount": 62,
+          "addedCount": 13
+        }
+      ]
+    },
+    "/series/[x]": {
+      "pages": 74,
+      "identical": 0,
+      "recordBlockOnly": 72,
+      "contentChanged": 2,
+      "examples": [
+        {
+          "path": "/museum/network/series/guy-bourdin-portfolio-1-2022",
+          "removed": ["Guy Bourdin, [Woman in a field before an empty goal]"],
+          "added": ["Guy Bourdin, Guy Bourdin Archives, 1974"],
+          "removedCount": 1,
+          "addedCount": 1
+        },
+        {
+          "path": "/museum/network/series/southern-horror",
+          "removed": ["Southern Horror", "Southern Horror"],
+          "added": ["A Southern Horror", "A Southern Horror"],
+          "removedCount": 2,
+          "addedCount": 2
+        }
+      ]
+    }
+  }
+}

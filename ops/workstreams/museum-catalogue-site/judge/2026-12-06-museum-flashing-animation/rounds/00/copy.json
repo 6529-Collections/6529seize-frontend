@@ -1,0 +1,110 @@
+{
+  "rubric_version": "fe-polish-judge/2.0",
+  "candidate": "faa7b339964c1f732befb73b8ca64d877eea6a13",
+  "coverage": [
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "gated-still", "viewport": "1440x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-gated-still-desktop-media.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "gated-still", "viewport": "820x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/contact-sheet-tablet.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "gated-still", "viewport": "390x844", "locale": "en-US", "status": "verified", "evidence": "evidence/contact-sheet-phone.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "poster-warning", "viewport": "1440x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-poster-warning-desktop.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "poster-warning", "viewport": "820x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-poster-warning-tablet-media.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "poster-warning", "viewport": "390x844", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-poster-warning-phone-media.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "playing", "viewport": "1440x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-playing-desktop.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "playing", "viewport": "820x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-playing-tablet-media.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "playing", "viewport": "390x844", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-playing-phone-media.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "stopped", "viewport": "1440x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-stopped-desktop-media.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "stopped", "viewport": "820x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/contact-sheet-tablet.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "stopped", "viewport": "390x844", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-stopped-phone-media.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "reduced-motion", "viewport": "1440x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-reduced-motion-desktop-media.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "reduced-motion", "viewport": "820x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/contact-sheet-tablet.png" },
+    { "route": "/museum/network/works/6529NM-W-0036", "state": "reduced-motion", "viewport": "390x844", "locale": "en-US", "status": "verified", "evidence": "evidence/maxpain-fixture-reduced-motion-phone-media.png" },
+    { "route": "/museum/network/works/6529NM-W-0060", "state": "live-how-to", "viewport": "1440x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/squiggle-fixture-live-desktop-media.png" },
+    { "route": "/museum/network/works/6529NM-W-0060", "state": "live-how-to", "viewport": "820x1000", "locale": "en-US", "status": "verified", "evidence": "evidence/squiggle-fixture-live-tablet-media.png" },
+    { "route": "/museum/network/works/6529NM-W-0060", "state": "live-how-to", "viewport": "390x844", "locale": "en-US", "status": "verified", "evidence": "evidence/squiggle-fixture-live-phone-media.png" }
+  ],
+  "dimensions": {
+    "J07": {
+      "score": 8.0,
+      "evidence": ["evidence/maxpain-fixture-playing-desktop.png", "evidence/maxpain-fixture-poster-warning-desktop-media.png", "evidence/maxpain-fixture-reduced-motion-desktop-media.png", "evidence/squiggle-fixture-live-desktop-media.png"],
+      "findings": ["E-001", "E-002", "E-003", "E-004", "E-005", "E-006"],
+      "note": "The new strings are exact and plain, and the warning and how-to text are shown word for word from the records. But while the animation plays, its label says 448 pixels and the same page's Flashing paragraph says 512 CSS pixels, so one safety limit has two figures. Screen-reader-only status lines do not show in the captures, so their wording is unverified."
+    },
+    "J12": {
+      "score": 9.0,
+      "evidence": ["evidence/maxpain-fixture-playing-phone-media.png", "evidence/maxpain-fixture-poster-warning-phone-media.png", "evidence/squiggle-fixture-live-phone-media.png"],
+      "findings": [],
+      "note": "At 390, 820 and 1440 in en-US, the still label, the playing label (two clean lines on the phone), the warning, Play, Stop and the how-to line all wrap without clipping or overlap. Only en-US is pinned. The Squiggle record's British spellings ('colours', 'greys') sit beside MAX PAIN's 'color'. That is the record's text, and it is still understandable."
+    }
+  },
+  "checks": { "I1": "pass", "I2": "pass", "I3": "pass" },
+  "findings": [
+    {
+      "id": "E-001", "targets": ["J07"], "severity": "P2", "status": "open",
+      "where": "/museum/network/works/6529NM-W-0036 · playing · 1440x1000, 820x1000, 390x844 · en-US (the 512 sentence appears in every state of the page)",
+      "evidence": "evidence/maxpain-fixture-playing-desktop.png",
+      "observation": "While the animation plays, the label under it reads 'The animation, shown no larger than 448 pixels on each side'. Further down the same page, the 'Flashing:' paragraph under About the work reads 'it plays only on request, after a warning, at no more than 512 CSS pixels … Shown larger, it exceeds the WCAG general-flash threshold.' So the page gives one safety limit two different figures in two different units. The second sentence also implies that 512 is within the threshold, which the flash review that set 448 no longer supports.",
+      "consequence": "The visitors this change serves are deciding whether to play a flashing work. They cannot tell which limit applies or why the page gives two, and the Museum's precision on a safety rule reads as careless.",
+      "change": "Give the page one figure. Preferred: before registry release 9 is sealed, update the work record's 'Flashing' paragraph, and the Size cap rule in the display record, to the confirmed limit. Replace 'no more than 512 CSS pixels' with 'no more than 448 pixels on each side', and reword the next sentence to match the flash review. If the record text cannot change before release 9, drop the figure from the playing label instead (for example, 'The animation, shown at a reduced size to limit the flashing area') until the record agrees.",
+      "acceptance_check": "On the release-9 page (fixture or staging) at 1440, 820 and 390, every statement of the animation's size limit gives the same figure and unit as the playing label, and no sentence presents 512 as the limit.",
+      "admission": "baseline", "reopen_reason": null
+    },
+    {
+      "id": "E-002", "targets": ["J07"], "severity": "P3", "status": "open",
+      "where": "/museum/network/works/6529NM-W-0036 · playing · 1440x1000 · en-US",
+      "evidence": "evidence/maxpain-fixture-playing-desktop-media.png",
+      "observation": "The playing label 'The animation, shown no larger than 448 pixels on each side' gives the limit but not the reason. At desktop and tablet the 448 px animation sits in a much larger grey frame, so the line reads like a specification.",
+      "consequence": "A visitor can't tell why the work suddenly shrank. The reason (limiting the flashing area) has to be inferred from the warning below.",
+      "change": "Add the reason in the same line, for example 'The animation, shown no larger than 448 pixels on each side to limit the flashing area'.",
+      "acceptance_check": "The playing label names both the limit and its reason in one line and wraps to no more than two lines at 390.",
+      "admission": "baseline", "reopen_reason": null
+    },
+    {
+      "id": "E-003", "targets": ["J07"], "severity": "P3", "status": "open",
+      "where": "/museum/network/works/6529NM-W-0036 · playing · all viewports · en-US",
+      "evidence": "evidence/maxpain-fixture-playing-tablet-media.png",
+      "observation": "The Stop control reads 'Stop the animation', but the Play control it replaces reads 'Play flashing animation'. The pair differs in its article and in how it names the object.",
+      "consequence": "The two states of one control don't read as a pair, which is a small consistency lapse in the media area.",
+      "change": "Rename Stop to 'Stop flashing animation' so it mirrors the name the record sets for Play.",
+      "acceptance_check": "While the animation plays, the Stop control's visible text is 'Stop flashing animation'.",
+      "admission": "baseline", "reopen_reason": null
+    },
+    {
+      "id": "E-004", "targets": ["J07"], "severity": "P3", "status": "open",
+      "where": "/museum/network/works/6529NM-W-0036 · reduced-motion · all viewports · en-US",
+      "evidence": "evidence/maxpain-fixture-reduced-motion-desktop-media.png",
+      "observation": "Under reduced motion, the label 'Still from the animation, frame 1 of 8' refers to an animation that the media area does not offer, and no line says why. The reason appears only several screens down, in About the work ('never when the visitor's system requests reduced motion').",
+      "consequence": "A visitor who has reduced motion turned on may think the animation is missing or broken.",
+      "change": "Under reduced motion, add one status line under the still's label, for example 'The animation is not shown because your device is set to reduce motion.', and still offer no Play control.",
+      "acceptance_check": "Under prefers-reduced-motion: reduce, the media area says in one line why the animation isn't offered, and no Play control appears.",
+      "admission": "baseline", "reopen_reason": null
+    },
+    {
+      "id": "E-005", "targets": ["J07"], "severity": "P3", "status": "open",
+      "where": "/museum/network/works/6529NM-W-0036 · poster-warning · all viewports · en-US",
+      "evidence": "evidence/maxpain-fixture-poster-warning-desktop-media.png",
+      "observation": "The 'Full screen' button now sits directly above the flashing warning and 'Play flashing animation', and its label doesn't say that it shows the still. The record allows full screen only for the still.",
+      "consequence": "A visitor who wants to avoid flashing can't tell from the label whether Full screen is safe to press.",
+      "change": "Name the object, for example 'View still full screen', on the MAX PAIN media area.",
+      "acceptance_check": "In the poster and stopped states, the full-screen control's visible text says it shows the still.",
+      "admission": "baseline", "reopen_reason": null
+    },
+    {
+      "id": "E-006", "targets": ["J07"], "severity": "P3", "status": "open",
+      "where": "/museum/network/works/6529NM-W-0060 · live-how-to · 390x844 · en-US",
+      "evidence": "evidence/squiggle-fixture-live-phone-media.png",
+      "observation": "On the phone, the how-to line says 'Click the work …' and explains the space bar and arrow keys, which a touch visitor doesn't have. The line is the record's text, shown unchanged.",
+      "consequence": "A touch visitor gets only one of the three instructions in a form they can act on.",
+      "change": "In the record's live_view.instructions, cover touch and mark the keyboard controls as such, for example 'Click or tap the work to set its colours moving, and again to stop them. On a keyboard, the space bar steps the background through greys and the arrow keys change the speed.'",
+      "acceptance_check": "At 390, the how-to line gives a touch visitor an action they can perform and marks the keyboard-only controls as keyboard controls.",
+      "admission": "baseline", "reopen_reason": null
+    }
+  ],
+  "preserve": [
+    "The warning is shown word for word from the display record, with the bold 'Flashing imagery.' lead and the warning icon. It sits directly above Play before activation and stays visible while the animation plays.",
+    "The Play control's visible text is exactly 'Play flashing animation', the name the record sets.",
+    "The still's label 'Still from the animation, frame 1 of 8' is plain, exact and consistent with the eight frames in the medium line.",
+    "The playing label gives a concrete figure (448) that matches the measured stage, and it does not claim more than the stage delivers on the phone (358 px).",
+    "Reduced-motion and gated states show the still and its label with no warning or Play control, so they make no claim about an animation they don't offer.",
+    "The Squiggle how-to line sits directly under the live work's controls, uses concrete verbs that name the object and the action, wraps cleanly at 390, and is tied to the live frame by aria-describedby.",
+    "None of the new strings shows an internal name, ID or developer note."
+  ]
+}

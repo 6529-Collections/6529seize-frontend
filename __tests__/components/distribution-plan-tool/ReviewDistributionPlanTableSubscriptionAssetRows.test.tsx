@@ -1,6 +1,6 @@
 import { AirdropAssetRow } from "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableSubscriptionAssetRows";
 import type { DistributionOverview } from "@/generated/models/DistributionOverview";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 let mockIsCapacitor = false;
@@ -29,14 +29,21 @@ const overview = {
   artist_airdrops_count: 3,
 } as DistributionOverview;
 
-function renderRow() {
+function renderRow({
+  onDownload = jest.fn(),
+  onShare,
+}: {
+  readonly onDownload?: () => void;
+  readonly onShare?: (() => void) | undefined;
+} = {}) {
   render(
     <AirdropAssetRow
       phase="artist"
       overview={overview}
       loadingCount={false}
       downloading={false}
-      onDownload={jest.fn()}
+      onDownload={onDownload}
+      onShare={onShare}
       viewing={false}
       uploading={false}
       onView={jest.fn()}
@@ -77,5 +84,27 @@ describe("AirdropAssetRow download", () => {
       .map((tooltip) => tooltip.dataset["tooltip"]);
     expect(tooltips).toContain("Save or share");
     expect(tooltips).not.toContain("Download CSV");
+  });
+
+  it("offers Download and Share in apps that save to the phone", () => {
+    mockIsCapacitor = true;
+    const onDownload = jest.fn();
+    const onShare = jest.fn();
+    renderRow({ onDownload, onShare });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Download Artist Airdrops CSV" })
+    );
+    // The name starts with the visible tooltip word.
+    fireEvent.click(
+      screen.getByRole("button", { name: "Share Artist Airdrops CSV" })
+    );
+    expect(onDownload).toHaveBeenCalledTimes(1);
+    expect(onShare).toHaveBeenCalledTimes(1);
+    const tooltips = screen
+      .getAllByTestId("tooltip")
+      .map((tooltip) => tooltip.dataset["tooltip"]);
+    expect(tooltips).toEqual(expect.arrayContaining(["Download CSV", "Share"]));
+    expect(tooltips).not.toContain("Save or share");
   });
 });

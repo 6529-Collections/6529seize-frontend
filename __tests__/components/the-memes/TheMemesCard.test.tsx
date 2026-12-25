@@ -54,6 +54,7 @@ jest.mock("@/components/drops/media/MediaTypeBadge", () => ({
   ),
 }));
 
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import NFTImage from "@/components/nft-image/NFTImage";
 import NFTImageBalance from "@/components/nft-image/NFTImageBalance";
 import TheMemesCard from "@/components/the-memes/TheMemesCard";
@@ -76,6 +77,7 @@ const nft: ApiMemesExtendedData = {
   mint_date: new Date("2024-01-02T00:00:00.000Z"),
   mint_price: 0.06529,
   supply: 1000,
+  edition_size_floor: 1000,
   name: "Test Meme",
   collection: "The Memes",
   token_type: ApiMemesExtendedDataTokenTypeEnum.Erc1155,
@@ -88,9 +90,9 @@ const nft: ApiMemesExtendedData = {
   scaled: "https://example.com/scaled.jpg",
   image: "https://example.com/image.jpg",
   animation: "",
-  metadata: {
+  metadata: JSON.stringify({
     image: "https://example.com/image.jpg",
-  },
+  }),
   market_cap: 10,
   floor_price: 0.5,
   floor_price_from: null,
@@ -124,7 +126,6 @@ const nft: ApiMemesExtendedData = {
   percent_unique_not_burnt: 0.5,
   percent_unique_not_burnt_rank: 1,
   compressed_animation: null,
-  has_distribution: true,
   season: 1,
   meme: 1,
   meme_name: "Test Meme",
@@ -134,6 +135,23 @@ describe("TheMemesCard", () => {
   beforeEach(() => {
     mockNFTImage.mockClear();
     mockNFTImageBalance.mockClear();
+  });
+
+  it("carries an explicit English route to the detail page", () => {
+    render(
+      <LocalizedRoute requestedLocale="en-US">
+        <TheMemesCard
+          nft={nft}
+          sort={MemesSort.EDITION_SIZE}
+          volumeType={VolumeType.ALL_TIME}
+          hasConnectedProfile={false}
+        />
+      </LocalizedRoute>
+    );
+    expect(screen.getByRole("link")).toHaveAttribute(
+      "href",
+      "/the-memes/6529?locale=en-US"
+    );
   });
 
   it("keeps the card link, artwork, media badge, title, and sort metric", () => {
@@ -205,7 +223,14 @@ describe("TheMemesCard", () => {
     expect(balance).toHaveAttribute("data-variant", "compact");
     expect(balance).toHaveAttribute("data-size", "sm");
     expect(balance).not.toHaveAttribute("data-inline", "true");
-    expect(balance.parentElement).toHaveClass("tw-shrink-0");
+    expect(balance.parentElement).toHaveClass("tw-shrink-0", "tw-max-w-full");
+    const metadata = balance.parentElement?.parentElement;
+    expect(metadata).toHaveClass(
+      "tw-flex-wrap",
+      "max-sm:[&>div:first-child>span]:tw-min-h-5"
+    );
+    expect(metadata).not.toHaveClass("max-sm:tw-flex-nowrap");
+    expect(metadata).not.toHaveClass("max-sm:[&>div:first-child>span]:tw-h-5");
     expect(balance.parentElement?.parentElement).toHaveClass(
       "tw-justify-center",
       "tw-w-full"

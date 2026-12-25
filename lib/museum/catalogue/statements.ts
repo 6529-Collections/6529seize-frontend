@@ -15,13 +15,17 @@ import type {
   RecordProof,
 } from "./types";
 
+/** The instrument kind (`ext.6529networkmuseum.instrument`) of a deed of gift. */
+export const DEED_OF_GIFT_INSTRUMENT = "deed_of_gift";
+
 /**
- * Signed statements in the records: a PRV_DOCUMENT (a title instrument such
- * as a deed of gift, or a purchasing agent's statement) whose payload carries
- * the signed text, the signature and the signer. Field names follow the
- * Museum's release 3 mapping and accept a few spellings so the page renders
- * as soon as the record is on chain. A statement without a well-formed
- * address and 65-byte signature is not shown.
+ * Signed statements in the records: a PRV_DOCUMENT whose payload carries the
+ * signed text, the signature and the signer. A deed of gift transfers title;
+ * other signed statements, such as a donor's statement of a gift of funds or
+ * a purchasing agent's statement, do not. Field names follow the Museum's
+ * release 3 mapping and accept a few spellings so the page renders as soon
+ * as the record is on chain. A statement without a well-formed address and
+ * 65-byte signature is not shown.
  */
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/u;
@@ -58,6 +62,29 @@ function httpsLinks(value: unknown): CatalogueLink[] {
       return { label: text(object?.["label"]) ?? new URL(href).host, href };
     })
     .filter((link): link is CatalogueLink => link !== null);
+}
+
+/** A title that opens as a deed's does: "Deed of Gift, …". */
+const DEED_TITLE = /^deed of gift\b/iu;
+
+/**
+ * The instrument kind of a statement in the signature-block shape, whose
+ * `instrument` is a title ("Deed of Gift, …"), not a kind: the kind the
+ * record gives in `ext.6529networkmuseum.instrument`, as the other shape
+ * does, else a deed of gift when the title opens as a deed's does. A title
+ * that only mentions a gift, such as a donor's statement of a gift of funds,
+ * names no kind. The block's own fields give no kind: on a signature object
+ * a bare `kind` can name the signature, not the instrument.
+ */
+function blockInstrument(
+  record: OnchainMuseumRecord,
+  title: string | null
+): string | null {
+  const kind = text(museumExt(record)?.["instrument"]);
+  if (kind !== null) return kind;
+  return title !== null && DEED_TITLE.test(title.trim())
+    ? DEED_OF_GIFT_INSTRUMENT
+    : null;
 }
 
 /** The signature block of a payload: `body.signature` as an object, or flat fields. */
@@ -121,6 +148,7 @@ function extStatement(
     return null;
   return {
     title: cleanLabel(bodyText(record, "title") ?? label),
+    instrument: text(ext["instrument"]),
     message,
     signature: signature as Hex,
     scheme: "eip191",
@@ -153,8 +181,10 @@ export function signedStatementOf(
   if (!SIGNATURE.test(signature) || !ADDRESS.test(signer)) return null;
   const scheme = text(block["scheme"] ?? block["signature_scheme"]) ?? "eip191";
   if (!/eip-?191|personal_sign/iu.test(scheme)) return null;
+  const title = text(block["instrument"] ?? block["title"]);
   return {
-    title: cleanLabel(text(block["instrument"] ?? block["title"]) ?? label),
+    title: cleanLabel(title ?? label),
+    instrument: blockInstrument(record, title),
     message,
     signature: signature as Hex,
     scheme: "eip191",

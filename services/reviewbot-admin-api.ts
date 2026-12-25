@@ -70,21 +70,21 @@ const budgetPolicyStatusSchema = z.object({
   enabled: z.boolean().default(true),
   utilization: z
     .object({
-      daily: budgetPeriodStatusSchema.default({
+      daily: budgetPeriodStatusSchema.prefault({
         budgetUsd: null,
         overBudget: false,
         percentUsed: null,
         remainingUsd: null,
         usedUsd: 0,
       }),
-      weekly: budgetPeriodStatusSchema.default({
+      weekly: budgetPeriodStatusSchema.prefault({
         budgetUsd: null,
         overBudget: false,
         percentUsed: null,
         remainingUsd: null,
         usedUsd: 0,
       }),
-      monthly: budgetPeriodStatusSchema.default({
+      monthly: budgetPeriodStatusSchema.prefault({
         budgetUsd: null,
         overBudget: false,
         percentUsed: null,
@@ -92,7 +92,7 @@ const budgetPolicyStatusSchema = z.object({
         usedUsd: 0,
       }),
     })
-    .default({}),
+    .prefault({}),
 });
 
 const budgetStatusSchema = z.object({
@@ -142,7 +142,7 @@ const modelPriceStatusSchema = z.object({
       }),
       prices: z.array(modelPriceRowSchema).default([]),
     })
-    .default({}),
+    .prefault({}),
 });
 
 const alertStatusSchema = z.object({
@@ -159,14 +159,22 @@ const alertStatusSchema = z.object({
           budgetWarningPercent: safeNumberSchema,
           budgetCriticalPercent: safeNumberSchema,
         })
-        .default({}),
+        .default({
+          enabled: false,
+          budgetWarningPercent: 0,
+          budgetCriticalPercent: 0,
+        }),
       jobHealth: z
         .object({
           enabled: z.boolean().catch(false),
           failureThreshold: safeIntegerSchema,
           staleClaimThreshold: safeIntegerSchema,
         })
-        .default({}),
+        .default({
+          enabled: false,
+          failureThreshold: 0,
+          staleClaimThreshold: 0,
+        }),
       notifier: z
         .object({
           mode: z.string().catch("disabled"),
@@ -176,9 +184,9 @@ const alertStatusSchema = z.object({
           sesFromConfigured: z.boolean().catch(false).optional(),
           sesRecipientCount: safeIntegerSchema.optional(),
         })
-        .default({}),
+        .default({ mode: "disabled", failClosed: false }),
     })
-    .default({}),
+    .prefault({ enabled: false }),
 });
 
 const runtimeStatusSchema = z.object({
@@ -261,6 +269,10 @@ export type ReviewbotRuntimeStatus = z.infer<typeof runtimeStatusSchema>;
 export type ReviewbotJobEvents = z.infer<typeof jobEventsSchema>;
 export type ReviewbotRunClaims = z.infer<typeof runClaimsSchema>;
 
+export type ReviewbotAdminFailure =
+  | { readonly kind: "http"; readonly status: number }
+  | { readonly kind: "invalid" | "load" };
+
 export type ReviewbotAdminEndpoint<T> =
   | {
       readonly status: "ok";
@@ -268,6 +280,7 @@ export type ReviewbotAdminEndpoint<T> =
     }
   | {
       readonly status: "unavailable";
+      readonly failure: ReviewbotAdminFailure;
       readonly message: string;
     };
 
@@ -579,6 +592,7 @@ async function requestAdminEndpoint<Schema extends z.ZodTypeAny>({
     if (!response.ok) {
       return {
         status: "unavailable",
+        failure: { kind: "http", status: response.status },
         message: `6529bot admin endpoint returned HTTP ${response.status}.`,
       };
     }
@@ -588,6 +602,7 @@ async function requestAdminEndpoint<Schema extends z.ZodTypeAny>({
     if (!parsed.success) {
       return {
         status: "unavailable",
+        failure: { kind: "invalid" },
         message: "6529bot admin endpoint returned an unexpected shape.",
       };
     }
@@ -599,6 +614,7 @@ async function requestAdminEndpoint<Schema extends z.ZodTypeAny>({
   } catch {
     return {
       status: "unavailable",
+      failure: { kind: "load" },
       message: "6529bot admin endpoint could not be loaded.",
     };
   } finally {

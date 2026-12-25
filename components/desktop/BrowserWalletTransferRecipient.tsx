@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { getAddress } from "viem";
 import { usePublicClient } from "wagmi";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import {
   commonApiFetch,
   getStructuredApiErrorStatus,
 } from "@/services/api/common-api";
+import { useCheckResult } from "./requestScopedState";
 
 type Locale = ReturnType<typeof useBrowserLocale>;
 
@@ -62,45 +63,47 @@ function useIdentity(recipient: string): IdentityFact {
   return tagged?.key === recipient ? tagged.fact : { kind: "checking" };
 }
 
+async function readCode(
+  client: NonNullable<ReturnType<typeof usePublicClient>>,
+  recipient: string
+): Promise<CodeFact> {
+  try {
+    const code = await client.getCode({ address: getAddress(recipient) });
+    return { kind: code && code !== "0x" ? "contract" : "account" };
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
+
 function useCode(chainId: number, recipient: string): CodeFact {
   const client = usePublicClient({ chainId });
-  const [tagged, setTagged] = useState<Tagged<CodeFact> | null>(null);
-  const key = `${chainId}:${recipient}`;
-  useEffect(() => {
-    if (!client) return undefined;
-    let active = true;
-    const run = async () => {
-      let fact: CodeFact;
-      try {
-        const code = await client.getCode({ address: getAddress(recipient) });
-        fact = { kind: code && code !== "0x" ? "contract" : "account" };
-      } catch {
-        fact = { kind: "unavailable" };
-      }
-      if (active) setTagged({ key, fact });
-    };
-    void run();
-    return () => {
-      active = false;
-    };
-  }, [client, recipient, key]);
+  const result = useCheckResult(
+    `${chainId}:${recipient}`,
+    client?.uid ?? null,
+    client ? () => readCode(client, recipient) : null,
+    0
+  );
   if (!client) return { kind: "unavailable" };
-  return tagged?.key === key ? tagged.fact : { kind: "checking" };
+  return result ?? { kind: "checking" };
 }
 
 /** `0x` and the checksummed address in groups of four characters. */
-function groupAddress(address: string): readonly string[] {
+export function groupAddress(address: string): readonly string[] {
   const body = getAddress(address).slice(2);
   return ["0x", ...(body.match(/.{1,4}/g) ?? [])];
 }
 
-function identityText(locale: Locale, fact: IdentityFact): string {
+function identityText(locale: Locale, fact: IdentityFact): ReactNode {
   switch (fact.kind) {
     case "checking":
       return t(locale, "browserConnector.tx.transfer.identityChecking");
     case "found":
-      return t(locale, "browserConnector.tx.transfer.identity", {
-        name: fact.name,
+      return tRich(locale, "browserConnector.tx.transfer.identity", {
+        name: (
+          <bdi key="name" dir="auto">
+            {fact.name}
+          </bdi>
+        ),
       });
     case "none":
       return t(locale, "browserConnector.tx.transfer.identityNone");
@@ -113,7 +116,7 @@ function identityText(locale: Locale, fact: IdentityFact): string {
  * The recipient of an NFT transfer, for the browser page: the address in
  * full (checksummed, in groups of four), the 6529 profile it belongs to
  * (labelled as 6529 profile data, not part of the transaction), a warning
- * when it is a contract, and the box the user must tick before Send.
+ * for contracts and incomplete checks, and the box to tick before Send.
  */
 export default function BrowserWalletTransferRecipient({
   locale,
@@ -134,6 +137,7 @@ export default function BrowserWalletTransferRecipient({
   const identity = useIdentity(recipient);
   const code = useCode(chainId, recipient);
   const groups = groupAddress(recipient);
+  const codeId = `${checkboxId}-code`;
   return (
     <div className="tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-amber-400/60 tw-bg-amber-950/40 tw-p-3 tw-text-amber-100">
       <p className="tw-m-0 tw-font-semibold">
@@ -142,6 +146,7 @@ export default function BrowserWalletTransferRecipient({
       <p
         className="tw-m-0 tw-flex tw-flex-wrap tw-gap-x-2 tw-font-mono tw-text-lg tw-text-white"
         aria-label={getAddress(recipient)}
+        dir="ltr"
       >
         {groups.map((group, index) => (
           // Groups repeat ("0000"); their position identifies them.
@@ -154,17 +159,23 @@ export default function BrowserWalletTransferRecipient({
       <p className="tw-m-0 tw-text-sm tw-text-amber-200">
         {t(locale, "browserConnector.tx.transfer.identityNote")}
       </p>
-      {code.kind === "contract" && (
+      {code.kind === "checking" && (
+        <p id={codeId} role="status" className="tw-m-0 tw-font-semibold">
+          {t(locale, "browserConnector.tx.transfer.codeChecking")}
+        </p>
+      )}
+      {(code.kind === "contract" || code.kind === "unavailable") && (
         <p
+          id={codeId}
           role="alert"
           className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-red tw-p-3 tw-font-semibold tw-text-white"
         >
-          {t(locale, "browserConnector.tx.transfer.contract")}
-        </p>
-      )}
-      {code.kind === "unavailable" && (
-        <p className="tw-m-0 tw-text-sm">
-          {t(locale, "browserConnector.tx.transfer.codeUnavailable")}
+          {t(
+            locale,
+            code.kind === "contract"
+              ? "browserConnector.tx.transfer.contract"
+              : "browserConnector.tx.transfer.codeCheckFailed"
+          )}
         </p>
       )}
       <label
@@ -174,6 +185,7 @@ export default function BrowserWalletTransferRecipient({
         <input
           id={checkboxId}
           type="checkbox"
+          aria-describedby={code.kind === "account" ? undefined : codeId}
           checked={confirmed}
           onChange={(event) => onConfirmedChange(event.target.checked)}
           className="tw-size-5 tw-shrink-0"

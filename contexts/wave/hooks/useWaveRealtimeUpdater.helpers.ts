@@ -9,7 +9,10 @@ import type { ApiDropPart } from "@/generated/models/ApiDropPart";
 import type { Drop, ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { DropSize } from "@/helpers/waves/drop.helpers";
 import { ApiDropType } from "@/generated/models/ApiDropType";
-import { fetchDropByIdBatched } from "@/services/api/drop-api";
+import {
+  fetchDropByIdBatched,
+  isDropFromCurrentBlockVersion,
+} from "@/services/api/drop-api";
 
 import type { WaveDataStoreUpdater, WaveMessages } from "./types";
 import { WebSocketStatus } from "@/services/websocket/WebSocketTypes";
@@ -277,16 +280,26 @@ interface CanonicalDropUpdateParams {
   readonly updateData: WaveDataStoreUpdater["updateData"];
 }
 
-const applyCanonicalDropUpdate = async ({
-  dropId,
-  existingDrop,
-  waveId,
-  type,
-  options,
-  queryClient,
-  updateData,
-}: CanonicalDropUpdateParams): Promise<void> => {
-  const apiDrop = options.canonicalDrop ?? (await fetchDropByIdBatched(dropId));
+const applyCanonicalDropUpdate = async (
+  params: CanonicalDropUpdateParams
+): Promise<void> => {
+  const {
+    dropId,
+    existingDrop,
+    waveId,
+    type,
+    options,
+    queryClient,
+    updateData,
+  } = params;
+  const prefetched = options.canonicalDrop;
+  const apiDrop =
+    prefetched && isDropFromCurrentBlockVersion(prefetched)
+      ? prefetched
+      : await fetchDropByIdBatched(dropId);
+  if (!isDropFromCurrentBlockVersion(apiDrop)) {
+    return applyCanonicalDropUpdate(params);
+  }
   const preferExistingPollVote = options.preferExistingPollVote;
   const reconciledApiDrop =
     preferExistingPollVote === undefined
@@ -308,6 +321,7 @@ const applyCanonicalDropUpdate = async ({
 
   updateData({
     key: waveId,
+    realtime: true,
     drops: [
       {
         ...reconciledApiDrop,

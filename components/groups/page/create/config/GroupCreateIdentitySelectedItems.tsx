@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import Image from "next/image";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
@@ -20,8 +22,9 @@ export default function GroupCreateIdentitySelectedItems({
   onRemove,
   variant = "default",
   handlePrefix = "",
-  getRemoveLabel = () => "Remove",
+  getRemoveLabel,
 }: GroupCreateIdentitySelectedItemsProps) {
+  const locale = useBrowserLocale();
   const isInlineQuiet = variant === "inlineQuiet";
   const isInline = variant === "inline" || isInlineQuiet;
   const isQuickTag = variant === "quickTag";
@@ -99,7 +102,13 @@ export default function GroupCreateIdentitySelectedItems({
                         identity.pfp,
                         ImageScale.W_AUTO_H_50
                       )}
-                      alt={`Profile picture for ${identity.handle ?? "selected profile"}`}
+                      alt={
+                        !identity.handle
+                          ? t(locale, "groups.members.selectedPicture")
+                          : t(locale, "groups.members.profilePicture", {
+                              name: identity.handle,
+                            })
+                      }
                       fill
                       unoptimized
                       sizes="28px"
@@ -123,7 +132,9 @@ export default function GroupCreateIdentitySelectedItems({
               onClick={() => onRemove(identity.wallet)}
               className={removeClass}
             >
-              <span className="tw-sr-only">{getRemoveLabel(identity)}</span>
+              <span className="tw-sr-only">
+                {getRemoveLabel?.(identity) ?? t(locale, "common.remove")}
+              </span>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"

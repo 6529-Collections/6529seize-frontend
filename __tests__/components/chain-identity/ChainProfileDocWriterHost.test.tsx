@@ -22,7 +22,8 @@ jest.mock("@/hooks/useBrowserLocale", () => ({
 const config = {} as Config;
 const writer = {
   availableSigners: jest.fn(async () => ["wallet"] as const),
-  replaceProfileDoc: jest.fn(async () => ({ txId: "0x01" })),
+  // Done once a block holds it; final in a few minutes.
+  replaceProfileDoc: jest.fn(async () => ({ txId: "0x01", final: false })),
 };
 
 const host = () =>
@@ -47,6 +48,7 @@ it("registers the chain writer for the site builder once identities have moved",
     new Map(current ?? []);
   await expect(registered!.replaceProfileDoc(edit, "wallet")).resolves.toEqual({
     txId: "0x01",
+    final: false,
   });
   expect(chainProfileDocWriter).toHaveBeenCalledWith(config, expect.any(Function));
   // The chain's refusals reach the site builder in the page's words.

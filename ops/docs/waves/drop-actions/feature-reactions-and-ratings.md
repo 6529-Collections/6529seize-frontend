@@ -30,9 +30,10 @@ rolls back if the request fails.
   Escape, or clicking dismisses them. Touch uses the drop action menu.
 - Use `Add Reaction` / `Update Reaction` to open the emoji picker.
 - Click or tap a reaction chip to toggle that same reaction.
-- Open reaction details from:
-  - desktop tooltip overflow (`and N others`)
-  - long press on a reaction chip on touch devices
+- To see who reacted, open **Reactions** without changing your reaction.
+  - With a keyboard, focus an enabled reaction chip and press `Down Arrow`.
+  - With a mouse, hover over a chip and select `+N more` if it appears.
+  - On a touchscreen, press and hold a chip.
 - When rating is visible, set value with `+` / `-` and submit with clap.
 
 ## User Journey
@@ -43,7 +44,7 @@ rolls back if the request fails.
    - choosing a new emoji replaces your previous reaction
    - choosing your current emoji removes your reaction
 4. Reaction chips show emoji + count. Desktop tooltip previews up to 3 profiles.
-5. If more profiles reacted, `and N others` opens **Reactions**.
+5. If more profiles reacted, **+N more** opens **Reactions**.
 6. In **Reactions**, pick an emoji on the left and review profile rows on the
    right.
 7. If rating controls are visible, adjust value with `+` / `-` and press clap.
@@ -123,11 +124,11 @@ rolls back if the request fails.
 - If rating is visible but the viewer has no available credit, clap stays visible
   in a disabled state with a tooltip.
 
-### Localization fallback debt
+### Language support
 
-- Quick-reaction action text and the thumbs-up fallback name follow the browser
-  locale. Other emoji names come from the emoji data. Other drop action labels
-  retain the existing English copy; the frontend i18n backlog owns that debt.
+Reaction prompts, the default thumbs-up label and Drop controls such as
+`Copy link` and `Edit` follow your browser language. Other emoji names come
+from the emoji data. Missing translations appear in English.
 
 ## Related Pages
 

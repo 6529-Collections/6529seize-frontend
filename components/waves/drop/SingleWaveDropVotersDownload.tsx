@@ -7,9 +7,10 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import useDownloader from "@/hooks/useDownloader";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import { getAuthJwt, getStagingAuth } from "@/services/auth/auth.utils";
 import { sanitizeErrorForUser } from "@/utils/error-sanitizer";
-import { ArrowDownTrayIcon } from "@heroicons/react/24/outline";
+import { ArrowDownTrayIcon, ShareIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect } from "react";
 
 const getSafeCsvFilenameId = (dropId: string): string => {
@@ -23,13 +24,18 @@ const getSafeCsvFilenameId = (dropId: string): string => {
 
 const getVisibleLabelKey = (
   isInProgress: boolean,
-  isCapacitor: boolean
+  sharePanelOnly: boolean
 ): MessageKey => {
   if (isInProgress) {
     return "waves.voteInsights.downloading";
   }
-  return isCapacitor ? "media.saveOrShare" : "waves.voteInsights.downloadAll";
+  return sharePanelOnly
+    ? "media.saveOrShare"
+    : "waves.voteInsights.downloadAll";
 };
+
+const BUTTON_CLASS =
+  "tw-relative tw-z-10 tw-h-8 tw-w-8 tw-p-0 tw-text-xs !tw-font-medium sm:tw-w-auto sm:tw-px-2.5";
 
 export function SingleWaveDropVotersDownload({
   dropId,
@@ -39,7 +45,16 @@ export function SingleWaveDropVotersDownload({
   const locale = useBrowserLocale();
   const { isCapacitor } = useCapacitor();
   const { setToast } = useAuth();
-  const { download, error: downloadError, isInProgress } = useDownloader();
+  const {
+    download,
+    share,
+    canSaveToDevice,
+    error: downloadError,
+    isInProgress,
+  } = useDownloader();
+  // The phone apps hand the file to the system share panel, unless they save
+  // to the device; those download for real and offer Share as well.
+  const sharePanelOnly = isCapacitor && !canSaveToDevice;
   const downloadUrl = apiUrl(
     `/api/v2/drops/${encodeURIComponent(dropId)}/votes/download`
   );
@@ -75,18 +90,29 @@ export function SingleWaveDropVotersDownload({
     });
   }, [downloadError, locale, setToast]);
 
-  const onDownloadAllVotes = useCallback(async () => {
-    if (isInProgress) {
-      return;
-    }
+  const runVotesAction = useCallback(
+    async (action: typeof download) => {
+      if (isInProgress) {
+        return;
+      }
 
-    const safeId = getSafeCsvFilenameId(dropId);
-    await download(downloadUrl, `drop-votes-${safeId}.csv`, undefined, {
-      headers: buildDownloadHeaders(),
-    });
-  }, [buildDownloadHeaders, download, downloadUrl, dropId, isInProgress]);
+      const safeId = getSafeCsvFilenameId(dropId);
+      await action(downloadUrl, `drop-votes-${safeId}.csv`, undefined, {
+        headers: buildDownloadHeaders(),
+      });
+    },
+    [buildDownloadHeaders, downloadUrl, dropId, isInProgress]
+  );
+  const onDownloadAllVotes = useCallback(
+    () => runVotesAction(download),
+    [download, runVotesAction]
+  );
+  const onShareAllVotes = useCallback(
+    () => runVotesAction(share),
+    [runVotesAction, share]
+  );
 
-  return (
+  const downloadButton = (
     <Button
       type="button"
       onClick={onDownloadAllVotes}
@@ -94,19 +120,42 @@ export function SingleWaveDropVotersDownload({
       variant="tertiary"
       size={null}
       aria-label={
-        // The phone apps hand the file to the system share panel.
-        isCapacitor
+        sharePanelOnly
           ? t(locale, "waves.voteInsights.saveOrShareAllVoters")
           : t(locale, "waves.voteInsights.downloadAllVoters")
       }
-      className="tw-relative tw-z-10 tw-h-8 tw-w-8 tw-p-0 tw-text-xs !tw-font-medium sm:tw-w-auto sm:tw-px-2.5"
+      className={BUTTON_CLASS}
     >
       <span className="tw-hidden sm:tw-inline">
-        {t(locale, getVisibleLabelKey(isInProgress, isCapacitor))}
+        {t(locale, getVisibleLabelKey(isInProgress, sharePanelOnly))}
       </span>
       {!isInProgress && (
         <ArrowDownTrayIcon className="tw-size-4 sm:tw-hidden" />
       )}
     </Button>
+  );
+
+  if (!canSaveToDevice) {
+    return downloadButton;
+  }
+
+  return (
+    <>
+      {downloadButton}
+      <Button
+        type="button"
+        onClick={onShareAllVotes}
+        disabled={isInProgress}
+        variant="tertiary"
+        size={null}
+        aria-label={t(locale, "saveToDevice.shareAllVoters")}
+        className={BUTTON_CLASS}
+      >
+        <span className="tw-hidden sm:tw-inline">
+          {t(locale, "saveToDevice.share")}
+        </span>
+        <ShareIcon className="tw-size-4 sm:tw-hidden" aria-hidden="true" />
+      </Button>
+    </>
   );
 }

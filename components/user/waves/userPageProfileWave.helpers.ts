@@ -14,7 +14,10 @@ import {
   isWaveDirectMessage,
 } from "@/helpers/waves/wave.helpers";
 import type { CreateWaveConfig } from "@/types/waves.types";
-import { formatNumber } from "@/i18n/format";
+import { formatInteger, formatNumber } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
+import { formatWaveCount } from "@/i18n/wave-counts";
 import type { SupportedLocale } from "@/i18n/locales";
 
 type ApiErrorLike = {
@@ -104,7 +107,7 @@ export const getProfileCurationSourceWaveRequest = ({
       adminCanDeleteDrops: true,
     },
     voting: {
-      type: ApiWaveCreditType.TdhPlusXtdh,
+      type: ApiWaveCreditType.Tdh,
       creditScope: ApiWaveCreditScope.Wave,
       category: null,
       profileId: null,
@@ -221,49 +224,69 @@ export const resolveProfileCuration = (
 };
 
 export const getProfileCurationTitle = (
-  profileCuration: ApiWaveCuration | null
+  profileCuration: ApiWaveCuration | null,
+  locale: SupportedLocale
 ): string => {
   const trimmedTitle = profileCuration?.name.trim() ?? "";
-  return trimmedTitle.length > 0 ? trimmedTitle : "Curation";
+  return trimmedTitle.length > 0
+    ? trimmedTitle
+    : t(locale, "profileCuration.header.fallbackTitle");
 };
 
 export const getOfficialWaveMetadataLabel = (
   wave: ApiWave,
-  locale?: SupportedLocale
+  locale: SupportedLocale,
+  variant: "desktop" | "mobile"
 ): string => {
-  const sourcePostLabel =
-    wave.metrics.drops_count === 1 ? "source post" : "source posts";
-
-  return [
-    `${locale ? formatNumber(locale, wave.metrics.drops_count) : wave.metrics.drops_count} ${sourcePostLabel}`,
-    `${locale ? formatNumber(locale, wave.metrics.subscribers_count) : wave.metrics.subscribers_count} joined`,
-  ].join(" • ");
+  const useGrouping = variant === "mobile";
+  const { drops_count: posts, subscribers_count: joined } = wave.metrics;
+  return t(locale, "profileDisplay.waveCounts", {
+    posts: formatWaveCount(
+      locale,
+      "profileDisplay.curations.sourcePosts",
+      posts,
+      { useGrouping }
+    ),
+    joined: t(locale, "profileDisplay.waveParticipants", {
+      count: useGrouping
+        ? formatInteger(locale, joined)
+        : formatNumber(locale, joined, { useGrouping }),
+    }),
+  });
 };
 
 const getMissingCurationConfig = (
-  canManageOwnOfficialWave: boolean
+  canManageOwnOfficialWave: boolean,
+  locale: SupportedLocale
 ): EmptyStateConfig =>
   canManageOwnOfficialWave
     ? {
-        title: "Nothing curated here yet",
-        message: "Create a curation to start adding profile posts here.",
+        title: t(locale, "profileDisplay.curations.noCurationOwner"),
+        message: t(locale, "profileDisplay.curations.noCurationOwnerHint"),
       }
     : {
-        title: "No Curations yet",
-        message: "This profile hasn't curated anything here yet.",
+        title: t(locale, "profileDisplay.curations.noCuration"),
+        message: t(locale, "profileDisplay.curations.noCurationHint"),
       };
 
 const getEmptyDropsConfig = (
   canManageOwnOfficialWave: boolean,
-  curationTitle: string
-): EmptyStateConfig => ({
-  title: canManageOwnOfficialWave
-    ? `Nothing in ${curationTitle} yet`
-    : "No curated posts yet",
-  message: canManageOwnOfficialWave
-    ? `Add a post to start "${curationTitle}".`
-    : "This profile hasn't added any posts to this Curation yet.",
-});
+  curationTitle: string,
+  locale: SupportedLocale
+): EmptyStateConfig =>
+  canManageOwnOfficialWave
+    ? {
+        title: t(locale, "profileDisplay.curations.emptyOwner", {
+          title: curationTitle,
+        }),
+        message: t(locale, "profileDisplay.curations.emptyOwnerHint", {
+          title: curationTitle,
+        }),
+      }
+    : {
+        title: t(locale, "profileDisplay.curations.empty"),
+        message: t(locale, "profileDisplay.curations.emptyHint"),
+      };
 
 export const resolveWavePickerViewState = ({
   createdWaves,
@@ -315,6 +338,7 @@ export const resolveWavePickerViewState = ({
 };
 
 export const resolveProfileCurationViewState = ({
+  locale,
   areCurationsError,
   areCurationsLoading,
   canManageOwnOfficialWave,
@@ -329,6 +353,7 @@ export const resolveProfileCurationViewState = ({
   hasNextPage,
   isFetchingNextPage,
 }: {
+  readonly locale: SupportedLocale;
   readonly areCurationsError: boolean;
   readonly areCurationsLoading: boolean;
   readonly canManageOwnOfficialWave: boolean;
@@ -354,7 +379,7 @@ export const resolveProfileCurationViewState = ({
   if (!profileCuration) {
     return {
       kind: "no_curation",
-      emptyState: getMissingCurationConfig(canManageOwnOfficialWave),
+      emptyState: getMissingCurationConfig(canManageOwnOfficialWave, locale),
     };
   }
 
@@ -375,7 +400,8 @@ export const resolveProfileCurationViewState = ({
       kind: "empty_drops",
       emptyState: getEmptyDropsConfig(
         canManageOwnOfficialWave,
-        getProfileCurationTitle(profileCuration)
+        getProfileCurationTitle(profileCuration, locale),
+        locale
       ),
     };
   }

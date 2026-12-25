@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import DropPartMarkdownWithPropLogger from "@/components/drops/view/part/DropPartMarkdownWithPropLogger";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import UserCICAndLevel, {
@@ -118,6 +120,7 @@ function getQuoteContainerAccessibility(
 const WaveDropQuoteProfilePicture: React.FC<
   WaveDropQuoteProfilePictureProps
 > = ({ drop }) => {
+  const locale = useBrowserLocale();
   if (!drop) {
     return (
       <div className="tw-h-full tw-w-full tw-max-w-full tw-animate-pulse tw-overflow-hidden tw-rounded-md tw-bg-iron-900" />
@@ -134,7 +137,9 @@ const WaveDropQuoteProfilePicture: React.FC<
       <div className="tw-relative tw-h-full tw-w-full">
         <Image
           src={resolvedPfp}
-          alt={`${drop.author.handle ?? drop.author.primary_address}'s profile picture`}
+          alt={t(locale, "common.profilePicture", {
+            name: drop.author.handle ?? drop.author.primary_address,
+          })}
           fill
           sizes="24px"
           className="tw-rounded-md tw-bg-transparent tw-object-cover"
@@ -209,7 +214,7 @@ function WaveDropQuoteBody({
             {drop && waveHref && (
               <Link
                 href={waveHref}
-                className="tw-block tw-rounded-sm tw-text-xs tw-leading-4 tw-text-iron-400 tw-no-underline tw-transition tw-duration-300 tw-ease-out [overflow-wrap:anywhere] hover:tw-text-iron-300 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+                className="tw-block tw-min-h-6 tw-rounded-sm tw-text-xs tw-leading-6 tw-text-iron-400 tw-no-underline tw-transition tw-duration-300 tw-ease-out [overflow-wrap:anywhere] hover:tw-text-iron-300 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
               >
                 {drop.wave.name}
               </Link>

@@ -1,4 +1,3 @@
-import { installGroupGrantFixtures } from "../support/groupGrantFixtures";
 import {
   downloadControlName,
   installSurfaceSimulation,
@@ -265,7 +264,6 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
       "Rep",
       "Required NFTs",
       "Collection Access",
-      "xTDH Grant",
     ];
     await expect(
       filter
@@ -355,12 +353,7 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
       }));
       expect(widths.button).toBeCloseTo(widths.content ?? 0, 0);
     }
-    for (const name of [
-      "Identities",
-      "Required NFTs",
-      "Collection Access",
-      "xTDH Grant",
-    ]) {
+    for (const name of ["Identities", "Required NFTs", "Collection Access"]) {
       await openCriterion(name);
       await expect(filter.getByRole("region", { name })).toBeVisible();
       await expect
@@ -381,32 +374,9 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
         await expect(choices).toBeInViewport({ ratio: 1 });
       }
     }
-    const clearGrantFilters = filter.getByRole("button", {
-      name: "Clear filters",
-      exact: true,
-    });
-    const collectionName = filter.getByRole("textbox", {
-      name: "Collection name",
-    });
-    await expect(clearGrantFilters).toHaveCount(0);
-    await collectionName.fill("Memes");
-    await expect(clearGrantFilters).toBeVisible();
-    await clearGrantFilters.click();
-    await expect(collectionName).toHaveValue("");
-    await expect(clearGrantFilters).toHaveCount(0);
-    await filter.getByRole("tab", { name: "Pending", exact: true }).click();
-    await expect(clearGrantFilters).toHaveCount(0);
-    await collectionName.fill("Memes");
-    await expect(clearGrantFilters).toBeVisible();
-    await clearGrantFilters.click();
     await expect(
-      filter.getByRole("tab", { name: "Pending", exact: true })
-    ).toHaveAttribute("aria-selected", "true");
-    await expect(
-      filter.getByRole("tab", { name: "Pending", exact: true })
-    ).toBeFocused();
-    await expect(collectionName).toHaveValue("");
-    await expect(clearGrantFilters).toHaveCount(0);
+      filter.getByRole("button", { name: /xTDH Grant/i })
+    ).toHaveCount(0);
     await expect(apply).toBeDisabled();
     await openCriterion("Level");
     await levelInput.fill("10");
@@ -473,9 +443,7 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
     await expect(apply).toBeEnabled();
     await expect(apply).toBeInViewport({ ratio: 1 });
     await openCriterion("TDH");
-    await filter
-      .getByRole("spinbutton", { name: "TDH + xTDH at least" })
-      .fill("1000");
+    await filter.getByRole("spinbutton", { name: "TDH at least" }).fill("1000");
     await openCriterion("Collection Access");
     for (const name of ["Gradients", "Memes", "Memelab", "Nextgen"]) {
       await filter
@@ -488,7 +456,7 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
     });
     await expect(criteriaTags.getByRole("listitem")).toHaveCount(6);
     await expect(
-      criteriaTags.getByText("TDH + xTDH at least 1,000", { exact: true })
+      criteriaTags.getByText("TDH at least 1,000", { exact: true })
     ).toBeVisible();
     await expect(apply).toBeInViewport({ ratio: 1 });
     await expectNoHorizontalOverflow(page);
@@ -589,8 +557,23 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
   }) => {
     await page.setViewportSize({ width: 390, height: 620 });
     await gotoReady(page, "/network");
-    await openGroupFilters(page);
     const filter = page.getByRole("dialog", { name: "Filter Network" });
+    const opener = page.getByRole("button", { name: "Open group filters" });
+    await expect(opener).toBeEnabled();
+    await opener.press("Enter");
+    await expect(filter).toBeFocused();
+    const surface = page
+      .getByRole("dialog", { name: "Filter Network" })
+      .locator(".mobile-wrapper-dialog > div")
+      .filter({
+        has: page.getByRole("heading", { name: "Filter Network" }),
+      });
+    await expect(surface).toBeInViewport();
+    await expect(surface).toHaveCSS("outline-style", "solid");
+    await expect(surface).toHaveCSS("outline-width", "2px");
+    await page.keyboard.press("Escape");
+    await expect(opener).toBeFocused();
+    await openGroupFilters(page);
     const choices = filter.getByRole("group", { name: "Filter Network" });
     const level = filter.getByRole("spinbutton", { name: "Level at least" });
     await choices.getByRole("button", { name: "Level", exact: true }).click();
@@ -657,119 +640,46 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
     await expect(level).toHaveValue("10");
   });
 
-  test("scrolls mobile grant filters and paginated results together", async ({
+  test("keeps mobile Network filters on TDH and avoids retired grant searches", async ({
     page,
-    isMobile,
   }) => {
-    const requestedPages = await installGroupGrantFixtures(page);
-    // The synthetic grant has no real audience; keep its read-only preview local.
-    await page.route("**/api/groups/preview-members?**", (route) =>
-      route.fulfill({ json: { data: [], count: 0, page: 1, next: false } })
-    );
+    const searches: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.endsWith("/xtdh/grants"))
+        searches.push(request.url());
+    });
     await page.setViewportSize({ width: 390, height: 620 });
     await gotoReady(page, "/network");
     await openGroupFilters(page);
     const filter = page.getByRole("dialog", { name: "Filter Network" });
-    await filter
-      .getByRole("button", { name: "xTDH Grant", exact: true })
-      .click();
-    const editor = filter.getByRole("region", {
-      name: "xTDH Grant",
+    await expect(
+      filter.getByRole("button", { name: /xTDH Grant/i })
+    ).toHaveCount(0);
+    await filter.getByRole("button", { name: "TDH", exact: true }).click();
+    const editor = filter.getByRole("region", { name: "TDH", exact: true });
+    await expect(editor.getByRole("tablist")).toHaveCount(0);
+    const limit = editor.getByRole("spinbutton", {
+      name: "TDH at least",
       exact: true,
     });
-    const cards = editor.getByRole("button", { name: /Scroll collection / });
-    const loadMore = editor.getByRole("button", {
-      name: "Load more",
-      exact: true,
-    });
-    const collectionName = editor.getByRole("textbox", {
-      name: "Collection name",
-    });
-    await expect(cards).toHaveCount(20);
-    await expect(collectionName).toBeInViewport();
-    const statusTabs = editor.getByRole("tablist", {
-      name: "Filter by status",
-    });
-    const statusBounds = await statusTabs.boundingBox();
-    const inputBounds = await collectionName.boundingBox();
-    expect(statusBounds!.width).toBeCloseTo(inputBounds!.width, 0);
-    const lastStatusBounds = await statusTabs
-      .getByRole("tab", { name: "Failed", exact: true })
-      .boundingBox();
-    expect(lastStatusBounds!.x + lastStatusBounds!.width).toBeCloseTo(
-      statusBounds!.x + statusBounds!.width - 3,
-      0
-    );
-    await expect(loadMore).not.toBeInViewport();
-    const list = editor.getByRole("list");
-    expect(
-      await list.evaluate((element) => {
-        let ancestor = element.parentElement;
-        let nestedScrollers = 0;
-        while (ancestor && ancestor.tagName !== "SECTION") {
-          if (
-            ["auto", "scroll"].includes(getComputedStyle(ancestor).overflowY) &&
-            ancestor.scrollHeight > ancestor.clientHeight + 1
-          )
-            nestedScrollers++;
-          ancestor = ancestor.parentElement;
-        }
-        return nestedScrollers;
-      })
-    ).toBe(0);
-    const back = filter.getByRole("button", { name: "Back", exact: true });
-    const headerBefore = await back.boundingBox();
-    await loadMore.scrollIntoViewIfNeeded();
-    await expect(collectionName).not.toBeInViewport();
-    await expect(loadMore).toBeInViewport({ ratio: 1 });
-    const lastCardBounds = await cards.last().boundingBox();
-    const loadMoreBounds = await loadMore.boundingBox();
-    expect(loadMoreBounds!.y).toBeGreaterThanOrEqual(
-      lastCardBounds!.y + lastCardBounds!.height
-    );
-    await expect(back).toBeInViewport({ ratio: 1 });
-    expect((await back.boundingBox())!.y).toBeCloseTo(headerBefore!.y, 0);
+    await limit.fill("200");
+    await expect(limit).toHaveValue("200");
     await expect(
       filter.getByRole("button", { name: "Close", exact: true })
     ).toBeInViewport({ ratio: 1 });
     await expect(
       filter.getByRole("button", { name: "Create and use new group" })
     ).toBeInViewport({ ratio: 1 });
-    await loadMore.click();
-    await expect(cards).toHaveCount(22);
-    await expect(loadMore).toHaveCount(0);
-    expect(requestedPages).toEqual([1, 2]);
-    await cards.last().scrollIntoViewIfNeeded();
-    await expect(cards.last()).toBeInViewport({ ratio: 1 });
-    await expectNoHorizontalOverflow(page);
-    if (
-      !(await page.evaluate(() => matchMedia("(any-pointer: coarse)").matches))
-    ) {
-      await page.setViewportSize({ width: 1280, height: 900 });
-      await expect
-        .poll(() =>
-          list.evaluate((element) => element.parentElement?.clientHeight)
-        )
-        .toBe(320);
-    }
-    await cards
-      .last()
-      .getByText("Scroll collection 22", { exact: true })
-      .click();
-    const selection = editor.getByRole("group", {
-      name: "xTDH Grant Beneficiary",
+    await filter.getByRole("button", { name: "Back", exact: true }).click();
+    const configured = filter.getByRole("button", {
+      name: "TDH Configured",
       exact: true,
     });
-    await expect(selection).toBeFocused();
-    await expect(
-      selection.getByText("Scroll collection 22", { exact: true })
-    ).toBeInViewport({ ratio: 1 });
-    await expect(
-      editor.getByRole("textbox", { name: "Collection name" })
-    ).toHaveCount(0);
-    await expect(
-      filter.getByRole("button", { name: "Close", exact: true })
-    ).toBeInViewport({ ratio: 1 });
+    await expect(configured).toBeFocused();
+    await configured.press("Enter");
+    await expect(limit).toHaveValue("200");
+    await expectNoHorizontalOverflow(page);
+    expect(searches).toEqual([]);
   });
 
   test("keeps the mobile sheet header stable while keyboard layout animates", async ({
@@ -784,15 +694,12 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
       "capacitor-ios-sim",
       baseURL
     );
-    await installGroupGrantFixtures(page);
     await gotoReady(page, "/network");
     await openGroupFilters(page);
     const filter = page.getByRole("dialog", { name: "Filter Network" });
-    await filter
-      .getByRole("button", { name: "xTDH Grant", exact: true })
-      .click();
+    await filter.getByRole("button", { name: "TDH", exact: true }).click();
     await expect(
-      filter.getByRole("textbox", { name: "Collection name" })
+      filter.getByRole("spinbutton", { name: "TDH at least" })
     ).toBeVisible();
     const sheet = page
       .getByRole("dialog", { name: "Filter Network" })
@@ -954,15 +861,15 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "The Memes Minting Calendar",
+        name: "Der The Memes-Mint-Kalender",
       })
     ).toBeVisible();
 
     const timezoneTabs = page.getByRole("tablist", {
-      name: "Calendar timezone",
+      name: "Zeitzone des Kalenders",
     });
     const localTab = timezoneTabs.getByRole("tab", {
-      name: "Local",
+      name: "Lokal",
       exact: true,
     });
     const utcTab = timezoneTabs.getByRole("tab", {
@@ -975,30 +882,32 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
     await expect(utcTab).toHaveAttribute("aria-selected", "true");
     await expect(localTab).toHaveAttribute("aria-selected", "false");
 
-    await expect(page.getByRole("button", { name: "Next Mint" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Nächster Mint" })
+    ).toBeVisible();
     const overviewMemeNumberInput = page.getByLabel("Meme #").first();
     const calendarMemeNumberInput = page.getByLabel("Meme #").last();
     await expect(overviewMemeNumberInput).toBeVisible();
     await expect(calendarMemeNumberInput).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Show mint schedule" })
+      page.getByRole("button", { name: "Mint-Zeitplan anzeigen" })
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Find mint date" })
+      page.getByRole("button", { name: "Prägedatum finden" })
     ).toBeVisible();
 
     await overviewMemeNumberInput.fill("551");
-    await page.getByRole("button", { name: "Show mint schedule" }).click();
+    await page.getByRole("button", { name: "Mint-Zeitplan anzeigen" }).click();
     await expect(
-      page.getByRole("link", { name: "Open Meme #551" })
+      page.getByRole("link", { name: "Meme #551 öffnen" })
     ).toHaveAttribute("href", "/the-memes/551?locale=de-DE", {
       timeout: 30000,
     });
     await calendarMemeNumberInput.fill("551");
-    await page.getByRole("button", { name: "Find mint date" }).click();
+    await page.getByRole("button", { name: "Prägedatum finden" }).click();
     const tooltipArtworkLink = page
       .getByRole("tooltip")
-      .getByRole("link", { name: "Open Meme #551" });
+      .getByRole("link", { name: "Meme #551 öffnen" });
     await expect(tooltipArtworkLink).toBeVisible({ timeout: 30000 });
     await tooltipArtworkLink.focus();
     await expect(tooltipArtworkLink).toBeFocused();
@@ -1016,10 +925,10 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
     ).toBeVisible();
 
     const calendarLink = page
-      .getByRole("link", { name: "Add to Calendar" })
+      .getByRole("link", { name: "Zum Kalender hinzufügen" })
       .first();
     const googleCalendarLink = page
-      .getByRole("link", { name: "Add to Google Calendar" })
+      .getByRole("link", { name: "Zu Google Kalender hinzufügen" })
       .first();
     await expect(calendarLink).toHaveAttribute(
       "href",
@@ -1067,7 +976,7 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
 
     if (testInfo.project.name === "web-desktop-chromium") {
       const [logoBox, contractBox] = await Promise.all([
-        page.getByAltText("re-memes").boundingBox(),
+        page.getByAltText("ReMemes", { exact: true }).boundingBox(),
         page.getByLabel("Contract", { exact: true }).boundingBox(),
       ]);
       if (!logoBox || !contractBox) {

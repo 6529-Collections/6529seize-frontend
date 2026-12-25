@@ -58,11 +58,11 @@ On the web and Android, the tab appears after the page loads.
 
 - Open `/{user}/subscriptions` directly.
 - Open a profile and choose the `Subscriptions` tab.
-- On your own profile, use the profile-header subscription control. It appears
-  beneath Preferences on desktop layouts, and as a full-width subtle row below
-  the identity block on smaller layouts. The current state and contextual
-  action share the row's second line, and the whole row opens the relevant
-  settings, upcoming-drops, or top-up section.
+- On your own profile, select **Subscriptions · Covered** beside your profile
+  picture to go to the subscription overview. The checkmark and text open
+  the same section. Below 1024px, select **Minting settings** on the
+  Subscriptions page to open the settings sheet. If the profile button shows
+  **Top up**, **Set up**, or **Choose drops**, it opens that action directly.
 - On the web and Android, open a subscription top-up notification. It links to
   `Top up` (`/{user}/subscriptions#profile-subscriptions-top-up`).
   Once loaded, the dialog opens and focuses its heading in every owner coverage
@@ -322,8 +322,14 @@ On the web and Android, the tab appears after the page loads.
   names are Automatic subscription mode and All eligible editions. The
   authentication, save payloads, success/error feedback and refresh behavior
   remain unchanged. A failed or rejected update retains the saved value.
-  `Edition Preference` also shows `Eligibility xN` and its original owner-only
-  explanation in the info icon beside the selected edition (hover, focus or tap). The selected edition and Eligibility share a line when space permits. Automatic is emerald with a dot; Manual and both edition values are neutral. The date and Eligibility wrap naturally when space is limited.
+  `Edition Preference` shows `Eligibility xN` when card 4 or a later card is
+  next. During the season opening it shows the remaining cards 1–3 using
+  previous-season sets, alongside the estimate for card 4 onward. A dash
+  marks the estimate while this season's first card and its holdings are
+  still being indexed. The owner explanation remains in the info icon
+  beside the selected edition (hover, focus or tap). The selected edition and
+  eligibility share a line when space permits. Automatic is emerald with a
+  dot. Manual and both edition values are neutral.
 - `Top up`:
   - sends ETH to the configured subscriptions address on the configured chain
   - uses exact backend-provided ETH for recommended and minimum options,
@@ -360,18 +366,46 @@ On the web and Android, the tab appears after the page loads.
     profile; a phase-less finalized record remains pending, and no message
     appears for unsubscribed rows, unpublished distribution, or failed lookups
   - phase and publication details refresh once per minute while the tab is visible
-  - subscribed rows show selected quantity / current eligibility, such as `2 / 2`
-  - subscribed rows keep the numeric quantity selector with every value from 1
-    through current eligibility when eligibility is positive; at zero eligibility,
-    it shows a single `0` option and is disabled without changing the saved request
-  - untouched automatic rows in Automatic / All eligible mode follow eligibility
-    increases and decreases when consolidated balances are refreshed
+  - on the final mint day of a season, the list includes the next season.
+    Until the closing card is indexed, cards 1–3 of the next season show
+    an estimate based on your sets so far. Card 4 onward shows a dash.
+    Minting settings keep a single eligibility count until card 1 is next
+  - subscribed rows without a separate eligibility badge show selected
+    quantity / current eligibility, such as `2 / 2`. During the season
+    opening, cards 1–3 show the previous-season eligibility beside the card
+    title. Later cards show `Estimated airdrop` beside the title and label
+    the quantity `Requested`. If the saved request exceeds the estimate, the
+    row explains how many of the requested editions the estimate covers
+  - the estimate uses complete sets of the current season's released, indexed
+    cards. It updates when holdings are refreshed and is pending until the
+    first card's holdings are indexed. If card 4 is next and holdings for
+    card 3 are still updating, you see an estimate until they are ready
+  - the quantity selector offers values from 1 through current eligibility.
+    During rollover, a higher card-specific estimate raises the limit and
+    allows opt-in for that card. At a limit of zero, the quantity selector
+    and opt-in are disabled
+  - in Automatic mode, choosing `One edition` sets open automatic drops to
+    one copy each. Switching back to `All eligible` updates those drops to
+    match each card's eligibility as balances refresh. Both settings keep
+    manual quantities, opt-outs and closed drops unchanged
   - choosing a quantity saves a manual override for that card, including later
     future cards; automatic eligibility updates never overwrite it
-  - a saved manual quantity above eligibility is displayed at the eligibility
-    limit without changing the saved request: manual 11 displays `10 / 10` at
-    eligibility 10, then `11 / 12` after eligibility recovers to 12 and data is
-    refreshed
+  - if you request 7 editions and eligibility falls to 5, you and visitors
+    see `Requested 7 / 5` while the card is open. Rows with an eligibility
+    badge show `Requested 7` beside the badge. Choose 5 to save a lower
+    request. You can also choose 1 when that is the only eligible quantity.
+    If you keep 7 and eligibility recovers before the cutoff, the request
+    still covers 7 editions. On mint day the row shows your assigned quantity
+    once you have a phase and position. Until then, the confirmed eligibility
+    limit caps the quantity shown
+  - the funding forecast uses each card's estimated eligibility. If you
+    expect 10 editions of card 3 and 5 of card 4, a balance for 15 editions
+    covers both. Until card 4 has an estimate, the forecast uses the next
+    drop's eligibility
+  - if the server rejects an edit because eligibility fell, the page refreshes
+    the quantity options, funding forecast and suggested top-ups. Your saved
+    request stays the same. If the refresh fails, select `Retry`. You can
+    edit quantities again once the page reloads your settings and drop list
   - final quantities are capped by eligibility and available balance; refreshing
     upcoming quantities does not change historical finalized allocations
 - `Subscription History`:
@@ -518,19 +552,11 @@ processed; they do not automatically recover rows stranded by earlier failures.
 - Route or component: `/{user}/subscriptions`,
   `components/user/subscriptions/*`, and the shared
   `components/common/OnchainTransactionModal.tsx` status surface.
-- Untranslated surface: subscription controls, the Phase / Subscription Position /
-  Airdrop Address / Subscription Count metadata in both row layouts, plus the
-  shared transaction status, transaction-link, close-control, and backdrop
-  accessible names. The coverage summary's new uncovered, partial-edition,
-  payment-check, passed-deadline and stale-data messages also await translation
-  in `en-GB`, `fr-FR`, `es-ES` and `de-DE`.
-- Current fallback behavior: these surfaces use hardcoded canonical `en-US`
-  in all supported locales except the coverage summary, which uses the existing
-  translation catalog with canonical `en-US` fallback and locale-aware numbers
-  and dates. The `No subscription allocation` status uses
-  `profile.subscriptions.noAllocation` and is translated in all five locales.
-- User impact: the English UI remains fully functional, but these controls and
-  states are not translated yet.
+- The coverage summary and some subscription controls use your browser
+  language. The summary formats dates and numbers for that language.
+  Missing translations appear in US English.
+- Some controls and transaction messages appear in English, including
+  accessible names in the shared transaction dialog.
 - Owner or follow-up issue: frontend i18n backlog.
 - Expected remediation path: move the complete subscriptions and on-chain
   transaction message families into the shared i18n dictionaries together so

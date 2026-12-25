@@ -81,6 +81,12 @@ describe("PaymentConfig", () => {
     );
     expect(screen.getByText("Designated Payee Name")).toBeInTheDocument();
     expect(
+      screen.getByRole("textbox", { name: /Designated Payee Name/ })
+    ).toBeRequired();
+    expect(
+      screen.getByRole("checkbox", { name: "Designated Payee" })
+    ).toHaveAccessibleDescription(/proceeds will be paid to a third party/);
+    expect(
       screen.getByPlaceholderText(/enter designated payee name/i)
     ).toBeInTheDocument();
   });
@@ -208,6 +214,6 @@ describe("PaymentConfig", () => {
       <PaymentConfig {...defaultProps} paymentInfoLengthStatus={status} />
     );
 
-    expect(screen.getByText("4600/5000 characters.")).toBeInTheDocument();
+    expect(screen.getByText("4,600/5,000 characters.")).toBeInTheDocument();
   });
 });

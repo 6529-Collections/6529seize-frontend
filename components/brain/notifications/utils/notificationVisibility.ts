@@ -28,10 +28,44 @@ export function getVisibleNotificationCauses(
   return allowed.length > 0 ? allowed : null;
 }
 
+type WaveDmFlags = {
+  readonly is_direct_message?: boolean | null;
+  readonly is_dm_wave?: boolean | null;
+} | null;
+
+const isDirectMessageWave = (wave: WaveDmFlags | undefined): boolean =>
+  wave?.is_direct_message ?? wave?.is_dm_wave ?? false;
+
+/** A notification about a DM: its wave, or any drop it shows, is a DM. */
+export function isDirectMessageNotification(
+  item: NotificationDisplayItem
+): boolean {
+  if (isGroupedReactionsItem(item)) {
+    return isDirectMessageWave(item.drop.wave);
+  }
+  if ("related_wave" in item && isDirectMessageWave(item.related_wave)) {
+    return true;
+  }
+  return (
+    "related_drops" in item &&
+    Array.isArray(item.related_drops) &&
+    item.related_drops.some((drop) => isDirectMessageWave(drop.wave))
+  );
+}
+
+/**
+ * Whether a notification may be listed. Once unencrypted DMs are closed
+ * (`legacyDmsClosed`), nothing about one is listed: no message from it and
+ * no record of who started it.
+ */
 export function isNotificationVisible(
   item: NotificationDisplayItem,
-  hideNftPurchasing: boolean
+  hideNftPurchasing: boolean,
+  legacyDmsClosed = false
 ): boolean {
+  if (legacyDmsClosed && isDirectMessageNotification(item)) {
+    return false;
+  }
   return (
     !hideNftPurchasing ||
     isGroupedReactionsItem(item) ||

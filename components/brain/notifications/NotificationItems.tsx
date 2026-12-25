@@ -14,6 +14,8 @@ import {
 import { memo, useMemo, type CSSProperties } from "react";
 import NotificationDropReactedGroup from "./drop-reacted/NotificationDropReactedGroup";
 import NotificationItem from "./NotificationItem";
+import { isDirectMessageNotification } from "./utils/notificationVisibility";
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 
 const NOTIFICATION_ITEM_RENDERING_STYLE = {
   containIntrinsicSize: "auto 400px",
@@ -72,6 +74,7 @@ function NotificationItemsComponent({
 }: NotificationItemsProps) {
   const locale = useBrowserLocale();
   const { findCustomEmoji, findNativeEmoji } = useEmoji();
+  const legacyDmsClosed = useLegacyDmClosed();
   const keyedItems = useMemo(
     () =>
       items.map((item, index) => {
@@ -88,6 +91,11 @@ function NotificationItemsComponent({
   );
 
   const hasNotificationContent = (item: NotificationDisplayItem): boolean => {
+    // A closed unencrypted DM leaves no trace here: no message from it and no
+    // record of who started it.
+    if (legacyDmsClosed && isDirectMessageNotification(item)) {
+      return false;
+    }
     if (isGroupedReactionsItem(item)) {
       return true;
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
 import React, { useCallback } from "react";
 import CommonDropdown from "@/components/utils/select/dropdown/CommonDropdown";
 import type { CommonSelectItem } from "@/components/utils/select/CommonSelect";
@@ -14,7 +15,8 @@ import useLocalPreference from "@/hooks/useLocalPreference";
 import { useWavePollDrops } from "@/hooks/useWavePollDrops";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWaveMovedToChain } from "@/hooks/useWavesMovePhase";
-import { t } from "@/i18n/messages";
+import { isChainPollsEnabled } from "@/lib/chain-waves/config";
+import { t, type MessageKey } from "@/i18n/messages";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import type {
   WavePollsSort as WavePollsApiSort,
@@ -42,42 +44,46 @@ type WavePollsSortOption =
   | "CLOSING_LATEST";
 
 interface WavePollsStateFilterItem {
-  readonly label: string;
+  readonly labelKey: MessageKey;
   readonly value: WavePollsStateFilter;
   readonly apiState?: WavePollsState | undefined;
-  readonly emptyLabel: string;
+  readonly emptyLabelKey: MessageKey;
 }
 
-interface WavePollsSortItem extends CommonSelectItem<WavePollsSortOption> {
+interface WavePollsSortItem extends Omit<
+  CommonSelectItem<WavePollsSortOption>,
+  "label"
+> {
+  readonly labelKey: MessageKey;
   readonly sortDirection: ApiPageSortDirection;
   readonly sort: WavePollsApiSort;
 }
 
 const DEFAULT_STATE_FILTER_ITEM: WavePollsStateFilterItem = {
-  label: "All",
+  labelKey: "waveStreamControls.pollFilterAll",
   value: "ALL",
-  emptyLabel: "No polls to show.",
+  emptyLabelKey: "waveStreamControls.pollEmptyAll",
 };
 
 const STATE_FILTER_ITEMS: readonly WavePollsStateFilterItem[] = [
   DEFAULT_STATE_FILTER_ITEM,
   {
-    label: "Open",
+    labelKey: "waveStreamControls.pollFilterOpen",
     value: "OPEN",
     apiState: "OPEN",
-    emptyLabel: "No open polls.",
+    emptyLabelKey: "waveStreamControls.pollEmptyOpen",
   },
   {
-    label: "Closed",
+    labelKey: "waveStreamControls.pollFilterClosed",
     value: "CLOSED",
     apiState: "CLOSED",
-    emptyLabel: "No closed polls.",
+    emptyLabelKey: "waveStreamControls.pollEmptyClosed",
   },
 ];
 
 const DEFAULT_SORT_ITEM: WavePollsSortItem = {
   key: "newest",
-  label: "Newest",
+  labelKey: "waveStreamControls.pollSortNewest",
   value: "NEWEST",
   sortDirection: ApiPageSortDirection.Desc,
   sort: "created_at",
@@ -87,21 +93,21 @@ const SORT_ITEMS: readonly WavePollsSortItem[] = [
   DEFAULT_SORT_ITEM,
   {
     key: "oldest",
-    label: "Oldest",
+    labelKey: "waveStreamControls.pollSortOldest",
     value: "OLDEST",
     sortDirection: ApiPageSortDirection.Asc,
     sort: "created_at",
   },
   {
     key: "closing-soon",
-    label: "Closing soon",
+    labelKey: "waveStreamControls.pollSortClosingSoon",
     value: "CLOSING_SOON",
     sortDirection: ApiPageSortDirection.Asc,
     sort: "closing_time",
   },
   {
     key: "closing-latest",
-    label: "Closing latest",
+    labelKey: "waveStreamControls.pollSortClosingLatest",
     value: "CLOSING_LATEST",
     sortDirection: ApiPageSortDirection.Desc,
     sort: "closing_time",
@@ -139,7 +145,9 @@ const MyStreamWavePolls: React.FC<MyStreamWavePollsProps> = ({
   const { leaderboardViewStyle } = useLayout();
   const isPhone = useIsMobileLayoutViewport();
   const locale = useBrowserLocale();
-  const movedToChain = useWaveMovedToChain(wave);
+  // Until new polls open on the 6529 Network, the tab says those made
+  // there don't show here.
+  const chainPollsHidden = useWaveMovedToChain(wave) && !isChainPollsEnabled();
   const [stateFilter, setStateFilter] =
     useLocalPreference<WavePollsStateFilter>(
       `wavePollState_${wave.id}`,
@@ -191,10 +199,10 @@ const MyStreamWavePolls: React.FC<MyStreamWavePollsProps> = ({
     content = (
       <div className="tw-mt-10 tw-flex tw-flex-col tw-items-center tw-gap-4 tw-text-center">
         <p className="tw-mb-0 tw-text-sm tw-text-iron-300">
-          Unable to load polls.
+          {t(locale, "waves.streamControls.polls.loadError")}
         </p>
         <Button onClick={handleRetry} variant="tertiary" size="sm">
-          Try again
+          {t(locale, "common.tryAgain")}
         </Button>
       </div>
     );
@@ -204,7 +212,7 @@ const MyStreamWavePolls: React.FC<MyStreamWavePollsProps> = ({
     content = (
       <div className="tw-mt-10">
         <p className="tw-text-center tw-text-sm tw-text-iron-500">
-          {stateFilterItem.emptyLabel}
+          {t(locale, stateFilterItem.emptyLabelKey)}
         </p>
       </div>
     );
@@ -244,7 +252,7 @@ const MyStreamWavePolls: React.FC<MyStreamWavePollsProps> = ({
       <div className="tw-sticky tw-top-0 tw-z-30 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-bg-black tw-py-4">
         <div
           role="tablist"
-          aria-label="Poll state"
+          aria-label={t(locale, "waves.streamControls.poll.stateLabel")}
           className={`tw-inline-flex tw-w-fit tw-flex-none tw-items-center [&_[role=tab]]:tw-text-meta ${CONNECTED_TAB_LIST_CLASSES}`}
         >
           {STATE_FILTER_ITEMS.map((item) => (
@@ -252,7 +260,7 @@ const MyStreamWavePolls: React.FC<MyStreamWavePollsProps> = ({
               key={item.value}
               type="button"
               role="tab"
-              aria-label={item.label}
+              aria-label={t(locale, item.labelKey)}
               aria-selected={stateFilter === item.value}
               tabIndex={stateFilter === item.value ? 0 : -1}
               className={getConnectedTabButtonClasses({
@@ -261,15 +269,18 @@ const MyStreamWavePolls: React.FC<MyStreamWavePollsProps> = ({
               })}
               onClick={() => setStateFilter(item.value)}
             >
-              {item.label}
+              {t(locale, item.labelKey)}
             </button>
           ))}
         </div>
         <div className="tw-w-44 tw-min-w-0">
           <CommonDropdown<WavePollsSortOption>
-            items={SORT_ITEMS}
+            items={SORT_ITEMS.map(({ labelKey, ...option }) => ({
+              ...option,
+              label: t(locale, labelKey),
+            }))}
             activeItem={sort}
-            filterLabel="Sort"
+            filterLabel={t(locale, "waveStreamControls.sort")}
             setSelected={setSort}
             variant={isPhone ? "compact" : "regular"}
             size={isPhone ? undefined : "sm"}
@@ -285,7 +296,7 @@ const MyStreamWavePolls: React.FC<MyStreamWavePollsProps> = ({
         </div>
       </div>
 
-      {movedToChain && (
+      {chainPollsHidden && (
         <p className="tw-m-0 tw-text-sm tw-text-iron-400">
           {t(locale, "wavesMove.chainPolls")}
         </p>

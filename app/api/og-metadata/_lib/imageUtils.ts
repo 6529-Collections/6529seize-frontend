@@ -1,4 +1,5 @@
 import type { ApiOgMediaAsset } from "@/generated/models/ApiOgMediaAsset";
+import { toLoadableImageUrl } from "@/lib/media/loadable-image-url";
 
 const MEDIA_PROXY_PATH = "/api/og-metadata/image";
 
@@ -43,12 +44,15 @@ export const getMediaProxyUrl = ({
   readonly origin: string;
   readonly width: number;
 }): string | null => {
-  if (!sourceUrl) {
+  // The proxy fetches https only: ipfs://, ar:// and CIDs go through the
+  // media resolver first.
+  const loadableUrl = toLoadableImageUrl(sourceUrl);
+  if (!loadableUrl) {
     return null;
   }
 
   const proxyUrl = new URL(MEDIA_PROXY_PATH, origin);
-  proxyUrl.searchParams.set("url", sourceUrl);
+  proxyUrl.searchParams.set("url", loadableUrl);
   proxyUrl.searchParams.set("w", `${width}`);
   return proxyUrl.toString();
 };

@@ -9,13 +9,15 @@ jest.mock(
   () => (props: any) => {
     segmentProps.push(props);
     return (
-      <div data-testid={`segment-${props.index}`}>{props.segment.content}</div>
+      <span data-testid={`segment-${props.index}`}>
+        {props.segment.content}
+      </span>
     );
   }
 );
 
 jest.mock("@/components/waves/drops/MediaThumbnail", () => (props: any) => (
-  <div data-testid={`media-${props.media.url}`} />
+  <span data-testid={`media-${props.media.url}`} />
 ));
 
 describe("ContentDisplay", () => {
@@ -35,13 +37,28 @@ describe("ContentDisplay", () => {
 
   it("calls onClick when container is clicked", async () => {
     const onClick = jest.fn();
-    render(<ContentDisplay content={content} onClick={onClick} />);
+    const onParentClick = jest.fn();
+    const { container } = render(
+      <ContentDisplay content={content} onClick={onClick} />
+    );
+    container.parentElement?.addEventListener("click", onParentClick, {
+      once: true,
+    });
+    expect(screen.getByRole("button", { name: "hello world" })).toHaveAttribute(
+      "type",
+      "button"
+    );
+    expect(segmentProps.every(({ linkify }) => linkify === false)).toBe(true);
     await userEvent.click(screen.getByText("hello").closest("span")!);
     expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onParentClick).not.toHaveBeenCalled();
+    container.parentElement?.removeEventListener("click", onParentClick);
   });
 
   it("does not call onClick when not provided", async () => {
     render(<ContentDisplay content={content} />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(segmentProps.every(({ linkify }) => linkify === true)).toBe(true);
     await userEvent.click(screen.getByText("world").closest("span")!);
     expect(screen.getByText("world")).toBeInTheDocument();
   });

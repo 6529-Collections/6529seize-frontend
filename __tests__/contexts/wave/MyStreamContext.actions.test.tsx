@@ -81,6 +81,21 @@ const mockListData = (waves: readonly unknown[]) => ({
   loadingSubwaveParentIds: [],
 });
 const mockEmptyWaves: readonly unknown[] = [];
+// Route, closed-DM state and the list options each render passed.
+const mockRoute: { pathname: string; activeWaveId: string | null } = {
+  pathname: "/waves",
+  activeWaveId: mockWaveId,
+};
+const mockLegacyDms = { closed: false };
+const mockDmListOptions: { readonly enabled?: boolean }[] = [];
+const mockListCoreOptions: {
+  readonly enabled?: boolean;
+  readonly supportsPinning?: boolean;
+}[] = [];
+
+jest.mock("@/components/e2ee/legacy/useLegacyDmClosed", () => ({
+  useLegacyDmClosed: () => mockLegacyDms.closed,
+}));
 
 jest.mock("@/hooks/useWavesList", () => ({
   __esModule: true,
@@ -98,7 +113,10 @@ jest.mock("@/hooks/useWavesList", () => ({
 
 jest.mock("@/hooks/useDmWavesList", () => ({
   __esModule: true,
-  default: () => mockListData(mockEmptyWaves),
+  default: (options: { readonly enabled?: boolean }) => {
+    mockDmListOptions.push(options);
+    return mockListData(mockEmptyWaves);
+  },
 }));
 
 jest.mock("@/services/websocket/useWebSocketMessage", () => ({
@@ -119,12 +137,12 @@ jest.mock("@/hooks/useWaveById", () => ({
 }));
 
 jest.mock("next/navigation", () => ({
-  usePathname: () => "/waves",
+  usePathname: () => mockRoute.pathname,
 }));
 
 jest.mock("@/contexts/wave/hooks/useActiveWaveManager", () => ({
   useActiveWaveManager: () => ({
-    activeWaveId: mockWaveId,
+    activeWaveId: mockRoute.activeWaveId,
     hasActiveWaveDropTarget: false,
     setActiveWave: mockStableFns.setActiveWave,
   }),
@@ -163,23 +181,27 @@ jest.mock("@/contexts/wave/hooks/useEnhancedWavesListCore", () => ({
   __esModule: true,
   default: (
     _activeWaveId: string | null,
-    wavesData: { readonly waves: readonly unknown[] }
-  ) => ({
-    waves: wavesData.waves,
-    isFetching: false,
-    isFetchingNextPage: false,
-    hasNextPage: false,
-    fetchNextPage: mockStableFns.listFn,
-    addPinnedWave: mockStableFns.listFn,
-    removePinnedWave: mockStableFns.listFn,
-    loadSubwavesForParent: mockStableFns.listFn,
-    prefetchSubwavesForParent: mockStableFns.listFn,
-    loadingSubwaveParentIds: [],
-    refetchAllWaves: mockStableFns.listFn,
-    resetAllWavesNewDropsCount: mockStableFns.listFn,
-    markWaveRead: mockStableFns.listFn,
-    restoreWaveUnreadCount: mockStableFns.listFn,
-  }),
+    wavesData: { readonly waves: readonly unknown[] },
+    options: { readonly enabled?: boolean; readonly supportsPinning?: boolean }
+  ) => {
+    mockListCoreOptions.push(options);
+    return {
+      waves: wavesData.waves,
+      isFetching: false,
+      isFetchingNextPage: false,
+      hasNextPage: false,
+      fetchNextPage: mockStableFns.listFn,
+      addPinnedWave: mockStableFns.listFn,
+      removePinnedWave: mockStableFns.listFn,
+      loadSubwavesForParent: mockStableFns.listFn,
+      prefetchSubwavesForParent: mockStableFns.listFn,
+      loadingSubwaveParentIds: [],
+      refetchAllWaves: mockStableFns.listFn,
+      resetAllWavesNewDropsCount: mockStableFns.listFn,
+      markWaveRead: mockStableFns.listFn,
+      restoreWaveUnreadCount: mockStableFns.listFn,
+    };
+  },
 }));
 
 type MyStreamActions = ReturnType<typeof useMyStreamActions>;
@@ -362,4 +384,56 @@ describe("MyStreamProvider actions context", () => {
     }
     expect(actionRowRender).not.toHaveBeenCalled();
   });
+});
+
+describe("MyStreamProvider once unencrypted DMs are closed", () => {
+  beforeEach(() => {
+    mockRoute.pathname = "/messages";
+    mockRoute.activeWaveId = null;
+    mockDmListOptions.length = 0;
+    mockListCoreOptions.length = 0;
+    mockStableFns.registerWave.mockClear();
+  });
+
+  afterEach(() => {
+    mockLegacyDms.closed = false;
+    mockRoute.pathname = "/waves";
+    mockRoute.activeWaveId = mockWaveId;
+  });
+
+  it.each([true, false])(
+    "lists unencrypted DMs only while they are open (closed: %s)",
+    (closed) => {
+      mockLegacyDms.closed = closed;
+      render(<MyStreamProvider>{null}</MyStreamProvider>);
+
+      expect(mockDmListOptions.at(-1)?.enabled).toBe(!closed);
+      const dmListCore = mockListCoreOptions.filter(
+        (options) => options.supportsPinning === false
+      );
+      expect(dmListCore.at(-1)?.enabled).toBe(!closed);
+    }
+  );
+
+  it.each([
+    [true, 0],
+    [false, 1],
+  ])(
+    "loads an old DM link's drops only while DMs are open (closed: %s)",
+    (closed, loads) => {
+      mockLegacyDms.closed = closed;
+      mockRoute.pathname = "/messages/dm-1";
+      mockRoute.activeWaveId = "dm-1";
+      const { rerender } = render(<MyStreamProvider>{null}</MyStreamProvider>);
+
+      // The first detail mount is left to the server seed; open another link.
+      mockRoute.pathname = "/messages/dm-2";
+      mockRoute.activeWaveId = "dm-2";
+      rerender(<MyStreamProvider>{null}</MyStreamProvider>);
+
+      expect(
+        mockStableFns.registerWave.mock.calls.filter(([id]) => id === "dm-2")
+      ).toHaveLength(loads);
+    }
+  );
 });

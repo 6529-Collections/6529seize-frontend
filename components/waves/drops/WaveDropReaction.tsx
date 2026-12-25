@@ -1,6 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/wave-drop-controls";
 import { useAuth } from "@/components/auth/Auth";
+import ReactionChip from "@/components/reactions/ReactionChip";
 import { canReplyFromSession } from "@/helpers/waves/drop-reply-eligibility";
 import type { useEmoji } from "@/contexts/EmojiContext";
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
@@ -9,9 +11,11 @@ import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiDropContextProfileContext } from "@/generated/models/ApiDropContextProfileContext";
 import { ChatRestriction } from "@/hooks/useDropPriviledges";
 import type { ApiDropReaction } from "@/generated/models/ApiDropReaction";
-import { formatLargeNumber } from "@/helpers/Helpers";
 import { recordReaction } from "@/helpers/reactions/reactionHistory";
-import { enqueueDropReactionRequest } from "@/helpers/reactions/dropReactionRequestQueue";
+import {
+  beginDropReactionWrite,
+  enqueueDropReactionRequest,
+} from "@/helpers/reactions/dropReactionRequestQueue";
 import { buildTooltipId } from "@/helpers/tooltip.helpers";
 import { DropSize } from "@/helpers/waves/drop.helpers";
 import {
@@ -24,26 +28,22 @@ import {
   useDropReactionAuthRecovery,
 } from "@/hooks/drops/useDropReactionAuthRecovery";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import useLongPressInteraction from "@/hooks/useLongPressInteraction";
 import { sendDropReaction } from "@/services/api/signed-drop-writes";
 import { isSignedWriteCancelled } from "@/lib/device-signing/signing-decision";
 import { useDropReactionRecovery } from "@/hooks/drops/useDropReactionRecovery";
+import { formatNumber } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import { useWebsocketStatus } from "@/services/websocket/useWebSocketMessage";
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import Image from "next/image";
-import Link from "next/link";
 import React, {
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
-import { createPortal } from "react-dom";
-import { Tooltip } from "react-tooltip";
 import {
   cloneReactionEntries,
   applyProfileReactionToEntries,
@@ -65,15 +65,14 @@ import {
   isExpectedWaveReactionDisabledError,
   isReactionRequestOutcomeUncertain,
 } from "@/utils/monitoring/dropReactionErrorClassification";
-import styles from "./WaveDropReactions.module.css";
+import { getReactionClassNames } from "./WaveDropReactionStyles";
+import { ReactionTooltipContent } from "./WaveDropReactionTooltipContent";
 
 type OptimisticRollback = (() => void) | null;
 type OwnedOptimisticRollback = {
   readonly mutationId: string;
   readonly rollback: () => void;
 } | null;
-
-const REACTION_TOOLTIP_Z_INDEX = 999;
 
 const combineRollbacks = (
   rollbacks: readonly OptimisticRollback[]
@@ -121,102 +120,6 @@ const runRollbackForMutation = (
   return true;
 };
 
-const getReactionClassNames = ({
-  animate,
-  canReact,
-  selected,
-}: {
-  readonly animate: boolean;
-  readonly canReact: boolean;
-  readonly selected: boolean;
-}) => {
-  let hoverStyle = "";
-  if (canReact) {
-    hoverStyle = selected
-      ? "hover:tw-border-primary-500 hover:tw-bg-primary-500/10"
-      : "hover:tw-border-iron-500 hover:tw-bg-iron-900/40";
-  }
-
-  let animationStyle = "";
-  if (animate) {
-    animationStyle = selected
-      ? styles["reactionSlideUp"]!
-      : styles["reactionSlideDown"]!;
-  }
-
-  return {
-    borderStyle: selected ? "tw-border-primary-500" : "tw-border-iron-700",
-    bgStyle: selected ? "tw-bg-primary-500/10" : "tw-bg-iron-900/40",
-    hoverStyle,
-    animationStyle,
-  };
-};
-
-function ReactionTooltipContent({
-  displayProfiles,
-  isDetailsLoading,
-  moreCount,
-  onMoreClick,
-  total,
-}: {
-  readonly displayProfiles: ApiDropReaction["profiles"];
-  readonly isDetailsLoading: boolean;
-  readonly moreCount: number;
-  readonly onMoreClick: (e: React.MouseEvent) => void;
-  readonly total: number;
-}) {
-  if (isDetailsLoading && displayProfiles.length === 0) {
-    return <span className="tw-whitespace-nowrap">Loading reactions...</span>;
-  }
-
-  if (displayProfiles.length === 0) {
-    return (
-      <span className="tw-whitespace-nowrap">
-        {formatLargeNumber(total)} {total === 1 ? "reaction" : "reactions"}
-      </span>
-    );
-  }
-
-  return (
-    <span className="tw-whitespace-nowrap">
-      by{" "}
-      {displayProfiles.map((profile, index) => {
-        const displayName = profile.handle ?? profile.id;
-        const isLast = index === displayProfiles.length - 1;
-
-        return (
-          <span key={profile.id}>
-            {profile.handle ? (
-              <Link
-                href={`/${profile.handle}`}
-                className="tw-text-primary-400 tw-no-underline hover:tw-text-primary-300 hover:tw-underline"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {displayName}
-              </Link>
-            ) : (
-              <span>{displayName}</span>
-            )}
-            {isLast ? null : ", "}
-          </span>
-        );
-      })}
-      {moreCount > 0 && (
-        <>
-          {" "}
-          <button
-            type="button"
-            onClick={onMoreClick}
-            className="tw-cursor-pointer tw-border-0 tw-bg-transparent tw-p-0 tw-text-primary-400 tw-underline hover:tw-text-primary-300"
-          >
-            and {moreCount} {moreCount === 1 ? "other" : "others"}
-          </button>
-        </>
-      )}
-    </span>
-  );
-}
-
 function WaveDropReaction({
   drop,
   emojiMap,
@@ -236,11 +139,6 @@ function WaveDropReaction({
   readonly isDetailsLoading: boolean;
   readonly isTouchDevice: boolean;
 }) {
-  const hydrated = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false
-  );
   const auth = useAuth();
   const { setToast, connectedProfile, activeProfileProxy } = auth;
   const { applyOptimisticDropUpdate } = useMyStreamActions();
@@ -296,40 +194,6 @@ function WaveDropReaction({
       connectedProfile,
       dropId: drop.id,
     });
-
-  const handleLongPressStart = useCallback(() => {
-    onOpenDetailDialog(reaction.reaction);
-  }, [onOpenDetailDialog, reaction.reaction]);
-
-  const { longPressTriggered, touchHandlers } = useLongPressInteraction({
-    hasTouchScreen: isTouchDevice,
-    onInteractionStart: handleLongPressStart,
-    longPressDuration: 400,
-    // Allow the native click to fire on tap; we only need preventDefault when the long press actually triggers
-    preventDefault: false,
-  });
-
-  const wrappedTouchHandlers = useMemo(
-    () => ({
-      onTouchStart: (e: React.TouchEvent) => {
-        e.stopPropagation();
-        touchHandlers.onTouchStart(e);
-      },
-      onTouchMove: (e: React.TouchEvent) => {
-        e.stopPropagation();
-        touchHandlers.onTouchMove(e);
-      },
-      onTouchEnd: (e: React.TouchEvent) => {
-        e.stopPropagation();
-        touchHandlers.onTouchEnd();
-      },
-      onTouchCancel: (e: React.TouchEvent) => {
-        e.stopPropagation();
-        touchHandlers.onTouchCancel();
-      },
-    }),
-    [touchHandlers]
-  );
 
   const [total, setTotal] = useState(() => getReactionCount(reaction));
   const [selected, setSelected] = useState(
@@ -538,11 +402,7 @@ function WaveDropReaction({
   });
 
   const handleClick = useCallback(async () => {
-    if (
-      !canReact ||
-      longPressTriggered ||
-      isDropReactionAuthRecoveryPending()
-    ) {
+    if (isDropReactionAuthRecoveryPending()) {
       return;
     }
 
@@ -647,6 +507,7 @@ function WaveDropReaction({
       await authRecovery;
     };
 
+    const finishWrite = beginDropReactionWrite(drop.id);
     try {
       await enqueueDropReactionRequest(drop.id, async (signal) => {
         if (!owner.isCurrent()) return;
@@ -662,14 +523,14 @@ function WaveDropReaction({
       }
     } catch (error) {
       await handleFailure(error);
+    } finally {
+      finishWrite();
     }
   }, [
     applyOptimisticReactionChange,
-    canReact,
     connectedProfile?.id,
     drop.id,
     drop.context_profile_context?.reaction,
-    longPressTriggered,
     locale,
     reaction.reaction,
     recoverFromUnauthorized,
@@ -684,103 +545,74 @@ function WaveDropReaction({
     websocketStatus,
   ]);
 
-  const tooltipProfiles = useMemo(() => {
-    const displayProfiles = reaction.profiles.slice(0, 3);
-    const moreCount = total > 3 ? total - 3 : 0;
-    return { displayProfiles, moreCount };
-  }, [reaction.profiles, total]);
-
   const handleTooltipOpenChange = useCallback(
     (isOpen: boolean) => onTooltipOpenChange(reaction.reaction, isOpen),
     [onTooltipOpenChange, reaction.reaction]
   );
 
-  const showTooltip =
-    Boolean(emojiNode) && total !== 0 && !isTouchDevice && hydrated;
-
-  // Hiding or unmounting a chip can remove its tooltip without a close event.
-  useEffect(
-    () => () => handleTooltipOpenChange(false),
-    [handleTooltipOpenChange, showTooltip]
-  );
-
-  const handleMoreClick = useCallback(
-    (e: React.MouseEvent) => {
-      e.stopPropagation();
-      onOpenDetailDialog(reaction.reaction);
-    },
+  const handleOpenDetails = useCallback(
+    () => onOpenDetailDialog(reaction.reaction),
     [onOpenDetailDialog, reaction.reaction]
   );
 
   const { animationStyle, bgStyle, borderStyle, hoverStyle } =
     getReactionClassNames({ animate, canReact, selected });
-  const tooltipContent = (
-    <ReactionTooltipContent
-      displayProfiles={tooltipProfiles.displayProfiles}
-      isDetailsLoading={isDetailsLoading}
-      moreCount={tooltipProfiles.moreCount}
-      onMoreClick={handleMoreClick}
-      total={total}
-    />
-  );
-
   if (!emojiNode || total === 0) return null;
+  const formattedTotal = formatNumber(locale, total, {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
+  const displayProfiles = reaction.profiles.slice(0, 3);
   return (
-    <>
-      <button
-        type="button"
-        onClick={handleClick}
-        disabled={!canReact}
-        aria-disabled={!canReact}
-        {...(!isTouchDevice && { "data-tooltip-id": tooltipId })}
-        data-text-selection-exclude="true"
-        className={clsx(
-          "tw-mt-1 tw-inline-flex tw-items-center tw-gap-x-2 tw-rounded-lg tw-border tw-border-solid tw-px-2 tw-py-1 tw-shadow-sm",
-          canReact ? "hover:tw-text-iron-100" : "tw-cursor-default",
-          borderStyle,
-          bgStyle,
-          hoverStyle
-        )}
-        {...wrappedTouchHandlers}
-      >
-        <div className="tw-flex tw-h-full tw-items-center tw-gap-x-1">
-          <div className="tw-flex tw-size-5 tw-flex-shrink-0 tw-items-center tw-justify-center">
-            {emojiNode}
-          </div>
-          <span
-            className={clsx(
-              "tw-min-w-[2ch] tw-text-xs tw-font-normal tw-leading-none",
-              animationStyle
-            )}
-          >
-            {formatLargeNumber(total)}
-          </span>
+    <ReactionChip
+      tooltipId={tooltipId}
+      isTouchDevice={isTouchDevice}
+      canReact={canReact}
+      selected={selected}
+      count={total}
+      profiles={reaction.profiles}
+      isDetailsLoading={isDetailsLoading}
+      tooltipEmoji={emojiNodeTooltip}
+      tooltipContent={
+        <ReactionTooltipContent
+          locale={locale}
+          formattedTotal={formattedTotal}
+          displayProfiles={displayProfiles}
+          isDetailsLoading={isDetailsLoading}
+          moreCount={total - displayProfiles.length}
+          onMoreClick={(event) => {
+            event.stopPropagation();
+            handleOpenDetails();
+          }}
+          total={total}
+        />
+      }
+      onToggle={handleClick}
+      onOpenDetails={handleOpenDetails}
+      onTooltipOpenChange={handleTooltipOpenChange}
+      className={clsx(
+        "tw-mt-1 tw-inline-flex tw-items-center tw-gap-x-2 tw-rounded-lg tw-border tw-border-solid tw-px-2 tw-py-1 tw-shadow-sm focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300",
+        canReact ? "hover:tw-text-iron-100" : "tw-cursor-default",
+        borderStyle,
+        bgStyle,
+        hoverStyle
+      )}
+    >
+      <div className="tw-flex tw-h-full tw-items-center tw-gap-x-1">
+        <div className="tw-flex tw-size-5 tw-flex-shrink-0 tw-items-center tw-justify-center">
+          {emojiNode}
         </div>
-      </button>
-      {showTooltip &&
-        createPortal(
-          <Tooltip
-            id={tooltipId}
-            setIsOpen={handleTooltipOpenChange}
-            delayShow={250}
-            place="bottom"
-            positionStrategy="fixed"
-            opacity={1}
-            clickable
-            style={{
-              backgroundColor: "#37373E",
-              color: "white",
-              zIndex: REACTION_TOOLTIP_Z_INDEX,
-            }}
-          >
-            <div className="tw-flex tw-items-center tw-gap-2">
-              {emojiNodeTooltip}
-              {tooltipContent}
-            </div>
-          </Tooltip>,
-          document.body
-        )}
-    </>
+        <span
+          className={clsx(
+            "tw-min-w-[2ch] tw-text-xs tw-font-normal tw-leading-none",
+            selected && "tw-underline tw-underline-offset-2",
+            animationStyle
+          )}
+        >
+          {formattedTotal}
+        </span>
+      </div>
+    </ReactionChip>
   );
 }
 

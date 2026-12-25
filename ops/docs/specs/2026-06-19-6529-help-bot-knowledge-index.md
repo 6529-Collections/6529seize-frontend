@@ -7,6 +7,28 @@ created: 2026-06-19
 
 # 6529 Help Bot Knowledge Index
 
+The `waves.scroll-unread-controls` record explains how Back returns readers
+to the drop where they opened an author's profile in Wave chat.
+
+The `waves.public-peer-chat` record covers the 6529 Suggestion Box, the
+minimum browser width, compatible Desktop builds, signing in with your own
+profile, checking access before joining and what to do when verification
+stops or the verification time
+doesn’t match the device’s clock.
+
+The `waves.drop.image-viewer` and `profiles.cms-pages` records explain image
+zoom and panning, 3D camera controls and keyboard navigation in rooms.
+The `waves.drop.touch-menu` record covers keyboard access to the action sheet
+and the chat timestamp. The `waves.leaderboard` and `waves.leaderboard.winners`
+records explain how to open a card with the keyboard.
+The `waves.leaderboard` record also covers how to check rank rewards with
+the compact sidebar's `Outcome` button without opening the drop.
+
+The `stream.collection` record covers creating a Sepolia work, choosing
+storage, checking a pinned image and linking its address after the sale starts.
+It explains when an image fits only on IPFS, when retrying a pin can reuse
+the upload and how to retry publication on the open page after a sale starts.
+
 The `waves.leaderboard` record covers phone action placement. Approval rules sits
 beside the first status row, and the footer holds the available create and My
 submissions actions. Rank and Curation group these actions above the view and
@@ -14,21 +36,32 @@ sort controls, with Filters at the right on Curation waves.
 It also describes the QUORUM proposal sheet, pinned steps and navigation,
 proposal card preview, and discard confirmation.
 
+The `stream.collection` record describes how to find works waiting for a sale,
+finish storing the art and check a pending transaction before trying again.
+
 The Waves record covers touch pinning with the visible row button or a right
 swipe. Move below the threshold before release to cancel the swipe. The record
 includes pin button states, the pin limit, eligibility for top-level wave pins,
 and the thread-header pin control. In Pinned, press and hold the wave name, then
 drag it up or down to reorder.
 
-The encrypted chats record explains how to drag pinned chats in the inbox
-or sidebar, including touch and keyboard gestures. It covers the position of
-new pins, encrypted sync to trusted devices, and encrypted backup.
+The encrypted chats record points to the inbox at `/messages` and explains
+where old `/messages/encrypted` links lead. It covers links that open Create
+Wave or a drop over the desktop inbox, the list beside an open chat and how
+Back returns to the list on phones. It distinguishes loading placeholders,
+device invitations, an empty inbox and retry actions. It also describes
+how to reorder pinned chats with a mouse, touch or keyboard, where new pins
+appear, how pins sync to trusted devices and what encrypted backup saves.
 
 The `waves.discovery` record covers plain-text description previews, retained
 media, visible Worth Checking Out edges and minimum artwork tint, full-height Active
 Votes artwork, wrapping metrics and neutral zero-submission status without a
 decorative count marker. Discovery
 links, eligibility and pagination retain their existing behavior.
+
+The `stream.collection` record distinguishes a credit from a wallet payment.
+It covers the current date for each auction, the r13 minimum waiting period,
+settlement, unsold works and the effects of a wallet or registry change.
 
 The `profiles.collected-tab` record explains that Complete my set and Manage
 orders are personal shortcuts shown only on the signed-in owner's own profile,
@@ -84,6 +117,20 @@ related author notifications also bypass account blocks and identity mutes
 until that entry wins. Explicit drop hiding, platform moderation, and ordinary
 notification filters remain effective.
 
+The `profiles.network-identity` record maps owner actions to the Identity,
+Wallets and Control tabs. It explains when `/network/identity` redirects to
+those tabs and when it stays open to create or join an identity.
+It explains which wallet to use for profile uploads, when to leave a proxy
+account and how to attach an uploaded image to the identity.
+It separates the public History tab's network transactions from the Activity
+Log and explains that past rating changes can differ from current REP.
+It covers read-only Network identities before the site profile is available,
+block replacement, automatic refresh for a matching site profile, and why a
+missing or conflicting identity cannot be used to manage a profile.
+It describes retrying a network read and locating direction filters on
+narrow screens. It distinguishes running validators from daily selection,
+settled awards from vesting and missing records from missed signing days.
+
 The `profiles.identity-tab` record covers the existing-category Rep editor,
 its desktop inline panel and mobile sheet, pinned You contribution, owner Given
 category editing, permission rules, allowance loading, retry action and dismissal.
@@ -91,6 +138,12 @@ Grant Rep fits its visible content without reserving blank space for search
 results or rating details. Search suggestions float below the category field;
 real content changes resize the dialog with a short transition that respects
 reduced motion. Short viewports scroll inside while actions stay reachable.
+
+Grant Rep distinguishes save failures from category validation. A Connect
+Device QR sign-in alone does not supply the connected wallet needed to sign a
+6529 Network rating. A wallet prompt leaves the category and amount intact.
+Site saves distinguish sign-in, permission, and rate limits from an unconfirmed
+save. Check the rating before repeating an unconfirmed save.
 
 Grant Rep uses one label across layouts. A typed category is ready after it
 passes validation. Suggestions use the displayed spelling, and the field stays
@@ -120,6 +173,19 @@ visible following successful setup on Identity, reduced-motion support, unchange
 keyboard focus, and no
 repeated scroll on ordinary return or reload. Setup entered from Wave creation
 returns to that flow instead.
+
+The `navigation.language-preferences` record covers the language picker above
+the profile or Connect Wallet, the mobile menu, dividers between writing
+systems, keyboard controls, the saved choice and automatic browser matching. It distinguishes the 74 languages
+and regional variants from the five page overrides. It also explains when
+the sidebar moves to the right and why some text stays in English.
+
+The `navigation.sidebar` record covers keyboard access to
+`Skip to main content` on the web. Storm and voting records describe
+keyboard controls for published parts and the vote amount
+and unit available to screen readers. The composer record covers focus after
+`Add title`. Block Finder and EMMA records explain keyboard selection,
+including how to inspect matching blocks and choose phase options.
 
 The search record covers punctuation-tolerant Wave names across site search,
 sidebar search, composer mentions and the message-search Wave picker. It explains
@@ -200,6 +266,10 @@ states; an allocation does not guarantee that it remains mintable.
 
 The `notifications.artist-artwork-alerts` record describes Artwork alerts in the Profile actions menu, its signed-in-only artist-badge visibility rule with an exception for already-enabled alerts, loading the saved state when the menu opens, independent opt-in, Main Stage-only scope, no-backfill boundary, anonymous-entry exclusion, delivery preferences, and recovery states. It links to the canonical artist artwork alerts guide and the Notifications route.
 
+The `waves.native-competitions` and `waves.memes-submission` records distinguish
+the 15-minute edit window for eligible entries created on the 6529 Network
+from Resubmit Drop, which needs a free slot and leaves the original live.
+
 The `waves.memes.submission-identity` record covers recovery of an unfinished
 new Meme Card draft on the same device, the discard confirmation, and clearing
 the draft after successful submission. Artwork entry requires a connected profile;
@@ -266,8 +336,11 @@ artist's promise from verification of approval or fulfillment.
 The `waves.leaderboard.winners` record covers the Main Stage phone card order,
 vote details wrapping, and the wider timeline layout.
 
-The Wave discovery record includes hidden-scrollbar controls with dark edge fades
-and mouse-accessible arrows for offscreen sort and threshold options. It also describes the independent
+The Wave discovery record covers the first recommendation, Main Stage artwork,
+compact rows, Scores toggle and combined sort and threshold sheet below 640px.
+It describes the mobile loading layout, when the original cover appears,
+which previews use one line and when a recent drop time appears in green.
+It includes the wider scrollable row with dark edge fades and accessible arrows. It also describes the independent
 Active Votes and Worth Checking Out sidebar sections, their explanations and
 view-all destinations. It describes
 quiet loading placeholders, explanations that appear with content, empty messages
@@ -342,7 +415,12 @@ precedes the first unfunded drop when no funded-through point exists. There are
 no repeated Unfunded tags or duplicate Top up links. This does not change saved
 selection or funding logic. Owners retain emerald switches, quantity pickers and
 mint-day locks. Visitors see non-interactive Subscribed or Not subscribed and
-plain selected / eligible quantities without dropdown arrows or chip backgrounds.
+plain quantities without dropdown arrows or chip backgrounds. The record distinguishes
+saved requests from eligibility and explains the final mint day's preview of
+next season. Automatic updates apply only to open cards. Cards 1–3 use previous-season
+sets, and card 4 onward uses current-season sets. The record also explains
+when card 4 shows an estimate, where to find the assigned mint-day quantity
+and how to retry a failed refresh without changing a saved request.
 
 Minting Today uses the existing matching-token-and-contract artwork, a blue
 label and a pulsing dot; reduced motion keeps the dot static. Missing or failed
@@ -403,11 +481,9 @@ with the content while only the create action remains fixed. Desktop keeps the
 summary beside the action. Create Wave uses the matching mobile summary card
 in the form's scroll flow. The top summary appears only for a selected group.
 Both identity tabs omit repeated empty-selection and import messages, and the
-bottom summary retains the combined counts. The xTDH grant
-search shows Clear filters only when a collection name or grantor is set;
-clearing preserves the active status tab without removing a selected grant.
-On mobile, grant search fields and cards share one scroll area, with Load more
-after the last loaded card and sheet navigation and the bottom action accessible. Desktop retains
+bottom summary retains the combined counts. New groups count TDH alone. The
+editor preserves existing xTDH rules until the user removes the grant
+rule or converts a limit to TDH. Desktop retains
 the left-side criteria list, and saving still creates and applies a new group.
 
 The `the-memes.list-sorting` record explains the phone's sticky, horizontally
@@ -479,6 +555,9 @@ The record distinguishes canceling a wallet request, which retains the open
 draft, from closing the submission modal, which discards it. Wallet layout and
 classification vary; failed typed signing does not trigger a text-signature
 fallback.
+
+The Stream creation guide describes the additional wallet transaction for
+records or edition sales after each batch of sale starts is confirmed.
 
 The Stream review record includes its four current entry guides and the
 **All topics** navigation. Its collector and code-review guide links refer to
@@ -608,9 +687,12 @@ media controls: over the artwork on individual Meme and Gradient pages, and
 in the strip below the artwork on NextGen pages. It covers canonical artwork
 links, copied captions, and feed, square, Story, and landscape PNG exports.
 The dialog shows the preview first, with an `Image format` menu and a primary
-image action. `Caption and link` starts collapsed with an adjacent `Copy`
+image action. `Caption and link` starts collapsed with an adjacent `Copy caption`
 control, while `Share a link` groups destination actions and the copyable URL.
-Copy failures reveal and select the exact text for manual recovery.
+The record covers the 12 display languages, five explicit page overrides,
+unchanged artwork names, localized save results and separate caption and link
+confirmations. It describes manual copy recovery when focus moves and keyboard
+focus on `Image format` after `Try again`.
 It distinguishes link composers from file sharing, includes Instagram's
 save/share-and-paste flow, and explains preparation failures and device-dependent
 share destinations.
@@ -1137,9 +1219,26 @@ of the saved claim without invitation checks. The frontend corpus records
 that pending invitations never delay voting or minting, and that attribution
 confers neither editing rights nor payment/airdrop arrangements.
 
+The `waves.configuration-access-group-editor` record covers reusing an admin
+group for chat on an open Network wave after a competition. It distinguishes
+group membership from management rights and the separate open replies
+setting. It also records the browser wallet requirement and the lack of
+live NFT ownership checks on saved groups.
+
 ## Create Wave criteria navigation
 
-Create Wave access editing uses a vertical category list on smaller screens and
+Network Wave creation offers Choose group for saved public Network groups.
+Explain the difference between removing a top-level admin group and
+replacing an inherited admin group when creating a subwave.
+Search failures preserve the selection. Make wave public changes only Network
+visibility. The inline group editor separately updates matching permissions.
+The help record separates access from posting, notes that a subwave requires
+parent access too, and explains that joining is a subscription. Restricted
+access does not make the wave document confidential. The record names The Memes,
+Gradients, Meme Lab and NextGen as the only collections in scope and explains
+that current ownership cannot be inferred from a preview or saved membership list.
+
+Where inline group creation is available, access editing uses a vertical category list on smaller screens and
 touch devices. Selecting a category opens its fields; the shared Back control
 returns to the list and preserves the pending criteria. Desktop keeps its
 left-side criteria list. The help corpus distinguishes this from Configuration
@@ -1200,8 +1299,11 @@ spent, and available credits retain their own meaning. The record keeps
 decision-card Slider defaults, other mini-card Numeric defaults without a reply,
 generated placeholder versus prefill behavior, and each flow's existing close
 timing distinct; My Votes retains its separate compact row controls.
-The record also explains how to close the mobile reaction or composer emoji
-picker while the search keyboard is open.
+The record explains how to use a mouse, keyboard, or touchscreen to see who
+reacted. Pressing `Down Arrow` on an enabled reaction chip
+opens **Reactions** without changing the viewer’s reaction. The record also
+explains how to close the mobile reaction or composer emoji picker while the
+search keyboard is open.
 Numeric fields share the app font, neutral styling and visible keyboard focus
 across full and compact panels. Full-size and compact submission-card numeric
 controls in waves and decisions share the bordered field and step buttons.

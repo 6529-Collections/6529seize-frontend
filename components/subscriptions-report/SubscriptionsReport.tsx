@@ -42,9 +42,12 @@ import useDownloader from "@/hooks/useDownloader";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/collection-controls";
+import "@/i18n/namespaces/save-to-device";
 import {
   ArrowDownTrayIcon,
   ChevronDownIcon,
+  ShareIcon,
 } from "@heroicons/react/24/outline";
 import {
   ABOUT_DOCUMENTATION_PAGE_TITLE_CLASS_NAME,
@@ -404,6 +407,8 @@ export default function SubscriptionsReportComponent() {
 
   const {
     download,
+    share,
+    canSaveToDevice,
     error: csvDownloadError,
     isInProgress: isDownloadingCsv,
   } = useDownloader({ headers: buildDownloadHeaders() });
@@ -437,13 +442,15 @@ export default function SubscriptionsReportComponent() {
     });
   }, [csvDownloadError, setToast]);
 
-  const onDownloadCsv = async () => {
+  const runCsvAction = async (action: typeof download) => {
     if (isDownloadingCsv) {
       return;
     }
 
-    await download(csvDownloadUrl, getRedeemedCsvFilename(selectedSeason));
+    await action(csvDownloadUrl, getRedeemedCsvFilename(selectedSeason));
   };
+  const onDownloadCsv = () => runCsvAction(download);
+  const onShareCsv = () => runCsvAction(share);
 
   const shouldShowDownloadSection =
     !upcomingLoading && !redeemedLoading && seasonOptionsLoaded;
@@ -480,7 +487,9 @@ export default function SubscriptionsReportComponent() {
                 aria-hidden="true"
                 className="tw-size-1.5 tw-shrink-0 tw-rounded-full tw-bg-emerald-500"
               />
-              <h2 className={REPORT_SECTION_HEADING_CLASS_NAME}>Active Drop</h2>
+              <h2 className={REPORT_SECTION_HEADING_CLASS_NAME}>
+                {t(locale, "saveToDevice.activeDrop")}
+              </h2>
             </div>
           </div>
           <div
@@ -489,15 +498,19 @@ export default function SubscriptionsReportComponent() {
           >
             <div className="tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-iron-700">
               <span className="tw-sr-only">
-                Active meme card subscribed and airdropped subscription counts
+                {t(locale, "saveToDevice.activeMemeCardSubscriptionCounts")}
               </span>
               <div
                 className={`${ACTIVE_REPORT_GRID_CLASS_NAME} ${REPORT_TABLE_HEADER_CLASS_NAME}`}
                 aria-hidden="true"
               >
-                <span>Meme Card</span>
-                <span className="tw-text-center">Subscribed</span>
-                <span className="tw-text-center">Airdropped</span>
+                <span>{t(locale, "saveToDevice.memeCard")}</span>
+                <span className="tw-text-center">
+                  {t(locale, "saveToDevice.subscribed")}
+                </span>
+                <span className="tw-text-center">
+                  {t(locale, "saveToDevice.airdropped")}
+                </span>
               </div>
               <ActiveSubscriptionRow
                 count={activeDrop}
@@ -510,7 +523,9 @@ export default function SubscriptionsReportComponent() {
       <div ref={upcomingTableTopRef} />
       <div className={REPORT_MAJOR_SECTION_GAP_CLASS_NAME}>
         <div className="tw-flex tw-items-center tw-gap-3">
-          <h2 className={REPORT_SECTION_HEADING_CLASS_NAME}>Upcoming Drops</h2>
+          <h2 className={REPORT_SECTION_HEADING_CLASS_NAME}>
+            {t(locale, "saveToDevice.upcomingDrops")}
+          </h2>
           {upcomingLoading && <CircleLoader size={CircleLoaderSize.MEDIUM} />}
         </div>
       </div>
@@ -521,16 +536,21 @@ export default function SubscriptionsReportComponent() {
         <div>
           {upcomingRows.length > 0 ? (
             <>
+              <p className="tw-mb-3 tw-text-sm tw-text-iron-400">
+                {t(locale, "tools.subscriptionsReport.upcomingEstimate")}
+              </p>
               <div className="tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-iron-800/60">
                 <span className="tw-sr-only">
-                  Upcoming meme card subscription counts
+                  {t(locale, "saveToDevice.upcomingMemeCardSubscriptionCounts")}
                 </span>
                 <div
                   className={`${STANDARD_REPORT_GRID_CLASS_NAME} ${REPORT_TABLE_HEADER_CLASS_NAME}`}
                   aria-hidden="true"
                 >
-                  <span>Meme Card</span>
-                  <span className="tw-text-center">Subscriptions</span>
+                  <span>{t(locale, "saveToDevice.memeCard")}</span>
+                  <span className="tw-text-center">
+                    {t(locale, "saveToDevice.subscriptions")}
+                  </span>
                 </div>
                 <div>
                   {upcomingRows
@@ -602,7 +622,9 @@ export default function SubscriptionsReportComponent() {
         className={REPORT_MAJOR_SECTION_GAP_CLASS_NAME}
       >
         <div className="tw-flex tw-items-center tw-gap-3">
-          <h2 className={REPORT_SECTION_HEADING_CLASS_NAME}>Past Drops</h2>
+          <h2 className={REPORT_SECTION_HEADING_CLASS_NAME}>
+            {t(locale, "saveToDevice.pastDrops")}
+          </h2>
           {redeemedLoading && <CircleLoader size={CircleLoaderSize.MEDIUM} />}
         </div>
       </div>
@@ -614,14 +636,16 @@ export default function SubscriptionsReportComponent() {
           {redeemedCounts?.length > 0 ? (
             <div className="tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-iron-800/60">
               <span className="tw-sr-only">
-                Past meme card subscription redemptions
+                {t(locale, "saveToDevice.pastMemeCardSubscriptionRedemptions")}
               </span>
               <div
                 className={`${STANDARD_REPORT_GRID_CLASS_NAME} ${REPORT_TABLE_HEADER_CLASS_NAME}`}
                 aria-hidden="true"
               >
-                <span>Meme Card</span>
-                <span className="tw-text-center">Subscriptions</span>
+                <span>{t(locale, "saveToDevice.memeCard")}</span>
+                <span className="tw-text-center">
+                  {t(locale, "saveToDevice.subscriptions")}
+                </span>
               </div>
               <div>
                 {redeemedCounts.map((count) => (
@@ -664,21 +688,26 @@ export default function SubscriptionsReportComponent() {
                 <h2
                   className={`${REPORT_SECTION_HEADING_CLASS_NAME} tw-flex tw-min-h-11 tw-items-center`}
                 >
-                  Redeemed Subscriptions Report
+                  {t(locale, "saveToDevice.redeemedSubscriptionsReport")}
                 </h2>
                 <div className="tw-flex tw-w-full tw-flex-col tw-gap-3 sm:tw-flex-row sm:tw-items-stretch lg:tw-w-auto lg:tw-shrink-0">
                   {availableSeasons.length > 0 && (
                     <div className="tw-relative tw-mb-0 tw-min-w-[190px] sm:tw-w-52">
                       <select
                         id="redeemed-meme-subscription-season"
-                        aria-label="Redeemed meme subscription counts season"
+                        aria-label={t(
+                          locale,
+                          "collectionControls.report.season"
+                        )}
                         className={`${getDropdownTriggerClasses({ variant: "regular", metrics: { height: 44, y: 0, left: 16, right: 44, text: "sm" } })} tw-w-full tw-appearance-none ${isDownloadingCsv ? "tw-pointer-events-none tw-opacity-50" : ""} `}
                         value={selectedSeasonId}
                         onChange={(e) => {
                           setSelectedSeasonId(e.currentTarget.value);
                         }}
                       >
-                        <option value="">All seasons</option>
+                        <option value="">
+                          {t(locale, "collectionControls.report.all")}
+                        </option>
                         {[...availableSeasons].reverse().map((season) => (
                           <option key={season.id} value={season.id.toString()}>
                             {season.display}
@@ -707,14 +736,30 @@ export default function SubscriptionsReportComponent() {
                           className="tw-size-4"
                           aria-hidden="true"
                         />
-                        {/* The phone apps hand the file to the share panel. */}
+                        {/* The phone apps hand the file to the share panel,
+                            unless they save it and offer Share as well. */}
                         {t(
                           locale,
-                          isCapacitor ? "media.saveOrShare" : "media.download"
+                          isCapacitor && !canSaveToDevice
+                            ? "media.saveOrShare"
+                            : "media.download"
                         )}
                       </>
                     )}
                   </Button>
+                  {canSaveToDevice && (
+                    <Button
+                      type="button"
+                      onClick={onShareCsv}
+                      disabled={isDownloadingCsv}
+                      variant="secondary"
+                      size="lg"
+                      className="tw-self-start"
+                    >
+                      <ShareIcon className="tw-size-4" aria-hidden="true" />
+                      {t(locale, "saveToDevice.share")}
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>

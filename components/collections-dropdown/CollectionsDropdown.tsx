@@ -1,6 +1,10 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/art-browse";
 
 import CommonDropdownItemsWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsWrapper";
+import { publicEnv } from "@/config/env";
 import {
   getDropdownTriggerClasses,
   DROPDOWN_CHEVRON_CLASSES,
@@ -11,9 +15,15 @@ import { faCheck } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
-type CollectionType = "memes" | "gradient" | "nextgen" | "memelab" | "rememes";
+type CollectionType =
+  | "memes"
+  | "gradient"
+  | "nextgen"
+  | "memelab"
+  | "rememes"
+  | "stream";
 type CollectionsDropdownVariant = "default" | "title" | "brand";
 
 interface CollectionItem {
@@ -34,6 +44,10 @@ const COLLECTIONS: CollectionItem[] = [
   { id: "nextgen", name: "NextGen", path: "/nextgen" },
   { id: "memelab", name: "Meme Lab", path: "/meme-lab" },
   { id: "rememes", name: "ReMemes", path: "/rememes" },
+  // 6529 Stream is listed only where its pages run (where STREAM_ENABLED is on).
+  ...(publicEnv.STREAM_ENABLED === true
+    ? [{ id: "stream" as const, name: "6529 Stream", path: "/stream" }]
+    : []),
 ];
 
 interface Props {
@@ -43,10 +57,13 @@ interface Props {
 }
 
 export default function CollectionsDropdown(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
+
   const variant = props.variant ?? "default";
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const buttonId = useId();
   const [isMobile, setIsMobile] = useState(false);
   const activeCollection =
     COLLECTIONS.find((c) => c.id === props.activePage) ?? DEFAULT_COLLECTION;
@@ -75,7 +92,7 @@ export default function CollectionsDropdown(props: Readonly<Props>) {
 
   const chevron = (
     <svg
-      className={`${iconClassNames[variant]} tw-transition-transform tw-duration-200 ${
+      className={`${iconClassNames[variant]} tw-transition-transform tw-duration-200 motion-reduce:tw-transition-none ${
         isOpen ? "tw-rotate-0" : "-tw-rotate-90"
       }`}
       viewBox="0 0 24 24"
@@ -96,12 +113,17 @@ export default function CollectionsDropdown(props: Readonly<Props>) {
   const triggerButton = (
     <button
       ref={buttonRef}
+      id={buttonId}
       type="button"
       aria-haspopup="true"
       aria-expanded={isOpen}
-      {...(isDefaultVariant
-        ? {}
-        : { "aria-label": `Collection: ${activeCollection.name}` })}
+      aria-label={
+        isDefaultVariant
+          ? undefined
+          : t(locale, "artBrowse.collectionSwitcherLabel", {
+              name: activeCollection.name,
+            })
+      }
       onClick={() => setIsOpen(!isOpen)}
       className={triggerClassNames[variant]}
     >
@@ -146,8 +168,9 @@ export default function CollectionsDropdown(props: Readonly<Props>) {
       {renderTrigger()}
       <CommonDropdownItemsWrapper
         isOpen={isOpen}
-        filterLabel="Collection"
+        filterLabel={t(locale, "artBrowse.collection")}
         buttonRef={buttonRef}
+        menuLabelledBy={buttonId}
         setOpen={setIsOpen}
         onIsMobile={setIsMobile}
       >

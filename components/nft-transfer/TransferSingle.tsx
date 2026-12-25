@@ -1,4 +1,8 @@
 "use client";
+import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/art-browse";
 
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import Button from "@/components/utils/button/Button";
@@ -72,6 +76,8 @@ function TransferSingleActionsImpl(
     readonly layout: "inline" | "stacked";
   }
 ) {
+  const locale = useBrowserLocale();
+
   const {
     collectionType,
     contractType,
@@ -138,18 +144,23 @@ function TransferSingleActionsImpl(
 
   const transferButtonText = useMemo(() => {
     if (contractType === ContractType.ERC721) {
-      return "Transfer";
+      return t(locale, "artBrowse.transfer");
     }
-    if (selectedQty > 1) {
-      return `Transfer ${selectedQty} copies`;
-    }
-    return "Transfer 1 copy";
-  }, [selectedQty, contractType]);
+    const count = Math.max(1, selectedQty || 1);
+    const category = selectPluralCategory(locale, count);
+    const form =
+      category === "one" || category === "few" || category === "many"
+        ? category
+        : "other";
+    return t(locale, `artBrowse.transferCopies.${form}`, {
+      count: formatInteger(locale, count),
+    });
+  }, [locale, selectedQty, contractType]);
 
   const transferTitle = (
     <div className="tw-flex tw-items-center tw-gap-2 tw-text-iron-400">
       <span className="tw-text-xs tw-font-bold tw-uppercase tw-tracking-wider">
-        Transfer
+        {t(locale, "artBrowse.transfer")}
       </span>
       <FontAwesomeIcon icon={faRightLeft} className="tw-size-3" />
     </div>
@@ -161,7 +172,7 @@ function TransferSingleActionsImpl(
         type="button"
         onClick={() => decQty(key)}
         disabled={selectedQty <= 1}
-        aria-label="Decrease quantity"
+        aria-label={t(locale, "artBrowse.decreaseQuantity")}
         className={`tw-flex tw-size-[1.875rem] tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-p-0 tw-transition-colors focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 ${
           selectedQty <= 1
             ? "tw-cursor-not-allowed tw-bg-transparent tw-text-iron-600"
@@ -172,13 +183,13 @@ function TransferSingleActionsImpl(
         <FontAwesomeIcon icon={faMinus} className="tw-size-3" />
       </button>
       <div className="tw-min-w-10 tw-select-none tw-text-center tw-text-xs tw-font-bold tw-tabular-nums tw-leading-none tw-text-iron-300">
-        {selectedQty}/{max}
+        {formatInteger(locale, selectedQty)}/{formatInteger(locale, max)}
       </div>
       <button
         type="button"
         onClick={() => incQty(key)}
         disabled={selectedQty >= max}
-        aria-label="Increase quantity"
+        aria-label={t(locale, "artBrowse.increaseQuantity")}
         className={`tw-flex tw-size-[1.875rem] tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-p-0 tw-transition-colors focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 ${
           selectedQty >= max
             ? "tw-cursor-not-allowed tw-bg-iron-800/50 tw-text-iron-600"

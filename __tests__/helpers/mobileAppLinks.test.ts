@@ -87,6 +87,8 @@ describe("mobile app links", () => {
     "/tools/app-wallets/import-wallet",
     "/tools/app-wallets/0x123?tab=details#wallet",
     "/tools/%61pp-wallets",
+    "/tools/api",
+    "/tools/api/chat-in-waves",
     "/accept-connection-sharing?token=secret",
     "/%6fpen-mobile",
   ])(

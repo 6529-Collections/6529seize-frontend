@@ -94,7 +94,7 @@ for (const surface of [
     await expect(first).toHaveAttribute("draggable", "false");
     await expect(first).toHaveCSS("-webkit-user-drag", "none");
     if (isMobile) {
-      const stationary = await startWaveRowTouch(page, first);
+      const stationary = await startTouch(page, first);
       const held = heldSurface("Scroll wave 0");
       await expect(held).toHaveCount(1);
       await stationary.release();
@@ -111,7 +111,7 @@ for (const surface of [
     );
     if (isMobile) {
       const box = await first.boundingBox();
-      const gesture = await startWaveRowTouch(page, first);
+      const gesture = await startTouch(page, first);
       const target = await second.boundingBox();
       if (!box || !target) throw new Error("Missing pinned wave rows");
       const distance = target.y + target.height / 2 - (box.y + box.height / 2);
@@ -148,7 +148,7 @@ for (const surface of [
 
     if (isMobile) {
       const scroll = await sidebarScrollMetrics(list);
-      const quickSwipe = await startWaveRowTouch(page, second);
+      const quickSwipe = await startTouch(page, second);
       for (const distance of [25, 50, 75, 100]) {
         await quickSwipe.move(0, -distance);
       }
@@ -159,7 +159,7 @@ for (const surface of [
       await expect(firstTwo).toHaveText(["Scroll wave 1", "Scroll wave 0"]);
 
       await page.emulateMedia({ reducedMotion: "reduce" });
-      const stationary = await startWaveRowTouch(page, second);
+      const stationary = await startTouch(page, second);
       const lifted = heldSurface("Scroll wave 1");
       const liftedSwipeSurface = lifted
         .getByTestId("wave-list-touch-row")
@@ -191,15 +191,15 @@ for (const surface of [
   });
 }
 
-async function startWaveRowTouch(page: Page, row: Locator) {
-  await row.click({ trial: true });
-  const box = await row.boundingBox();
-  if (!box) throw new Error("Wave row must be visible");
+async function startTouch(page: Page, target: Locator) {
+  await target.click({ trial: true });
+  const box = await target.boundingBox();
+  if (!box) throw new Error("Touch target must be visible");
   const x = Math.max(40, Math.min(260, box.x + box.width / 3));
   const y = box.y + box.height / 2;
   await expect
     .poll(() =>
-      row.evaluate(
+      target.evaluate(
         (element, point) =>
           element.contains(document.elementFromPoint(point.x, point.y)),
         { x, y }
@@ -317,7 +317,7 @@ for (const pinSurface of [
       page.getByRole("dialog", { name: /^(Pin|Unpin) wave$/ })
     ).toHaveCount(0);
     await expect(page).toHaveURL(/\/waves$/);
-    let touch = await startWaveRowTouch(page, row);
+    let touch = await startTouch(page, row);
     await touch.move(25);
     await touch.move(85);
     await expect(row).toHaveAttribute("data-pin-armed", "true");
@@ -328,7 +328,7 @@ for (const pinSurface of [
     await touch.release();
     expect(fixture.pinRequests).toEqual(["DELETE", "POST"]);
     await expect(page).toHaveURL(/\/waves$/);
-    touch = await startWaveRowTouch(page, row);
+    touch = await startTouch(page, row);
     await touch.move(25);
     await touch.move(85);
     await touch.release();
@@ -338,7 +338,7 @@ for (const pinSurface of [
     await expect(rowPin).toHaveAccessibleName("Pin wave");
     await expect(page).toHaveURL(/\/waves$/);
 
-    touch = await startWaveRowTouch(page, row);
+    touch = await startTouch(page, row);
     await page.waitForTimeout(LONG_WAVE_ROW_HOLD_MS);
     await expect(
       page.getByRole("dialog", { name: /^(Pin|Unpin) wave$/ })
@@ -359,7 +359,7 @@ for (const pinSurface of [
     await expect(rowPin).toHaveAccessibleName("Unpin wave");
     await filters.getByRole("button", { name: "All", exact: true }).click();
     const before = await sidebarScrollMetrics(row);
-    touch = await startWaveRowTouch(page, row);
+    touch = await startTouch(page, row);
     for (const dy of [-25, -50, -90, -140]) await touch.move(2, dy);
     await touch.release();
     await expect
@@ -390,7 +390,7 @@ for (const pinSurface of [
       .getByTestId("wave-list-touch-row")
       .filter({ has: last });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    touch = await startWaveRowTouch(page, lastRow);
+    touch = await startTouch(page, lastRow);
     await touch.move(25);
     await touch.move(85);
     await expect(lastRow).toHaveAttribute("data-pin-armed", "true");
@@ -1239,6 +1239,140 @@ test("discovery errors retry to genuinely empty sections without descriptions", 
   }
 });
 
+function quickVoteCandidate(wave: ApiWave, id: string, title: string) {
+  return {
+    id,
+    serial_no: 1,
+    drop_type: "PARTICIPATORY",
+    wave: { ...wave, voting_credit_type: "TDH" },
+    author: wave.author,
+    title,
+    created_at: Date.now(),
+    updated_at: null,
+    parts: [
+      {
+        part_id: 1,
+        content: "Local loading fixture",
+        media: [
+          {
+            url: "https://6529.io/meme-lab.jpg",
+            mime_type: "image/jpeg",
+          },
+        ],
+        attachments: [],
+        quoted_drop: null,
+      },
+    ],
+    parts_count: 1,
+    referenced_nfts: [],
+    mentioned_users: [],
+    mentioned_groups: [],
+    mentioned_waves: [],
+    metadata: [{ data_key: "title", data_value: title }],
+    reactions: [],
+    context_profile_context: { rating: 0, max_rating: 1000, min_rating: 0 },
+    rating: 0,
+    raters_count: 0,
+    top_raters: [],
+    boosts: 0,
+    moderation: { status: "VISIBLE", can_view: true },
+  };
+}
+
+test("quick vote accepts a right swipe and ignores a vertical drag at 390px", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  // The desktop project lacks touch input. This gesture needs Chromium's
+  // touch events and the mobile preview's transition before the vote commits.
+  test.skip(
+    testInfo.project.name !== "web-mobile-chromium",
+    "Needs Chromium touch input."
+  );
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const wave = await waveFixture(page, baseURL);
+  const first = quickVoteCandidate(
+    wave,
+    "00000000-0000-4000-8000-000000000701",
+    "First artwork"
+  );
+  const second = quickVoteCandidate(
+    wave,
+    "00000000-0000-4000-8000-000000000702",
+    "Second artwork"
+  );
+  const ratings: { path: string; body: unknown }[] = [];
+  await page.route("**/*meme-lab*", (route) =>
+    route.fulfill({ path: "public/meme-lab.jpg", contentType: "image/jpeg" })
+  );
+  await page.route("**/api/waves/*/undiscovered-drop**", async (route) => {
+    const url = new URL(route.request().url());
+    const candidates = ratings.length ? [second] : [first, second];
+    const remaining = candidates.slice(
+      Number(url.searchParams.get("skip") ?? 0)
+    );
+    await route.fulfill({
+      json: {
+        ...(url.pathname.endsWith("/undiscovered-drops")
+          ? { drops: remaining }
+          : { drop: remaining[0] ?? null }),
+        total_count: candidates.length,
+        left_to_vote_in_current_round: candidates.length,
+      },
+    });
+  });
+  await page.route("**/api/drops/*/ratings", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    ratings.push({ path, body: request.postDataJSON() });
+    await route.fulfill({ json: first });
+  });
+
+  await page.goto("/waves", { waitUntil: "domcontentloaded" });
+  await page
+    .getByRole("button", { name: /^Uncast Power,/ })
+    .filter({ visible: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Memes quick vote" });
+  const card = dialog.getByTestId("quick-vote-preview-card");
+  await expect(card.getByText(first.title)).toBeVisible();
+  await dialog.getByRole("button", { name: "Change vote amount" }).click();
+  await dialog.getByRole("textbox", { name: "Change vote amount" }).fill("42");
+  await expect(dialog.getByRole("button", { name: "Vote 42" })).toBeEnabled();
+
+  const swipe = await startTouch(page, card);
+  await swipe.move(20);
+  await swipe.move(80);
+  await swipe.release();
+  await expect(card.getByText(second.title)).toBeVisible();
+  const expected = [
+    {
+      path: `/api/drops/${first.id}/ratings`,
+      body: { rating: 42, category: "Rep" },
+    },
+  ];
+  await expect.poll(() => ratings).toEqual(expected);
+  await expect(
+    dialog.getByRole("button", { name: "Skip", exact: true })
+  ).toBeEnabled();
+
+  const scroll = await startTouch(page, card);
+  await scroll.move(0, 20);
+  await scroll.move(0, 80);
+  await scroll.release();
+  await card.evaluate(async (element) => {
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve())
+    );
+    await Promise.all(
+      element.getAnimations().map((animation) => animation.finished)
+    );
+  });
+  await expect(card.getByText(second.title)).toBeVisible();
+  expect(ratings).toEqual(expected);
+});
+
 for (const width of [375, 390, 768, 1024, 1440]) {
   test(`quick vote keeps its close button stable at ${width}px`, async ({
     page,
@@ -1258,43 +1392,11 @@ for (const width of [375, 390, 768, 1024, 1440]) {
         baseURL
       );
     const wave = await waveFixture(page, baseURL);
-    const drop = {
-      id: "00000000-0000-4000-8000-000000000598",
-      serial_no: 1,
-      drop_type: "PARTICIPATORY",
-      wave: { ...wave, voting_credit_type: "TDH" },
-      author: wave.author,
-      title: "Loading fixture artwork",
-      created_at: Date.now(),
-      updated_at: null,
-      parts: [
-        {
-          part_id: 1,
-          content: "Local loading fixture",
-          media: [
-            {
-              url: "https://6529.io/meme-lab.jpg",
-              mime_type: "image/jpeg",
-            },
-          ],
-          attachments: [],
-          quoted_drop: null,
-        },
-      ],
-      parts_count: 1,
-      referenced_nfts: [],
-      mentioned_users: [],
-      mentioned_groups: [],
-      mentioned_waves: [],
-      metadata: [{ data_key: "title", data_value: "Loading fixture artwork" }],
-      reactions: [],
-      context_profile_context: { rating: 0, max_rating: 1000, min_rating: 0 },
-      rating: 0,
-      raters_count: 0,
-      top_raters: [],
-      boosts: 0,
-      moderation: { status: "VISIBLE", can_view: true },
-    };
+    const drop = quickVoteCandidate(
+      wave,
+      "00000000-0000-4000-8000-000000000598",
+      "Loading fixture artwork"
+    );
     // Single-candidate requests belong to the footer until it shows its
     // trigger. A footer that remounts while the page settles aborts and
     // repeats its request, so do not count requests. Later single requests
@@ -1522,7 +1624,11 @@ for (const width of [375, 390, 768, 1024, 1440]) {
   });
 }
 
-async function sharedPostFixture(page: Page, baseURL: string | undefined) {
+async function sharedPostFixture(
+  page: Page,
+  baseURL: string | undefined,
+  spacingMs: 60000 | 3600000 = 60000
+) {
   // Keep the copied tab as isolated from telemetry as the original fixture.
   await page.route("https://www.googletagmanager.com/gtag/js?**", (route) =>
     route.fulfill({ contentType: "application/javascript", body: "" })
@@ -1531,29 +1637,21 @@ async function sharedPostFixture(page: Page, baseURL: string | undefined) {
     route.fulfill({ json: [] })
   );
   await page.route("**/api/open-graph", (route) => route.fulfill({ json: {} }));
+  // Use the server's history for browser requests too, including timestamps
+  // that determine which posts show an author link.
+  const origin = getSandboxApiOrigin(baseURL);
+  const serverFixture = await page.request.post(
+    `${origin}/__composer-sandbox/shared-posts?spacingMs=${spacingMs}`
+  );
+  expect(serverFixture.ok()).toBe(true);
   const response = await page.request.get(
-    `${getSandboxApiOrigin(baseURL)}/api/v2/waves/${WAVE}/drops?limit=50`
+    `${origin}/api/v2/waves/${WAVE}/drops?limit=150`
   );
   expect(response.ok()).toBe(true);
   const feed = (await response.json()) as ApiWaveDropsFeedV2;
-  const template = feed.drops[0];
+  const drops = feed.drops;
+  const template = drops[0];
   if (!template) throw new Error("Missing sandbox drop fixture");
-  const drops = Array.from({ length: 150 }, (_, index) => {
-    const serial = index + 2;
-    return {
-      ...template,
-      id: `00000000-0000-4000-8000-${String(serial + 9000).padStart(12, "0")}`,
-      serial_no: serial,
-      created_at: 1714000000000 + serial * 60000,
-      content: `Shared link fixture post ${serial}`,
-    };
-  }).reverse();
-  // Browser routes cannot intercept the server-rendered feed seed. Give the
-  // sandbox server this same history before opening the shared-link page.
-  const serverFixture = await page.request.post(
-    `${getSandboxApiOrigin(baseURL)}/__composer-sandbox/shared-posts`
-  );
-  expect(serverFixture.ok()).toBe(true);
   await page.route("**/api/v2/drops?**", (route) => {
     const ids =
       new URL(route.request().url()).searchParams.get("ids")?.split(",") ?? [];
@@ -1608,7 +1706,7 @@ async function sharedPostFixture(page: Page, baseURL: string | undefined) {
           ...template,
           id: `00000000-0000-4000-8000-${String(serial + 9000).padStart(12, "0")}`,
           serial_no: serial,
-          created_at: 1714000000000 + serial * 60000,
+          created_at: 1714000000000 + serial * spacingMs,
           content: `Shared link fixture post ${serial}`,
         });
       }
@@ -1914,6 +2012,84 @@ test("resume preserves an older reading position while loading the latest page",
     .getByRole("button", { name: "Scroll to bottom", exact: true })
     .click();
   await expect(fixture.post(1151)).toBeInViewport();
+});
+
+test.describe("Back from a Wave author profile", () => {
+  test.use({ devRoutes: [`/waves/${WAVE}`, "/playwright"] });
+
+  for (const native of [false, true]) {
+    test(`returns to the older drop with ${native ? "app" : "browser"} Back`, async ({
+      page,
+      baseURL,
+      isMobile,
+    }, testInfo) => {
+      if (native) {
+        // Desktop has browser Back only. The app header exists on phones.
+        test.skip(!isMobile, "The app header needs a phone viewport.");
+        await installSurfaceSimulation(
+          page.context(),
+          "capacitor-ios-sim",
+          baseURL
+        );
+      }
+      await hideNextDevOverlay(page.context());
+      // Separate the posts so each has an author link. Start outside the latest page.
+      const { post } = await sharedPostFixture(page, baseURL, 3600000);
+      await page.goto(`/waves/${WAVE}?serialNo=20`, {
+        waitUntil: "domcontentloaded",
+      });
+      await expect(post(20)).toBeInViewport({ timeout: 30000 });
+      await expect(page).toHaveURL(new RegExp(`/waves/${WAVE}$`));
+      const chatRow = (serial: number) =>
+        page
+          .getByRole("region", { name: "Wave chat file upload area" })
+          .locator(`#drop-${serial}`);
+      const row = chatRow(20);
+      const author = row.getByRole("link", { name: "playwright", exact: true });
+      await expect(author).toBeInViewport();
+      // Keydown releases the shared link's anchor without scrolling the page.
+      await author.press("Shift");
+      await row.evaluate((element) => {
+        element
+          .closest("[data-wave-drops-scroll-container]")
+          ?.scrollBy({ top: -60, behavior: "instant" });
+      });
+      await expect(author).toBeInViewport();
+      const top = () =>
+        row.evaluate((element) => element.getBoundingClientRect().top);
+      const before = await top();
+      const profile = await author.evaluate(
+        (link) => new URL(link.getAttribute("href")!, document.baseURI).pathname
+      );
+      await author.click();
+      await expect.poll(() => new URL(page.url()).pathname).toBe(profile);
+      await expect(row).toBeHidden();
+      if (native) {
+        await page.getByRole("button", { name: "Back", exact: true }).click();
+      } else {
+        await page.goBack();
+      }
+      await expect(page).toHaveURL(new RegExp(`/waves/${WAVE}$`));
+      await expect(author).toBeInViewport({ timeout: 20000 });
+      await expect
+        .poll(async () => Math.abs((await top()) - before))
+        .toBeLessThan(12);
+      await chatRow(21).evaluate((element) => {
+        (element as HTMLElement).style.minHeight = "900px";
+      });
+      await expect
+        .poll(async () => Math.abs((await top()) - before))
+        .toBeLessThan(12);
+      await expect(author).toBeInViewport();
+      await page.screenshot({
+        path: testInfo.outputPath("wave-after-profile.png"),
+      });
+      await page
+        .getByRole("button", { name: "Scroll to bottom", exact: true })
+        .click();
+      await expect(post(151)).toBeInViewport();
+    });
+  }
 });
 
 test("shared post stays in view after URL cleanup and delayed loading", async ({
@@ -2358,7 +2534,7 @@ test("announcement replies preserve the unread badge and top-level timestamp", a
     },
     created_at: now,
     serial_no: 501,
-    reply_to_drop: { id: latest.id },
+    reply_to_drop: { id: latest.id, chain_id: null },
   };
   await page.route("**/api/settings", (route) =>
     route.fulfill({ json: { announcements_wave_id: ANNOUNCEMENTS } })

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
 import { runPhoneChevronBackTransition } from "@/helpers/waves/wave-navigation-transition";
 
 import IconButton from "@/components/utils/button/IconButton";
@@ -48,10 +49,10 @@ import MyStreamActionTooltip from "../MyStreamActionTooltip";
 import { useSidebarState } from "../../../../hooks/useSidebarState";
 import WaveParentNavigation from "@/components/waves/header/WaveParentNavigation";
 import WaveRepButton from "@/components/waves/header/rep/WaveRepButton";
+import PublicWaveEntry from "./PublicWaveEntry";
 import WaveJoinCta from "@/components/waves/header/WaveJoinCta";
 import CompactWaveActions from "./CompactWaveActions";
 import WaveHeaderDisplayMenu from "./WaveHeaderDisplayMenu";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 import { BRAIN_RIGHT_SIDEBAR_ID } from "@/components/brain/right-sidebar/BrainRightSidebarTypes";
 import { PlaintextDmEncryptionNotice } from "@/components/e2ee/plaintext/PlaintextDmEncryptionNotice";
 
@@ -191,7 +192,9 @@ function MyStreamWaveHeaderIdentity({
     return (
       <Link
         href={directMessageProfileHref}
-        aria-label={`View ${wave.name}'s profile`}
+        aria-label={t(locale, "followers.profile.linkAriaLabel", {
+          handle: wave.name,
+        })}
         className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-[13px] tw-text-white/95 tw-no-underline tw-transition-colors desktop-hover:hover:tw-text-white"
       >
         <div className="tw-size-9 tw-flex-shrink-0 tw-rounded-full tw-ring-1 tw-ring-white/30 tw-ring-offset-1 tw-ring-offset-iron-950">
@@ -309,7 +312,10 @@ function MyStreamWaveHeaderIdentity({
           <WaveDescriptionPopover
             wave={wave}
             align="left"
-            ariaLabel="Show wave description"
+            ariaLabel={t(
+              locale,
+              "waves.streamControls.waveDescription.showLabel"
+            )}
             triggerClassName="tw-group tw-flex tw-min-h-6 tw-min-w-0 tw-max-w-full tw-cursor-pointer tw-items-center tw-self-start tw-rounded-sm tw-border-0 tw-bg-transparent tw-p-0 tw-text-left focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 md:tw-max-w-[min(100%,20rem)]"
           >
             <span className="tw-flex tw-w-full tw-min-w-0 tw-items-center tw-gap-x-1.5">
@@ -447,13 +453,13 @@ export default function MyStreamWaveTabsHeader({
     }
   };
 
-  const searchMessagesLabel = "Search messages in this wave";
+  const searchMessagesLabel = t(locale, "waveStreamControls.searchInWave");
   const rightSidebarActionLabel = isRightSidebarOpen
-    ? waveRightPanelText("waves.sidebar.rightPanel.controls.hide")
-    : waveRightPanelText("waves.sidebar.rightPanel.controls.show");
+    ? t(locale, "waves.sidebar.rightPanel.controls.hide")
+    : t(locale, "waves.sidebar.rightPanel.controls.show");
   const rightSidebarCompactLabel = isRightSidebarOpen
-    ? waveRightPanelText("waves.sidebar.rightPanel.controls.hideDetails")
-    : waveRightPanelText("waves.sidebar.rightPanel.controls.openDetails");
+    ? t(locale, "waves.sidebar.rightPanel.controls.hideDetails")
+    : t(locale, "waves.sidebar.rightPanel.controls.openDetails");
   const renderWaveLinkActionIcon = () => {
     if (waveLinkActionFeedbackState !== "idle") {
       return <CheckIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />;
@@ -611,7 +617,7 @@ export default function MyStreamWaveTabsHeader({
               onClick={handleMobileBack}
               size={isPhoneWave ? 44 : undefined}
               layout={isPhoneWave ? undefined : backLayout}
-              aria-label="Go back"
+              aria-label={t(locale, "waves.streamControls.navigation.goBack")}
             >
               <ArrowLeftIcon
                 aria-hidden="true"
@@ -645,6 +651,7 @@ export default function MyStreamWaveTabsHeader({
               : actionsClassName
           }
         >
+          {!isDirectMessage && !isPhoneWave && <PublicWaveEntry wave={wave} />}
           <WaveJoinCta
             wave={wave}
             tooltipId={headerActionsTooltipId}

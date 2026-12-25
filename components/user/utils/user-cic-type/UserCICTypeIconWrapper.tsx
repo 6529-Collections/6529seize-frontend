@@ -1,11 +1,13 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { AuthContext } from "@/components/auth/Auth";
+import { useCICRateFormEarlyPreload } from "@/components/user/identity/header/cic-rate/UserPageIdentityHeaderCICRateLazy";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { useSyncExternalStore } from "react";
+import { useContext, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Tooltip } from "react-tooltip";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import UserCICTypeIconTooltip from "./tooltip/UserCICTypeIconTooltip";
 import UserCICTypeIcon from "./UserCICTypeIcon";
@@ -21,6 +23,7 @@ export default function UserCICTypeIconWrapper({
   readonly profile: ApiIdentity;
   readonly cic?: number;
 }) {
+  const locale = useBrowserLocale();
   const statusProfile = cic === profile.cic ? profile : { ...profile, cic };
   const scoreSuffix = cic === profile.cic ? "" : `-score-${cic}`;
   const tooltipId = `user-cic-type-tooltip-${profile.id ?? "unknown"}${scoreSuffix}`;
@@ -29,13 +32,17 @@ export default function UserCICTypeIconWrapper({
     getClientRenderSnapshot,
     getServerRenderSnapshot
   );
+  // The tooltip holds the NIC rate form for a signed-in visitor: fetch it
+  // ahead, so the tooltip opens with the form rather than growing to it.
+  const { connectedProfile } = useContext(AuthContext);
+  useCICRateFormEarlyPreload(!!connectedProfile?.handle);
 
   return (
     <>
       <button
         type="button"
         data-tooltip-id={tooltipId}
-        aria-label={t(DEFAULT_LOCALE, "user.cicType.details")}
+        aria-label={t(locale, "user.cicType.details")}
         className="tw-inline-flex tw-size-5 tw-cursor-help tw-items-center tw-justify-center tw-rounded-full tw-border-none tw-bg-transparent tw-p-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
       >
         <UserCICTypeIcon cic={cic} />

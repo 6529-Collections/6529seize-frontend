@@ -76,14 +76,15 @@ const ENCRYPTED_STATIC_SEGMENTS: ReadonlySet<string> = new Set([
 ]);
 const ENCRYPTED_MESSAGES_ROUTE = `/messages/${ENCRYPTED_SEGMENT}`;
 
-export const getEncryptedMessagesRoute = (): string => ENCRYPTED_MESSAGES_ROUTE;
+export const getEncryptedMessagesRoute = (): string =>
+  getMessagesBaseRoute(false);
 
 /** The query a content-free encrypted-message push opens the list with. */
 export const ENCRYPTED_MESSAGES_WAKE_PARAM = "wake";
 
 /** Where an encrypted-message push opens (the list, marked as a wake). */
 export const getEncryptedMessagesWakeRoute = (): string =>
-  `${ENCRYPTED_MESSAGES_ROUTE}?${ENCRYPTED_MESSAGES_WAKE_PARAM}=1`;
+  `${getEncryptedMessagesRoute()}?${ENCRYPTED_MESSAGES_WAKE_PARAM}=1`;
 
 export const getNewEncryptedChatRoute = (): string =>
   `${ENCRYPTED_MESSAGES_ROUTE}/new`;
@@ -110,11 +111,26 @@ export function isEncryptedDevicesPhoneEntry(
 export const getEncryptedConversationRoute = (group: string): string =>
   `${ENCRYPTED_MESSAGES_ROUTE}/${encodeURIComponent(group)}`;
 
+/** Group handles are 32 bytes encoded as 0x-prefixed hex. */
+export function getEncryptedRouteGroup(group: string | undefined) {
+  return group && /^0x[0-9a-f]{64}$/i.test(group) ? group.toLowerCase() : null;
+}
+
 export const isEncryptedMessagesPathname = (
   pathname: string | null | undefined
 ): boolean =>
   pathname === ENCRYPTED_MESSAGES_ROUTE ||
   pathname?.startsWith(`${ENCRYPTED_MESSAGES_ROUTE}/`) === true;
+
+export const isMessagesInboxPathname = (pathname: string): boolean =>
+  pathname === getEncryptedMessagesRoute() ||
+  pathname === `${getEncryptedMessagesRoute()}/`;
+
+/** These routes can display decrypted chat names, including beside the composer. */
+export const canShowEncryptedInbox = (pathname: string): boolean =>
+  isMessagesInboxPathname(pathname) ||
+  isMessageComposePathname(pathname) ||
+  isEncryptedMessagesPathname(pathname);
 
 export const getEncryptedConversationIdFromPathname = (
   pathname: string | null | undefined
@@ -304,19 +320,16 @@ export const getWaveRoute = ({
   return `${base}?${query}`;
 };
 
-export const getWaveRouteWithSearchParams = ({
-  waveId,
-  searchParams,
-  isDirectMessage,
-}: {
-  waveId: string;
-  searchParams: RouteSearchParams;
-  isDirectMessage: boolean;
-}): string => {
+/** Appends a page's search params to `path`, leaving out `omittedKeys`. */
+export const withRouteSearchParams = (
+  path: string,
+  searchParams: RouteSearchParams,
+  omittedKeys: readonly string[] = []
+): string => {
   const params = new URLSearchParams();
 
   for (const [key, value] of Object.entries(searchParams)) {
-    if (key === "wave" || value === undefined) {
+    if (omittedKeys.includes(key) || value === undefined) {
       continue;
     }
 
@@ -330,11 +343,50 @@ export const getWaveRouteWithSearchParams = ({
     params.set(key, value);
   }
 
+  const queryString = params.toString();
+  return queryString ? `${path}?${queryString}` : path;
+};
+
+export const getWaveRouteWithSearchParams = ({
+  waveId,
+  searchParams,
+  isDirectMessage,
+}: {
+  waveId: string;
+  searchParams: RouteSearchParams;
+  isDirectMessage: boolean;
+}): string => {
   const path = isDirectMessage
     ? getMessagePathRoute(waveId)
     : getWavePathRoute(waveId);
-  const queryString = params.toString();
-  return queryString ? `${path}?${queryString}` : path;
+  return withRouteSearchParams(path, searchParams, ["wave"]);
+};
+
+/**
+ * The route a loaded wave belongs on, or null when the request is already
+ * there. A link can name the wave by its chain id instead of its own id, or
+ * open a DM under `/waves` or a wave under `/messages`. Pages redirect before
+ * they seed the query cache, which is keyed by the wave's own id.
+ */
+export const getWaveRedirectRoute = ({
+  requestedWaveId,
+  waveId,
+  isDirectMessage,
+  routeContext,
+  searchParams,
+}: {
+  readonly requestedWaveId: string;
+  readonly waveId: string;
+  readonly isDirectMessage: boolean;
+  readonly routeContext: "waves" | "messages";
+  readonly searchParams: RouteSearchParams;
+}): string | null => {
+  const isOnRoute =
+    waveId === requestedWaveId &&
+    isDirectMessage === (routeContext === "messages");
+  return isOnRoute
+    ? null
+    : getWaveRouteWithSearchParams({ waveId, searchParams, isDirectMessage });
 };
 
 export const getWaveHomeRoute = ({

@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import { act, render, screen } from "@testing-library/react";
 import ApprovalDropVoteSummary from "@/components/waves/drops/ApprovalDropVoteSummary";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
@@ -50,6 +51,30 @@ const createDrop = (overrides: Record<string, unknown> = {}) =>
   }) as any;
 
 describe("ApprovalDropVoteSummary", () => {
+  it("uses the selected locale for approval totals, projections and personal votes", () => {
+    render(
+      <RouteLanguageContext.Provider value="de-DE">
+        <ApprovalDropVoteSummary
+          drop={createDrop({
+            rating: 12_540,
+            realtime_rating: 14_720,
+            context_profile_context: { rating: -1_234 },
+          })}
+          winningThreshold={42_000}
+          variant="chat"
+        />
+      </RouteLanguageContext.Provider>
+    );
+
+    expect(screen.getByTitle("12.540 / 42.000 Rep")).toBeInTheDocument();
+    expect(screen.getByText("12,5K")).toBeInTheDocument();
+    expect(screen.getByText("42K")).toBeInTheDocument();
+    expect(screen.getByText("-1.234")).toBeInTheDocument();
+    const progress = screen.getByTestId("progress");
+    expect(progress).toHaveAttribute("data-projected-label", "14,7K");
+    expect(progress).toHaveAttribute("data-projected", "14720");
+  });
+
   it("shows approval threshold, realtime movement, needed amount, and voters", () => {
     render(
       <ApprovalDropVoteSummary

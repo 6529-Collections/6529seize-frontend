@@ -245,7 +245,7 @@ class FakeEngine implements BackupEngine {
   private readonly listeners = new Set<() => void>();
 
   getStatus = () => "ready" as const;
-  getThisDevice = () =>
+  getThisDevice = (): E2eeDeviceInfo | null =>
     ({ deviceKey: this.deviceKey }) as unknown as E2eeDeviceInfo;
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -506,6 +506,50 @@ function racingWriter(
 }
 
 describe("backup writers keep one chain", () => {
+  it("clears a failed status check and retries without uploading the same message twice", async () => {
+    const server = createFakeBackupServer(() => 1);
+    const { api, writer, backupId } = await backupWithHistory(server);
+    expect(writer.manager.getSnapshot().statusCheckedAt).toEqual(
+      expect.any(Number)
+    );
+    writer.engine.put(message("m4", "four"));
+    jest.spyOn(api, "getStatus").mockRejectedValueOnce(new Error("offline"));
+
+    await expect(errorCode(writer.manager.backupNow())).resolves.toBe(
+      "E2EE_BACKUP_FAILED"
+    );
+    expect(writer.manager.getSnapshot()).toMatchObject({
+      phase: "on",
+      statusCheckedAt: null,
+      lastError: "E2EE_BACKUP_FAILED",
+    });
+    expect(await allSeqs(api, backupId)).toEqual([1, 2, 3, 4, 5]);
+
+    await expect(writer.manager.backupNow()).resolves.toBe(true);
+    expect(writer.manager.getSnapshot()).toMatchObject({
+      statusCheckedAt: expect.any(Number),
+      lastError: null,
+    });
+    expect(await allSeqs(api, backupId)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it.each(["restore", "turnOff"] as const)(
+    "clears the last check when %s cannot read backup status",
+    async (action) => {
+      const server = createFakeBackupServer(() => 1);
+      const { api, writer, prepared } = await backupWithHistory(server);
+      const { manager } = writer;
+      expect(manager.getSnapshot().statusCheckedAt).toEqual(expect.any(Number));
+      jest.spyOn(api, "getStatus").mockRejectedValueOnce(new Error("offline"));
+      const attempt =
+        action === "restore"
+          ? manager.restore(prepared.code)
+          : manager.turnOff();
+      await expect(attempt).rejects.toThrow("offline");
+      expect(manager.getSnapshot().statusCheckedAt).toBeNull();
+    }
+  );
+
   it("persists the chain position and continues it after a restart", async () => {
     const server = createFakeBackupServer(() => 1);
     const { api, writer, prepared, backupId } = await backupWithHistory(server);
@@ -529,6 +573,27 @@ describe("backup writers keep one chain", () => {
     const { code, engine } = await restoreWith(api, prepared);
     expect(code).toBeNull();
     expect(texts(engine.imported[0])).toEqual({ ...FINAL, m4: "four" });
+  });
+
+  it("waits without an error while the engine hasn't named this device", async () => {
+    const server = createFakeBackupServer(() => 1);
+    const { api, writer, backupId } = await backupWithHistory(server);
+    const reloaded = deviceWith(api, {
+      engine: writer.engine,
+      state: writer.state,
+    });
+    const named = writer.engine.getThisDevice;
+    // Ready comes before GET /e2ee/me lists this device.
+    writer.engine.getThisDevice = () => null;
+    await reloaded.manager.start();
+    writer.engine.put(message("m4", "four"));
+    await reloaded.manager.backupNow();
+    expect(reloaded.manager.getSnapshot().lastError).toBeNull();
+    expect(await allSeqs(api, backupId)).toEqual([1, 2, 3, 4]);
+
+    writer.engine.getThisDevice = named;
+    await reloaded.manager.backupNow();
+    expect(await allSeqs(api, backupId)).toEqual([1, 2, 3, 4, 5]);
   });
 
   it("follows its own append whose response was lost", async () => {
@@ -614,6 +679,22 @@ describe("backup writers keep one chain", () => {
     const backupId = server.generations(PROFILE)[0]!.backup_id;
     expect(await allSeqs(api, backupId)).toEqual([1, 2, 3]);
     expect((await writer.state.get(PROFILE))?.chain.restart).toBe(true);
+    // The new chain starts its prints afresh; the counts still say what the
+    // backup holds, not zero, also after a reload.
+    expect(writer.manager.getSnapshot().counts).toEqual({
+      chats: 1,
+      messages: 2,
+    });
+    const reloaded = deviceWith(api, {
+      engine: writer.engine,
+      state: writer.state,
+      compactAtChunks: 3,
+    });
+    await reloaded.manager.start();
+    expect(reloaded.manager.getSnapshot().counts).toEqual({
+      chats: 1,
+      messages: 2,
+    });
 
     // The snapshot is uploaded as chain epoch 1; compaction fails once, so
     // both chains are on the server and the restore still verifies.

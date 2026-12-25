@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import { useQuery } from "@tanstack/react-query";
 import type { KeyboardEvent } from "react";
 import { useEffect, useMemo, useRef, useState, useId } from "react";
@@ -10,7 +13,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { useClickAway, useDebounce, useKeyPressEvent } from "react-use";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
-import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 import CommonProfileSearchItems from "../profile-search/CommonProfileSearchItems";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import {
@@ -105,6 +108,7 @@ export default function IdentitySearch({
 
   readonly setIdentity: (identity: string | null) => void;
 }) {
+  const locale = useBrowserLocale();
   const INPUT_CLASSES: Record<IdentitySearchSize, string> = {
     [IdentitySearchSize.SM]: "tw-py-3",
     [IdentitySearchSize.MD]: "tw-pb-3 tw-pt-3",
@@ -147,12 +151,9 @@ export default function IdentitySearch({
       },
     ],
     queryFn: async () =>
-      await commonApiFetch<CommunityMemberMinimal[]>({
-        endpoint: "community-members",
-        params: {
-          param: debouncedValue ?? "",
-          only_profile_owners: "true",
-        },
+      await searchIdentities({
+        search: debouncedValue,
+        onlyProfileOwners: true,
       }),
     enabled:
       !disabled &&
@@ -408,7 +409,7 @@ export default function IdentitySearch({
       {!disabled && clearable && hasIdentity && (
         <button
           type="button"
-          aria-label="Clear identity"
+          aria-label={t(locale, "profileDisplay.search.clearIdentity")}
           onClick={() => onValueChange(null)}
           className={`${iconPosition} tw-absolute tw-right-3 tw-flex tw-h-5 tw-w-5 tw-cursor-pointer tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 tw-transition tw-duration-300 tw-ease-out hover:tw-text-error focus:tw-outline-none focus:tw-ring-0 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400`}
         >
@@ -454,7 +455,7 @@ export default function IdentitySearch({
             aria-hidden="true"
           />
           <div className="tw-text-xs tw-font-medium tw-text-error">
-            {errorMessage ?? "Please enter identity"}
+            {errorMessage ?? t(locale, "profileDisplay.enterIdentityPrompt")}
           </div>
         </div>
       )}

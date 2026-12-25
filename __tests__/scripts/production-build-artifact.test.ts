@@ -139,6 +139,11 @@ describe("production exact-artifact deployment contract", () => {
     expect(build.env.NEXT_PUBLIC_FEATURE_APP_DEVICE_GRANTS).toBe("true");
   });
 
+  it("turns 6529 Stream on in production builds", () => {
+    // Owner decision (2026-12-06): /stream ships on Sepolia; removing the line turns it off.
+    expect(build.env.STREAM_ENABLED).toBe("true");
+  });
+
   it("turns the encrypted messages flag on in production builds", () => {
     // Encrypted DMs (D109) are on in production by owner decision
     // (2026-10-31); switching them off is a one-line change to "false" here.
@@ -193,6 +198,7 @@ describe("production exact-artifact deployment contract", () => {
     const CHAIN_NAMES = [
       "NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY",
       "NEXT_PUBLIC_FEATURE_CHAIN_WAVES",
+      "NEXT_PUBLIC_FEATURE_CHAIN_POLLS",
       "NEXT_PUBLIC_CHAIN_GATEWAY_URL",
       "NEXT_PUBLIC_CHAIN_NETWORK_ID",
     ] as const;
@@ -239,6 +245,7 @@ describe("production exact-artifact deployment contract", () => {
       expect(chainSettings(envOf(build))).toEqual({
         NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: "true",
         NEXT_PUBLIC_FEATURE_CHAIN_WAVES: "true",
+        NEXT_PUBLIC_FEATURE_CHAIN_POLLS: "true",
         NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.6529.io",
         NEXT_PUBLIC_CHAIN_NETWORK_ID:
           "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
