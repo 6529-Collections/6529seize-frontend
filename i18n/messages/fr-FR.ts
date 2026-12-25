@@ -777,9 +777,9 @@ export const FR_FR_MESSAGES = {
     "Veuillez choisir un type de sous-wave pour continuer.",
   "waves.create.overview.typeRequired":
     "Veuillez choisir un type de wave pour continuer.",
-  "waves.create.outcomes.showOutcomes": "Afficher la section Résultats du menu",
+  "waves.create.outcomes.showOutcomes": "Afficher la section Récompenses du menu",
   "waves.create.outcomes.showOutcomesDescription":
-    "Affiche l’onglet Résultats et les détails des récompenses sur les cartes du classement et des gagnants. Les récompenses restent applicables lorsqu’elles sont masquées.",
+    "Affiche l’onglet Récompenses et les détails des récompenses sur les cartes du classement et des gagnants. Les récompenses restent applicables lorsqu’elles sont masquées.",
   "waves.create.rules.title": "Directives",
   "waves.create.rules.guidelinesFieldLabel": "Directives du chat",
   "waves.create.rules.guidelinesDescription":
@@ -805,13 +805,13 @@ export const FR_FR_MESSAGES = {
   "waves.create.review.parent": "Wave parente",
   "waves.create.review.picture": "Photo de profil de la Wave",
   "waves.create.review.manual": "Manuel",
-  "waves.create.review.outcomeType": "Type de résultat",
+  "waves.create.review.outcomeType": "Type de récompense",
   "waves.create.review.reward": "Récompense",
   "waves.create.review.category": "Catégorie",
   "waves.create.review.total": "Total",
   "waves.create.review.winner": "Gagnant {position}",
   "waves.create.review.perApprovedDrop": "Par drop approuvé",
-  "waves.create.review.outcome": "Résultat {number}",
+  "waves.create.review.outcome": "Récompense {number}",
   "waves.create.dialog.subwaveTitle": "Créer une sous-wave",
   "waves.create.dialog.waveTitle": "Créer une Wave",
   "waves.create.dialog.discardTitle": "Abandonner vos modifications ?",
@@ -831,7 +831,7 @@ export const FR_FR_MESSAGES = {
   "waves.create.advanced.errorSummary":
     "Vérifiez les paramètres signalés avant de continuer.",
   "waves.create.overview.title": "Créer une Wave",
-  "waves.create.overview.picture": "Image de la Wave",
+  "waves.create.overview.picture": "Photo de profil de la Wave",
   "waves.create.overview.advancedTitle": "Apparence et libellés",
   "waves.create.overview.displaySettings": "Paramètres d’affichage",
   "waves.create.groups.title": "Accès",
@@ -861,7 +861,7 @@ export const FR_FR_MESSAGES = {
   "waves.create.groups.editAccess.title": "Modifier l’accès {groupLabel}",
   "waves.create.groups.editAccess.triggerLabel":
     "Modifier l’accès {groupLabel}",
-  "waves.create.groups.editAccess.chatLabel": "Discussion",
+  "waves.create.groups.editAccess.chatLabel": "Chat",
   "waves.create.groups.editAccess.description":
     "Les critères actuels sont préremplis. L’enregistrement crée un nouveau groupe et modifie uniquement l’accès {groupLabel}.",
   "waves.create.groups.editAccess.loading": "Chargement des critères actuels…",
@@ -1046,14 +1046,14 @@ export const FR_FR_MESSAGES = {
     "{count} utilisateur explicitement exclu",
   "waves.create.groups.members.criteria.excluded.other":
     "{count} utilisateurs explicitement exclus",
-  "waves.create.groups.members.criteria.grant": "Subvention xTDH {grantId}",
+  "waves.create.groups.members.criteria.grant": "Attribution xTDH {grantId}",
   "waves.create.groups.members.criteria.grant.collection":
-    "Subvention xTDH pour {collectionName}",
+    "Attribution xTDH pour {collectionName}",
   "waves.create.groups.members.criteria.grant.selected":
-    "Subvention xTDH sélectionnée",
-  "waves.create.groups.xtdhGrant.change": "Changer de subvention",
+    "Attribution xTDH sélectionnée",
+  "waves.create.groups.xtdhGrant.change": "Changer d’attribution",
   "waves.create.groups.xtdhGrant.cancelChange": "Annuler la modification",
-  "waves.create.groups.xtdhGrant.remove": "Supprimer la subvention",
+  "waves.create.groups.xtdhGrant.remove": "Supprimer l’attribution",
   "waves.create.groups.validation.checking": "Vérification des accès…",
   "waves.create.groups.validation.unavailableTitle":
     "Impossible de vérifier les accès.",
@@ -1064,7 +1064,7 @@ export const FR_FR_MESSAGES = {
   "waves.create.groups.validation.invalidTitle":
     "Certains groupes d’accès doivent être corrigés.",
   "waves.create.groups.validation.invalidDescription":
-    "Chaque membre des groupes de Drop, de vote, de discussion et d’administration doit aussi appartenir au groupe de visibilité.",
+    "Chaque membre des groupes de Drop, de vote, de chat et d’administration doit aussi appartenir au groupe de visibilité.",
   "waves.create.dates.title": "Calendrier",
   "waves.create.dates.description":
     "Vérifiez le début de la Wave, du vote et des annonces des gagnants.",
@@ -1096,8 +1096,8 @@ export const FR_FR_MESSAGES = {
   "waves.create.voting.rankAdvancedSummary": "Limites et comportement du vote",
   "waves.create.voting.approveAdvancedSummary":
     "Limites, comportement et calendrier du vote",
-  "waves.create.outcomes.rankAdvancedSummary": "Visibilité des résultats",
-  "waves.create.outcomes.approveAdvancedSummary": "Limites des gagnants",
+  "waves.create.outcomes.rankAdvancedSummary": "Visibilité des récompenses",
+  "waves.create.outcomes.approveAdvancedSummary": "Limite du nombre de gagnants",
   "waves.create.drops.maxSimultaneousSubmissions.label":
     "Nombre maximal de soumissions simultanées",
   "waves.create.drops.maxSimultaneousSubmissions.description":
@@ -1154,8 +1154,8 @@ export const FR_FR_MESSAGES = {
     "Les libellés ne peuvent pas correspondre aux onglets existants.",
   ...FR_FR_PAGINATION_MESSAGES,
   ...FR_FR_DATE_COUNTDOWN_MESSAGES,
-  "memes.quickVote.leftThisRound": "{count} restant ce tour",
-  "memes.quickVote.unrated": "{count} non notés",
+  "memes.quickVote.leftThisRound": "Encore {count} pour ce tour",
+  "memes.quickVote.unrated": "{count} sans votre vote",
   "memes.quickVote.summary": "{leftThisRound}, {unrated}",
   "memes.quickVote.inMemesWave":
     "{leftThisRound}, {unrated} dans la wave memes",
@@ -1206,9 +1206,9 @@ export const FR_FR_MESSAGES = {
   "waves.leaderboard.podium.open.second": "Ouvrir la 2e place : {name}",
   "waves.leaderboard.podium.open.third": "Ouvrir la 3e place : {name}",
   "waves.leaderboard.podium.avatar": "Avatar de {name}",
-  "waves.leaderboard.podium.selfNominated": "auto-nommé",
-  "waves.leaderboard.podium.nominatedBy": "nommé par {nominator}",
-  "waves.leaderboard.podium.outcome": "Résultat",
+  "waves.leaderboard.podium.selfNominated": "sur sa propre proposition",
+  "waves.leaderboard.podium.nominatedBy": "proposé par {nominator}",
+  "waves.leaderboard.podium.outcome": "Récompense",
   "waves.leaderboard.podium.empty.title": "Aucun gagnant à afficher",
   "waves.leaderboard.podium.empty.description":
     "Cette wave s’est terminée sans aucune soumission",
@@ -1254,7 +1254,7 @@ export const FR_FR_MESSAGES = {
   "waves.leaderboard.timeline.unit.minute.other": "{count} minutes",
   "waves.leaderboard.timeline.unit.second.one": "{count} seconde",
   "waves.leaderboard.timeline.unit.second.other": "{count} secondes",
-  "waves.leaderboard.timeline.status.next": "Suivant",
+  "waves.leaderboard.timeline.status.next": "Prochain",
   "waves.leaderboard.timeline.status.done": "Fait",
   "waves.leaderboard.timeline.status.completed": "Terminé",
   "waves.poll.actions.viewResults": "Voir les résultats",
@@ -1329,9 +1329,9 @@ export const FR_FR_MESSAGES = {
   "theMemes.card.metric.uniqueExMuseum": "Unique hors musée : {value}",
   "theMemes.card.metric.floorPrice": "Prix plancher : {value}",
   "theMemes.card.metric.floorPriceUnavailable": "Prix plancher : indisponible",
-  "theMemes.card.metric.highestOffer": "Meilleure offre : {value}",
+  "theMemes.card.metric.highestOffer": "Offre la plus élevée : {value}",
   "theMemes.card.metric.highestOfferUnavailable":
-    "Meilleure offre : indisponible",
+    "Offre la plus élevée : indisponible",
   "theMemes.card.metric.marketCap": "Capitalisation : {value}",
   "theMemes.card.metric.marketCapUnavailable": "Capitalisation : indisponible",
   "theMemes.card.metric.volume": "Volume ({volumeType}) : {value}",

@@ -771,9 +771,9 @@ export const DE_DE_MESSAGES = {
     "Bitte wähle einen Subwave-Typ aus, um fortzufahren.",
   "waves.create.overview.typeRequired":
     "Bitte wähle einen Wave-Typ aus, um fortzufahren.",
-  "waves.create.outcomes.showOutcomes": "Menübereich Ergebnisse anzeigen",
+  "waves.create.outcomes.showOutcomes": "Menübereich „Belohnungen“ anzeigen",
   "waves.create.outcomes.showOutcomesDescription":
-    "Zeigt den Tab Ergebnisse und die Belohnungsdetails auf Ranglisten- und Gewinnerkarten. Belohnungen gelten auch dann, wenn sie ausgeblendet sind.",
+    "Zeigt den Tab „Belohnungen“ und die Belohnungsdetails auf Ranglisten- und Gewinnerkarten. Belohnungen gelten auch dann, wenn sie ausgeblendet sind.",
   "waves.create.rules.title": "Richtlinien",
   "waves.create.rules.guidelinesFieldLabel": "Chat-Richtlinien",
   "waves.create.rules.guidelinesDescription":
@@ -789,7 +789,7 @@ export const DE_DE_MESSAGES = {
   "waves.create.rules.acceptanceCharacterCount": "Zeichen: {count}",
   "waves.create.review.title": "Übersicht",
   "waves.create.review.description":
-    "Prüfe deine Wave vor dem Erstellen. Über Zurück oder die abgeschlossenen Schritte kannst du Änderungen vornehmen.",
+    "Prüfe deine Wave vor dem Erstellen. Über „Zurück“ oder die abgeschlossenen Schritte kannst du Änderungen vornehmen.",
   "waves.create.review.submit": "Bestätigen und erstellen",
   "waves.create.review.uploadsPending":
     "Warte, bis die Bilder vollständig hochgeladen sind.",
@@ -798,13 +798,13 @@ export const DE_DE_MESSAGES = {
   "waves.create.review.parent": "Übergeordnete Wave",
   "waves.create.review.picture": "Wave-Profilbild",
   "waves.create.review.manual": "Manuell",
-  "waves.create.review.outcomeType": "Ergebnistyp",
+  "waves.create.review.outcomeType": "Art der Belohnung",
   "waves.create.review.reward": "Belohnung",
   "waves.create.review.category": "Kategorie",
   "waves.create.review.total": "Gesamt",
   "waves.create.review.winner": "Gewinner {position}",
   "waves.create.review.perApprovedDrop": "Pro genehmigtem Drop",
-  "waves.create.review.outcome": "Ergebnis {number}",
+  "waves.create.review.outcome": "Belohnung {number}",
   "waves.create.dialog.subwaveTitle": "Subwave erstellen",
   "waves.create.dialog.waveTitle": "Wave erstellen",
   "waves.create.dialog.discardTitle": "Änderungen verwerfen?",
@@ -820,7 +820,7 @@ export const DE_DE_MESSAGES = {
   "waves.create.actions.save": "Speichern",
   "waves.create.advanced.title": "Erweiterte Einstellungen",
   "waves.create.advanced.customized": "Angepasst",
-  "waves.create.advanced.needsAttention": "Prüfen",
+  "waves.create.advanced.needsAttention": "Prüfung nötig",
   "waves.create.advanced.errorSummary":
     "Prüfe die markierten Einstellungen, bevor du fortfährst.",
   "waves.create.overview.title": "Wave erstellen",
@@ -829,7 +829,7 @@ export const DE_DE_MESSAGES = {
   "waves.create.overview.displaySettings": "Anzeigeeinstellungen",
   "waves.create.groups.title": "Zugriff",
   "waves.create.groups.description":
-    "Lege fest, wer auf diese Wave zugreifen, teilnehmen und sie verwalten kann.",
+    "Lege fest, wer auf diese Wave zugreifen, an ihr teilnehmen und sie verwalten kann.",
   "waves.create.groups.viewGroupName": "Wer auf diese Wave zugreifen kann",
   "waves.create.groups.accessHelper":
     "Standardmäßig können alle Personen mit Zugriff teilnehmen. Nur du kannst die Wave verwalten.",
@@ -967,9 +967,9 @@ export const DE_DE_MESSAGES = {
   "waves.create.groups.members.currentCount.one": "{count} Benutzer",
   "waves.create.groups.members.currentCount.other": "{count} Benutzer",
   "waves.create.groups.members.countLoading":
-    "Aktuelle Zielgruppe wird geprüft…",
+    "Mitgliederzahl wird ermittelt…",
   "waves.create.groups.members.countUnavailable":
-    "Aktuelle Zielgruppe nicht verfügbar",
+    "Mitgliederzahl nicht verfügbar",
   "waves.create.groups.members.view": "Mitglieder anzeigen",
   "waves.create.groups.members.previewDraft": "Treffer ansehen",
   "waves.create.groups.members.dynamicDescription":
@@ -1087,10 +1087,10 @@ export const DE_DE_MESSAGES = {
     "Diese Richtlinien konnten nicht gespeichert werden.",
   "waves.create.rules.guidelinesSaveErrorDescription":
     "Versuche es noch einmal.",
-  "waves.create.voting.rankAdvancedSummary": "Abstimmungslimits und -verhalten",
+  "waves.create.voting.rankAdvancedSummary": "Limits und Funktionsweise der Abstimmung",
   "waves.create.voting.approveAdvancedSummary":
-    "Abstimmungslimits, -verhalten und -zeitplan",
-  "waves.create.outcomes.rankAdvancedSummary": "Sichtbarkeit der Ergebnisse",
+    "Limits, Funktionsweise und Zeitplan der Abstimmung",
+  "waves.create.outcomes.rankAdvancedSummary": "Sichtbarkeit der Belohnungen",
   "waves.create.outcomes.approveAdvancedSummary": "Gewinnerlimits",
   "waves.create.drops.maxSimultaneousSubmissions.label":
     "Maximale gleichzeitige Einreichungen",
@@ -1172,7 +1172,7 @@ export const DE_DE_MESSAGES = {
   "waves.profileFeed.emptyTitle": "Noch keine Profilbeiträge",
   "waves.profileFeed.emptyDescription":
     "Neue Beiträge aus den Profile Waves der Mitglieder erscheinen hier.",
-  "waves.leaderboard.listLabel": "Leaderboard-Drops",
+  "waves.leaderboard.listLabel": "Drops der Rangliste",
   "waves.leaderboard.loadingEarlier": "Frühere Drops werden geladen",
   "waves.leaderboard.previousLoadError":
     "Frühere Drops konnten nicht geladen werden. Wähle „Erneut versuchen“, um den Ladevorgang zu wiederholen.",
@@ -1199,22 +1199,22 @@ export const DE_DE_MESSAGES = {
   "waves.leaderboard.podium.avatar": "Avatar von {name}",
   "waves.leaderboard.podium.selfNominated": "selbst nominiert",
   "waves.leaderboard.podium.nominatedBy": "nominiert von {nominator}",
-  "waves.leaderboard.podium.outcome": "Ergebnis",
+  "waves.leaderboard.podium.outcome": "Belohnung",
   "waves.leaderboard.podium.empty.title": "Keine Gewinner zum Anzeigen",
   "waves.leaderboard.podium.empty.description":
     "Diese Wave endete ohne Einreichungen",
   "waves.voteDetails.title": "Stimmen",
   "waves.voteDetails.trigger.one":
-    "Abstimmende und Protokoll für {count} Person anzeigen",
+    "Wähler und Protokoll für {count} Person anzeigen",
   "waves.voteDetails.trigger.other":
-    "Abstimmende und Protokoll für {count} Personen anzeigen",
+    "Wähler und Protokoll für {count} Personen anzeigen",
   "waves.leaderboard.grid.you": "Du",
   "waves.leaderboard.grid.votesNow": "Stimmen jetzt",
   "waves.leaderboard.grid.status.approved": "Genehmigt",
   "waves.leaderboard.grid.status.approvingIn": "Genehmigung in {time}",
   "waves.leaderboard.grid.status.reachedThreshold": "Schwellenwert erreicht",
   "waves.leaderboard.grid.status.closed": "Geschlossen",
-  "waves.leaderboard.grid.status.needs": "Benötigt {amount}",
+  "waves.leaderboard.grid.status.needs": "Noch {amount} nötig",
   "waves.leaderboard.grid.voteSummary.approval":
     "{reached} von {required} {unit} erreicht. Status: {status}.",
   "waves.leaderboard.grid.voteSummary.approvalWithRealtime":
@@ -1223,7 +1223,7 @@ export const DE_DE_MESSAGES = {
     "Aktueller Stand: {current} {unit}. Prognose: {projected} {unit}.",
   "waves.leaderboard.timeline.toggle": "Ergebniszeitplan ein- oder ausblenden",
   "waves.leaderboard.timeline.decisionTimeline": "Ergebniszeitplan",
-  "waves.leaderboard.timeline.announcementHistory": "Ankündigungsverlauf",
+  "waves.leaderboard.timeline.announcementHistory": "Verlauf der Bekanntgaben",
   "waves.leaderboard.timeline.paused": "Pausiert",
   "waves.leaderboard.timeline.nextDecisionAfter":
     "Nächstes Ergebnis nach dem {date}",
@@ -1316,8 +1316,8 @@ export const DE_DE_MESSAGES = {
   "theMemes.card.linkAriaLabel": "{name}, Karte #{tokenId} ansehen",
   "theMemes.card.metric.editionSize": "Editionsgröße: {value}",
   "theMemes.card.metric.collectors": "Sammler: {value}",
-  "theMemes.card.metric.unique": "Einzigartig: {value}",
-  "theMemes.card.metric.uniqueExMuseum": "Einzigartig ohne Museum: {value}",
+  "theMemes.card.metric.unique": "Verschiedene Sammler: {value}",
+  "theMemes.card.metric.uniqueExMuseum": "Verschiedene Sammler (ohne Museum): {value}",
   "theMemes.card.metric.floorPrice": "Mindestpreis: {value}",
   "theMemes.card.metric.floorPriceUnavailable": "Mindestpreis: nicht verfügbar",
   "theMemes.card.metric.highestOffer": "Höchstes Angebot: {value}",
@@ -1328,8 +1328,8 @@ export const DE_DE_MESSAGES = {
   "theMemes.sort.age": "Alter",
   "theMemes.sort.editionSize": "Editionsgröße",
   "theMemes.sort.collectors": "Sammler",
-  "theMemes.sort.uniquePercent": "% einzigartig",
-  "theMemes.sort.uniquePercentExMuseum": "% einzigartig ohne Museum",
+  "theMemes.sort.uniquePercent": "% verschiedene Sammler",
+  "theMemes.sort.uniquePercentExMuseum": "% verschiedene Sammler (ohne Museum)",
   "theMemes.sort.floorPrice": "Mindestpreis",
   "theMemes.sort.marketCap": "Marktkapitalisierung",
   "theMemes.sort.highestOffer": "Höchstes Angebot",

@@ -32,7 +32,7 @@ describe("useCollectionReportFocus", () => {
     {
       heading: "memeData.heading.gas",
       us: "Meme Gas - The Memes",
-      fr: "Gas des Memes – The Memes",
+      fr: "Gaz des Memes – The Memes",
     },
     {
       heading: "memeData.heading.accounting",
@@ -60,7 +60,7 @@ describe("useCollectionReportFocus", () => {
     const { rerender } = renderHook(() =>
       useCollectionReportFocus("fr-FR", "memeData.heading.gas")
     );
-    expect(mockSetTitle).toHaveBeenLastCalledWith("Gas des Memes – Meme Lab");
+    expect(mockSetTitle).toHaveBeenLastCalledWith("Gaz des Memes – Meme Lab");
     expect(mockSelect).toHaveBeenCalledWith("meme-lab");
     mockFocus = "unknown";
     rerender();
