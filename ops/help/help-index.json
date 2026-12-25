@@ -5696,6 +5696,7 @@
         "The Register Consolidation form is a Safe Collecting action for connecting wallets you control for supported 6529 metrics.",
         "Since the switch-on on 30 November 2026, consolidations are the wallets of one identity on the 6529 Network. Add wallets at /network/identity; a connected wallet there can remove only itself, not another wallet. Delegations that count for 6529 are set in the Delegations on the 6529 Network panel at the top of /safe-collecting. The other consolidation, delegation and Delegation Manager steps, including the guided setup and use case 999 registration, describe how it worked before the freeze: they register on the NFTDelegation contract, and registrations made there since the freeze don't count for 6529 (NextGen mints still read NFTDelegation delegations). A notice at the top of the page says so.",
         "The form requires a connected wallet, Collection, and Consolidating With address.",
+        "Switching accounts or disconnecting closes the transaction dialog on registration and primary-address forms. A transaction you already sent can still confirm. Check the original wallet’s activity before trying again.",
         "Add another wallet in the profile’s Wallet section opens the guided Build a Consolidation setup at /safe-collecting/build-consolidation, not this form.",
         "The normal form explains that a consolidation holds up to 4 wallets and every pair of wallets registers a link in both directions, so every wallet signs and needs ETH for gas; the link is public and existing profile data may be combined. NFTs stay in their wallets. It links to the guided setup.",
         "For TDH consolidation, use Any Collection or The Memes."
@@ -10196,8 +10197,8 @@
       ],
       "facts": [
         "Delegation collection management is documented under Delegation docs.",
-        "It covers entry points, user journey, transaction feedback, and edge cases.",
-        "Use it for questions about managing delegation at collection scope."
+        "Reopening a collection can show the last results for your connected wallet while the app checks for updates.",
+        "If the first read fails, select Try Again in the affected incoming or outgoing table."
       ],
       "canonical_path": "/safe-collecting",
       "related_paths": ["/delegation-mapping-tool"],

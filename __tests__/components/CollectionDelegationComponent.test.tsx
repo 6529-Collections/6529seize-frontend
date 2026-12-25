@@ -247,6 +247,79 @@ describe("CollectionDelegationComponent", () => {
     expect(screen.getAllByText(/Fetching outgoing/i)[0]).toBeInTheDocument();
   });
 
+  it("keeps cached rows and empty results across remounts and account changes", () => {
+    // A refetch with the same results preserves these array references.
+    const outgoing = [{ result: [["0x2"], [0], [true], [0]] }];
+    const incoming = [{ result: [[], [], [], []] }];
+    const refetch = jest.fn();
+    mockUseReadContracts.mockImplementation(
+      ({
+        contracts,
+      }: {
+        contracts: { functionName: string; args: string[] }[];
+      }) => {
+        const first = contracts[0];
+        if (first?.args[0] === "0x0") {
+          if (
+            first.functionName ===
+            "retrieveDelegationAddressesTokensIDsandExpiredDates"
+          ) {
+            return { data: outgoing, refetch };
+          }
+          if (
+            first.functionName === "retrieveDelegatorsTokensIDsandExpiredDates"
+          ) {
+            return { data: incoming, refetch };
+          }
+        }
+        return { data: undefined, refetch: jest.fn() };
+      }
+    );
+
+    const page = () => (
+      <CollectionDelegationComponent
+        collection={collection}
+        setSection={setSection}
+      />
+    );
+    const edit = () =>
+      screen.queryByRole("button", { name: /^Edit delegation for /i });
+    const firstVisit = render(page());
+    expect(edit()).toBeInTheDocument();
+    firstVisit.unmount();
+
+    refetch.mockClear();
+    const { rerender } = render(page());
+    expect(refetch).toHaveBeenCalledTimes(2);
+    expect(edit()).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Incoming Delegations$/i })
+    );
+    expect(
+      screen.getByText(/No incoming delegations found for Test Collection/i)
+    ).toBeInTheDocument();
+
+    mockAccountAddress = "0x9";
+    rerender(page());
+    expect(edit()).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Fetching incoming delegations for Test Collection/i)
+    ).toBeInTheDocument();
+
+    mockAccountAddress = "0x0";
+    rerender(page());
+    expect(edit()).toBeInTheDocument();
+    expect(
+      screen.getByText(/No incoming delegations found for Test Collection/i)
+    ).toBeInTheDocument();
+    mockAccountIsConnected = false;
+    rerender(page());
+    expect(edit()).not.toBeInTheDocument();
+    mockAccountIsConnected = true;
+    rerender(page());
+    expect(edit()).toBeInTheDocument();
+  });
+
   it("shows an actionable error when the initial delegation read fails", () => {
     const retryOutgoing = jest.fn();
     const outgoingRead = {
