@@ -4,11 +4,16 @@ import type CommunityMembersGroupFilter from "@/components/community/CommunityMe
 import type MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import CommunityMembers from "@/components/community/CommunityMembers";
 import { useAuth } from "@/components/auth/Auth";
-import { TitleProvider } from "@/contexts/TitleContext";
+import { TitleProvider, useTitleText } from "@/contexts/TitleContext";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useQuery } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useActiveGroup } from "@/contexts/ActiveGroupContext";
+
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(),
+}));
 
 jest.mock("next/navigation", () => ({
   usePathname: jest.fn(),
@@ -134,9 +139,15 @@ function renderComponent() {
   );
 }
 
+function TitleProbe() {
+  const { title } = useTitleText();
+  return <span data-testid="page-title">{title}</span>;
+}
+
 describe("CommunityMembers", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
     searchParamsMock.clear();
     (usePathname as jest.Mock).mockReturnValue("/network");
     (useSearchParams as jest.Mock).mockReturnValue({
@@ -153,6 +164,27 @@ describe("CommunityMembers", () => {
       connectedProfile: null,
       isAuthenticated: false,
     });
+  });
+
+  it("keeps the network title in the same language as the heading", () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("de-DE");
+    (useQuery as jest.Mock).mockReturnValue({
+      isLoading: true,
+      isFetching: true,
+      data: null,
+    });
+
+    render(
+      <TitleProvider>
+        <TitleProbe />
+        <CommunityMembers />
+      </TitleProvider>
+    );
+
+    expect(screen.getByTestId("page-title")).toHaveTextContent(/^Netzwerk$/);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Netzwerk" })
+    ).toBeInTheDocument();
   });
 
   it("shows skeleton while no members", () => {

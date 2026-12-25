@@ -355,6 +355,7 @@
   "chainIdentity.error.REPLACEMENT_UNDERPRICED": "Another change from this wallet is still waiting to go through. Wait a minute, then try again.",
   "chainIdentity.error.SESSION_KEY_LIMIT": "Your identity has as many browser keys as the 6529 Network allows. Turn off the key on another browser, or wait until one ends.",
   "chainIdentity.error.SELF_RATING": "You can't rate your own identity.",
+  "chainIdentity.error.SIGNER_THRESHOLD": "The wallets that signed don't meet the signing rules for this. Its reason code is SIGNER_THRESHOLD.",
   "chainIdentity.error.STALE_VERSION": "This changed since the page loaded. Reload and try again.",
   "chainIdentity.error.TARGET_INACTIVE": "The 6529 Network can't apply this change to that identity.",
   "chainIdentity.error.TDH_NOT_APPLIED": "The 6529 Network hasn't counted any TDH yet. Try again later.",

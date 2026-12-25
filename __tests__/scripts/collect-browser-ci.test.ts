@@ -457,3 +457,46 @@ it.each([
     ]),
   });
 });
+
+it.each([
+  "components/waves/create-dm/DirectMessageRecipients.tsx",
+  "app/messages/create/page.tsx",
+  "components/messages/NewMessagePageClient.tsx",
+  "i18n/catalogs/sitewide/ur-PK.json",
+  "tests/social/direct-message-sandbox.spec.ts",
+  "tests/support/composerSandboxServer.cjs",
+  ".github/workflows/app-pr-ci.yml",
+])("checks the RTL recipient gate for %s", (file) => {
+  const checks = { playwright_critical_shell: { required: true } };
+  expect(select([file], checks)["dm_recipient_browser_required"]).toBe("true");
+  expect(select([file])["dm_recipient_browser_required"]).toBe("false");
+});
+
+it("keeps RTL recipient checks off unrelated changes and profile shards", () => {
+  const output = select(["components/waves/CreateDrop.tsx"], {
+    playwright_critical_shell: { required: true },
+  });
+  expect(output["dm_recipient_browser_required"]).toBe("false");
+  expect(workflow.jobs["plan"]).toHaveProperty(
+    "outputs.dm_recipient_browser_required",
+    "${{ steps.plan_outputs.outputs.dm_recipient_browser_required }}"
+  );
+  const step = workflow.jobs["core-playwright-checks"]!.steps.find(
+    (item) => item.name === "Run RTL direct message recipient keyboard checks"
+  )!;
+  expect(step.if).toBe(
+    "matrix.lane == 'playwright-critical-shell' && needs.plan.outputs.dm_recipient_browser_required == 'true'"
+  );
+  expect(step.run).toBe(
+    "./bin/6529 run test:e2e:auth-sandbox --grep='RTL recipient picker in (ar|he-IL|fa-IR|ur-PK) selects and removes' --retries=0"
+  );
+  expect(step.env).toMatchObject({
+    PLAYWRIGHT_BASE_URL: "http://localhost:3324",
+    PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3324/api/version",
+    PLAYWRIGHT_COMPOSER_SANDBOX_API_PORT: "4324",
+    NEXT_DEV_DIST_DIR: ".next-playwright-dm-recipients",
+    PLAYWRIGHT_OUTPUT_DIR: "test-results/playwright/dm-recipients",
+    PLAYWRIGHT_HTML_REPORT_DIR: "playwright-report/dm-recipients",
+  });
+  expect(step).not.toHaveProperty("continue-on-error");
+});

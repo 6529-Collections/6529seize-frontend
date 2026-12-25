@@ -43,6 +43,7 @@ interface MyVotesInputProps {
   readonly helperText: string;
   readonly error?: ReactNode;
   readonly saveLabel: string;
+  readonly savingLabel?: string | undefined;
   readonly saveAriaLabel?: string | undefined;
   readonly explainLabel: string;
   readonly explainDescription: string;
@@ -169,6 +170,7 @@ export function MyVotesInput({
   helperText,
   error,
   saveLabel,
+  savingLabel,
   saveAriaLabel,
   explainLabel,
   explainDescription,
@@ -280,6 +282,23 @@ export function MyVotesInput({
           >
             {helperText}
           </p>
+        )}
+        {savingLabel && (
+          <output
+            htmlFor={id}
+            aria-atomic="true"
+            className="tw-col-span-full tw-flex tw-min-w-0 tw-items-center tw-gap-1.5 tw-text-xs tw-leading-5 tw-text-iron-200 empty:tw-sr-only"
+          >
+            {busy && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="tw-size-3.5 tw-flex-none tw-rounded-full tw-border-2 tw-border-solid tw-border-iron-600 tw-border-t-primary-400 motion-safe:tw-animate-spin"
+                />
+                <span className="tw-min-w-0 tw-break-words">{savingLabel}</span>
+              </>
+            )}
+          </output>
         )}
         {error && (
           <p

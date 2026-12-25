@@ -2115,22 +2115,21 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     });
     expect(feedScrollOffset).toBeGreaterThan(0);
 
-    // The virtualized masonry re-renders its cells after the scroll, so a
-    // matched cell can detach before it is measured. Measure against the feed
-    // itself and retry until a connected post intersects it.
-    let visibleFeedPostIndex = -1;
+    // Masonry can reorder its cells after the scroll. Read the name in the
+    // same sample as the intersection so focus and Enter target one Drop.
+    let visibleFeedPostName = "";
     await expect
       .poll(async () => {
         const profileFeedElement = await profileFeed.elementHandle();
         try {
-          visibleFeedPostIndex = await feedPostButtons.evaluateAll(
+          visibleFeedPostName = await feedPostButtons.evaluateAll(
             (buttons, feed) => {
               if (!feed?.isConnected) {
-                return -1;
+                return "";
               }
 
               const feedRect = feed.getBoundingClientRect();
-              return buttons.findIndex((button) => {
+              const post = buttons.find((button) => {
                 const rect = button.getBoundingClientRect();
                 return (
                   button.isConnected &&
@@ -2139,16 +2138,20 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
                   rect.top < feedRect.bottom
                 );
               });
+              return post?.getAttribute("aria-label") ?? "";
             },
             profileFeedElement
           );
         } finally {
           await profileFeedElement?.dispose();
         }
-        return visibleFeedPostIndex;
+        return visibleFeedPostName;
       })
-      .toBeGreaterThanOrEqual(0);
-    const visibleFeedPost = feedPostButtons.nth(visibleFeedPostIndex);
+      .toMatch(/^Open Drop #[1-9]\d*$/);
+    const visibleFeedPost = feedPostButtons.and(
+      page.getByRole("button", { name: visibleFeedPostName, exact: true })
+    );
+    const targetSerialNo = visibleFeedPostName.slice("Open Drop #".length);
     await expect(
       profileFeed
         .getByRole("article")
@@ -2165,10 +2168,10 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       page.waitForURL(
         (url) =>
           /^\/waves\/[0-9a-f-]{36}$/i.test(url.pathname) &&
-          Boolean(url.searchParams.get("serialNo")),
+          url.searchParams.get("serialNo") === targetSerialNo,
         { waitUntil: "commit", timeout: 20_000 }
       ),
-      visibleFeedPost.press("Enter"),
+      page.keyboard.press("Enter"),
     ]);
     // The cleanup keeps the pathname, so the current URL names the same wave.
     const openedWavePath = new URL(page.url()).pathname;

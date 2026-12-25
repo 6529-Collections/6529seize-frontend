@@ -1,7 +1,6 @@
 "use client";
 
 import "@/i18n/namespaces/network-browse";
-import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import {
@@ -11,6 +10,7 @@ import {
   DownloadsTable,
 } from "./CommunityDownloadsHelpers";
 import { formatDownloadDate } from "./communityDownloadsDate";
+import { useDownloadTitle } from "./useDownloadTitle";
 
 interface TeamDownload {
   created_at: string;
@@ -19,7 +19,7 @@ interface TeamDownload {
 
 export default function CommunityDownloadsTeam() {
   const locale = useBrowserLocale();
-  useSetTitle("Team | Open Data");
+  const title = useDownloadTitle(locale, "networkBrowse.downloads.teamLabel");
 
   const downloads: TeamDownload[] = [
     {
@@ -37,7 +37,7 @@ export default function CommunityDownloadsTeam() {
   ];
 
   return (
-    <DownloadsLayout title={t(locale, "networkBrowse.downloads.teamLabel")}>
+    <DownloadsLayout title={title}>
       <DownloadsTable
         data={downloads}
         columns={[

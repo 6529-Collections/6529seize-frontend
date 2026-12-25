@@ -1,10 +1,16 @@
 import CommunityStats from "@/components/communityStats/CommunityStats";
-import { TitleProvider } from "@/contexts/TitleContext";
+import { TitleProvider, useTitleText } from "@/contexts/TitleContext";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ApiGlobalTdhHistoryPage } from "@/generated/models/ApiGlobalTdhHistoryPage";
 import { render, screen, waitFor } from "@testing-library/react";
 
 const fetchUrlMock = jest.fn();
 const mockBarData = jest.fn();
+
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(),
+}));
 
 jest.mock("@/services/6529api", () => ({
   fetchUrl: (...args: any[]) => fetchUrlMock(...args),
@@ -61,10 +67,32 @@ function setup() {
   } satisfies ApiGlobalTdhHistoryPage);
 }
 
+function TitleProbe() {
+  const { title } = useTitleText();
+  return <span data-testid="page-title">{title}</span>;
+}
+
 describe("CommunityStats", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
     setup();
+  });
+
+  it("localizes both parts of the network stats title", async () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("de-DE");
+    render(
+      <TitleProvider>
+        <TitleProbe />
+        <CommunityStats />
+      </TitleProvider>
+    );
+
+    await screen.findAllByTestId("chart");
+    const stats = t("de-DE", "networkBrowse.headingNetworkStats");
+    expect(screen.getByTestId("page-title").textContent).toBe(
+      `${stats} | Netzwerk`
+    );
   });
 
   it("shows estimates from the latest snapshot and charts from oldest to newest", async () => {

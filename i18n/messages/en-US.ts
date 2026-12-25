@@ -4547,8 +4547,8 @@ export const EN_US_ROOT_MESSAGES = {
   "home.mintSubscriptions.aboveEligibility":
     "Requested {requested} · Eligible {eligible}",
   "home.mintSubscriptions.subscriptionsCount.none": "No subscriptions",
-  "home.mintSubscriptions.subscriptionsCount.value":
-    "x{count} subscription{pluralSuffix}",
+  "home.mintSubscriptions.subscriptionsCount.one": "x{count} subscription",
+  "home.mintSubscriptions.subscriptionsCount.other": "x{count} subscriptions",
   "home.mintSubscriptions.subscriptionsLoading": "Loading subscription count",
   "home.mintSubscriptions.tooltip.connect":
     "Connect to set up subscription minting.",
