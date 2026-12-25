@@ -30,6 +30,9 @@ it("keeps the first announcement on the selected day while retyping the hour", a
   await user.click(hours);
   await user.keyboard("{End}{Backspace}{Backspace}");
   expect(hours).toHaveValue(null);
+  expect(hours).toHaveAttribute("aria-invalid", "false");
+  const status = screen.getByRole("status");
+  expect(status).toBeEmptyDOMElement();
   await user.keyboard("8");
   expect(hours).toHaveValue(8);
   expect(onChange).toHaveBeenLastCalledWith(
@@ -43,7 +46,12 @@ it("keeps the first announcement on the selected day while retyping the hour", a
   await user.click(minutes);
   await user.keyboard("{End}30");
   expect(minutes).toHaveAttribute("aria-invalid", "true");
+  expect(minutes).toHaveAccessibleDescription(
+    "Minutes Enter a whole number between 0 and 59."
+  );
   await user.tab();
+  expect(screen.getByRole("button", { name: "Toggle AM/PM" })).toHaveFocus();
   expect(minutes).toHaveValue(59);
+  expect(status).toHaveTextContent("Current value: 8:59 PM");
   expect(onChange).not.toHaveBeenCalled();
 });

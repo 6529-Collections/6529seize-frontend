@@ -1,4 +1,5 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/date-controls";
 import { useId, useMemo, useState, type ChangeEvent } from "react";
@@ -10,6 +11,25 @@ interface TimePickerProps {
   readonly minTime?: { hours: number; minutes: number } | null | undefined;
   readonly disabled?: boolean;
   readonly variant?: "default" | "flat";
+}
+
+type TimeField = "hours" | "minutes";
+
+interface TimeDraft {
+  readonly field: TimeField;
+  readonly text: string;
+  readonly reason: "range" | "minimum";
+  readonly restored?: boolean;
+}
+
+function needsFeedback({ field, text, reason, restored }: TimeDraft) {
+  if (restored) return true;
+  if (!text) return false;
+  // A blocked 1 can still become 10 PM, and 3 can become 30 minutes.
+  if (reason === "minimum" && text.length === 1) {
+    return field === "hours" ? text !== "1" : Number(text) > 5;
+  }
+  return true;
 }
 
 const TIME_OPTIONS = [
@@ -37,12 +57,18 @@ export default function TimePicker({
   variant = "default",
 }: TimePickerProps) {
   const locale = useBrowserLocale();
-  const [draft, setDraft] = useState<{
-    field: "hours" | "minutes";
-    text: string;
-  } | null>(null);
+  const [draft, setDraft] = useState<TimeDraft | null>(null);
+  const editing = draft?.restored ? null : draft;
+  const feedback = draft && needsFeedback(draft) ? draft : null;
   const isFlat = variant === "flat";
   const baseId = useId();
+  const labels = {
+    hours: t(locale, "dateControls.timePicker.hoursLabel"),
+    minutes: t(locale, "dateControls.timePicker.minutesLabel"),
+  };
+  const range =
+    feedback?.field === "hours" ? { min: 1, max: 12 } : { min: 0, max: 59 };
+  const feedbackId = `${baseId}-feedback`;
   const hoursInputId = `${baseId}-hours`;
   const minutesInputId = `${baseId}-minutes`;
   const minTimeDescriptionId = minTime ? `${baseId}-min-time` : undefined;
@@ -66,6 +92,20 @@ export default function TimePicker({
       : t(locale, "interface.timePickerEarliest", {
           time: timeFormat.format(clockTime(minTime.hours, minTime.minutes)),
         });
+  const describedBy = (field: TimeField) => {
+    if (feedback?.field !== field) return minTimeDescriptionId;
+    if (feedback.reason === "minimum" || !minTimeDescriptionId) {
+      return feedbackId;
+    }
+    return `${feedbackId} ${minTimeDescriptionId}`;
+  };
+  const finishEdit = () => {
+    if (editing) setDraft({ ...editing, restored: true });
+  };
+  const acceptTime = (hour: number, minute: number) => {
+    setDraft(null);
+    onTimeChange(hour, minute);
+  };
   const dayPeriod = hourFormat
     .formatToParts(clockTime(hours))
     .find((part) => part.type === "dayPeriod")?.value;
@@ -76,7 +116,7 @@ export default function TimePicker({
     if (disabled) return;
     const newHours = hours >= 12 ? hours - 12 : hours + 12;
     if (isTimeDisabled(newHours, minutes)) return;
-    onTimeChange(newHours, minutes);
+    acceptTime(newHours, minutes);
   };
 
   const isPm = hours >= 12;
@@ -97,17 +137,14 @@ export default function TimePicker({
 
   // A number input can be empty or outside min/max while it is being edited.
   // Never let Date.setHours normalize those intermediate values into another day.
-  const editTime = (
-    field: "hours" | "minutes",
-    event: ChangeEvent<HTMLInputElement>
-  ) => {
+  const editTime = (field: TimeField, event: ChangeEvent<HTMLInputElement>) => {
     if (disabled) return;
     const text = event.currentTarget.value;
     const value = Number(text);
     const isHour = field === "hours";
     const inRange = isHour ? value >= 1 && value <= 12 : value <= 59;
     if (!/^\d{1,2}$/u.test(text) || !inRange) {
-      setDraft({ field, text });
+      setDraft({ field, text, reason: "range" });
       return;
     }
 
@@ -115,12 +152,11 @@ export default function TimePicker({
     const nextHours = isHour ? (value % 12) + periodOffset : hours;
     const nextMinutes = isHour ? minutes : value;
     if (isTimeDisabled(nextHours, nextMinutes)) {
-      setDraft({ field, text });
+      setDraft({ field, text, reason: "minimum" });
       return;
     }
 
-    setDraft(null);
-    onTimeChange(nextHours, nextMinutes);
+    acceptTime(nextHours, nextMinutes);
   };
 
   return (
@@ -136,19 +172,19 @@ export default function TimePicker({
           <div className="tw-flex tw-flex-1 tw-items-center tw-space-x-2">
             <div className="tw-relative tw-w-20">
               <label className="tw-sr-only" htmlFor={hoursInputId}>
-                {t(locale, "dateControls.timePicker.hoursLabel")}
+                {labels.hours}
               </label>
               <input
                 type="number"
                 min="1"
                 max="12"
-                value={draft?.field === "hours" ? draft.text : displayHours}
+                value={editing?.field === "hours" ? editing.text : displayHours}
                 onChange={(event) => editTime("hours", event)}
-                onBlur={() => setDraft(null)}
-                aria-invalid={draft?.field === "hours" && draft.text !== ""}
+                onBlur={finishEdit}
+                aria-invalid={editing !== null && feedback?.field === "hours"}
                 disabled={disabled}
                 id={hoursInputId}
-                aria-describedby={minTimeDescriptionId}
+                aria-describedby={describedBy("hours")}
                 className={`tw-h-10 tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-800 tw-p-2 tw-ring-1 tw-ring-iron-700/30 tw-transition-all tw-duration-300 [appearance:textfield] [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none ${
                   disabled
                     ? "tw-cursor-not-allowed tw-text-iron-500"
@@ -160,19 +196,19 @@ export default function TimePicker({
             <span className="tw-font-bold tw-text-iron-50">:</span>
             <div className="tw-relative tw-w-20">
               <label className="tw-sr-only" htmlFor={minutesInputId}>
-                {t(locale, "dateControls.timePicker.minutesLabel")}
+                {labels.minutes}
               </label>
               <input
                 type="number"
                 min="0"
                 max="59"
-                value={draft?.field === "minutes" ? draft.text : minutes}
+                value={editing?.field === "minutes" ? editing.text : minutes}
                 onChange={(event) => editTime("minutes", event)}
-                onBlur={() => setDraft(null)}
-                aria-invalid={draft?.field === "minutes" && draft.text !== ""}
+                onBlur={finishEdit}
+                aria-invalid={editing !== null && feedback?.field === "minutes"}
                 disabled={disabled}
                 id={minutesInputId}
-                aria-describedby={minTimeDescriptionId}
+                aria-describedby={describedBy("minutes")}
                 className={`tw-h-10 tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-800 tw-p-2 tw-ring-1 tw-ring-iron-700/30 tw-transition-all tw-duration-300 [appearance:textfield] [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none ${
                   disabled
                     ? "tw-cursor-not-allowed tw-text-iron-500"
@@ -233,7 +269,7 @@ export default function TimePicker({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() =>
-                  !optionDisabled && onTimeChange(option.hours, option.minutes)
+                  !optionDisabled && acceptTime(option.hours, option.minutes)
                 }
                 disabled={optionDisabled}
                 className={`tw-rounded-lg tw-border-0 tw-p-1.5 tw-text-xs tw-transition-all tw-duration-200 sm:tw-text-sm ${optionStateClassName}`}
@@ -242,6 +278,32 @@ export default function TimePicker({
               </button>
             );
           })}
+        </div>
+        <div role="status" aria-atomic="true">
+          {feedback && (
+            <p
+              id={feedbackId}
+              className="tw-mb-0 tw-mt-2 tw-break-words tw-text-sm tw-text-rose-300"
+            >
+              <span className="tw-block tw-font-semibold">
+                {labels[feedback.field]}
+              </span>{" "}
+              {feedback.reason === "minimum"
+                ? minTimeDescription
+                : t(locale, "competitions.voteRange", {
+                    min: formatInteger(locale, range.min),
+                    max: formatInteger(locale, range.max),
+                  })}
+              {feedback.restored && (
+                <>
+                  {" "}
+                  {t(locale, "waves.create.dropdown.currentValue", {
+                    value: timeFormat.format(clockTime(hours, minutes)),
+                  })}
+                </>
+              )}
+            </p>
+          )}
         </div>
       </div>
     </div>

@@ -36,8 +36,19 @@ describe("TimePicker", () => {
     fireEvent.change(field, { target: { value } });
     expect(onChange).not.toHaveBeenCalled();
     expect(field).toHaveAttribute("aria-invalid", "true");
+    const hint =
+      name === "Hours"
+        ? "Hours Enter a whole number between 1 and 12."
+        : "Minutes Enter a whole number between 0 and 59.";
+    expect(field).toHaveAccessibleDescription(hint);
+    const status = screen.getByRole("status");
+    expect(status).toBeVisible();
+    expect(status).toHaveTextContent(hint);
     fireEvent.blur(field);
     expect(field).toHaveValue(name === "Hours" ? 6 : 59);
+    expect(field).toHaveAttribute("aria-invalid", "false");
+    expect(status).toHaveTextContent("Current value: 6:59 PM");
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("accepts a two-digit hour even when the first digit is before minTime", async () => {
@@ -53,9 +64,48 @@ describe("TimePicker", () => {
     );
     const input = screen.getByLabelText("Hours");
     await user.clear(input);
-    await user.type(input, "10");
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+    await user.keyboard("1");
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute("aria-invalid", "false");
+    expect(status).toBeEmptyDOMElement();
+    await user.keyboard("0");
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith(22, 59);
+  });
+
+  it("explains an early minute and clears the message when corrected", async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    render(
+      <TimePicker
+        hours={9}
+        minutes={45}
+        minTime={{ hours: 9, minutes: 30 }}
+        onTimeChange={onChange}
+      />
+    );
+    const minutes = screen.getByLabelText("Minutes");
+    const hours = screen.getByLabelText("Hours");
+    const status = screen.getByRole("status");
+    await user.clear(minutes);
+    await user.keyboard("29");
+    expect(minutes).toHaveFocus();
+    expect(minutes).toHaveAttribute("aria-invalid", "true");
+    const earliest = "Earliest selectable time is 9:30 AM.";
+    expect(status).toHaveTextContent(`Minutes ${earliest}`);
+    expect(minutes).toHaveAccessibleDescription(`Minutes ${earliest}`);
+    expect(hours).toHaveAccessibleDescription(earliest);
+    expect(onChange).not.toHaveBeenCalled();
+    await user.clear(minutes);
+    await user.keyboard("3");
+    expect(status).toBeEmptyDOMElement();
+    expect(minutes).toHaveAttribute("aria-invalid", "false");
+    await user.keyboard("0");
+    expect(onChange).toHaveBeenCalledWith(9, 30);
+    expect(minutes).toHaveAccessibleDescription(earliest);
+    expect(status).toBeEmptyDOMElement();
   });
 
   it.each([
@@ -92,7 +142,25 @@ describe("TimePicker", () => {
         time: "午前9:30",
       });
       expect(screen.getByText(description)).toBeInTheDocument();
+      const hours = screen.getByLabelText(
+        t("ja-JP", "dateControls.timePicker.hoursLabel")
+      );
+      fireEvent.change(hours, { target: { value: "13" } });
+      const hint = t("ja-JP", "competitions.voteRange", {
+        min: "1",
+        max: "12",
+      });
+      const status = screen.getByRole("status");
+      expect(status).toHaveTextContent(hint);
+      expect(hours).toHaveAccessibleDescription(
+        `${t("ja-JP", "dateControls.timePicker.hoursLabel")} ${hint} ${description}`
+      );
+      fireEvent.blur(hours);
+      expect(status).toHaveTextContent(
+        t("ja-JP", "waves.create.dropdown.currentValue", { value: "午前9:30" })
+      );
       fireEvent.click(screen.getByText("午後11:59"));
+      expect(status).toBeEmptyDOMElement();
       expect(onChange).toHaveBeenCalledWith(23, 59);
     } finally {
       act(() => saveLanguagePreference(null));
