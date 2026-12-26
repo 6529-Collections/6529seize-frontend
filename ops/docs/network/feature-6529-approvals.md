@@ -79,7 +79,8 @@ this way today, which agrees with the Safe statements on
    of the code reviewed the first version six times and this version once,
    and there has been no external audit. The last line reads
    `The code, the tests and the reviews are public.` and links to the
-   repository on GitHub with `Read them on GitHub`.
+   [source for Sepolia v2](https://github.com/6529-Collections/6529-approvals/tree/39f0cddef103be7d30fa92982cfefbcb76d502d1)
+   with `Read them on GitHub`.
 6. `Help review it`: one sentence on why to review before Ethereum mainnet,
    then three links to files of the repository: `Read the study guide`
    (`STUDY.md`), `Review the code` (`REVIEWING.md`) and `Test it on Sepolia`

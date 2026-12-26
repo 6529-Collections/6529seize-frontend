@@ -14,6 +14,7 @@ jest.mock("@/components/about/AboutContentsDropdown", () => ({
 }));
 
 const REPO_URL = "https://github.com/example-org/example-approvals";
+const SEPOLIA_SOURCE_URL = `${REPO_URL}/tree/39f0cddef103be7d30fa92982cfefbcb76d502d1`;
 const ADDRESS = "0x9636A7BD8Fa653d9CB1A718B7CccEeb97215603e";
 const CODE_HASH =
   "0xe0bc0d94e4ca9c5759bde20769e2f010fdf3577258b778dd1d5c69d89657dcff";
@@ -310,7 +311,7 @@ describe("ApprovalsPage", () => {
 
       expect(linkTargets()).toEqual([
         SEPOLIA_URL,
-        REPO_URL,
+        SEPOLIA_SOURCE_URL,
         `${REPO_URL}/blob/main/STUDY.md`,
         `${REPO_URL}/blob/main/REVIEWING.md`,
         `${REPO_URL}/blob/main/TESTING.md`,
@@ -320,13 +321,13 @@ describe("ApprovalsPage", () => {
       ]);
     });
 
-    it("says that the source is public, with a link to it", () => {
+    it("links to the public source for the deployed Sepolia build", () => {
       render(<ApprovalsPage />);
 
       const status = screen.getByRole("region", { name: STATUS_SECTION });
       expect(status).toHaveTextContent(SOURCE_PUBLIC);
       expect(status).not.toHaveTextContent(SOURCE_NOT_PUBLIC);
-      expectNewTabLink("Read them on GitHub", REPO_URL);
+      expectNewTabLink("Read them on GitHub", SEPOLIA_SOURCE_URL);
     });
 
     it("shows the review section, in place of the feedback section", () => {

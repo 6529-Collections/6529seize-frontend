@@ -7,8 +7,9 @@
  * repository URL, without a trailing slash, it shows the source link and the
  * "Help review it" section.
  *
- * The repository pins the source for the Sepolia v2 address on this page
- * in docs/deployments.md. The Apache build on main has a different hash.
+ * Keep SEPOLIA_SOURCE_COMMIT in ApprovalsContent.tsx aligned with the v2
+ * source in docs/deployments.md. The Apache 2.0 build on main has a
+ * different code hash and address.
  * Keep `STUDY.md`, `REVIEWING.md`, `TESTING.md` and `SECURITY.md` on main. The
  * page links to those four files on `main`, and to the issue tracker of the
  * repository. `docs/security/reviews.md` on `main` must also list the review of
