@@ -129,18 +129,16 @@ this way today, which agrees with the Safe statements on
   network or the 6529 Network starts to read approvals.
 - `APPROVALS_REPO_URL` in `app/network/approvals/approvalsRepo.ts` holds the
   address of the public repository,
-  `https://github.com/6529-Collections/6529chain-approvals`. Set to `null`,
+  `https://github.com/6529-Collections/6529-approvals`. Set to `null`,
   the page shows no link to the source: `Where it stands` ends with
   `The source is not public yet.`, and `Questions and feedback`, one sentence
   with a link to the Ministry of Validation wave, takes the place of
   `Help review it`.
-- Set the URL only when the `main` branch of the public repository holds
-  version 2 of the contract, the code at the address the page shows. That
-  branch must also hold `STUDY.md`, `REVIEWING.md`, `TESTING.md` and
-  `SECURITY.md`, written for version 2. The page links to those four files on
-  `main`. `docs/security/reviews.md` on `main` must also list the review of
-  version 2, because the page then says that the reviews are public and that
-  this version was reviewed once.
+- To reproduce the code deployed on Sepolia for v2, use the source linked in the
+  [deployment record](https://github.com/6529-Collections/6529-approvals/blob/main/docs/deployments.md).
+  The Apache 2.0 build on `main` has a different code hash and address.
+  The page links to `STUDY.md`, `REVIEWING.md`, `TESTING.md` and `SECURITY.md`
+  on `main`. The repository lists the review of version 2 in `docs/security/reviews.md`.
 - `__tests__/app/network/approvals.test.tsx` pins the value. Change that test
   in the same commit that changes the URL.
 - The copy is in `en-US`. Other locales read the same copy; see the

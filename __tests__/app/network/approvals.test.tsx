@@ -370,7 +370,7 @@ describe("ApprovalsPage", () => {
     >("@/app/network/approvals/approvalsRepo");
 
     expect(actual.APPROVALS_REPO_URL).toBe(
-      "https://github.com/6529-Collections/6529chain-approvals"
+      "https://github.com/6529-Collections/6529-approvals"
     );
   });
 

@@ -7,9 +7,9 @@
  * repository URL, without a trailing slash, it shows the source link and the
  * "Help review it" section.
  *
- * Set it only when the `main` branch of the public repository holds version 2
- * of the contract, the code at the address this page shows, with `STUDY.md`,
- * `REVIEWING.md`, `TESTING.md` and `SECURITY.md` written for that version. The
+ * The repository pins the source for the Sepolia v2 address on this page
+ * in docs/deployments.md. The Apache build on main has a different hash.
+ * Keep `STUDY.md`, `REVIEWING.md`, `TESTING.md` and `SECURITY.md` on main. The
  * page links to those four files on `main`, and to the issue tracker of the
  * repository. `docs/security/reviews.md` on `main` must also list the review of
  * version 2: with the URL set, the page says that the reviews are public and
@@ -19,4 +19,4 @@
  * the URL.
  */
 export const APPROVALS_REPO_URL: string | null =
-  "https://github.com/6529-Collections/6529chain-approvals";
+  "https://github.com/6529-Collections/6529-approvals";
