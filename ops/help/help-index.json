@@ -3143,7 +3143,8 @@
       "tags": ["network", "approvals", "safe", "validator"],
       "source_refs": [
         "ops/docs/network/feature-6529-approvals.md",
-        "app/network/approvals/approvalsRepo.ts"
+        "app/network/approvals/approvalsRepo.ts",
+        "app/network/approvals/ApprovalsContent.tsx"
       ]
     },
     {

@@ -101,8 +101,8 @@ this way today, which agrees with the Safe statements on
   `Technical facts` table, in full.
 - A reader has a question or a comment: `Where to send what you find` links
   to the Ministry of Validation wave and to the repository's issues.
-- A reader looks for the source: `Where it stands` links to the repository on
-  GitHub, and `Help review it` links to its guides.
+- To inspect the code deployed on Sepolia, follow the GitHub link in
+  `Where it stands`. For the current guides, go to `Help review it`.
 - A reader has found a vulnerability: `Where to send what you find` links to
   the security policy, which says how to report it.
 
@@ -136,14 +136,14 @@ this way today, which agrees with the Safe statements on
   with a link to the Ministry of Validation wave, takes the place of
   `Help review it`.
 - To reproduce the code deployed on Sepolia for v2, use the source linked in the
-  [deployment record](https://github.com/6529-Collections/6529-approvals/blob/main/docs/deployments.md).
+  [deployment guide](https://github.com/6529-Collections/6529-approvals/blob/main/docs/deployments.md).
   The Apache 2.0 build on `main` has a different code hash and address.
   The page links to `STUDY.md`, `REVIEWING.md`, `TESTING.md` and `SECURITY.md`
   on `main`. The repository lists the review of version 2 in `docs/security/reviews.md`.
-- `__tests__/app/network/approvals.test.tsx` pins the value. Change that test
-  in the same commit that changes the URL.
-- The copy is in `en-US`. Other locales read the same copy; see the
-  [fallback record](../../workstreams/i18n-fallbacks/approvals-page.md).
+- `__tests__/app/network/approvals.test.tsx` pins the repository URL and the
+  Sepolia source commit. If either changes, update the test, the links above and
+  `ops/help/help-index.json` in the same commit. Regenerate the public help index.
+- The GitHub links use the same destinations in every language.
 - The page does not connect a wallet and sends no transaction.
 
 ## Related Pages
@@ -157,5 +157,6 @@ this way today, which agrees with the Safe statements on
 
 - Route: `app/network/approvals/`
 - Source link switch: `app/network/approvals/approvalsRepo.ts`
+- Sepolia source commit: `app/network/approvals/ApprovalsContent.tsx`
 - Copy: `i18n/messages/approvals.en-US.json`
 - About entry: `components/about/about.routes.ts`
