@@ -326,13 +326,7 @@ export async function readHistory(
   return versions;
 }
 
-/** A 32-byte subject ID typed by a visitor, or null. */
-export function parseSubjectId(text: string): Hex | null {
-  const trimmed = text.trim();
-  return /^0x[0-9a-fA-F]{64}$/u.test(trimmed)
-    ? (trimmed.toLowerCase() as Hex)
-    : null;
-}
+export { parseSubjectId } from "./explorerParams";
 
 /** The outcome of checking one version's content; the page maps each to its own words. */
 export type CheckStatus =
