@@ -34,6 +34,7 @@ import {
   showTransactionsNavigation,
   TRANSACTIONS_NAVIGATION,
 } from "@/components/navigation/transactionsNavigation";
+import LanguageSelector from "@/components/i18n/LanguageSelector";
 import AppSidebarHeader from "./AppSidebarHeader";
 import AppSidebarMenuItems from "./AppSidebarMenuItems";
 import AppUserConnect from "./AppUserConnect";
@@ -272,6 +273,7 @@ export default function AppSidebar({
                     <AppSidebarMenuItems menu={menu} onNavigate={handleClose} />
                   </div>
                   <div className="tw-mt-auto tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-px-2 tw-pt-6">
+                    <LanguageSelector inAppDrawer className="tw-mb-2" />
                     <AppUserConnect
                       onNavigate={handleClose}
                       onSignOut={handleSignOut}
