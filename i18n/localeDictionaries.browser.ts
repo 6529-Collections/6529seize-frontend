@@ -64,6 +64,10 @@ const LOCALE_DICTIONARY_LOADERS: Record<
     import("@/i18n/messages/el-GR").then((module) => module.EL_GR_MESSAGES),
   "gl-ES": () =>
     import("@/i18n/messages/gl-ES").then((module) => module.GL_ES_MESSAGES),
+  "eu-ES": () =>
+    import("@/i18n/messages/eu-ES").then((module) => module.EU_ES_MESSAGES),
+  "lt-LT": () =>
+    import("@/i18n/messages/lt-LT").then((module) => module.LT_LT_MESSAGES),
   "hi-IN": () =>
     import("@/i18n/messages/hi-IN").then((module) => module.HI_IN_MESSAGES),
   "ka-GE": () =>

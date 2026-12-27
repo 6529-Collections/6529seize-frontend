@@ -41,6 +41,8 @@ export const autonyms = {
   "da-DK": "Dansk",
   "el-GR": "Ελληνικά",
   "gl-ES": "Galego",
+  "eu-ES": "Euskara",
+  "lt-LT": "Lietuvių",
   "hi-IN": "हिन्दी",
   "ka-GE": "ქართული",
   "kk-Cyrl-KZ": "Қазақша",

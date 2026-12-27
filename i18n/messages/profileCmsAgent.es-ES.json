@@ -9,7 +9,7 @@
   "profileCms.agent.invalidFile": "No se ha podido leer esta propuesta. Usa el formato del kit para agentes, conserva la identidad del sitio y las obras existentes, y mantén el archivo por debajo de 1 MB.",
   "profileCms.agent.stale": "La propuesta o el borrador guardado ha cambiado. Actualiza y revisa la última versión antes de continuar.",
   "profileCms.agent.useDraft": "Usar en el borrador",
-  "profileCms.agent.advanced": "Código fuente avanzado y parches antiguos",
+  "profileCms.agent.advanced": "Datos de origen avanzados y parches antiguos",
   "profileCms.agent.legacyHelp": "El formato de parche antiguo solo modifica la primera página. Usa el kit de arriba para sitios completos con varias páginas.",
   "profileCms.agent.reviewTitle": "Revisar la propuesta",
   "profileCms.agent.summarySource": "Este resumen lo ha escrito el agente externo. Comprueba el sitio y los cambios que aparecen debajo.",
