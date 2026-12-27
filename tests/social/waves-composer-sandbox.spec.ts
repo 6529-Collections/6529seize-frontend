@@ -1206,14 +1206,17 @@ test.describe("Waves composer local sandbox @auth @medium @local-only", () => {
       await expectComposerFits();
       await expect
         .poll(() =>
-          page.locator("#waves-content").evaluate((element) => {
-            const viewport = globalThis.visualViewport!;
-            return Math.abs(
-              element.getBoundingClientRect().bottom -
-                viewport.height -
-                viewport.offsetTop
-            );
-          })
+          page
+            .getByRole("main")
+            .locator("#waves-content")
+            .evaluate((element) => {
+              const viewport = globalThis.visualViewport!;
+              return Math.abs(
+                element.getBoundingClientRect().bottom -
+                  viewport.height -
+                  viewport.offsetTop
+              );
+            })
         )
         .toBeLessThan(1);
     };
@@ -1222,7 +1225,7 @@ test.describe("Waves composer local sandbox @auth @medium @local-only", () => {
     // The fixed navigation rail spans the layout viewport. Bringing its
     // bottom into view pans the zoomed browser without scrolling the chat.
     await page
-      .locator("[data-primary-sidebar]")
+      .getByRole("group", { name: "Primary sidebar", exact: true })
       .evaluate((rail) =>
         rail.scrollIntoView({ block: "end", behavior: "instant" })
       );
