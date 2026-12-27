@@ -153,8 +153,18 @@ jobs:
             ${{ runner.os }}-node22-staging-nextjs-
 
       - name: Build and package exact staging bytes
+        env:
+          # The browser DSN is public. Keep this build free of upload credentials.
+          SENTRY_DSN: ${{ vars.STAGING_INTERNAL_SENTRY_DSN }}
+          SENTRY_URL: https://sentry.6529.io
         run: |
           set -euo pipefail
+          # An unconfigured build keeps staging monitoring off. Never redirect
+          # internal uploads or browser events to a hosted fallback.
+          if [[ -n "$SENTRY_DSN" && ! "$SENTRY_DSN" =~ ^https://[a-zA-Z0-9]{16,64}@sentry\.6529\.io/[0-9]+$ ]]; then
+            echo "::error::The staging Sentry destination must be the internal HTTPS endpoint."
+            exit 1
+          fi
           export VERSION_BUILD_TIMESTAMP="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
           # The committed help artifacts use the production publication profile.
           BASE_ENDPOINT=https://6529.io ./bin/6529 run help-index:sync

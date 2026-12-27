@@ -81,6 +81,8 @@ jobs:
       NEXT_PUBLIC_MIXPANEL_TOKEN: ${{ secrets.NEXT_PUBLIC_MIXPANEL_TOKEN }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      PROD_INTERNAL_SENTRY_UPLOAD_TOKEN: ${{ secrets.PROD_INTERNAL_SENTRY_UPLOAD_TOKEN }}
+      PROD_INTERNAL_SENTRY_DSN: ${{ secrets.PROD_INTERNAL_SENTRY_DSN }}
 
   resolve-production-artifact:
     name: Resolve production artifact metadata
@@ -507,7 +509,8 @@ jobs:
           SENTRY_ORG: seize-ff
           SENTRY_PROJECT: 6529-frontend
           SENTRY_VCS_REMOTE: origin
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets[vars.PROD_INTERNAL_SENTRY_ENABLED == 'true' && 'PROD_INTERNAL_SENTRY_UPLOAD_TOKEN' || 'SENTRY_AUTH_TOKEN'] }}
+          SENTRY_URL: ${{ vars.PROD_INTERNAL_SENTRY_ENABLED == 'true' && 'https://sentry.6529.io' || 'https://sentry.io' }}
         run: |
           set -uo pipefail
           cli=sentry-cli-handoff/sentry-cli

@@ -319,7 +319,15 @@ describe("production exact-artifact deployment contract", () => {
     );
 
     // build:ci runs the postbuild sitemap step with this environment.
-    expect(buildStep.run).toBe("./bin/6529 run build:ci");
+    expect(buildStep.run?.trim().endsWith("./bin/6529 run build:ci")).toBe(
+      true
+    );
+    expect(buildStep.run).toContain(
+      "Internal Sentry requires its own DSN and upload token."
+    );
+    expect(buildStep.env?.["SENTRY_DSN"]).toBe(
+      "${{ secrets[vars.PROD_INTERNAL_SENTRY_ENABLED == 'true' && 'PROD_INTERNAL_SENTRY_DSN' || 'SENTRY_DSN'] }}"
+    );
     expect(buildStep.env.SITEMAP_FAILURE_POLICY).toBe("fail");
     expect(buildSource).not.toContain("SITEMAP_FAILURE_POLICY: fallback");
   });
@@ -423,9 +431,7 @@ describe("production exact-artifact deployment contract", () => {
     const releaseJobSource = JSON.stringify(releaseJob);
     expect(releaseJobSource).not.toContain("configure-aws-credentials");
     expect(releaseJobSource).not.toContain("id-token");
-    expect(releaseJobSource.match(/secrets\.[A-Z_]+/g)).toEqual([
-      "secrets.SENTRY_AUTH_TOKEN",
-    ]);
+    expect(releaseJobSource.match(/secrets[.[]/g)).toEqual(["secrets["]);
     const deployJobSource = JSON.stringify(deploy.jobs["build-upload-deploy"]);
     expect(deployJobSource).not.toContain("sentry-cli");
     expect(deployJobSource).not.toContain("SENTRY_AUTH_TOKEN");
@@ -444,7 +450,16 @@ describe("production exact-artifact deployment contract", () => {
       'bash ops/scripts/sentry-release.sh "$cli" "$COMMIT_SHA"'
     );
     expect(record.env?.["SENTRY_AUTH_TOKEN"]).toBe(
-      "${{ secrets.SENTRY_AUTH_TOKEN }}"
+      "${{ secrets[vars.PROD_INTERNAL_SENTRY_ENABLED == 'true' && 'PROD_INTERNAL_SENTRY_UPLOAD_TOKEN' || 'SENTRY_AUTH_TOKEN'] }}"
+    );
+    const buildEnv =
+      buildSteps[indexIn(buildSteps, "Build exact production bytes")]!.env;
+    expect(record.env?.["SENTRY_URL"]).toBe(
+      "${{ vars.PROD_INTERNAL_SENTRY_ENABLED == 'true' && 'https://sentry.6529.io' || 'https://sentry.io' }}"
+    );
+    expect(record.env?.["SENTRY_URL"]).toBe(buildEnv?.["SENTRY_URL"]);
+    expect(record.env?.["SENTRY_AUTH_TOKEN"]).toBe(
+      buildEnv?.["SENTRY_AUTH_TOKEN"]
     );
     // The same org and project the build plugin used.
     const nextConfig = fs.readFileSync(
