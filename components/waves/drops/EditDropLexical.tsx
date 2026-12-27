@@ -1,5 +1,19 @@
 "use client";
 import "@/i18n/namespaces/wave-stream-controls";
+import "@/i18n/namespaces/chain-identity";
+import {
+  ComposerEditor,
+  COMPOSER_RICH_TEXT_NODES,
+} from "@/components/composer/ComposerEditor";
+import { $isCodeNode } from "@lexical/code";
+import { EditorEnterKeyPlugin } from "@/components/drops/create/lexical/plugins/enter/EnterKeyPlugin";
+import EditablePlugin from "@/components/drops/create/lexical/plugins/EditablePlugin";
+import { MaxLengthPlugin } from "@/components/drops/create/lexical/plugins/MaxLengthPlugin";
+import { EMOJI_TRANSFORMER } from "@/components/drops/create/lexical/transformers/EmojiTransformer";
+import {
+  isDropPartWithinLimits,
+  MAX_DROP_PART_UTF16_UNITS,
+} from "@/helpers/waves/drop-content-limits";
 import "@/i18n/namespaces/wave-creation-settings";
 
 import {
@@ -7,21 +21,13 @@ import {
   type Transformer,
 } from "@lexical/markdown";
 import type { InitialConfigType } from "@lexical/react/LexicalComposer";
-import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { ContentEditable } from "@lexical/react/LexicalContentEditable";
-import LexicalErrorBoundary from "@lexical/react/LexicalErrorBoundary";
-import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
-import { MarkdownShortcutPlugin } from "@/components/drops/create/lexical/plugins/MarkdownShortcutPlugin";
-import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
-import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import {
   $createParagraphNode,
   $createTextNode,
   $getRoot,
   $isElementNode,
   COMMAND_PRIORITY_HIGH,
-  KEY_ENTER_COMMAND,
   KEY_ESCAPE_COMMAND,
   type EditorState,
   type LexicalNode,
@@ -35,17 +41,8 @@ import React, {
   useState,
 } from "react";
 
-import { $isCodeNode, CodeHighlightNode, CodeNode } from "@lexical/code";
-import { AutoLinkNode, LinkNode } from "@lexical/link";
-import { ListItemNode, ListNode } from "@lexical/list";
-import { HorizontalRuleNode } from "@lexical/react/LexicalHorizontalRuleNode";
-import { LinkPlugin } from "@lexical/react/LexicalLinkPlugin";
-import { ListPlugin } from "@lexical/react/LexicalListPlugin";
-import { HeadingNode, QuoteNode } from "@lexical/rich-text";
-
 import ExampleTheme from "@/components/drops/create/lexical/ExampleTheme";
 import Button from "@/components/utils/button/Button";
-import { EmojiNode } from "@/components/drops/create/lexical/nodes/EmojiNode";
 import { HashtagNode } from "@/components/drops/create/lexical/nodes/HashtagNode";
 import { WaveMentionNode } from "@/components/drops/create/lexical/nodes/WaveMentionNode";
 import {
@@ -53,12 +50,10 @@ import {
   MentionNode,
 } from "@/components/drops/create/lexical/nodes/MentionNode";
 import { GroupMentionNode } from "@/components/drops/create/lexical/nodes/GroupMentionNode";
-import EmojiPlugin from "@/components/drops/create/lexical/plugins/emoji/EmojiPlugin";
 import type { NewMentionsPluginHandles } from "@/components/drops/create/lexical/plugins/mentions/MentionsPlugin";
 import NewMentionsPlugin from "@/components/drops/create/lexical/plugins/mentions/MentionsPlugin";
 import type { NewWaveMentionsPluginHandles } from "@/components/drops/create/lexical/plugins/waves/WaveMentionsPlugin";
 import NewWaveMentionsPlugin from "@/components/drops/create/lexical/plugins/waves/WaveMentionsPlugin";
-import PlainTextPastePlugin from "@/components/drops/create/lexical/plugins/PlainTextPastePlugin";
 import { HASHTAG_TRANSFORMER } from "@/components/drops/create/lexical/transformers/HastagTransformer";
 import { SAFE_MARKDOWN_TRANSFORMERS_WITHOUT_CODE } from "@/components/drops/create/lexical/transformers/markdownTransformers";
 import { MENTION_TRANSFORMER } from "@/components/drops/create/lexical/transformers/MentionTransformer";
@@ -87,7 +82,6 @@ import {
 } from "@/helpers/waves/drop-group-mentions";
 import { normalizeTypedEmojiShortcuts } from "@/helpers/waves/typed-emoji-shortcuts";
 import { containsDisallowedLink } from "@/components/drops/view/part/dropPartMarkdown/linkPreviewDetection";
-import RootBlockGuardPlugin from "@/components/drops/create/lexical/plugins/RootBlockGuardPlugin";
 import { $selectEndOfRootBlock } from "@/components/drops/create/lexical/utils/rootContent";
 import { processSplitMentions } from "./editDropMentionReconstruction";
 
@@ -117,6 +111,13 @@ const EDIT_MARKDOWN_TRANSFORMERS = [
   GROUP_MENTION_TRANSFORMER,
   HASHTAG_TRANSFORMER,
   WAVE_MENTION_TRANSFORMER,
+];
+
+// The emoji plugin resolves known shortcodes on import. Export its inline
+// nodes explicitly, without converting unknown shortcodes or link text.
+const EDIT_EXPORT_TRANSFORMERS = [
+  ...EDIT_MARKDOWN_TRANSFORMERS,
+  EMOJI_TRANSFORMER,
 ];
 
 const EDIT_MARKDOWN_SHORTCUT_TRANSFORMERS = EDIT_MARKDOWN_TRANSFORMERS.filter(
@@ -292,76 +293,26 @@ function FocusPlugin({ isApp }: { isApp: boolean }) {
   return null;
 }
 
-function KeyboardPlugin({
-  onSave,
+function EscapePlugin({
   onCancel,
   isSaving,
-  isSaveBlocked,
-  isMobileOrApp,
-  mentionsRef,
-  waveMentionsRef,
 }: {
-  onSave: () => void;
-  onCancel: () => void;
-  isSaving: boolean;
-  isSaveBlocked: boolean;
-  isMobileOrApp: boolean;
-  mentionsRef: React.RefObject<NewMentionsPluginHandles | null>;
-  waveMentionsRef: React.RefObject<NewWaveMentionsPluginHandles | null>;
+  readonly onCancel: () => void;
+  readonly isSaving: boolean;
 }) {
   const [editor] = useLexicalComposerContext();
-
-  useEffect(() => {
-    const removeEscapeListener = editor.registerCommand(
-      KEY_ESCAPE_COMMAND,
-      () => {
-        onCancel();
-        return true;
-      },
-      COMMAND_PRIORITY_HIGH
-    );
-
-    const removeEnterListener = editor.registerCommand(
-      KEY_ENTER_COMMAND,
-      (event) => {
-        if (
-          mentionsRef.current?.isMentionsOpen() ||
-          waveMentionsRef.current?.isWaveMentionsOpen()
-        ) {
-          return false;
-        }
-
-        if (isMobileOrApp) {
+  useEffect(
+    () =>
+      editor.registerCommand(
+        KEY_ESCAPE_COMMAND,
+        () => {
+          if (!isSaving) onCancel();
           return true;
-        }
-
-        if (event?.shiftKey) {
-          return false;
-        }
-
-        if (!isSaving && !isSaveBlocked) {
-          onSave();
-        }
-        return true;
-      },
-      COMMAND_PRIORITY_HIGH
-    );
-
-    return () => {
-      removeEscapeListener();
-      removeEnterListener();
-    };
-  }, [
-    editor,
-    onSave,
-    onCancel,
-    isSaving,
-    isSaveBlocked,
-    isMobileOrApp,
-    mentionsRef,
-    waveMentionsRef,
-  ]);
-
+        },
+        COMMAND_PRIORITY_HIGH
+      ),
+    [editor, isSaving, onCancel]
+  );
   return null;
 }
 
@@ -381,7 +332,6 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
   const mentionedUsersRef = useRef<ApiDropMentionedUser[]>(initialMentions);
   const [mentionedWaves, setMentionedWaves] =
     useState<ApiMentionedWave[]>(initialWaveMentions);
-  const editorRef = useRef<HTMLDivElement>(null);
   const editorStateRef = useRef<EditorState | null>(null);
   const mentionsRef = useRef<NewMentionsPluginHandles>(null);
   const saveInProgressRef = useRef(false);
@@ -409,15 +359,15 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
   );
   const canResolveAdminOnlyGroupMentions =
     canMentionAll || hasInitialAdminOnlyGroupMention;
-  const initialMentionProfileIdsByHandle = useMemo(
+  // A refreshed mentions array must not re-import the post over an unsaved edit.
+  const [initialMentionProfileIdsByHandle] = useState(
     () =>
       new Map(
         initialMentions.map((mention) => [
           mention.handle_in_content.toLowerCase(),
           mention.mentioned_profile_id,
         ])
-      ),
-    [initialMentions]
+      )
   );
   const initialConfig: InitialConfigType = {
     namespace: "EditDropLexical",
@@ -426,20 +376,11 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
       console.error(error);
     },
     nodes: [
-      HeadingNode,
-      ListNode,
-      ListItemNode,
-      QuoteNode,
-      CodeNode,
-      CodeHighlightNode,
-      HorizontalRuleNode,
-      AutoLinkNode,
-      LinkNode,
+      ...COMPOSER_RICH_TEXT_NODES,
       MentionNode,
       GroupMentionNode,
       HashtagNode,
       WaveMentionNode,
-      EmojiNode,
     ],
   };
 
@@ -454,11 +395,22 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
     }
 
     return removeBlankLinePlaceholders(
-      exportDropMarkdown(editorState, EDIT_MARKDOWN_TRANSFORMERS)
+      exportDropMarkdown(editorState, EDIT_EXPORT_TRANSFORMERS)
     );
   }, [editorState, normalizedInitialContent]);
   const isSaveBlockedByLinks =
     !!linkRestrictionMessage && containsDisallowedLink(currentMarkdown);
+
+  const tooLong = !isDropPartWithinLimits(
+    normalizeTypedEmojiShortcuts(currentMarkdown)
+  );
+  const isSaveBlocked = isSaveBlockedByLinks || tooLong;
+  const canSubmitWithEnter = useCallback(
+    () =>
+      !mentionsRef.current?.isMentionsOpen() &&
+      !waveMentionsRef.current?.isWaveMentionsOpen(),
+    []
+  );
 
   const handleMentionSelect = useCallback(
     (user: Omit<MentionedUser, "current_handle">) => {
@@ -496,7 +448,7 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
   }, []);
 
   const handleSave = useCallback(async () => {
-    if (saveInProgressRef.current || isSaving || isSaveBlockedByLinks) return;
+    if (saveInProgressRef.current || isSaving || isSaveBlocked) return;
     saveInProgressRef.current = true;
     try {
       const expansion = await mentionsRef.current?.expandMentionAliases();
@@ -506,7 +458,7 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
       if (!latestEditorState) return;
 
       const sanitizedMarkdown = removeBlankLinePlaceholders(
-        exportDropMarkdown(latestEditorState, EDIT_MARKDOWN_TRANSFORMERS)
+        exportDropMarkdown(latestEditorState, EDIT_EXPORT_TRANSFORMERS)
       );
       const sanitizedMentionedGroups = getMentionedGroupsFromEditorState(
         latestEditorState,
@@ -530,8 +482,14 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
         return;
       }
 
+      const content = normalizeTypedEmojiShortcuts(sanitizedMarkdown);
+      if (
+        !isDropPartWithinLimits(content) ||
+        (linkRestrictionMessage && containsDisallowedLink(content))
+      )
+        return;
       onSave(
-        normalizeTypedEmojiShortcuts(sanitizedMarkdown),
+        content,
         currentMentionedUsers,
         sanitizedMentionedGroups,
         mentionedWaves
@@ -546,7 +504,8 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
     initialGroupMentions,
     initialMentions,
     isSaving,
-    isSaveBlockedByLinks,
+    isSaveBlocked,
+    linkRestrictionMessage,
     onSave,
     normalizedInitialContent,
     onCancel,
@@ -554,69 +513,61 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
 
   return (
     <div className="tw-w-full" data-editor-mode="true">
-      <LexicalComposer initialConfig={initialConfig}>
-        <div ref={editorRef} className="tw-relative">
-          <RichTextPlugin
-            contentEditable={
-              <div className="tw-relative">
-                <ContentEditable
-                  ariaLabel={t(locale, "waves.dropEditor.label")}
-                  className="tw-min-h-[40px] tw-w-full tw-resize-none tw-overflow-y-auto tw-overflow-x-hidden tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-py-2.5 tw-pl-3 tw-pr-10 tw-text-sm tw-text-iron-100 tw-outline-none tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 focus:tw-border-primary-400 desktop-hover:hover:tw-scrollbar-thumb-iron-300"
-                  style={{
-                    fontFamily: "inherit",
-                    lineHeight: "1.4",
-                    userSelect: "text",
-                    WebkitUserSelect: "text",
-                    WebkitTouchCallout: "default",
-                  }}
-                />
-                <CreateDropEmojiPicker top="tw-top-1" />
-              </div>
-            }
-            placeholder={
-              <div className="tw-pointer-events-none tw-absolute tw-left-3 tw-top-2 tw-text-sm tw-text-iron-500">
-                {t(locale, "waves.dropEditor.placeholder")}
-              </div>
-            }
-            ErrorBoundary={LexicalErrorBoundary}
-          />
-          <OnChangePlugin onChange={handleEditorChange} />
-          <HistoryPlugin />
-          <PlainTextPastePlugin />
-          <MarkdownShortcutPlugin
-            transformers={EDIT_MARKDOWN_SHORTCUT_TRANSFORMERS}
-          />
-          <ListPlugin />
-          <LinkPlugin />
-          <NewMentionsPlugin
-            ref={mentionsRef}
-            waveId={waveId}
-            onSelect={handleMentionSelect}
-            canMentionAll={canMentionAll}
-          />
-          <NewWaveMentionsPlugin
-            ref={waveMentionsRef}
-            onSelect={handleWaveMentionSelect}
-          />
-          <EmojiPlugin />
-          <RootBlockGuardPlugin />
-          <InitialContentPlugin
-            initialContent={editorInitialContent}
-            transformers={EDIT_MARKDOWN_TRANSFORMERS}
-            mentionedProfileIdsByHandle={initialMentionProfileIdsByHandle}
-          />
-          <FocusPlugin isApp={isApp} />
-          <KeyboardPlugin
-            onSave={handleSave}
-            onCancel={onCancel}
-            isSaving={isSaving}
-            isSaveBlocked={isSaveBlockedByLinks}
-            isMobileOrApp={isMobileOrApp}
-            mentionsRef={mentionsRef}
-            waveMentionsRef={waveMentionsRef}
-          />
-        </div>
-      </LexicalComposer>
+      <ComposerEditor
+        initialConfig={initialConfig}
+        ariaLabel={t(locale, "waves.dropEditor.label")}
+        placeholder={t(locale, "waves.dropEditor.placeholder")}
+        preserveEmojiSpacing
+        transformers={EDIT_MARKDOWN_SHORTCUT_TRANSFORMERS}
+        onEditorState={handleEditorChange}
+        picker={isSaving ? null : <CreateDropEmojiPicker top="tw-top-1" />}
+        inputProps={{
+          className:
+            "tw-min-h-[40px] tw-w-full tw-resize-none tw-overflow-y-auto tw-overflow-x-hidden tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-py-2.5 tw-pl-3 tw-pr-10 tw-text-sm tw-text-iron-100 tw-outline-none tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 focus:tw-border-primary-400 desktop-hover:hover:tw-scrollbar-thumb-iron-300",
+          "aria-invalid": tooLong || undefined,
+          style: {
+            fontFamily: "inherit",
+            lineHeight: "1.4",
+            userSelect: "text",
+            WebkitUserSelect: "text",
+            WebkitTouchCallout: "default",
+          },
+        }}
+      >
+        <EditablePlugin editable={!isSaving} />
+        <NewMentionsPlugin
+          ref={mentionsRef}
+          waveId={waveId}
+          onSelect={handleMentionSelect}
+          canMentionAll={canMentionAll}
+        />
+        <NewWaveMentionsPlugin
+          ref={waveMentionsRef}
+          onSelect={handleWaveMentionSelect}
+        />
+        <InitialContentPlugin
+          initialContent={editorInitialContent}
+          transformers={EDIT_MARKDOWN_TRANSFORMERS}
+          mentionedProfileIdsByHandle={initialMentionProfileIdsByHandle}
+        />
+        <FocusPlugin isApp={isApp} />
+        {/* Import the complete original before applying the typing limit. */}
+        {editorState && !tooLong && (
+          <MaxLengthPlugin maxLength={MAX_DROP_PART_UTF16_UNITS} />
+        )}
+        <EscapePlugin onCancel={onCancel} isSaving={isSaving} />
+        <EditorEnterKeyPlugin
+          handleSubmit={handleSave}
+          disabled={isSaving}
+          canSubmitWithEnter={canSubmitWithEnter}
+          isMobileOrApp={isMobileOrApp}
+        />
+      </ComposerEditor>
+      {tooLong && (
+        <p role="alert" className="tw-text-xs tw-text-red">
+          {t(locale, "chainIdentity.error.tooLarge")}
+        </p>
+      )}
 
       {!isApp && (
         <div className="tw-mt-1 tw-flex tw-items-center tw-text-xs tw-text-iron-400">
@@ -626,6 +577,7 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
               key="cancel"
               type="button"
               onClick={onCancel}
+              disabled={isSaving}
               className="tw-cursor-pointer tw-rounded-md tw-border-0 tw-bg-transparent tw-px-[3px] tw-font-medium tw-text-primary-400 tw-transition focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 desktop-hover:hover:tw-underline"
             >
               {t(locale, "waveCreationSettings.cancelAction")}
@@ -638,10 +590,10 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
               key="save"
               type="button"
               onClick={handleSave}
-              disabled={isSaveBlockedByLinks || isSaving}
+              disabled={isSaveBlocked || isSaving}
               title={isSaveBlockedByLinks ? linkRestrictionMessage : undefined}
               className={`tw-rounded-md tw-border-0 tw-bg-transparent tw-px-[3px] tw-font-medium tw-text-primary-400 tw-transition focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 ${
-                isSaveBlockedByLinks || isSaving
+                isSaveBlocked || isSaving
                   ? "tw-cursor-not-allowed tw-opacity-50"
                   : "tw-cursor-pointer desktop-hover:hover:tw-underline"
               }`}
@@ -665,7 +617,7 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
             </Button>
             <Button
               onClick={handleSave}
-              disabled={isSaving || isSaveBlockedByLinks}
+              disabled={isSaving || isSaveBlocked}
               title={isSaveBlockedByLinks ? linkRestrictionMessage : undefined}
               variant="action"
               size="sm"

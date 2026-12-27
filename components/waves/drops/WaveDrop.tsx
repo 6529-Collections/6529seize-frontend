@@ -116,7 +116,8 @@ const WaveDropInner = ({
   const [boostAnimation, setBoostAnimation] =
     useState<BoostAnimationState | null>(null);
   const dropRef = useRef<HTMLDivElement>(null);
-  const { editingDropId, setEditingDropId } = useEditingDrop();
+  const { editingDropId, setEditingDropId, finishEditingDrop } =
+    useEditingDrop();
   const auth = useAuth();
   const hasReplySession = Boolean(canReplyFromSession(auth));
   const isEditing = editingDropId === drop.id;
@@ -488,22 +489,21 @@ const WaveDropInner = ({
         mentionedWaves,
       });
 
-      // Optimistically close the editor
-      setEditingDropId(null);
-
-      // Execute the mutation
-      dropUpdateMutation.mutate({
-        dropId: drop.id,
-        request: updateRequest,
-        currentDrop: drop,
-      });
+      dropUpdateMutation.mutate(
+        {
+          dropId: drop.id,
+          request: updateRequest,
+          currentDrop: drop,
+        },
+        { onSuccess: finishEditingDrop }
+      );
     },
     [
       hasReplySession,
       drop,
       activePartIndex,
       dropUpdateMutation,
-      setEditingDropId,
+      finishEditingDrop,
     ]
   );
 

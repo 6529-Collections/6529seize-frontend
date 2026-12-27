@@ -49,6 +49,8 @@ export const COMPOSER_RICH_TEXT_NODES = [
 export function ComposerEditor({
   initialConfig,
   placeholder,
+  ariaLabel = placeholder,
+  preserveEmojiSpacing = false,
   onEditorState,
   transformers,
   inputProps,
@@ -58,6 +60,8 @@ export function ComposerEditor({
 }: {
   readonly initialConfig: InitialConfigType;
   readonly placeholder: string;
+  readonly ariaLabel?: string;
+  readonly preserveEmojiSpacing?: boolean;
   readonly onEditorState: (state: EditorState) => void;
   readonly transformers: Transformer[];
   readonly inputProps?:
@@ -76,7 +80,7 @@ export function ComposerEditor({
               <ContentEditable
                 spellCheck
                 autoCorrect="on"
-                ariaLabel={placeholder}
+                ariaLabel={ariaLabel}
                 style={{ touchAction: "manipulation" }}
                 className={`editor-input-one-liner tw-form-input ${COMPOSER_INPUT_CLASS_NAME} tw-font-normal tw-caret-primary-400 tw-scrollbar-thin tw-scrollbar-track-iron-900 tw-scrollbar-thumb-iron-600`}
                 {...inputProps}
@@ -103,7 +107,7 @@ export function ComposerEditor({
         <MarkdownShortcutPlugin transformers={transformers} />
         <TabIndentationPlugin />
         <LinkPlugin {...(validateUrl ? { validateUrl } : {})} />
-        <EmojiPlugin />
+        <EmojiPlugin preserveSpacing={preserveEmojiSpacing} />
         {children}
       </div>
     </LexicalComposer>

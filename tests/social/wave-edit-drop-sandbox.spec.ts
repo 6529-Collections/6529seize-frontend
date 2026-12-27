@@ -102,22 +102,7 @@ test.describe("Wave drop edit local sandbox @auth @medium @local-only", () => {
     await installC10DropResponses(page);
 
     // Submit the sandbox drop we will edit: own-authored and inside the edit window.
-    const composer = page
-      .getByRole("textbox", { name: "Write a message" })
-      .last();
-    await composer.fill(SANDBOX_CHAT_DROP_CONTENT);
-    // Real pointer click on purpose: regression coverage for the quick-DM
-    // launcher overlaying the Post button (WaveComposerDockVisibility).
-    await page.getByRole("button", { name: "Post" }).last().click();
-
-    const submittedDrop = page
-      .getByRole("main")
-      .locator('[data-serial-no="2"]');
-    await expect(submittedDrop).toBeVisible({
-      timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
-    });
-    await expect(submittedDrop).toContainText(SANDBOX_CHAT_DROP_CONTENT);
-    await expect(composer).toHaveText("");
+    const submittedDrop = await postEditableDrop(page);
     await expectEndorsed(submittedDrop, true);
 
     // Escape cancels edit mode without any mutation reaching the API.
@@ -210,6 +195,121 @@ test.describe("Wave drop edit local sandbox @auth @medium @local-only", () => {
     await expectNoUnsafeSandboxMutations(baseURL);
   });
 
+  test("continues lists and starts a paragraph after a heading in the inline editor", async ({
+    page,
+    baseURL,
+    hasTouch,
+  }, testInfo) => {
+    await gotoSandboxWave(
+      page,
+      isCapacitorSimulationProject(testInfo.project.name)
+    );
+    const row = await postEditableDrop(page);
+    await openDropEditor(page, row, hasTouch);
+    const editor = dropEditor(row);
+    await editor.click();
+    if (hasTouch) {
+      await page.keyboard.press("End");
+      await page.keyboard.type(" updated");
+      await page.keyboard.press("Enter");
+      await expect(editor).toBeVisible();
+      await expect(editor).toContainText("updated");
+    } else {
+      await page.keyboard.press("ControlOrMeta+a");
+      for (const [marker, tag] of [
+        ["- ", "ul"],
+        ["1. ", "ol"],
+      ] as const) {
+        await page.keyboard.type(marker + "First");
+        const items = row
+          .getByRole("textbox")
+          .locator(tag)
+          .getByRole("listitem");
+        await expect(items).toHaveCount(1);
+        await page.keyboard.press("Enter");
+        await page.keyboard.type("Second");
+        await expect(items).toHaveText(["First", "Second"]);
+        await page.keyboard.press("Tab");
+        await expect(editor).toBeFocused();
+        await page.keyboard.press("Backspace");
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("Enter");
+        await expect(editor.getByRole("paragraph")).toBeVisible();
+      }
+      await page.keyboard.type("## Heading");
+      await page.keyboard.press("Shift+Enter");
+      await page.keyboard.type("Body");
+      await expect(editor.getByRole("heading")).toHaveText("Heading");
+      await expect(editor.getByRole("paragraph")).toHaveText("Body");
+    }
+    expect(await fetchEditRequests(baseURL)).toHaveLength(0);
+    await expectNoUnsafeSandboxMutations(baseURL);
+  });
+
+  test("keeps emoji and the draft through a rejected save and retry", async ({
+    page,
+    baseURL,
+    hasTouch,
+  }, testInfo) => {
+    await gotoSandboxWave(
+      page,
+      isCapacitorSimulationProject(testInfo.project.name),
+      ["gm"]
+    );
+    const original = "Hi :gm: there";
+    const bodies: string[] = [];
+    await page.route("**/api/drops", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      const response = await route.fetch();
+      const drop: ApiDrop = await response.json();
+      await route.fulfill({
+        response,
+        json: { ...drop, parts: [{ ...drop.parts[0], content: original }] },
+      });
+    });
+    await page.route(`**${SANDBOX_EDIT_PATH}`, async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      const body = route.request().postDataJSON() as {
+        parts: { content: string }[];
+      };
+      bodies.push(body.parts[0]!.content);
+      await route.fulfill({
+        status: 422,
+        json: { message: "Edit rejected in local sandbox" },
+      });
+    });
+    const row = await postEditableDrop(page, "there");
+    const open = () => openDropEditor(page, row, hasTouch, "there");
+    await open();
+    const editor = dropEditor(row);
+    const save = row.getByRole("button", { name: /^save$/i });
+    await expect(row.getByRole("textbox").locator("img")).toBeVisible();
+    await save.click();
+    await expect(editor).toBeHidden();
+    expect(bodies).toEqual([]);
+
+    await open();
+    await editor.click();
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.type(" :smile:!");
+    await expect(editor).toContainText("😄");
+    await save.click();
+    await expect.poll(() => bodies).toEqual([original + " :smile:!"]);
+    await expect(save).toBeEnabled();
+    await expect(editor).toContainText("😄");
+    await expect(row.getByRole("textbox").locator("img")).toBeVisible();
+    // Retry with the mock API's accepted update and require a real success.
+    await page.unroute(`**${SANDBOX_EDIT_PATH}`);
+    await editor.click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type(SANDBOX_EDITED_CHAT_DROP_CONTENT);
+    await save.click();
+    await expect(editor).toBeHidden();
+    await expect(row).toContainText(SANDBOX_EDITED_CHAT_DROP_CONTENT);
+    expect(await fetchEditRequests(baseURL)).toHaveLength(1);
+    await expectNoUnsafeSandboxMutations(baseURL);
+  });
+
   test("rejects tampered edit mutation bodies", async ({ baseURL }) => {
     await resetSandboxRequests(baseURL);
 
@@ -254,6 +354,27 @@ test.describe("Wave drop edit local sandbox @auth @medium @local-only", () => {
     await expectNoUnsafeSandboxMutations(baseURL);
   });
 });
+
+async function postEditableDrop(
+  page: Page,
+  expected = SANDBOX_CHAT_DROP_CONTENT
+) {
+  const composer = page
+    .getByRole("textbox", { name: "Write a message" })
+    .last();
+  await composer.fill(SANDBOX_CHAT_DROP_CONTENT);
+  // Real pointer click on purpose: regression coverage for the quick-DM
+  // launcher overlaying the Post button (WaveComposerDockVisibility).
+  await page.getByRole("button", { name: "Post" }).last().click();
+
+  const submittedDrop = page.getByRole("main").locator('[data-serial-no="2"]');
+  await expect(submittedDrop).toBeVisible({
+    timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+  });
+  await expect(submittedDrop).toContainText(expected);
+  await expect(composer).toHaveText("");
+  return submittedDrop;
+}
 
 async function installC10DropResponses(page: Page) {
   // The post returns the drop endorsed.
@@ -322,7 +443,8 @@ async function fetchEditRequests(baseURL: string | undefined) {
 async function openDropEditor(
   page: Page,
   submittedDrop: Locator,
-  hasTouch: boolean
+  hasTouch: boolean,
+  touchText = SANDBOX_CHAT_DROP_CONTENT
 ) {
   await dismissNextDevTools(page);
   if (hasTouch) {
@@ -335,7 +457,9 @@ async function openDropEditor(
     });
     await holdTouch(
       page,
-      submittedDrop.getByText(SANDBOX_CHAT_DROP_CONTENT, { exact: true }),
+      submittedDrop.getByText(touchText, {
+        exact: touchText === SANDBOX_CHAT_DROP_CONTENT,
+      }),
       "touchCancel"
     );
     const container = page
@@ -420,18 +544,28 @@ async function holdTouch(
   }
 }
 
-async function gotoSandboxWave(page: Page, nativeHeader: boolean) {
+async function gotoSandboxWave(
+  page: Page,
+  nativeHeader: boolean,
+  emojiIds: string[] = []
+) {
   // The touch sheet requests curation memberships; this fixture has none.
   await page.route("**/api/drops/*/curations**", async (route) => {
     await route.fulfill({ json: [] });
   });
-  await page.route("**/6529-emoji/emoji-list.json**", async (route) => {
-    await route.fulfill({
-      contentType: "application/json",
-      json: [],
-      status: 200,
-    });
-  });
+  await page.route(
+    (url) =>
+      (url.searchParams.get("url") ?? url.pathname).endsWith(
+        "/6529-emoji/emoji-list.json"
+      ),
+    async (route) => {
+      await route.fulfill({
+        contentType: "application/json",
+        json: emojiIds,
+        status: 200,
+      });
+    }
+  );
 
   // Open-graph lookups fire as page-level POST batches; fulfill them in-page
   // so they never count as blocked mutations against the sandbox guard.

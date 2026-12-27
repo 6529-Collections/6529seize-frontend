@@ -16,17 +16,26 @@ import { $isHeadingNode } from "@lexical/rich-text";
 import useIsMobileDevice from "@/hooks/isMobileDevice";
 import useCapacitor from "@/hooks/useCapacitor";
 
-export default function EnterKeyPlugin({
-  disabled,
-  handleSubmit,
-  canSubmitWithEnter,
-}: {
+interface EnterKeyProps {
   readonly disabled: boolean;
   readonly handleSubmit: () => void;
   readonly canSubmitWithEnter: () => boolean;
-}) {
+}
+
+export default function EnterKeyPlugin(props: EnterKeyProps) {
   const isMobile = useIsMobileDevice();
   const { isCapacitor } = useCapacitor();
+  return (
+    <EditorEnterKeyPlugin {...props} isMobileOrApp={isMobile || isCapacitor} />
+  );
+}
+
+export function EditorEnterKeyPlugin({
+  disabled,
+  handleSubmit,
+  canSubmitWithEnter,
+  isMobileOrApp,
+}: EnterKeyProps & { readonly isMobileOrApp: boolean }) {
   const disabledRef = useRef(disabled);
   const handleSubmitRef = useRef(handleSubmit);
   const canSubmitWithEnterRef = useRef(canSubmitWithEnter);
@@ -90,22 +99,20 @@ export default function EnterKeyPlugin({
           return false; // Allows the mention plugin to process the Enter key
         }
 
-        if (isMobile || isCapacitor) {
+        if (isMobileOrApp) {
           return true;
         }
         const selection = $getSelection();
         if ($isRangeSelection(selection)) {
-          const anchorNode = selection.anchor.getNode();
-          let parentNode = anchorNode.getParent();
-          if (parentNode === null) {
-            parentNode = anchorNode.getTopLevelElement();
+          // Formatted text and links can be nested inside the list item.
+          const anchor = selection.anchor.getNode();
+          if (
+            $isListItemNode(anchor) ||
+            $isListNode(anchor.getTopLevelElement())
+          ) {
+            return false;
           }
-
-          // Check if the cursor is inside a list item
-          if ($isListItemNode(parentNode) || $isListNode(parentNode)) {
-            // Inside a list item: Let Lexical handle the 'Enter' key as usual
-            return false; // Returning false allows default Lexical behavior
-          }
+          const parentNode = anchor.getParent() ?? anchor.getTopLevelElement();
           if ($isHeadingNode(parentNode) && event?.shiftKey) {
             event.preventDefault();
             insertParagraph({ forceParagraph: true });
@@ -126,7 +133,7 @@ export default function EnterKeyPlugin({
       },
       COMMAND_PRIORITY_HIGH
     );
-  }, [editor, isMobile, isCapacitor]);
+  }, [editor, isMobileOrApp]);
 
   return null;
 }
