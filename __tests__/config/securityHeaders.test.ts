@@ -237,21 +237,26 @@ describe("createSecurityHeaders CSP", () => {
     );
   });
 
-  it("reports the security endpoint for regional Sentry ingest hosts", () => {
-    expect(
-      getDirectiveSources(
-        getContentSecurityPolicy({
-          sentryDsn: `https://${SENTRY_PUBLIC_KEY}@o123.ingest.de.sentry.io/789`,
-        }),
-        "report-uri"
-      )
-    ).toEqual([
-      `https://o123.ingest.de.sentry.io/api/789/security/?sentry_key=${SENTRY_PUBLIC_KEY}`,
-    ]);
-  });
+  it.each(["o123.ingest.de.sentry.io", "sentry.6529.io"])(
+    "reports CSP events only to the selected host %s",
+    (host) => {
+      expect(
+        getDirectiveSources(
+          getContentSecurityPolicy({
+            sentryDsn: `https://${SENTRY_PUBLIC_KEY}@${host}/789`,
+          }),
+          "report-uri"
+        )
+      ).toEqual([
+        `https://${host}/api/789/security/?sentry_key=${SENTRY_PUBLIC_KEY}`,
+      ]);
+    }
+  );
 
   it.each([
     "not a url",
+    `https://${SENTRY_PUBLIC_KEY}@sentry.6529.io.example.org/456`,
+    `https://${SENTRY_PUBLIC_KEY}@sentry.6529.io:8443/456`,
     `http://${SENTRY_PUBLIC_KEY}@o123.ingest.us.sentry.io/456`,
     "https://o123.ingest.us.sentry.io/456",
     `https://${SENTRY_PUBLIC_KEY}@o123.ingest.us.sentry.io/`,

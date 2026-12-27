@@ -488,6 +488,8 @@ describe("Playwright read-only mutation guard", () => {
   });
 
   it.each([
+    "https://sentry.6529.io/api/456/envelope/",
+    "https://sentry.6529.io/api/456/security/?sentry_key=test",
     "https://o123.ingest.sentry.io/api/456/envelope/",
     "https://o123.ingest.us.sentry.io/api/456/envelope/?sentry_key=test",
     "https://o123.ingest.de.sentry.io/api/456/envelope/",
@@ -509,6 +511,7 @@ describe("Playwright read-only mutation guard", () => {
   });
 
   it.each([
+    "https://sentry.6529.io.example.org/api/456/envelope/",
     "http://o123.ingest.us.sentry.io/api/456/envelope/",
     "https://o123.ingest.us.sentry.io:8443/api/456/envelope/",
     "https://user@o123.ingest.us.sentry.io/api/456/envelope/",

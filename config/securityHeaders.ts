@@ -72,7 +72,7 @@ function getConfiguredIpfsGatewaySource(
 
 // The DSN key, hostname and project id are validated so a malformed DSN can
 // never inject extra directives or headers into the generated values. Only
-// Sentry's hosted ingest hosts are accepted; the read-only E2E guard ignores
+// explicitly listed Sentry hosts are accepted; the read-only E2E guard ignores
 // CSP report POSTs to exactly those hosts (see config/sentryIngest.ts).
 const SENTRY_PUBLIC_KEY_PATTERN = /^[A-Za-z0-9]{16,64}$/;
 const SENTRY_PROJECT_PATH_PATTERN = /^\/(\d+)$/;
