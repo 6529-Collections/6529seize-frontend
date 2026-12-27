@@ -1194,13 +1194,15 @@ test.describe("Waves composer local sandbox @auth @medium @local-only", () => {
     // Only Chromium exposes pinch zoom through the DevTools protocol.
     if (testInfo.project.name !== "web-desktop-chromium") return;
     const session = await page.context().newCDPSession(page);
-    for (const scale of [1.15, 1]) {
+    const setScale = async (scale: number) => {
       await session.send("Emulation.setPageScaleFactor", {
         pageScaleFactor: scale,
       });
       await expect
         .poll(() => page.evaluate(() => globalThis.visualViewport?.scale))
         .toBeCloseTo(scale);
+    };
+    const expectWaveFits = async () => {
       await expectComposerFits();
       await expect
         .poll(() =>
@@ -1214,7 +1216,22 @@ test.describe("Waves composer local sandbox @auth @medium @local-only", () => {
           })
         )
         .toBeLessThan(1);
-    }
+    };
+    await setScale(1.15);
+    await expectWaveFits();
+    // The fixed navigation rail spans the layout viewport. Bringing its
+    // bottom into view pans the zoomed browser without scrolling the chat.
+    await page
+      .locator("[data-primary-sidebar]")
+      .evaluate((rail) =>
+        rail.scrollIntoView({ block: "end", behavior: "instant" })
+      );
+    await expect
+      .poll(() => page.evaluate(() => globalThis.visualViewport?.offsetTop))
+      .toBeGreaterThan(0);
+    await expectWaveFits();
+    await setScale(1);
+    await expectWaveFits();
   });
 
   test("keeps the ordinary chat composer within the viewport", async ({

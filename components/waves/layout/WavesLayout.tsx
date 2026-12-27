@@ -154,14 +154,20 @@ function fitDesktopWaveViewport(shell: HTMLDivElement | null) {
   // Pinch zoom can move the visible bottom without changing CSS viewport units.
   // Both the wave list and chat inherit this height. Keep the override local
   // so the native keyboard and other routes retain their own sizing.
+  let previousBottom: number | undefined;
   const updateHeight = () => {
     const bottom = viewport.offsetTop + viewport.height;
-    if (viewport.height > 0 && Number.isFinite(bottom)) {
-      shell.style.setProperty(
-        "--layout-viewport-height",
-        `min(100svh, ${bottom}px)`
-      );
-    }
+    if (
+      viewport.height <= 0 ||
+      !Number.isFinite(bottom) ||
+      bottom === previousBottom
+    )
+      return;
+    previousBottom = bottom;
+    shell.style.setProperty(
+      "--layout-viewport-height",
+      `min(100svh, ${bottom}px)`
+    );
   };
   updateHeight();
   viewport.addEventListener("resize", updateHeight);
