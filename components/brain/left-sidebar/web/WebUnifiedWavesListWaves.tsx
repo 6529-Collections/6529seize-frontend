@@ -400,7 +400,7 @@ const WebUnifiedWavesListWaves: React.FC<WebUnifiedWavesListWavesProps> = ({
   );
   const getHighlyRatedPreviewHref = useCallback(
     (wave: MinimalWave) => {
-      if (activeWaveId === wave.id) {
+      if (isMessageBasePath && activeWaveId === wave.id) {
         return basePath;
       }
 

@@ -144,7 +144,7 @@ const BrainLeftSidebarWave: React.FC<BrainLeftSidebarWaveProps> = ({
   const formattedWaveName = useMemo(() => formatWaveName(wave), [wave]);
 
   const href = useMemo(() => {
-    if (activeWaveId === wave.id) {
+    if (isDirectMessage && activeWaveId === wave.id) {
       return getWaveHomeRoute({ isDirectMessage, isApp });
     }
     return getWaveRoute({
@@ -201,6 +201,7 @@ const BrainLeftSidebarWave: React.FC<BrainLeftSidebarWaveProps> = ({
       }
       event.preventDefault();
       cancelHoverIntent();
+      if (!isDirectMessage && wave.id === activeWaveId) return;
       onWaveHover();
       const nextWaveId = wave.id === activeWaveId ? null : wave.id;
       if (nextWaveId !== null) {

@@ -198,7 +198,7 @@ describe("BrainLeftSidebarWave", () => {
     }
   });
 
-  it("computes href based on current wave", () => {
+  it("keeps the active Wave link and leaves the thread open on repeat selection", () => {
     const { rerender } = render(
       <BrainLeftSidebarWave wave={baseWave} onHover={onHover} />
     );
@@ -210,7 +210,10 @@ describe("BrainLeftSidebarWave", () => {
     // The row is memoized. In the app a stream context change re-renders it;
     // the mocked hook is not a context, so a new wave object stands in.
     rerender(<BrainLeftSidebarWave wave={{ ...baseWave }} onHover={onHover} />);
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/waves");
+    const link = screen.getByRole("link");
+    expect(link).toHaveAttribute("href", "/waves/1");
+    fireEvent.click(link);
+    expect(setActiveWave).not.toHaveBeenCalled();
   });
 
   it("uses canonical message routes for direct message waves", () => {
