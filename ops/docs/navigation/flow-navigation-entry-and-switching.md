@@ -35,20 +35,20 @@ switch to US English. Press Escape to close it without changing languages.
 Choose `Automatic (browser language)` to follow your browser preferences.
 The site uses the first supported match, or US English if none match.
 
-The list has 74 languages and regional variants plus `Automatic`.
-Look for Cymraeg for Welsh or Norsk bokmål for Norwegian Bokmål.
+The list has 76 languages and regional variants plus `Automatic`.
+Look for Euskara for Basque, Lietuvių for Lithuanian, Cymraeg for Welsh or Norsk bokmål for Norwegian Bokmål.
 The sidebar moves to the right when you choose Arabic (العربية),
 Hebrew (עברית), Persian (فارسی) or Urdu (اردو).
 
 The choices below are grouped by their English names.
 
-- **A–D**. Afrikaans, Albanian, Arabic, Armenian, Assamese, Azerbaijani, Bengali,
+- **A–D**. Afrikaans, Albanian, Arabic, Armenian, Assamese, Azerbaijani, Basque, Bengali,
   Bosnian, Bulgarian, Burmese, Catalan, Chinese (Simplified), Chinese
   (Traditional), Croatian, Czech, Danish and Dutch.
 - **E–K**. English (UK), English (US), Estonian, Filipino, Finnish, French,
   Galician, Georgian, German, Greek, Gujarati, Hebrew, Hindi, Hungarian, Icelandic,
   Indonesian, Italian, Japanese, Javanese, Kannada, Kazakh, Korean and Kyrgyz.
-- **L–R**. Lao, Latvian, Macedonian, Malay, Malayalam, Maltese, Marathi,
+- **L–R**. Lao, Latvian, Lithuanian, Macedonian, Malay, Malayalam, Maltese, Marathi,
   Mongolian (Cyrillic), Nepali, Norwegian Bokmål, Odia, Persian, Polish, Portuguese
   (Brazil), Punjabi, Romanian and Russian.
 - **S–Z**. Serbian (Cyrillic), Sinhala, Slovak, Slovenian, Spanish, Swahili,

@@ -461,7 +461,7 @@ export const FR_FR_MESSAGES = {
   "profileCms.builder.agent.packet.authorCopy": "Texte de l'auteur",
   "profileCms.builder.agent.packet.derivedMetadata": "Métadonnées dérivées",
   "profileCms.builder.agent.packet.facts": "Faits",
-  "profileCms.builder.agent.packet.label.assets": "Actifs",
+  "profileCms.builder.agent.packet.label.assets": "Ressources",
   "profileCms.builder.agent.packet.label.baseVersion": "Version de base",
   "profileCms.builder.agent.packet.label.blocks": "Blocs",
   "profileCms.builder.agent.packet.label.canonical": "Canonique",
@@ -554,7 +554,7 @@ export const FR_FR_MESSAGES = {
   "profileCms.builder.field.socialImageAsset": "Id de l'image sociale",
   "profileCms.builder.field.themeAccent": "Accent de thème",
   "profileCms.builder.gallery.assets.empty": "Aucune œuvre n'a été trouvée.",
-  "profileCms.builder.gallery.assets.feature": "Œuvre en vedette",
+  "profileCms.builder.gallery.assets.feature": "Mettre l’œuvre en vedette",
   "profileCms.builder.gallery.assets.hide": "Masquer",
   "profileCms.builder.gallery.assets.mediaPartial": "Médias en attente",
   "profileCms.builder.gallery.assets.mediaReady": "Média prêt",
@@ -562,16 +562,16 @@ export const FR_FR_MESSAGES = {
   "profileCms.builder.gallery.assets.moveUp": "Déplacer vers le haut",
   "profileCms.builder.gallery.assets.owner": "Propriétaire : {owner}",
   "profileCms.builder.gallery.assets.title": "Œuvres",
-  "profileCms.builder.gallery.assets.unfeature": "Retirer de la vedette",
+  "profileCms.builder.gallery.assets.unfeature": "Retirer l’œuvre de la vedette",
   "profileCms.builder.gallery.assets.unhide": "Afficher",
-  "profileCms.builder.gallery.collections.count": "{count} œuvres visibles",
-  "profileCms.builder.gallery.collections.feature": "Collection en vedette",
+  "profileCms.builder.gallery.collections.count": "Œuvres visibles : {count}",
+  "profileCms.builder.gallery.collections.feature": "Mettre la collection en vedette",
   "profileCms.builder.gallery.collections.title": "Collections en vedette",
-  "profileCms.builder.gallery.collections.unfeature": "Retirer de la vedette",
+  "profileCms.builder.gallery.collections.unfeature": "Retirer la collection de la vedette",
   "profileCms.builder.gallery.review.description":
     "Examinez l’instantané figé du portefeuille avant d'enregistrer le paquet de galerie généré.",
   "profileCms.builder.gallery.review.empty":
-    "Demandez un instantané du portefeuille pour examiner les actifs, les collections, l'état des médias et l'aperçu généré.",
+    "Demandez un instantané du portefeuille pour examiner les ressources, les collections, l'état des médias et l'aperçu généré.",
   "profileCms.builder.gallery.review.title": "Examen de l’instantané",
   "profileCms.builder.gallery.settings": "Paramètres de la galerie",
   "profileCms.builder.gallery.snapshot.api": "Instantané du serveur",
@@ -609,7 +609,7 @@ export const FR_FR_MESSAGES = {
   "profileCms.builder.json.import": "Importer JSON",
   "profileCms.builder.json.importFailed":
     "Impossible d'importer le JSON du paquet.",
-  "profileCms.builder.json.label": "Candidat au paquet",
+  "profileCms.builder.json.label": "Paquet candidat",
   "profileCms.builder.json.title": "JSON du paquet",
   "profileCms.builder.pageDescription":
     "Construire et prévisualiser un paquet de site CMS natif du profil.",
@@ -634,16 +634,16 @@ export const FR_FR_MESSAGES = {
   "profileCms.builder.templates.status.comingSoon": "Bientôt disponible",
   "profileCms.builder.templates.title": "Modèle de site",
   "profileCms.builder.templates.walletGallery": "Galerie de portefeuille",
-  "profileCms.builder.validation.focusField": "Champ de focus",
+  "profileCms.builder.validation.focusField": "Aller au champ",
   "profileCms.builder.validation.invalid":
-    "Le candidat au paquet nécessite des modifications.",
+    "Le paquet candidat nécessite des modifications.",
   "profileCms.builder.validation.issueDetail":
     "Examinez ce champ avant d'enregistrer ou de publier.",
   "profileCms.builder.validation.noIssues": "Aucun problème de validation.",
   "profileCms.builder.validation.severity.error": "Erreur",
   "profileCms.builder.validation.severity.warning": "Avertissement",
   "profileCms.builder.validation.title": "Validation",
-  "profileCms.builder.validation.valid": "Le candidat au paquet est valide.",
+  "profileCms.builder.validation.valid": "Le paquet candidat est valide.",
   "profileCms.builder.workspaceLabel": "Espace de travail du générateur CMS",
   "profileCms.error.description":
     "Ce site web du profil n'a pas pu être rendu.",
@@ -652,15 +652,15 @@ export const FR_FR_MESSAGES = {
   "profileCms.header.openWebsite": "Ouvrir le site web {handle}",
   "profileCms.header.website": "Site web",
   "profileCms.interactive.budgetWarning":
-    "Cet actif 3D dépasse le budget de performance déclaré, le chargement peut être lent.",
+    "Cet élément 3D dépasse le budget de performance déclaré, le chargement peut être lent.",
   "profileCms.interactive.canvasLabel": "Aperçu interactif 3D",
   "profileCms.interactive.deepZoom.description":
     "Ce rendu V1 garde le zoom profond statique jusqu'à ce que la visionneuse interactive soit activée.",
   "profileCms.interactive.deepZoom.title": "Aperçu du zoom profond",
   "profileCms.interactive.embed.description":
-    "Cet intégré n'est pas marqué pour un rendu en bac à sable.",
+    "Ce contenu intégré n'est pas marqué pour un rendu en bac à sable.",
   "profileCms.interactive.embed.iframeTitle":
-    "Média du site web du profil intégré",
+    "Média intégré du site web du profil",
   "profileCms.interactive.embed.title": "Aperçu du média intégré",
   "profileCms.interactive.enterRoom": "Entrer dans la salle",
   "profileCms.interactive.exitFullscreen": "Quitter le plein écran",
@@ -677,7 +677,7 @@ export const FR_FR_MESSAGES = {
   "profileCms.interactive.openFallback": "Ouvrir l'alternative 2D",
   "profileCms.interactive.openSourceMedia": "Ouvrir le média source",
   "profileCms.interactive.room.description":
-    "Entrez une salle d'exposition simple. Chaque œuvre d'art établit toujours un lien vers sa page de détail 2D canonique.",
+    "Entrez dans une salle d'exposition simple. Chaque œuvre d'art établit toujours un lien vers sa page de détail 2D canonique.",
   "profileCms.interactive.room.title": "Aperçu de la salle",
   "profileCms.interactive.roomWorksLabel": "Œuvres de la salle",
   "profileCms.media.captionTrackLabel": "Description",

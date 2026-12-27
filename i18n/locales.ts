@@ -91,6 +91,8 @@ export const MESSAGE_LOCALES = [
   "ar",
   "he-IL",
   "ur-PK",
+  "eu-ES",
+  "lt-LT",
 ] as const;
 export type MessageLocale = (typeof MESSAGE_LOCALES)[number];
 export type SupportedLocale = MessageLocale;

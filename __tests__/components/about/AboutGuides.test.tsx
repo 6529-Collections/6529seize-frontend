@@ -92,7 +92,7 @@ describe("About guides in the selected language", () => {
       "Aktualisierung der Wallet-Authentifizierung"
     );
     expect(
-      screen.getByRole("link", { name: "Zurück zu Tech" })
+      screen.getByRole("link", { name: "Zurück zu Technik" })
     ).toHaveAttribute("href", "/about/tech");
     expect(
       screen.getByRole("link", {

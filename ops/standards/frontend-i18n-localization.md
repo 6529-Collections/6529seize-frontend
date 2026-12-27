@@ -8,7 +8,7 @@ together. Use the same locale to format dates, numbers and other values.
 ### Browser and page languages
 
 Use `useBrowserLocale()` for controls that follow browser preferences. The
-74 entries in `MESSAGE_LOCALES` also apply to the document language after
+76 entries in `MESSAGE_LOCALES` also apply to the document language after
 hydration. Use BCP 47 tags.
 
 - The five tags in `SUPPORTED_LOCALES` work in browser preferences and as
@@ -228,7 +228,7 @@ available.
 
 For each migrated page or component:
 
-- Verify all 74 browser preferences separately from the five explicit route
+- Verify all 76 browser preferences separately from the five explicit route
   tags. Test delayed dictionary loading, preference changes and a missing
   translation. Check that a page or dialog override leaves the document
   language unchanged. Inspect `lang` on the translated region, any dialog
