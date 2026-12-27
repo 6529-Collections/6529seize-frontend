@@ -85,6 +85,11 @@ availability. Submission availability is exposed through the Chat tab
   moves focus to Settings, or to the rules content after a route change.
 - Chatting or following a wave does not grant submission or voting access.
   Submission eligibility, timing, limits, and signing requirements still apply.
+- If submission is available, users enter it from `Submit drop` in the Chat tab
+  header or app composer area.
+
+## Keyboard and layout
+
 - In a desktop browser, the message box follows the bottom of the visible
   Wave as you pinch to zoom or pan up and down.
 - In the native app, tapping `Post` keeps the chat keyboard open. The draft is
@@ -95,8 +100,6 @@ availability. Submission availability is exposed through the Chat tab
 - On iPhone, the Wave or direct-message header stays below the status bar while
   the chat composer moves above the keyboard. Opening a conversation from its
   list keeps the composer in place as the header and navigation change.
-- If submission is available, users enter it from `Submit drop` in the Chat tab
-  header or app composer area.
 - The standard `Submit drop` dialog follows the app keyboard as it opens and
   closes. Long forms scroll within the remaining space, and focused composer
   or metadata fields are brought into view on touch devices.

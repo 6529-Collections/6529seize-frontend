@@ -132,11 +132,20 @@ describe("WavesLayout", () => {
       value: viewport,
     });
     try {
-      mockPathname = "/waves/wave-1";
+      const desktop = {
+        isApp: false,
+        isMobileDevice: false,
+        isAppleMobile: false,
+        hasTouchScreen: false,
+      };
+      mockUseDeviceInfo.mockReturnValue(desktop);
       const { container, rerender } = render(<WavesLayout>Chat</WavesLayout>);
-      const shell = container.querySelector<HTMLElement>("[data-wave-view]")!;
+      const shell = container.firstElementChild as HTMLElement;
       const height = () =>
         shell.style.getPropertyValue("--layout-viewport-height");
+      expect(height()).toBe("");
+      mockPathname = "/waves/wave-1";
+      rerender(<WavesLayout>Chat</WavesLayout>);
       expect(height()).toBe("min(100svh, 600px)");
       viewport.offsetTop = 40;
       viewport.dispatchEvent(new Event("scroll"));
@@ -151,11 +160,21 @@ describe("WavesLayout", () => {
         { hasTouchScreen: true },
         { isAppleMobile: true },
       ]) {
-        mockUseDeviceInfo.mockReturnValue(device);
+        mockUseDeviceInfo.mockReturnValue({ ...desktop, ...device });
         rerender(<WavesLayout>Chat</WavesLayout>);
+        // A leaked desktop listener would write a new height after this resize.
+        viewport.height += 10;
         viewport.dispatchEvent(new Event("resize"));
         expect(height()).toBe("");
       }
+      mockUseDeviceInfo.mockReturnValue(desktop);
+      rerender(<WavesLayout>Chat</WavesLayout>);
+      expect(height()).toBe("min(100svh, 630px)");
+      mockPathname = "/waves";
+      rerender(<WavesLayout>Chat</WavesLayout>);
+      viewport.offsetTop = 0;
+      viewport.dispatchEvent(new Event("scroll"));
+      expect(height()).toBe("");
     } finally {
       if (original) Object.defineProperty(window, "visualViewport", original);
       else Reflect.deleteProperty(window, "visualViewport");
