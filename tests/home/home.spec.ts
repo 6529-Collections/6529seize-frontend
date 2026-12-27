@@ -2983,10 +2983,9 @@ test.describe("Sidebar language preference", () => {
     ] as const) {
       const choice = choices.getByRole("option", { name, exact: true });
       await expect(choice).toHaveAttribute("lang", locale);
-      await expect(choice.locator("svg use")).toHaveAttribute(
-        "href",
-        "/language-flags.svg#" + locale
-      );
+      await expect(
+        choices.getByRole("option", { name, exact: true }).locator("svg use")
+      ).toHaveAttribute("href", "/language-flags.svg#" + locale);
       await choice.click();
       const trigger = page.getByRole("button", { name: label, exact: true });
       await expect(trigger).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
