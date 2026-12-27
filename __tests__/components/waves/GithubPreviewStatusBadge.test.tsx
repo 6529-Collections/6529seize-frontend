@@ -125,6 +125,36 @@ describe("GithubPreviewStatusBadge", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each(["6529-reviewbot", "6529reviewbot"])(
+    "labels Review Bot links for %s",
+    (repo) => {
+      const href = `https://github.com/6529-Collections/${repo}/issues/1`;
+      render(
+        <GithubPreviewStatusBadge
+          href={href}
+          initialPreview={{
+            type: "github.issue",
+            owner: "6529-Collections",
+            repo,
+            number: 1,
+            title: "Review Bot issue",
+            state: "closed_completed",
+            assignees: [],
+            url: href,
+          }}
+        />
+      );
+
+      expect(screen.getByTestId("github-preview-repo-label")).toHaveTextContent(
+        "Review Bot"
+      );
+      expect(screen.getByTestId("github-preview-status-badge")).toHaveAttribute(
+        "aria-label",
+        expect.stringContaining(`6529-Collections/${repo}`)
+      );
+    }
+  );
+
   it("renders a known 6529 repository label for easier scanning", () => {
     render(
       <GithubPreviewStatusBadge
