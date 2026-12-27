@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { usePhoneNavigationScreen } from "@/contexts/PhoneNavigationScreenContext";
 import { isCompetitionPathname } from "@/helpers/competition.helpers";
+import { isDesktopApp } from "@/helpers/desktop-shell";
 import { getWaveIdFromPathname } from "@/helpers/navigation.helpers";
 import { useEffect, type ReactNode } from "react";
 import { useAuthenticatedContent } from "../../../hooks/useAuthenticatedContent";
@@ -146,6 +147,42 @@ function getWavesContent({
   );
 }
 
+function fitDesktopWaveViewport(shell: HTMLDivElement | null) {
+  const viewport = globalThis.visualViewport;
+  if (!shell || !viewport || isDesktopApp()) return;
+
+  // Pinch zoom can move the visible bottom without changing CSS viewport units.
+  // Both the wave list and chat inherit this height. Keep the override local
+  // so the native keyboard and other routes retain their own sizing.
+  let previousBottom: number | undefined;
+  const updateHeight = () => {
+    const bottom = viewport.offsetTop + viewport.height;
+    if (
+      viewport.height <= 0 ||
+      !Number.isFinite(bottom) ||
+      bottom === previousBottom
+    )
+      return;
+    previousBottom = bottom;
+    shell.style.setProperty(
+      "--layout-viewport-height",
+      `min(100svh, ${bottom}px)`
+    );
+  };
+  updateHeight();
+  viewport.addEventListener("resize", updateHeight);
+  viewport.addEventListener("scroll", updateHeight, { passive: true });
+  globalThis.addEventListener("resize", updateHeight);
+  globalThis.addEventListener("pageshow", updateHeight);
+  return () => {
+    viewport.removeEventListener("resize", updateHeight);
+    viewport.removeEventListener("scroll", updateHeight);
+    globalThis.removeEventListener("resize", updateHeight);
+    globalThis.removeEventListener("pageshow", updateHeight);
+    shell.style.removeProperty("--layout-viewport-height");
+  };
+}
+
 // Main layout content that uses the Layout context
 function WavesLayoutContent({ children }: { readonly children: ReactNode }) {
   const { contentState } = useAuthenticatedContent();
@@ -154,7 +191,14 @@ function WavesLayoutContent({ children }: { readonly children: ReactNode }) {
   const pathname = retainedScreen?.pathname ?? currentPathname;
   const isWaveView = Boolean(getWaveIdFromPathname(pathname));
   const hasRouteWave = isWaveView && !isCompetitionPathname(pathname);
-  const { isApp } = useDeviceInfo();
+  const { isApp, isMobileDevice, isAppleMobile, hasTouchScreen } =
+    useDeviceInfo();
+  const fitDesktopWave =
+    hasRouteWave &&
+    !isApp &&
+    !isMobileDevice &&
+    !isAppleMobile &&
+    !hasTouchScreen;
 
   // The chat/feed views manage their own internal scroll, so WavesLayout locks
   // document scroll and clips its content. The create-wave route owns its
@@ -232,6 +276,7 @@ function WavesLayoutContent({ children }: { readonly children: ReactNode }) {
 
   return (
     <div
+      ref={fitDesktopWave ? fitDesktopWaveViewport : undefined}
       data-wave-view={isWaveView || undefined}
       className={clsx(
         "tailwind-scope tw-flex tw-flex-col tw-overflow-hidden tw-bg-black",
