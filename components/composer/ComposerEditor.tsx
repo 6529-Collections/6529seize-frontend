@@ -50,7 +50,7 @@ export function ComposerEditor({
   initialConfig,
   placeholder,
   ariaLabel = placeholder,
-  preserveEmojiSpacing = false,
+  inlineEdit = false,
   onEditorState,
   transformers,
   inputProps,
@@ -61,7 +61,7 @@ export function ComposerEditor({
   readonly initialConfig: InitialConfigType;
   readonly placeholder: string;
   readonly ariaLabel?: string;
-  readonly preserveEmojiSpacing?: boolean;
+  readonly inlineEdit?: boolean;
   readonly onEditorState: (state: EditorState) => void;
   readonly transformers: Transformer[];
   readonly inputProps?:
@@ -89,7 +89,9 @@ export function ComposerEditor({
             </div>
           }
           placeholder={
-            <span className="tw-pointer-events-none tw-absolute tw-left-[13px] tw-top-[9px] tw-block tw-max-w-[calc(100%-3.5rem)] tw-truncate tw-text-sm tw-leading-6 tw-text-iron-500">
+            <span
+              className={`tw-pointer-events-none tw-absolute tw-left-[13px] tw-top-[9px] tw-block tw-max-w-[calc(100%-3.5rem)] tw-truncate tw-text-sm tw-leading-6 ${inlineEdit ? "tw-text-iron-400" : "tw-text-iron-500"}`}
+            >
               {placeholder}
             </span>
           }
@@ -105,9 +107,10 @@ export function ComposerEditor({
         <ListPlugin />
         <PlainTextPastePlugin />
         <MarkdownShortcutPlugin transformers={transformers} />
-        <TabIndentationPlugin />
+        {/* Inline editors must let Tab reach the Save and Cancel buttons. */}
+        {!inlineEdit && <TabIndentationPlugin />}
         <LinkPlugin {...(validateUrl ? { validateUrl } : {})} />
-        <EmojiPlugin preserveSpacing={preserveEmojiSpacing} />
+        <EmojiPlugin preserveSpacing={inlineEdit} />
         {children}
       </div>
     </LexicalComposer>

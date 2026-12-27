@@ -1,6 +1,6 @@
 "use client";
 import "@/i18n/namespaces/wave-stream-controls";
-import "@/i18n/namespaces/chain-identity";
+import { formatInteger, formatNumber } from "@/i18n/format";
 import {
   ComposerEditor,
   COMPOSER_RICH_TEXT_NODES,
@@ -12,6 +12,8 @@ import { MaxLengthPlugin } from "@/components/drops/create/lexical/plugins/MaxLe
 import { EMOJI_TRANSFORMER } from "@/components/drops/create/lexical/transformers/EmojiTransformer";
 import {
   isDropPartWithinLimits,
+  getUtf8ByteLength,
+  MAX_DROP_PART_UTF8_BYTES,
   MAX_DROP_PART_UTF16_UNITS,
 } from "@/helpers/waves/drop-content-limits";
 import "@/i18n/namespaces/wave-creation-settings";
@@ -35,6 +37,7 @@ import {
 } from "lexical";
 import React, {
   useCallback,
+  useId,
   useEffect,
   useMemo,
   useRef,
@@ -401,9 +404,12 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
   const isSaveBlockedByLinks =
     !!linkRestrictionMessage && containsDisallowedLink(currentMarkdown);
 
-  const tooLong = !isDropPartWithinLimits(
-    normalizeTypedEmojiShortcuts(currentMarkdown)
+  const limitId = useId();
+  const contentForSave = useMemo(
+    () => normalizeTypedEmojiShortcuts(currentMarkdown),
+    [currentMarkdown]
   );
+  const tooLong = !isDropPartWithinLimits(contentForSave);
   const isSaveBlocked = isSaveBlockedByLinks || tooLong;
   const canSubmitWithEnter = useCallback(
     () =>
@@ -517,7 +523,7 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
         initialConfig={initialConfig}
         ariaLabel={t(locale, "waves.dropEditor.label")}
         placeholder={t(locale, "waves.dropEditor.placeholder")}
-        preserveEmojiSpacing
+        inlineEdit
         transformers={EDIT_MARKDOWN_SHORTCUT_TRANSFORMERS}
         onEditorState={handleEditorChange}
         picker={isSaving ? null : <CreateDropEmojiPicker top="tw-top-1" />}
@@ -525,6 +531,7 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
           className:
             "tw-min-h-[40px] tw-w-full tw-resize-none tw-overflow-y-auto tw-overflow-x-hidden tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-py-2.5 tw-pl-3 tw-pr-10 tw-text-sm tw-text-iron-100 tw-outline-none tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 focus:tw-border-primary-400 desktop-hover:hover:tw-scrollbar-thumb-iron-300",
           "aria-invalid": tooLong || undefined,
+          ariaDescribedBy: tooLong ? limitId : undefined,
           style: {
             fontFamily: "inherit",
             lineHeight: "1.4",
@@ -552,7 +559,7 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
         />
         <FocusPlugin isApp={isApp} />
         {/* Import the complete original before applying the typing limit. */}
-        {editorState && !tooLong && (
+        {editorState && (
           <MaxLengthPlugin maxLength={MAX_DROP_PART_UTF16_UNITS} />
         )}
         <EscapePlugin onCancel={onCancel} isSaving={isSaving} />
@@ -564,11 +571,38 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
         />
       </ComposerEditor>
       {tooLong && (
-        <p role="alert" className="tw-text-xs tw-text-red">
-          {t(locale, "chainIdentity.error.tooLarge")}
+        <p role="alert" id={limitId} className="tw-text-xs tw-text-red">
+          {contentForSave.length > MAX_DROP_PART_UTF16_UNITS ? (
+            t(locale, "waveStreamControls.remaining.metadataOverLimit", {
+              length: formatInteger(locale, contentForSave.length),
+              limit: formatInteger(locale, MAX_DROP_PART_UTF16_UNITS),
+              excess: formatInteger(
+                locale,
+                contentForSave.length - MAX_DROP_PART_UTF16_UNITS
+              ),
+            })
+          ) : (
+            <>
+              {t(locale, "waveStreamControls.submissionLimitShort")}{" "}
+              <bdi>
+                {formatNumber(locale, getUtf8ByteLength(contentForSave), {
+                  style: "unit",
+                  unit: "byte",
+                })}{" "}
+                /{" "}
+                {formatNumber(locale, MAX_DROP_PART_UTF8_BYTES, {
+                  style: "unit",
+                  unit: "byte",
+                })}
+              </bdi>
+            </>
+          )}
         </p>
       )}
 
+      <span role="status" className="tw-sr-only">
+        {isSaving ? t(locale, "common.saving") : null}
+      </span>
       {!isApp && (
         <div className="tw-mt-1 tw-flex tw-items-center tw-text-xs tw-text-iron-400">
           {shortcut(
@@ -598,7 +632,9 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
                   : "tw-cursor-pointer desktop-hover:hover:tw-underline"
               }`}
             >
-              {t(locale, "waveCreationSettings.saveAction")}
+              {isSaving
+                ? t(locale, "common.saving")
+                : t(locale, "waveCreationSettings.saveAction")}
             </button>
           )}
         </div>

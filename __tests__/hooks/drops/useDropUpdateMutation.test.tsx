@@ -82,6 +82,7 @@ const createMockRequest = (overrides = {}): ApiUpdateDropRequest => ({
 });
 
 interface TestHookResult {
+  unmount: () => void;
   result: ReturnType<
     typeof renderHook<ReturnType<typeof useDropUpdateMutation>, any>
   >["result"];
@@ -124,11 +125,12 @@ const setupTestHook = (): TestHookResult => {
     );
   };
 
-  const { result } = renderHook(() => useDropUpdateMutation(), {
+  const { result, unmount } = renderHook(() => useDropUpdateMutation(), {
     wrapper: createWrapper(),
   });
 
   return {
+    unmount,
     result,
     mockSetToast,
     mockInvalidateDrops,
@@ -179,6 +181,22 @@ describe("useDropUpdateMutation", () => {
         body: mockRequest,
         errorMode: "structured",
       });
+    });
+
+    it("finishes a successful save after the editing row unmounts", async () => {
+      const { result, unmount } = setupTestHook();
+      const onSaved = jest.fn();
+      const drop = createMockDrop();
+      mockedCommonApiPost.mockResolvedValueOnce(drop);
+      const saved = result.current.mutateAsync({
+        dropId: drop.id,
+        currentDrop: drop,
+        request: createMockRequest(),
+        onSaved,
+      });
+      unmount();
+      await saved;
+      expect(onSaved).toHaveBeenCalledTimes(1);
     });
 
     it("should show success toast on successful update", async () => {

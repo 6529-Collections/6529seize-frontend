@@ -13,7 +13,7 @@ const useDeviceInfoMock = jest.fn(() => ({
   isApp: false,
   isMobileDevice: false,
 }));
-const mockContainsDisallowedLink = jest.fn(() => false);
+const mockContainsDisallowedLink = jest.fn((_text: string) => false);
 
 const rootMock = {
   getChildren: jest.fn(() => [] as unknown[]),
@@ -28,12 +28,22 @@ const editorMock = {
   getEditorState: jest.fn(() => ({
     read: (fn: () => void) => fn(),
   })),
-  registerCommand: jest.fn(() => jest.fn()),
+  registerCommand: jest.fn(
+    (_command: string, _handler: (event: KeyboardEvent) => boolean) => jest.fn()
+  ),
   focus: jest.fn(),
   getRootElement: jest.fn(() =>
     document.querySelector<HTMLElement>('[data-testid="content-editable"]')
   ),
 };
+
+function dispatchKey(key: "ENTER" | "ESCAPE", options?: KeyboardEventInit) {
+  const call = editorMock.registerCommand.mock.calls.findLast(
+    ([command]) => command === `KEY_${key}_COMMAND`
+  );
+  if (!call) throw new Error(`Missing keyboard handler for ${key}`);
+  return call[1](new KeyboardEvent("keydown", options));
+}
 
 let mentionSelectHandler: MentionSelectHandler | null = null;
 const expandMentionAliasesMock = jest.fn(async () => ({
@@ -278,8 +288,7 @@ const {
 jest.mock(
   "@/components/drops/view/part/dropPartMarkdown/linkPreviewDetection",
   () => ({
-    containsDisallowedLink: (...args: unknown[]) =>
-      mockContainsDisallowedLink(...args),
+    containsDisallowedLink: (text: string) => mockContainsDisallowedLink(text),
   })
 );
 jest.mock(
@@ -768,29 +777,14 @@ describe("EditDropLexical", () => {
 
     await act(async () => {});
 
-    const escapeCall = editorMock.registerCommand.mock.calls.find(
-      ([command]) => command === "KEY_ESCAPE_COMMAND"
-    );
-    const enterCall = editorMock.registerCommand.mock.calls.find(
-      ([command]) => command === "KEY_ENTER_COMMAND"
-    );
-
-    expect(escapeCall).toBeDefined();
-    expect(enterCall).toBeDefined();
-
-    const escapeHandler = escapeCall?.[1] as () => boolean;
-    const enterHandler = enterCall?.[1] as (event?: {
-      shiftKey?: boolean | undefined;
-    }) => boolean;
-
     await act(async () => {
-      escapeHandler?.();
+      dispatchKey("ESCAPE");
     });
     expect(onCancel).toHaveBeenCalledTimes(1);
 
     let handled = false;
     await act(async () => {
-      handled = enterHandler?.(new KeyboardEvent("keydown")) ?? false;
+      handled = dispatchKey("ENTER");
     });
     expect(handled).toBe(true);
     expect(exportDropMarkdownMock).toHaveBeenCalled();
@@ -800,12 +794,7 @@ describe("EditDropLexical", () => {
 
   it("lets an IME confirm text without saving the edit", () => {
     render(<EditDropLexical {...defaultProps} />);
-    const enter = editorMock.registerCommand.mock.calls.find(
-      ([command]) => command === "KEY_ENTER_COMMAND"
-    )?.[1] as (event: KeyboardEvent) => boolean;
-    expect(enter(new KeyboardEvent("keydown", { isComposing: true }))).toBe(
-      true
-    );
+    expect(dispatchKey("ENTER", { isComposing: true })).toBe(true);
     expect(expandMentionAliasesMock).not.toHaveBeenCalled();
     expect(defaultProps.onSave).not.toHaveBeenCalled();
   });
@@ -824,12 +813,10 @@ describe("EditDropLexical", () => {
   it("locks editing and cancellation while saving and unlocks on failure", () => {
     const { rerender } = render(<EditDropLexical {...defaultProps} isSaving />);
     expect(editorMock.setEditable).toHaveBeenLastCalledWith(false);
-    expect(screen.getByRole("button", { name: /save/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /saving/i })).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent(/saving/i);
     expect(screen.getByRole("button", { name: /cancel/i })).toBeDisabled();
-    const escape = editorMock.registerCommand.mock.calls.find(
-      ([command]) => command === "KEY_ESCAPE_COMMAND"
-    )?.[1] as () => boolean;
-    expect(escape()).toBe(true);
+    expect(dispatchKey("ESCAPE")).toBe(true);
     expect(defaultProps.onCancel).not.toHaveBeenCalled();
     rerender(<EditDropLexical {...defaultProps} />);
     expect(editorMock.setEditable).toHaveBeenLastCalledWith(true);
@@ -851,18 +838,9 @@ describe("EditDropLexical", () => {
 
     await act(async () => {});
 
-    const enterCall = editorMock.registerCommand.mock.calls.find(
-      ([command]) => command === "KEY_ENTER_COMMAND"
-    );
-    expect(enterCall).toBeDefined();
-
-    const enterHandler = enterCall?.[1] as (event?: {
-      shiftKey?: boolean | undefined;
-    }) => boolean;
-
     let handled = false;
     await act(async () => {
-      handled = enterHandler?.(new KeyboardEvent("keydown")) ?? false;
+      handled = dispatchKey("ENTER");
     });
 
     expect(handled).toBe(true);

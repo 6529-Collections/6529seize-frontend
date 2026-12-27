@@ -10,6 +10,8 @@ import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import LexicalErrorBoundary from "@lexical/react/LexicalErrorBoundary";
 import { $createCodeNode, CodeNode } from "@lexical/code";
 import { $createLinkNode, LinkNode } from "@lexical/link";
+import { $convertToMarkdownString } from "@lexical/markdown";
+import { EMOJI_TRANSFORMER } from "@/components/drops/create/lexical/transformers/EmojiTransformer";
 import { $dfs } from "@lexical/utils";
 import {
   $createParagraphNode,
@@ -72,7 +74,10 @@ const startingWith = (block: () => LexicalNode): InitialConfigType => ({
 
 // The plugin goes through the words once it mounts, in an effect that
 // render has run; its update commits once pending work is flushed.
-const renderEditor = async (block: () => LexicalNode) => {
+const renderEditor = async (
+  block: () => LexicalNode,
+  preserveSpacing = false
+) => {
   render(
     <LexicalComposer initialConfig={startingWith(block)}>
       <RichTextPlugin
@@ -80,7 +85,7 @@ const renderEditor = async (block: () => LexicalNode) => {
         placeholder={null}
         ErrorBoundary={LexicalErrorBoundary}
       />
-      <EmojiPlugin />
+      <EmojiPlugin preserveSpacing={preserveSpacing} />
       <EditorWatch />
     </LexicalComposer>
   );
@@ -107,6 +112,30 @@ const editorNow = () => {
 };
 
 describe("emoji codes the plugin leaves as typed", () => {
+  it("round-trips inline edits without adding spaces or changing link and code text", async () => {
+    await renderEditor(
+      () =>
+        $createParagraphNode().append(
+          $createTextNode("Hi :smile: there:smile:! "),
+          $createTextNode(":smile:").toggleFormat("code"),
+          $createLinkNode("https://example.com").append(
+            $createTextNode(":smile:")
+          )
+        ),
+      true
+    );
+    expect(editorNow()).toEqual({
+      blocks: ["Hi  there! :smile::smile:"],
+      code: [":smile:"],
+      emoji: 2,
+    });
+    expect(
+      seen.editor
+        ?.getEditorState()
+        .read(() => $convertToMarkdownString([EMOJI_TRANSFORMER]))
+    ).toContain("Hi :smile: there:smile:!");
+  });
+
   it("turns a code in plain words into its emoji", async () => {
     await renderEditor(() =>
       $createParagraphNode().append($createTextNode("Plain :smile:"))

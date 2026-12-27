@@ -26,9 +26,9 @@ emoji while you type. The same conversion also runs in inline drop edit mode.
 3. Native picker selections insert a native emoji character directly.
 4. Custom picker selections insert `:id:` text.
 5. The composer converts valid native/custom IDs to inline emoji.
-6. New posts add a space after a converted emoji. Editing a post preserves
-   the spacing around shortcodes, including when you reopen the editor.
-7. Continue writing and submit (or save edit) normally.
+6. In a new post, the composer adds a space after a converted emoji. When
+   you edit a post, the composer keeps the spacing around shortcodes.
+7. Keep writing, then submit the post or save the edit.
 
 ## Common Scenarios
 

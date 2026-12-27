@@ -19,6 +19,7 @@ interface DropUpdateMutationParams {
   dropId: string;
   request: ApiUpdateDropRequest;
   currentDrop: ApiDrop;
+  readonly onSaved?: () => void;
 }
 
 export const useDropUpdateMutation = () => {
@@ -37,7 +38,9 @@ export const useDropUpdateMutation = () => {
       await postDropUpdate({ dropId, waveId: currentDrop.wave.id }, request, {
         errorMode: "structured",
       }),
-    onSuccess: (updatedDrop, { dropId }) => {
+    onSuccess: (updatedDrop, { dropId, onSaved }) => {
+      // Unlike per-call callbacks this runs even after a virtualized row unmounts.
+      onSaved?.();
       setToast({
         title: t(locale, "waves.dropControls.dropActions.updated"),
         type: "success",

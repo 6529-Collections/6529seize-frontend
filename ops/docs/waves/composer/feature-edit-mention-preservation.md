@@ -29,9 +29,10 @@ rebuilding them.
    caret at the end.
 3. Continue typing. Mention suggestion menus still work for new user and wave
    mentions.
-4. On desktop, press `Enter` to save plain text or select **Save**. Inside a
-   bulleted or numbered list, `Enter` adds another item. Press it on an empty
-   item to leave the list. `Shift+Enter` starts a new paragraph after a heading.
+4. On desktop, press `Enter` to save plain text. In a bulleted or numbered
+   list, `Enter` adds an item. Press it on an empty item to leave the list.
+   Use `Shift+Enter` to start a paragraph after a heading. You can also
+   press `Tab` to reach **Cancel** and **Save** without leaving the edit.
 5. On mobile web and in the app, use **Save**. Return does not save the edit.
 6. Saving unchanged content closes the editor without sending a request.
    When you change the text, the editor stays open while the request runs.
@@ -39,7 +40,8 @@ rebuilding them.
 
 ## Common Scenarios
 
-- Editing preserves existing emoji shortcodes, including custom emoji.
+- Editing keeps [emoji shortcodes](feature-emoji-shortcodes.md), including
+  custom emoji.
 - You can save multiple edits while the drop remains within its edit window.
 - Editing text keeps existing images and videos attached, including when you
   reopen the editor after saving. You do not need to reload the page between edits.
@@ -59,8 +61,8 @@ rebuilding them.
 ## Failure and Recovery
 
 - If mention reconstruction fails on a segment, the editor stays usable.
-- If a save fails, your changes stay in the editor. Correct any issues and
-  select **Save** again, or copy your text before leaving the Wave.
+- If a save fails, your changes stay in the editor. Select **Save** again
+  to retry or copy your text before leaving the Wave.
 - If the backend rejects editing an ordinary drop after the time window, users see
   `This drop can no longer be edited. Drops can only be edited within 5 minutes of creation.`
 - If a mention renders as plain text after save, reopen `Edit Message` and

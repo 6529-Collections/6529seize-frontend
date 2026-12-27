@@ -229,9 +229,6 @@ test.describe("Wave drop edit local sandbox @auth @medium @local-only", () => {
         await page.keyboard.press("Enter");
         await page.keyboard.type("Second");
         await expect(items).toHaveText(["First", "Second"]);
-        await page.keyboard.press("Tab");
-        await expect(editor).toBeFocused();
-        await page.keyboard.press("Backspace");
         await page.keyboard.press("Enter");
         await page.keyboard.press("Enter");
         await expect(editor.getByRole("paragraph")).toBeVisible();
@@ -241,6 +238,15 @@ test.describe("Wave drop edit local sandbox @auth @medium @local-only", () => {
       await page.keyboard.type("Body");
       await expect(editor.getByRole("heading")).toHaveText("Heading");
       await expect(editor.getByRole("paragraph")).toHaveText("Body");
+      const cancel = row.getByRole("button", { name: /^cancel$/i });
+      await page.keyboard.press("Tab");
+      await expect(
+        row.getByRole("button", { name: "Open emoji picker" })
+      ).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(cancel).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(row.getByRole("button", { name: /^save$/i })).toBeFocused();
     }
     expect(await fetchEditRequests(baseURL)).toHaveLength(0);
     await expectNoUnsafeSandboxMutations(baseURL);
@@ -296,11 +302,15 @@ test.describe("Wave drop edit local sandbox @auth @medium @local-only", () => {
     await save.click();
     await expect.poll(() => bodies).toEqual([original + " :smile:!"]);
     await expect(save).toBeEnabled();
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Couldn't update this drop" })
+    ).toBeVisible();
+    if (!hasTouch) await expect(editor).toBeFocused();
     await expect(editor).toContainText("😄");
     await expect(row.getByRole("textbox").locator("img")).toBeVisible();
     // Retry with the mock API's accepted update and require a real success.
     await page.unroute(`**${SANDBOX_EDIT_PATH}`);
-    await editor.click();
+    if (hasTouch) await editor.tap();
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type(SANDBOX_EDITED_CHAT_DROP_CONTENT);
     await save.click();

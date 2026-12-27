@@ -489,14 +489,12 @@ const WaveDropInner = ({
         mentionedWaves,
       });
 
-      dropUpdateMutation.mutate(
-        {
-          dropId: drop.id,
-          request: updateRequest,
-          currentDrop: drop,
-        },
-        { onSuccess: finishEditingDrop }
-      );
+      dropUpdateMutation.mutate({
+        dropId: drop.id,
+        request: updateRequest,
+        currentDrop: drop,
+        onSaved: finishEditingDrop,
+      });
     },
     [
       hasReplySession,
@@ -506,6 +504,39 @@ const WaveDropInner = ({
       finishEditingDrop,
     ]
   );
+
+  // A fast rejection can skip the pending render. Restore focus on the
+  // actual failure, but leave it alone if the user moved to another control.
+  useEffect(() => {
+    if (!dropUpdateMutation.error || !isEditing) return;
+    const edit =
+      dropRef.current?.querySelector<HTMLElement>("[data-editor-mode]");
+    const textbox = edit?.querySelector<HTMLElement>('[role="textbox"]');
+    if (!edit || !textbox) return;
+
+    const restoreFocus = () => {
+      if (
+        // WebKit can focus the containing scroller when Save is clicked.
+        document.activeElement?.contains(edit) ||
+        edit.contains(document.activeElement)
+      ) {
+        textbox.focus();
+      }
+    };
+    if (textbox.isContentEditable) {
+      restoreFocus();
+      return;
+    }
+
+    // Lexical restores contentEditable in a separate render after a save.
+    const observer = new MutationObserver(() => {
+      if (!textbox.isContentEditable) return;
+      observer.disconnect();
+      restoreFocus();
+    });
+    observer.observe(textbox, { attributeFilter: ["contenteditable"] });
+    return () => observer.disconnect();
+  }, [dropUpdateMutation.error, isEditing]);
 
   const handleEditCancel = useCallback(() => {
     setEditingDropId(null);
