@@ -6,7 +6,7 @@
   "profileCms.studio.wallet.defaultTitle": "Ausgewählte Werke",
   "profileCms.studio.wallet.collections": "Sammlungen",
   "profileCms.studio.wallet.description": "Werke aus einer geprüften Wallet-Momentaufnahme.",
-  "profileCms.studio.wallet.snapshot": "{count} Bestände gefunden · Momentaufnahme vom {date}",
+  "profileCms.studio.wallet.snapshot": "Gefundene Bestände: {count} · Momentaufnahme vom {date}",
   "profileCms.studio.wallet.selection": "{count} von {limit} Werken ausgewählt",
   "profileCms.studio.wallet.select": "{title} auswählen",
   "profileCms.studio.wallet.selected": "Ausgewählte Werke und Reihenfolge",

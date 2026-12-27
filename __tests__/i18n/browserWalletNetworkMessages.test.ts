@@ -25,8 +25,9 @@ it.each(MESSAGE_LOCALES)(
       const message = t(locale, key, { rep: "4321", nic: "5678" });
       expect(message.trim()).not.toBe("");
       if (key.startsWith("browserConnector.network.grantRatingBudgets")) {
-        expect(message).toContain("4321 REP");
-        expect(message).toContain("5678 NIC");
+        const space = locale === "lt-LT" ? "\u00a0" : " ";
+        expect(message).toContain(`4321${space}REP`);
+        expect(message).toContain(`5678${space}NIC`);
       }
     }
   }
