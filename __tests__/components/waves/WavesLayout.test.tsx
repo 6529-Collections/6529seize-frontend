@@ -121,6 +121,47 @@ describe("WavesLayout", () => {
     );
   });
 
+  it("tracks the visible bottom only in desktop wave threads", () => {
+    const original = Object.getOwnPropertyDescriptor(window, "visualViewport");
+    const viewport = Object.assign(new EventTarget(), {
+      height: 600,
+      offsetTop: 0,
+    });
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: viewport,
+    });
+    try {
+      mockPathname = "/waves/wave-1";
+      const { container, rerender } = render(<WavesLayout>Chat</WavesLayout>);
+      const shell = container.querySelector<HTMLElement>("[data-wave-view]")!;
+      const height = () =>
+        shell.style.getPropertyValue("--layout-viewport-height");
+      expect(height()).toBe("min(100svh, 600px)");
+      viewport.offsetTop = 40;
+      viewport.dispatchEvent(new Event("scroll"));
+      expect(height()).toBe("min(100svh, 640px)");
+      viewport.height = 550;
+      viewport.dispatchEvent(new Event("resize"));
+      expect(height()).toBe("min(100svh, 590px)");
+
+      for (const device of [
+        { isMobileDevice: true },
+        { isApp: true },
+        { hasTouchScreen: true },
+        { isAppleMobile: true },
+      ]) {
+        mockUseDeviceInfo.mockReturnValue(device);
+        rerender(<WavesLayout>Chat</WavesLayout>);
+        viewport.dispatchEvent(new Event("resize"));
+        expect(height()).toBe("");
+      }
+    } finally {
+      if (original) Object.defineProperty(window, "visualViewport", original);
+      else Reflect.deleteProperty(window, "visualViewport");
+    }
+  });
+
   it("keeps the detail loader visible while the desktop shell module loads", () => {
     mockPathname = "/waves/wave-1";
     mockSearchParams = new URLSearchParams("drop=drop-1");

@@ -85,6 +85,8 @@ availability. Submission availability is exposed through the Chat tab
   moves focus to Settings, or to the rules content after a route change.
 - Chatting or following a wave does not grant submission or voting access.
   Submission eligibility, timing, limits, and signing requirements still apply.
+- In a desktop browser, the message box follows the bottom of the visible
+  Wave as you pinch to zoom or pan up and down.
 - In the native app, tapping `Post` keeps the chat keyboard open. The draft is
   temporarily read-only while the submission is prepared, then the input clears
   and remains focused for the next message.
