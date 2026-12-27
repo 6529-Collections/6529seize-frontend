@@ -227,8 +227,8 @@ on hover and show a dark hover surface; their resting header surface is transpar
 1. Open a waves or messages shell with the row list visible.
 2. Select an inactive row body to open that thread.
 3. The app updates the active highlight and URL together.
-4. To return to the cards on desktop, select the Profile Waves Feed icon
-   beside the Waves heading.
+4. To see the latest Profile Wave posts on desktop, select the
+   `Profile Waves Feed` icon beside the `Waves` heading.
 5. In the native app, swiping right across wave or direct-message content also
    clears the active conversation and restores its corresponding list.
 6. Use browser back/forward to revisit row selections while keeping the list
