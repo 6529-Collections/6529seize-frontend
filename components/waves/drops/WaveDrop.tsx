@@ -31,6 +31,7 @@ import {
   useWaveDropMobileMenu,
   withWaveDropMobileMenuProvider,
 } from "./WaveDropMobileMenuContext";
+import { useRestoreDropEditFocus } from "./useRestoreDropEditFocus";
 import { useWaveDropMobileMenuController } from "./useWaveDropMobileMenuController";
 import WaveDropRatings from "./WaveDropRatings";
 import WaveDropReactions from "./WaveDropReactions";
@@ -130,7 +131,7 @@ const WaveDropInner = ({
     clearSuppression,
     handleClickCapture,
   } = useLongPressClickSuppression();
-  const dropUpdateMutation = useDropUpdateMutation();
+  const dropUpdateMutation = useDropUpdateMutation(drop.id);
   const isActiveDrop = activeDrop?.drop.id === drop.id;
   const isStorm = drop.parts.length > 1;
   const isDrop = drop.drop_type === ApiDropType.Participatory;
@@ -480,7 +481,7 @@ const WaveDropInner = ({
       _mentionedGroups?: ApiDropGroupMention[],
       mentionedWaves?: ApiMentionedWave[]
     ) => {
-      if (!hasReplySession) return;
+      if (!hasReplySession || dropUpdateMutation.isSaving) return;
       const updateRequest = buildDropUpdateRequest({
         drop,
         activePartIndex,
@@ -505,38 +506,7 @@ const WaveDropInner = ({
     ]
   );
 
-  // A fast rejection can skip the pending render. Restore focus on the
-  // actual failure, but leave it alone if the user moved to another control.
-  useEffect(() => {
-    if (!dropUpdateMutation.error || !isEditing) return;
-    const edit =
-      dropRef.current?.querySelector<HTMLElement>("[data-editor-mode]");
-    const textbox = edit?.querySelector<HTMLElement>('[role="textbox"]');
-    if (!edit || !textbox) return;
-
-    const restoreFocus = () => {
-      if (
-        // WebKit can focus the containing scroller when Save is clicked.
-        document.activeElement?.contains(edit) ||
-        edit.contains(document.activeElement)
-      ) {
-        textbox.focus();
-      }
-    };
-    if (textbox.isContentEditable) {
-      restoreFocus();
-      return;
-    }
-
-    // Lexical restores contentEditable in a separate render after a save.
-    const observer = new MutationObserver(() => {
-      if (!textbox.isContentEditable) return;
-      observer.disconnect();
-      restoreFocus();
-    });
-    observer.observe(textbox, { attributeFilter: ["contenteditable"] });
-    return () => observer.disconnect();
-  }, [dropUpdateMutation.error, isEditing]);
+  useRestoreDropEditFocus(dropRef, isEditing ? dropUpdateMutation.error : null);
 
   const handleEditCancel = useCallback(() => {
     setEditingDropId(null);
@@ -672,7 +642,7 @@ const WaveDropInner = ({
     onQuoteClick,
     setLongPressTriggered,
     isEditing,
-    isSaving: dropUpdateMutation.isPending,
+    isSaving: dropUpdateMutation.isSaving,
     handleEditSave,
     handleEditCancel,
     allowLongPress,
