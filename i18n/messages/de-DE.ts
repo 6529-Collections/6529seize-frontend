@@ -220,7 +220,7 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.recovery.leave":
     "Editor mit ungespeicherten Änderungen oder während eines laufenden Vorgangs verlassen? Eine Wiederherstellungskopie bleibt erhalten, wenn der Browserspeicher verfügbar ist.",
   "profileCms.builder.recovery.replace":
-    "Den aktuellen Editorinhalt ersetzen? Speichere oder lade deine Änderungen zuerst herunter.",
+    "Den aktuellen Editorinhalt ersetzen? Speichere deine Änderungen zuerst oder lade sie herunter.",
   "profileCms.builder.editor.advanced":
     "Dieses Paket enthält eine individuelle Website. Bearbeite sie mit JSON oder Agent, um alle Seiten und Medien zu erhalten.",
   "profileCms.builder.history.changed":
@@ -439,7 +439,7 @@ export const DE_DE_MESSAGES = {
   "linkPreview.etherscan.description.unknown":
     "Eine Etherscan-Seite. Öffne sie, um die vollständige Route zu prüfen.",
   "profileCms.block.audioUnavailable": "Audio nicht verfügbar",
-  "profileCms.block.collectionFallback": "Kollektion",
+  "profileCms.block.collectionFallback": "Sammlung",
   "profileCms.block.galleryUnavailable": "Galerie nicht verfügbar",
   "profileCms.block.imageUnavailable": "Bild nicht verfügbar",
   "profileCms.block.linkUnavailable": "Link nicht verfügbar",
@@ -468,7 +468,7 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.agent.error.navigationMissing":
     "Builder-Entwurf enthält kein bearbeitbares Navigationselement.",
   "profileCms.builder.agent.error.operationUnsupported":
-    "Builder-Überprüfung unterstützt nicht {op}.",
+    "Die Builder-Überprüfung unterstützt {op} nicht.",
   "profileCms.builder.agent.error.pageMissing":
     "Builder-Entwurf enthält keine bearbeitbare Homepage.",
   "profileCms.builder.agent.error.pathUnsupported":
@@ -583,12 +583,12 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.gallery.assets.moveUp": "Nach oben verschieben",
   "profileCms.builder.gallery.assets.owner": "Besitzer: {owner}",
   "profileCms.builder.gallery.assets.title": "Werke",
-  "profileCms.builder.gallery.assets.unfeature": "Hervorhebung entfernen",
+  "profileCms.builder.gallery.assets.unfeature": "Hervorhebung des Werks entfernen",
   "profileCms.builder.gallery.assets.unhide": "Anzeigen",
   "profileCms.builder.gallery.collections.count": "{count} sichtbare Werke",
   "profileCms.builder.gallery.collections.feature": "Sammlung hervorheben",
   "profileCms.builder.gallery.collections.title": "Hervorgehobene Sammlungen",
-  "profileCms.builder.gallery.collections.unfeature": "Hervorhebung entfernen",
+  "profileCms.builder.gallery.collections.unfeature": "Hervorhebung der Sammlung entfernen",
   "profileCms.builder.gallery.review.description":
     "Überprüfe den eingefrorenen Wallet-Snapshot, bevor du das generierte Galerie-Paket speicherst.",
   "profileCms.builder.gallery.review.empty":
@@ -654,7 +654,7 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.templates.status.comingSoon": "Kommt bald",
   "profileCms.builder.templates.title": "Website-Vorlage",
   "profileCms.builder.templates.walletGallery": "Wallet-Galerie",
-  "profileCms.builder.validation.focusField": "Fokusfeld",
+  "profileCms.builder.validation.focusField": "Feld fokussieren",
   "profileCms.builder.validation.invalid": "Paketkandidat benötigt Änderungen.",
   "profileCms.builder.validation.issueDetail":
     "Überprüfe dieses Feld vor dem Speichern oder Veröffentlichen.",
@@ -703,7 +703,7 @@ export const DE_DE_MESSAGES = {
   "profileCms.media.noCaptions":
     "Für dieses Medienelement wurden keine Untertitel bereitgestellt.",
   "profileCms.nav.label": "{siteTitle} Navigation",
-  "profileCms.reference.chain": "Kette {chainId}",
+  "profileCms.reference.chain": "Chain {chainId}",
   "profileCms.reference.tokenTitle": "Token #{tokenId}",
   "profileCms.state.empty.description":
     "Diese Profil-Website ist veröffentlicht, aber diese Seite ist nicht verfügbar.",

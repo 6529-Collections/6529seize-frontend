@@ -27,6 +27,7 @@ const SEPOLIA_ADDRESS = "0x9636A7BD8Fa653d9CB1A718B7CccEeb97215603e";
 const SEPOLIA_CODE_HASH =
   "0xe0bc0d94e4ca9c5759bde20769e2f010fdf3577258b778dd1d5c69d89657dcff";
 const SEPOLIA_DEPLOYMENT_BLOCK = 12_310_538;
+const SEPOLIA_SOURCE_COMMIT = "39f0cddef103be7d30fa92982cfefbcb76d502d1";
 const SEPOLIA_CONTRACT_URL = `https://eth-sepolia.blockscout.com/address/${SEPOLIA_ADDRESS}`;
 
 const USES = ["delegate", "action", "validatorKeys", "vote"] as const;
@@ -332,7 +333,10 @@ export default function ApprovalsContent({
                 ? t(locale, "approvals.status.sourceNotPublic")
                 : tRich(locale, "approvals.status.public", {
                     link: (
-                      <ExternalLink key="link" href={repoUrl}>
+                      <ExternalLink
+                        key="link"
+                        href={`${repoUrl}/tree/${SEPOLIA_SOURCE_COMMIT}`}
+                      >
                         {t(locale, "approvals.status.publicLink")}
                       </ExternalLink>
                     ),

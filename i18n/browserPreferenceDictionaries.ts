@@ -12,6 +12,8 @@ import type * as CsCZDictionary from "@/i18n/messages/cs-CZ";
 import type * as DaDKDictionary from "@/i18n/messages/da-DK";
 import type * as ElGRDictionary from "@/i18n/messages/el-GR";
 import type * as GlESDictionary from "@/i18n/messages/gl-ES";
+import type * as EuESDictionary from "@/i18n/messages/eu-ES";
+import type * as LtLTDictionary from "@/i18n/messages/lt-LT";
 import type * as HiINDictionary from "@/i18n/messages/hi-IN";
 import type * as JaJPDictionary from "@/i18n/messages/ja-JP";
 import type * as KaGEDictionary from "@/i18n/messages/ka-GE";
@@ -142,6 +144,14 @@ export const preferenceDictionaries: Record<
   get "gl-ES"() {
     return (require("@/i18n/messages/gl-ES") as typeof GlESDictionary)
       .GL_ES_MESSAGES;
+  },
+  get "eu-ES"() {
+    return (require("@/i18n/messages/eu-ES") as typeof EuESDictionary)
+      .EU_ES_MESSAGES;
+  },
+  get "lt-LT"() {
+    return (require("@/i18n/messages/lt-LT") as typeof LtLTDictionary)
+      .LT_LT_MESSAGES;
   },
   get "hi-IN"() {
     return (require("@/i18n/messages/hi-IN") as typeof HiINDictionary)

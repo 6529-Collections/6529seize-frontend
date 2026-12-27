@@ -96,6 +96,7 @@ const KNOWN_6529_REPOSITORY_LABELS: Record<string, KnownGithubRepositoryLabel> =
     "6529seize-backend": { label: "Backend", compactLabel: "BE" },
     "6529stream": { label: "Stream", compactLabel: "Stream" },
     "6529-safe-app": { label: "Safe App", compactLabel: "Safe" },
+    "6529-reviewbot": { label: "Review Bot", compactLabel: "Bot" },
     "6529reviewbot": { label: "Review Bot", compactLabel: "Bot" },
   };
 

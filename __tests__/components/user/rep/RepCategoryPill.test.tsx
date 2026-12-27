@@ -89,7 +89,7 @@ describe("RepCategoryPill", () => {
         onOpenContributors={onOpenContributors}
       />
     );
-    expect(screen.getByText("1 destinataire")).toBeVisible();
+    expect(screen.getByText("1 bénéficiaire")).toBeVisible();
     fireEvent.click(screen.getByRole("button"));
     expect(onOpenContributors).toHaveBeenCalledWith(
       expect.objectContaining({
