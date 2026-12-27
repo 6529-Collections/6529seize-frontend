@@ -600,9 +600,9 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
         </p>
       )}
 
-      <span role="status" className="tw-sr-only">
+      <output aria-live="polite" aria-atomic="true" className="tw-sr-only">
         {isSaving ? t(locale, "common.saving") : null}
-      </span>
+      </output>
       {!isApp && (
         <div className="tw-mt-1 tw-flex tw-items-center tw-text-xs tw-text-iron-400">
           {shortcut(
