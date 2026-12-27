@@ -142,6 +142,10 @@ describe("server locale dictionaries", () => {
 
 describe("browser locale dictionaries", () => {
   it.each([
+    ["eu", "eu-ES"],
+    ["eu-FR", "eu-ES"],
+    ["lt", "lt-LT"],
+    ["lt-Latn-LT", "lt-LT"],
     ["fa-Arab-IR", "fa-IR"],
     ["ar-EG", "ar"],
     ["ar-SA", "ar"],
