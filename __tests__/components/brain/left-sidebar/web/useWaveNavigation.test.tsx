@@ -85,6 +85,39 @@ describe("useWaveNavigation hover prefetch", () => {
     expect(prefetchWaveData).not.toHaveBeenCalled();
   });
 
+  it.each(["wave-1", null])(
+    "keeps the selected Wave open with active id %s",
+    (activeWaveId) => {
+      const onOpen = jest.fn();
+      const { result, setActiveWave, prefetchWaveData } = setup({
+        activeWaveId,
+        pathname: "/waves/wave-1",
+        onOpen,
+      });
+      expect(result.current.href).toBe("/waves/wave-1");
+      const event = clickEvent();
+      act(() => result.current.onClick(event));
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(setActiveWave).not.toHaveBeenCalled();
+      expect(prefetchWaveData).not.toHaveBeenCalled();
+      expect(onOpen).not.toHaveBeenCalled();
+    }
+  );
+
+  it("still returns to Messages when selecting the open direct message", () => {
+    const { result, setActiveWave } = setup({
+      activeWaveId: "wave-1",
+      basePath: "/messages",
+      pathname: "/messages/wave-1",
+    });
+    expect(result.current.href).toBe("/messages");
+    act(() => result.current.onClick(clickEvent()));
+    expect(setActiveWave).toHaveBeenCalledWith(null, {
+      isDirectMessage: true,
+      divider: null,
+    });
+  });
+
   it("prefetches immediately on click and drops the pending hover prefetch", () => {
     const onOpen = jest.fn();
     const { result, onHover, prefetchWaveData, setActiveWave } = setup({
