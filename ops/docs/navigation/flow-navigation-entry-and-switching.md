@@ -10,8 +10,8 @@ context-aware `Back`).
 
 1. Open `Language` just above your profile or `Connect Wallet` at the bottom
    of the sidebar. Look for a flag or globe with `Beta` underneath. The expanded
-   sidebar also shows the current language. In a mobile browser, open the
-   menu from the header first. The native app drawer does not have this control.
+   sidebar also shows the current language. In the mobile app or a mobile browser,
+   open the menu from the header first.
 2. Choose a language by its native name beside the flag or globe.
    `Automatic` comes first. The list sorts names alphabetically within
    each writing system. A thin line marks the change from one writing system
@@ -22,7 +22,8 @@ With a keyboard, tab to `Language` and press Enter. Use the arrow keys to
 move through the list and Enter to select. Escape closes the list and
 returns focus to the button.
 
-Your choice normally carries over to your next visit in this browser.
+Your choice normally carries over when you reopen the app or revisit the site
+in the same browser.
 If the browser can’t save your choice, it applies only in this tab. The
 selector shows no warning. After a reload, the site uses the last saved
 choice it can read or returns to automatic matching.
