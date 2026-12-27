@@ -19,7 +19,7 @@ private `/tools/6529bot/admin` operator page.
 - `/tools/app-wallets*`: create, import, and manage app-local wallets when
   runtime app-wallet support is available (supported native app environments).
 - `/tools/6529bot/admin`: private operator dashboard for central
-  `6529reviewbot` spend, budgets, alerts, and worker health.
+  [6529-reviewbot](https://github.com/6529-Collections/6529-reviewbot) spend, budgets, alerts, and worker health.
 
 ## Read Order
 
