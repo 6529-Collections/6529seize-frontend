@@ -160,6 +160,18 @@ jest.mock("@/components/cookies/CookieConsentContext", () => ({
       setCookieCountry("US");
     });
 
+    it("offers a language choice above the account controls", () => {
+      render(<AppSidebar open={true} onClose={() => {}} />);
+      const picker = screen.getByRole("button", {
+        name: "Language English (US) Beta",
+      });
+      expect(picker).toHaveAttribute("aria-haspopup", "listbox");
+      expect(
+        picker.compareDocumentPosition(screen.getByTestId("connect")) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    });
+
     it("uses the selected language for drawer links and the navigation landmark", async () => {
       await loadLocaleMessages("es-ES");
       const languages = jest

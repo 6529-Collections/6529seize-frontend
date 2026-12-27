@@ -56,8 +56,12 @@ function chooseLanguage(choice: LanguageChoice) {
 
 export default function LanguageSelector({
   openOnMount = false,
+  inAppDrawer = false,
   ...props
-}: LanguageSelectorProps & { readonly openOnMount?: boolean }) {
+}: LanguageSelectorProps & {
+  readonly openOnMount?: boolean;
+  readonly inAppDrawer?: boolean;
+}) {
   const {
     locale,
     preference,
@@ -128,7 +132,9 @@ export default function LanguageSelector({
           className={clsx(
             DROPDOWN_PANEL_SURFACE_CLASSES,
             DROPDOWN_LISTBOX_FOCUS_CLASSES,
-            "tailwind-scope tw-z-[100] tw-max-h-[min(24rem,60dvh)] tw-w-[min(17rem,calc(100vw-1.5rem))] tw-overflow-y-auto tw-overscroll-contain tw-p-1 tw-text-sm tw-text-iron-100 [--anchor-gap:0.375rem] [--anchor-padding:0.75rem]"
+            // The app drawer sits at 1010. Its portaled options must receive taps above it.
+            inAppDrawer ? "tw-z-[1011]" : "tw-z-[100]",
+            "tailwind-scope tw-max-h-[min(24rem,60dvh)] tw-w-[min(17rem,calc(100vw-1.5rem))] tw-overflow-y-auto tw-overscroll-contain tw-p-1 tw-text-sm tw-text-iron-100 [--anchor-gap:0.375rem] [--anchor-padding:0.75rem]"
           )}
         >
           {choices.map((choice) => (

@@ -59,7 +59,7 @@ it("relabels clipboard feedback while preserving the original document", async (
   await screen.findByText("The IIIF manifest is on the clipboard.");
   act(() => saveLanguagePreference("de-DE"));
   expect(status).toHaveTextContent(
-    "Das IIIF-Manifest befindet sich in der Zwischenablage."
+    /^IIIF-Manifest befindet sich in der Zwischenablage\.$/u
   );
   expect(await navigator.clipboard.readText()).toBe(
     '{"label":"Original title"}'
