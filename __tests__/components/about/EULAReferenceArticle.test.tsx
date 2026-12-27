@@ -29,6 +29,7 @@ const liabilityAmounts: Partial<Record<MessageLocale, RegExp>> = {
   "hu-HU": dollarSuffix,
   "ja-JP": /\b100 ドル/,
   "lo-LA": /\b100 ໂດລາ\s/,
+  "lt-LT": dollarSuffix,
   "lv-LV": /\b100 ASV dolāriem\b/,
   "mk-MK": dollarSuffix,
   "nb-NO": usdSuffix,
@@ -209,6 +210,8 @@ it.each(MESSAGE_LOCALES.filter((locale) => !locale.startsWith("en-")))(
       t(locale, "legal.terms.liability.clause1"),
       {
         selector: "p",
+        // Preserve the nonbreaking space before the Lithuanian currency symbol.
+        collapseWhitespace: false,
       }
     );
     expect(liability).toHaveTextContent(
