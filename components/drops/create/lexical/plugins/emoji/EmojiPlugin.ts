@@ -250,9 +250,11 @@ function transformEmojiTextToNode(
 }
 
 const PublicEmojiPlugin = ({
+  preserveSpacing,
   disabled = false,
 }: {
   readonly disabled?: boolean | undefined;
+  readonly preserveSpacing?: boolean;
 }) => {
   const [editor] = useLexicalComposerContext();
   const { emojiMap, findNativeEmoji, loadEmojiData } = useEmoji();
@@ -285,6 +287,10 @@ const PublicEmojiPlugin = ({
 
     void loadEmojiData();
 
+    // Editing existing text must not add a space for every shortcode on load.
+    if (preserveSpacing) {
+      return registerEmojiTokens(editor, isEmojiIdValid, "public");
+    }
     transformEmojiTextToNode(editor, isEmojiIdValid);
 
     return editor.registerTextContentListener((textContent) => {
@@ -292,7 +298,7 @@ const PublicEmojiPlugin = ({
         transformEmojiTextToNode(editor, isEmojiIdValid);
       }
     });
-  }, [disabled, editor, isEmojiIdValid, loadEmojiData]);
+  }, [disabled, editor, isEmojiIdValid, loadEmojiData, preserveSpacing]);
 
   return null;
 };
@@ -307,32 +313,48 @@ function PrivateEmojiPlugin({
   const [editor] = useLexicalComposerContext();
   useEffect(() => {
     if (disabled) return;
-    const unregister = editor.registerNodeTransform(TextNode, (node) => {
-      const match = getEmojiMatches(
-        node.getTextContent(),
-        PRIVATE_EMOJI_MATCH_REGEX
-      ).find(({ emojiId }) => isValid(emojiId));
-      if (!match) return;
-      const parts = node.splitText(match.startIndex, match.endIndex);
-      const token = parts[match.startIndex === 0 ? 0 : 1];
-      token?.replace(new EmojiNode(match.emojiId));
-    });
-    // A private catalog can finish loading after the user has started typing.
-    editor.update(() => {
-      for (const node of $getRoot().getAllTextNodes()) node.markDirty();
-    });
-    return unregister;
+    return registerEmojiTokens(editor, isValid, "private");
   }, [disabled, editor, isValid]);
   return null;
 }
 
+function registerEmojiTokens(
+  editor: LexicalEditor,
+  isValid: (id: string) => boolean,
+  catalog: "public" | "private"
+) {
+  const pattern =
+    catalog === "public" ? EMOJI_MATCH_REGEX : PRIVATE_EMOJI_MATCH_REGEX;
+  const unregister = editor.registerNodeTransform(TextNode, (node) => {
+    if (
+      catalog === "public" &&
+      (!node.isSimpleText() || $keepsCodesAsTyped(node))
+    )
+      return;
+    const match = getEmojiMatches(node.getTextContent(), pattern).find(
+      ({ emojiId }) => isValid(emojiId)
+    );
+    if (!match) return;
+    const parts = node.splitText(match.startIndex, match.endIndex);
+    const token = parts[match.startIndex === 0 ? 0 : 1];
+    token?.replace(new EmojiNode(match.emojiId));
+  });
+  // A catalog can finish loading after the user has started typing.
+  editor.update(() => {
+    for (const node of $getRoot().getAllTextNodes()) node.markDirty();
+  });
+  return unregister;
+}
+
 export default function EmojiPlugin({
+  preserveSpacing = false,
   disabled = false,
 }: {
   readonly disabled?: boolean | undefined;
+  readonly preserveSpacing?: boolean;
 }) {
   const custom = useContext(ComposerEmojiContext);
   return custom
     ? createElement(PrivateEmojiPlugin, { disabled, isValid: custom.isValid })
-    : createElement(PublicEmojiPlugin, { disabled });
+    : createElement(PublicEmojiPlugin, { disabled, preserveSpacing });
 }
