@@ -243,6 +243,68 @@ async function readNotificationHistoryPushCount(page: Page) {
 }
 
 test.describe("Native and Electron simulated shell read-only coverage @surface @medium @readonly", () => {
+  test("the app drawer changes language and keeps the choice after reload", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      !isCapacitorSimulationProject(testInfo.project.name),
+      "Native app drawer"
+    );
+    await page.setViewportSize({ width: 320, height: 640 });
+    await gotoReady(page, "/about");
+    await page.getByRole("button", { name: "Open menu", exact: true }).tap();
+    const drawer = page.getByRole("dialog");
+    const picker = drawer.getByRole("button", {
+      name: "Language English (US) Beta",
+      exact: true,
+    });
+    await picker.scrollIntoViewIfNeeded();
+    await picker.tap();
+    const list = page.getByRole("listbox");
+    await expect(list.getByRole("option")).toHaveCount(77);
+    for (const [name, locale, label, title] of [
+      ["Euskara", "eu-ES", "Hizkuntza Euskara Beta", "6529ri buruz"],
+      ["Lietuvių", "lt-LT", "Kalba Lietuvių Beta", "Apie 6529"],
+    ] as const) {
+      const option = list.getByRole("option", { name, exact: true });
+      await expect(
+        list.getByRole("option", { name, exact: true }).locator("svg use")
+      ).toHaveAttribute("href", "/language-flags.svg#" + locale);
+      await option.tap();
+      await expect(list).toBeHidden();
+      const selected = drawer.getByRole("button", { name: label, exact: true });
+      await expect(selected).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(
+        drawer
+          .getByRole("button", { name: label, exact: true })
+          .locator("svg use")
+      ).toHaveAttribute("href", "/language-flags.svg#" + locale);
+      await selected.tap();
+      await expect(option).toHaveAttribute("aria-selected", "true");
+      await page.keyboard.press("Escape");
+      await expect(list).toBeHidden();
+      await expect(selected).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(drawer).toBeHidden();
+      await expect(
+        page.getByRole("heading", { level: 1, name: title })
+      ).toBeVisible();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(
+        page.getByRole("heading", { level: 1, name: title })
+      ).toBeVisible({
+        timeout: RESPONSE_TIMEOUT_MS,
+      });
+      if (locale === "eu-ES") {
+        await page
+          .getByRole("button", { name: "Ireki menua", exact: true })
+          .tap();
+        await selected.tap();
+      }
+    }
+  });
+
   test("Waves directory keeps secondary actions reachable through More", async ({
     page,
   }, testInfo) => {

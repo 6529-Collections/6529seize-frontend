@@ -56,7 +56,7 @@ export const useWaveNavigation = ({
   const isDirectMessage = basePath === "/messages";
 
   const href = useMemo(() => {
-    if (currentWaveId === waveId) {
+    if (isDirectMessage && currentWaveId === waveId) {
       return basePath;
     }
     return getWaveRoute({
@@ -111,6 +111,7 @@ export const useWaveNavigation = ({
       }
       event.preventDefault();
       cancelHoverIntent();
+      if (!isDirectMessage && waveId === currentWaveId) return;
       prefetchWave();
       const nextWaveId = waveId === currentWaveId ? null : waveId;
       if (nextWaveId !== null) {

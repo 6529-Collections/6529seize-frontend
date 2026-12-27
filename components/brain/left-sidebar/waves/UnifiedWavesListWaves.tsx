@@ -313,7 +313,7 @@ const UnifiedWavesListWaves = forwardRef<
     );
     const getHighlyRatedPreviewHref = useCallback(
       (wave: MinimalWave) => {
-        if (activeWaveId === wave.id) {
+        if (isDirectMessage && activeWaveId === wave.id) {
           return getWaveHomeRoute({ isDirectMessage, isApp });
         }
 
