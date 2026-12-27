@@ -326,7 +326,7 @@ describe("production exact-artifact deployment contract", () => {
       "Internal Sentry requires its own DSN and upload token."
     );
     expect(buildStep.env?.["SENTRY_DSN"]).toBe(
-      "${{ secrets[vars.PROD_INTERNAL_SENTRY_ENABLED == 'true' && 'PROD_INTERNAL_SENTRY_DSN' || 'SENTRY_DSN'] }}"
+      "${{ (vars.PROD_INTERNAL_SENTRY_ENABLED == 'true' && secrets.PROD_INTERNAL_SENTRY_DSN) || (vars.PROD_INTERNAL_SENTRY_ENABLED != 'true' && secrets.SENTRY_DSN) || '' }}"
     );
     expect(buildStep.env.SITEMAP_FAILURE_POLICY).toBe("fail");
     expect(buildSource).not.toContain("SITEMAP_FAILURE_POLICY: fallback");
@@ -431,7 +431,11 @@ describe("production exact-artifact deployment contract", () => {
     const releaseJobSource = JSON.stringify(releaseJob);
     expect(releaseJobSource).not.toContain("configure-aws-credentials");
     expect(releaseJobSource).not.toContain("id-token");
-    expect(releaseJobSource.match(/secrets[.[]/g)).toEqual(["secrets["]);
+    expect(releaseJobSource.match(/secrets\.[A-Z_]+/g)).toEqual([
+      "secrets.PROD_INTERNAL_SENTRY_UPLOAD_TOKEN",
+      "secrets.SENTRY_AUTH_TOKEN",
+    ]);
+    expect(releaseJobSource).not.toContain("secrets[");
     const deployJobSource = JSON.stringify(deploy.jobs["build-upload-deploy"]);
     expect(deployJobSource).not.toContain("sentry-cli");
     expect(deployJobSource).not.toContain("SENTRY_AUTH_TOKEN");
@@ -450,7 +454,7 @@ describe("production exact-artifact deployment contract", () => {
       'bash ops/scripts/sentry-release.sh "$cli" "$COMMIT_SHA"'
     );
     expect(record.env?.["SENTRY_AUTH_TOKEN"]).toBe(
-      "${{ secrets[vars.PROD_INTERNAL_SENTRY_ENABLED == 'true' && 'PROD_INTERNAL_SENTRY_UPLOAD_TOKEN' || 'SENTRY_AUTH_TOKEN'] }}"
+      "${{ (vars.PROD_INTERNAL_SENTRY_ENABLED == 'true' && secrets.PROD_INTERNAL_SENTRY_UPLOAD_TOKEN) || (vars.PROD_INTERNAL_SENTRY_ENABLED != 'true' && secrets.SENTRY_AUTH_TOKEN) || '' }}"
     );
     const buildEnv =
       buildSteps[indexIn(buildSteps, "Build exact production bytes")]!.env;
