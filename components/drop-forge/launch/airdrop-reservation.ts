@@ -92,9 +92,11 @@ function saved(id: string) {
 function remember(id: string, hash: Hash | "uncertain") {
   unsaved.set(id, hash);
   try {
-    globalThis.localStorage.setItem(key(id), hash);
+    const storage = globalThis.localStorage;
+    storage.setItem(key(id), hash);
+    return storage.getItem(key(id)) === hash;
   } catch {
-    /* keep in memory */
+    return false;
   }
 }
 
@@ -107,9 +109,13 @@ function forget(id: string) {
   }
 }
 
-const openPrompts = new Set<string>();
 export function canDismissReservation(id: string) {
-  return !openPrompts.has(id) && !saved(id);
+  if (unsaved.has(id)) return false;
+  try {
+    return globalThis.localStorage.getItem(key(id)) === null;
+  } catch {
+    return false;
+  }
 }
 
 function browserWalletLock(
@@ -243,16 +249,24 @@ export function sendReservedAirdrop({
       await reject();
       throw new Error(unavailable);
     }
+    // Persist the recovery marker before the wallet can broadcast. If saving
+    // the hash later fails, other tabs can still see the reservation is unsafe
+    // to release.
+    if (!remember(id, "uncertain")) {
+      forget(id);
+      await reject();
+      throw new Error(unavailable);
+    }
+
     let hash: Hash;
-    openPrompts.add(id);
     try {
       hash = await write();
     } catch (error) {
-      if (definitelyNotSent(error)) await reject();
-      else remember(id, "uncertain");
+      if (definitelyNotSent(error)) {
+        forget(id);
+        await reject();
+      }
       throw error;
-    } finally {
-      openPrompts.delete(id);
     }
     try {
       await registerAirdrop(send, id, hash);

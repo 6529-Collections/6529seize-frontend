@@ -285,6 +285,78 @@ describe("releasing an unsigned reservation", () => {
     });
   });
 
+  it("keeps the recovery marker visible to a second tab when saving and registering the hash both fail", async () => {
+    installLocks(createFakeLocks());
+    const recoveryId = "storage-quota";
+    const first = setup();
+    const second = { ...setup(), id: recoveryId };
+    first.send
+      .mockResolvedValueOnce({ lease_id: recoveryId, reservations: [] })
+      .mockRejectedValueOnce(new Error("offline"));
+    const setItem = Storage.prototype.setItem;
+    const set = jest
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(function (this: Storage, key, value) {
+        if (value === hash)
+          throw new DOMException("Storage full", "QuotaExceededError");
+        setItem.call(this, key, value);
+      });
+
+    try {
+      await sendReservedAirdrop(first);
+      expect(first.onUnrecorded).toHaveBeenCalledWith(hash);
+      expect(localStorage.getItem("drop-forge:airdrop:" + recoveryId)).toBe(
+        "uncertain"
+      );
+      await jest.isolateModulesAsync(async () => {
+        const { abandonReservedAirdrop: abandonFromSecondTab } =
+          await import("@/components/drop-forge/launch/airdrop-reservation");
+        await expect(abandonFromSecondTab(second)).rejects.toThrow("reserved");
+      });
+      expect(second.send).not.toHaveBeenCalled();
+    } finally {
+      set.mockRestore();
+    }
+  });
+
+  it("releases the unused server reservation if the browser cannot save a recovery marker", async () => {
+    installLocks(createFakeLocks());
+    const first = setup();
+    const set = jest
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new DOMException("Storage full", "QuotaExceededError");
+      });
+
+    try {
+      await expect(sendReservedAirdrop(first)).rejects.toThrow("unavailable");
+      expect(first.write).not.toHaveBeenCalled();
+      expect(first.send).toHaveBeenLastCalledWith({
+        operation: Op.RejectAirdrop,
+        lease_id: row.id,
+      });
+    } finally {
+      set.mockRestore();
+    }
+  });
+
+  it("does not release a reservation when browser recovery storage cannot be read", async () => {
+    installLocks(createFakeLocks());
+    const second = { ...setup(), id: "unreadable-storage" };
+    const get = jest
+      .spyOn(Storage.prototype, "getItem")
+      .mockImplementation(() => {
+        throw new DOMException("Storage unavailable", "SecurityError");
+      });
+
+    try {
+      await expect(abandonReservedAirdrop(second)).rejects.toThrow("reserved");
+      expect(second.send).not.toHaveBeenCalled();
+    } finally {
+      get.mockRestore();
+    }
+  });
+
   it("requires browser coordination for explicit release while keeping wallet sends available", async () => {
     installLocks(undefined);
     const request = { ...setup(), id };
