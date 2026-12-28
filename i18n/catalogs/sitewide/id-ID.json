@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Tidak dapat membaca apa yang menunggu Anda di 6529 Network.",
   "identityPage.networkClassification": "Klasifikasi",
   "identityPage.networkDetails": "Detail jaringan yang ditandatangani",
-  "identityPage.networkNotice": "Tanda tangan tidak memverifikasi kepemilikan akun yang tertaut.",
+  "identityPage.networkNotice": "Pemegang telah menandatangani detail ini. Tanda tangan tidak memverifikasi kepemilikan akun yang tertaut.",
   "identityPage.own.changeHandle": "Ubah handle Anda",
   "identityPage.own.claimHandle": "Klaim handle",
   "identityPage.own.connectForKey": "Untuk memberikan kunci kepada browser ini, hubungkan salah satu dompet milik {name} di 6529 Network: {wallets}.",

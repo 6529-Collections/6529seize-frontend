@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿ ನಿಮಗಾಗಿ ಕಾಯುತ್ತಿರುವುದನ್ನು ಓದಲಾಗಲಿಲ್ಲ.",
   "identityPage.networkClassification": "ವರ್ಗೀಕರಣ",
   "identityPage.networkDetails": "ಸಹಿ ಮಾಡಿದ ನೆಟ್‌ವರ್ಕ್ ವಿವರಗಳು",
-  "identityPage.networkNotice": "ಸಹಿ ಮಾಡುವುದು ಲಿಂಕ್ ಆದ ಖಾತೆಯ ಮಾಲೀಕತ್ವವನ್ನು ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ.",
+  "identityPage.networkNotice": "ಹೋಲ್ಡರ್ ಈ ವಿವರಗಳಿಗೆ ಸಹಿ ಮಾಡಿದ್ದಾರೆ. ಸಹಿ ಮಾಡುವುದು ಲಿಂಕ್ ಆದ ಖಾತೆಯ ಮಾಲೀಕತ್ವವನ್ನು ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ.",
   "identityPage.own.changeHandle": "ನಿಮ್ಮ handle ಬದಲಾಯಿಸಿ",
   "identityPage.own.claimHandle": "handle ಅನ್ನು claim ಮಾಡಿ",
   "identityPage.own.connectForKey": "ಈ ಬ್ರೌಸರ್‌ಗೆ key ನೀಡಲು, 6529 ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿ {name} ಅವರ wallets ಗಳಲ್ಲಿ ಒಂದನ್ನು connect ಮಾಡಿ: {wallets}.",

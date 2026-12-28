@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Nepavyko nuskaityti, kas 6529 Network tinkle laukia jūsų veiksmo.",
   "identityPage.networkClassification": "Klasifikacija",
   "identityPage.networkDetails": "Pasirašyti tinklo duomenys",
-  "identityPage.networkNotice": "Pasirašymas neįrodo, kam priklauso susieta paskyra.",
+  "identityPage.networkNotice": "Šiuos duomenis pasirašė turėtojas. Pasirašymas neįrodo, kam priklauso susieta paskyra.",
   "identityPage.own.changeHandle": "Keisti tapatybės vardą",
   "identityPage.own.claimHandle": "Pasiimti tapatybės vardą",
   "identityPage.own.connectForKey": "Norėdami suteikti šiai naršyklei raktą, prijunkite vieną iš tapatybės {name} piniginių, esančių 6529 Network tinkle: {wallets}.",

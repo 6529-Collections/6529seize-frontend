@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Ora bisa maca apa sing ngenteni sampeyan ing 6529 Network.",
   "identityPage.networkClassification": "Klasifikasi",
   "identityPage.networkDetails": "Rincian jaringan sing ditandatangani",
-  "identityPage.networkNotice": "Tandha tangan ora mbuktekake kepemilikan akun sing kaiket.",
+  "identityPage.networkNotice": "Sing nduwèni wis nandhatangani rincian iki. Tandha tangan ora mbuktekake kepemilikan akun sing kaiket.",
   "identityPage.own.changeHandle": "Ganti handle sampeyan",
   "identityPage.own.claimHandle": "Klaim handle",
   "identityPage.own.connectForKey": "Kanggo menehi browser iki kunci, sambungake salah siji dompet {name} ing 6529 Network: {wallets}.",

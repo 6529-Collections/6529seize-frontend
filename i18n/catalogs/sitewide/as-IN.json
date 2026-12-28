@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 Network ত আপোনাৰ বাবে কি অপেক্ষা কৰি আছে তাক পঢ়িব পৰা নগ'ল।",
   "identityPage.networkClassification": "শ্ৰেণীবিভাগ",
   "identityPage.networkDetails": "নেটৱৰ্কৰ ছাইন কৰা বিৱৰণ",
-  "identityPage.networkNotice": "ছাইন কৰাটোৱে সংযুক্ত একাউণ্টৰ মালিকীস্বত্ব প্ৰমাণ নকৰে।",
+  "identityPage.networkNotice": "ধাৰকে এই বিৱৰণসমূহত ছাইন কৰিছে। ছাইন কৰাটোৱে সংযুক্ত একাউণ্টৰ মালিকীস্বত্ব প্ৰমাণ নকৰে।",
   "identityPage.own.changeHandle": "আপোনাৰ হেণ্ডেল সলনি কৰক",
   "identityPage.own.claimHandle": "এটা হেণ্ডেল দাবী কৰক",
   "identityPage.own.connectForKey": "এই ব্ৰাউজাৰত এটা কী দিবলৈ, 6529 নেটৱৰ্কত {name} ৰ {wallets} ৰ ভিতৰৰ এটা ৱালেট সংযোগ কৰক।",

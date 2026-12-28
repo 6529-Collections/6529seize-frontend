@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Ma setax jinqara dak li qed jistenna għalik fuq in-Netwerk 6529.",
   "identityPage.networkClassification": "Klassifikazzjoni",
   "identityPage.networkDetails": "Dettalji tan-network iffirmati",
-  "identityPage.networkNotice": "L-iffirmar ma jivverifikax is-sjieda ta' kont marbut.",
+  "identityPage.networkNotice": "Id-detentur iffirma dawn id-dettalji. L-iffirmar ma jivverifikax is-sjieda ta' kont marbut.",
   "identityPage.own.changeHandle": "Ibdel il-handle tiegħek",
   "identityPage.own.claimHandle": "Itlob handle",
   "identityPage.own.connectForKey": "Biex tagħti lil dan il-browser ċavetta, qabbad wieħed mill-wallets ta' {name} fuq in-Netwerk 6529: {wallets}.",

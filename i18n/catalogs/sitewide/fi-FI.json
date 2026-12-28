@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Sinua 6529 Networkissa odottavaa ei voitu lukea.",
   "identityPage.networkClassification": "Luokittelu",
   "identityPage.networkDetails": "Allekirjoitetut verkkotiedot",
-  "identityPage.networkNotice": "Allekirjoittaminen ei vahvista liitetyn tilin omistajuutta.",
+  "identityPage.networkNotice": "Haltija allekirjoitti nämä tiedot. Allekirjoittaminen ei vahvista liitetyn tilin omistajuutta.",
   "identityPage.own.changeHandle": "Vaihda käyttäjätunnuksesi",
   "identityPage.own.claimHandle": "Varaa käyttäjätunnus",
   "identityPage.own.connectForKey": "Jotta tämä selain saa avaimen, yhdistä yksi käyttäjän {name} lompakoista 6529 Networkiin: {wallets}.",

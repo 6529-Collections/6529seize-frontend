@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 నెట్‌వర్క్‌లో మీ కోసం ఏమి వేచి ఉందో చదవలేకపోయాం.",
   "identityPage.networkClassification": "వర్గీకరణ",
   "identityPage.networkDetails": "సంతకం చేసిన నెట్‌వర్క్ వివరాలు",
-  "identityPage.networkNotice": "సంతకం చేయడం వల్ల లింక్ చేసిన ఖాతా యాజమాన్యాన్ని నిర్ధారించదు.",
+  "identityPage.networkNotice": "ఈ హోల్డర్ ఈ వివరాలపై సంతకం చేశారు. సంతకం చేయడం వల్ల లింక్ చేసిన ఖాతా యాజమాన్యాన్ని నిర్ధారించదు.",
   "identityPage.own.changeHandle": "మీ హ్యాండిల్‌ను మార్చండి",
   "identityPage.own.claimHandle": "హ్యాండిల్ క్లెయిమ్ చేయండి",
   "identityPage.own.connectForKey": "ఈ బ్రౌజర్‌కు కీ ఇవ్వడానికి, 6529 నెట్‌వర్క్‌లో {name} వాలెట్లలో ఒకదాన్ని కనెక్ట్ చేయండి: {wallets}.",

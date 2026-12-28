@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Ni bilo mogoče prebrati, kaj vas čaka v omrežju 6529.",
   "identityPage.networkClassification": "Razvrstitev",
   "identityPage.networkDetails": "Podpisane podrobnosti v omrežju",
-  "identityPage.networkNotice": "Podpis ne potrjuje lastništva povezanega računa.",
+  "identityPage.networkNotice": "Imetnik je podpisal te podrobnosti. Podpis ne potrjuje lastništva povezanega računa.",
   "identityPage.own.changeHandle": "Spremenite svoje uporabniško ime",
   "identityPage.own.claimHandle": "Prevzemite uporabniško ime",
   "identityPage.own.connectForKey": "Če želite temu brskalniku dodeliti ključ, povežite eno od denarnic {name} v omrežju 6529: {wallets}.",

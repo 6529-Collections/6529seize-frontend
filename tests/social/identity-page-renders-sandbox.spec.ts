@@ -1616,7 +1616,8 @@ test("ID statement labels stay above their values as the card changes width", as
   const classification = page
     .getByRole("paragraph")
     .filter({ hasText: "Classification · Pseudonym" });
-  const notice = "Signing does not verify account ownership.";
+  const notice =
+    "The holder signed these details. Signing does not verify ownership of a linked account.";
   for (const width of [1440, 768, 320]) {
     await page.setViewportSize({ width, height: 900 });
     if (width < 1024) {

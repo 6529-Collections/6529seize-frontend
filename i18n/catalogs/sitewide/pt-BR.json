@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Não foi possível ler o que aguarda por você na 6529 Network.",
   "identityPage.networkClassification": "Classificação",
   "identityPage.networkDetails": "Detalhes assinados da rede",
-  "identityPage.networkNotice": "A assinatura não verifica a propriedade de uma conta vinculada.",
+  "identityPage.networkNotice": "O titular assinou estes detalhes. A assinatura não verifica a propriedade de uma conta vinculada.",
   "identityPage.own.changeHandle": "Alterar seu nome de usuário",
   "identityPage.own.claimHandle": "Reivindicar um nome de usuário",
   "identityPage.own.connectForKey": "Para dar uma chave a este navegador, conecte uma das carteiras de {name} na 6529 Network: {wallets}.",

@@ -8542,7 +8542,7 @@
   "identityPage.needs.readError": "Was im 6529 Network auf dich wartet, konnte nicht gelesen werden.",
   "identityPage.networkClassification": "Klassifizierung",
   "identityPage.networkDetails": "Signierte Netzwerkdetails",
-  "identityPage.networkNotice": "Die Signatur bestätigt nicht die Inhaberschaft eines verknüpften Kontos.",
+  "identityPage.networkNotice": "Der Inhaber hat diese Details signiert. Die Signatur bestätigt nicht die Inhaberschaft eines verknüpften Kontos.",
   "identityPage.own.changeHandle": "Handle ändern",
   "identityPage.own.claimHandle": "Handle beanspruchen",
   "identityPage.own.connectForKey": "Um diesem Browser einen Schlüssel zu geben, verbinde eine der Wallets von {name} im 6529 Network: {wallets}.",

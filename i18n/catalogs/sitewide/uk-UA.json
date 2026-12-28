@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Не вдалося прочитати, що очікує на вас у мережі 6529.",
   "identityPage.networkClassification": "Класифікація",
   "identityPage.networkDetails": "Підписані відомості в мережі",
-  "identityPage.networkNotice": "Підпис не підтверджує володіння пов’язаним обліковим записом.",
+  "identityPage.networkNotice": "Власник підписав ці відомості. Підпис не підтверджує володіння пов’язаним обліковим записом.",
   "identityPage.own.changeHandle": "Змінити ваш псевдонім",
   "identityPage.own.claimHandle": "Заявити псевдонім",
   "identityPage.own.connectForKey": "Щоб надати цьому браузеру ключ, підключіть один із гаманців {name} у мережі 6529 Network: {wallets}.",

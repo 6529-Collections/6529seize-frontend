@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Nepodarilo sa načítať, čo na vás čaká v sieti 6529 Network.",
   "identityPage.networkClassification": "Klasifikácia",
   "identityPage.networkDetails": "Podpísané údaje v sieti",
-  "identityPage.networkNotice": "Podpis neoveruje vlastníctvo prepojeného účtu.",
+  "identityPage.networkNotice": "Držiteľ podpísal tieto údaje. Podpis neoveruje vlastníctvo prepojeného účtu.",
   "identityPage.own.changeHandle": "Zmeniť svoj handle",
   "identityPage.own.claimHandle": "Uplatniť handle",
   "identityPage.own.connectForKey": "Ak chcete tomuto prehliadaču dať kľúč, pripojte jednu z peňaženiek používateľa {name} v sieti 6529 Network: {wallets}.",

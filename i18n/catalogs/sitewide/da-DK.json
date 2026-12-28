@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Kunne ikke læse, hvad der venter på dig på 6529 Network.",
   "identityPage.networkClassification": "Klassificering",
   "identityPage.networkDetails": "Signerede netværksoplysninger",
-  "identityPage.networkNotice": "Signering bekræfter ikke ejerskab af en tilknyttet konto.",
+  "identityPage.networkNotice": "Indehaveren har signeret disse oplysninger. Signering bekræfter ikke ejerskab af en tilknyttet konto.",
   "identityPage.own.changeHandle": "Skift dit handle",
   "identityPage.own.claimHandle": "Gør krav på et handle",
   "identityPage.own.connectForKey": "For at give denne browser en nøgle skal du forbinde en af {name}s wallets på 6529 Network: {wallets}.",

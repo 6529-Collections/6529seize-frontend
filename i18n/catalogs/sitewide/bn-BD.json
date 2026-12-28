@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 Network-এ আপনার জন্য অপেক্ষমাণ বিষয়গুলো পড়া যায়নি।",
   "identityPage.networkClassification": "শ্রেণিবিন্যাস",
   "identityPage.networkDetails": "নেটওয়ার্কের স্বাক্ষরিত বিবরণ",
-  "identityPage.networkNotice": "স্বাক্ষর করা কোনো সংযুক্ত অ্যাকাউন্টের মালিকানা যাচাই করে না।",
+  "identityPage.networkNotice": "হোল্ডার এই বিবরণগুলো স্বাক্ষর করেছেন। স্বাক্ষর করা কোনো সংযুক্ত অ্যাকাউন্টের মালিকানা যাচাই করে না।",
   "identityPage.own.changeHandle": "আপনার হ্যান্ডেল পরিবর্তন করুন",
   "identityPage.own.claimHandle": "একটি হ্যান্ডেল দাবি করুন",
   "identityPage.own.connectForKey": "এই ব্রাউজারকে একটি কী দিতে, 6529 Network-এ {name}-এর একটি ওয়ালেট সংযুক্ত করুন: {wallets}।",

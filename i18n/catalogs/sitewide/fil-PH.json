@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Hindi mabasa kung ano ang naghihintay sa iyo sa 6529 Network.",
   "identityPage.networkClassification": "Klasipikasyon",
   "identityPage.networkDetails": "Mga pinirmahang detalye ng network",
-  "identityPage.networkNotice": "Hindi napatutunayan ng pagpirma ang pagmamay-ari ng isang naka-link na account.",
+  "identityPage.networkNotice": "Pinirmahan ng holder ang mga detalyeng ito. Hindi napatutunayan ng pagpirma ang pagmamay-ari ng isang naka-link na account.",
   "identityPage.own.changeHandle": "Baguhin ang iyong handle",
   "identityPage.own.claimHandle": "I-claim ang isang handle",
   "identityPage.own.connectForKey": "Para mabigyan ang browser na ito ng key, ikonekta ang isa sa mga wallet ni {name} sa 6529 Network: {wallets}.",

@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "無法讀取 6529 Network 上等待你處理的事項。",
   "identityPage.networkClassification": "分類",
   "identityPage.networkDetails": "已簽署的網路詳細資料",
-  "identityPage.networkNotice": "簽署並不驗證連結帳戶的所有權。",
+  "identityPage.networkNotice": "持有者簽署了這些詳細資料。簽署並不驗證連結帳戶的所有權。",
   "identityPage.own.changeHandle": "變更你的代號",
   "identityPage.own.claimHandle": "認領代號",
   "identityPage.own.connectForKey": "若要為此瀏覽器提供金鑰，請在 6529 Network 上連結 {name} 的其中一個錢包：{wallets}。",

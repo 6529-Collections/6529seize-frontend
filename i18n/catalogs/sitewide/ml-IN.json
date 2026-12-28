@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 Network-ൽ നിങ്ങൾക്കായി കാത്തിരിക്കുന്നത് വായിക്കാനായില്ല.",
   "identityPage.networkClassification": "വർഗ്ഗീകരണം",
   "identityPage.networkDetails": "ഒപ്പിട്ട നെറ്റ്‌വർക്ക് വിശദാംശങ്ങൾ",
-  "identityPage.networkNotice": "ഒപ്പിടുന്നത് ലിങ്ക് ചെയ്ത അക്കൗണ്ടിന്റെ ഉടമസ്ഥത പരിശോധിക്കുന്നില്ല.",
+  "identityPage.networkNotice": "ഹോൾഡർ ഈ വിശദാംശങ്ങളിൽ ഒപ്പിട്ടു. ഒപ്പിടുന്നത് ലിങ്ക് ചെയ്ത അക്കൗണ്ടിന്റെ ഉടമസ്ഥത പരിശോധിക്കുന്നില്ല.",
   "identityPage.own.changeHandle": "നിങ്ങളുടെ ഹാൻഡിൽ മാറ്റുക",
   "identityPage.own.claimHandle": "ഒരു ഹാൻഡിൽ ക്ലെയിം ചെയ്യുക",
   "identityPage.own.connectForKey": "ഈ ബ്രൗസറിന് ഒരു കീ നൽകാൻ, 6529 Network-ൽ {name}-ന്റെ വാലറ്റുകളിലൊന്ന് കണക്റ്റ് ചെയ്യുക: {wallets}.",

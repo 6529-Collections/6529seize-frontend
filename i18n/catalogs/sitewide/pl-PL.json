@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Nie udało się odczytać informacji, które czekają na Ciebie w sieci 6529 Network.",
   "identityPage.networkClassification": "Klasyfikacja",
   "identityPage.networkDetails": "Podpisane dane sieci",
-  "identityPage.networkNotice": "Podpis nie weryfikuje własności powiązanego konta.",
+  "identityPage.networkNotice": "Posiadacz podpisał te dane. Podpis nie weryfikuje własności powiązanego konta.",
   "identityPage.own.changeHandle": "Zmień swój handle",
   "identityPage.own.claimHandle": "Zarezerwuj handle",
   "identityPage.own.connectForKey": "Aby przypisać tej przeglądarce klucz, połącz jeden z portfeli {name} w sieci 6529 Network: {wallets}.",

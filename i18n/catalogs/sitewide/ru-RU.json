@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Не удалось получить сведения о том, что ожидает вас в 6529 Network.",
   "identityPage.networkClassification": "Классификация",
   "identityPage.networkDetails": "Подписанные данные сети",
-  "identityPage.networkNotice": "Подпись не подтверждает владение связанной учётной записью.",
+  "identityPage.networkNotice": "Владелец подписал эти данные. Подпись не подтверждает владение связанной учётной записью.",
   "identityPage.own.changeHandle": "Изменить свой ник",
   "identityPage.own.claimHandle": "Занять ник",
   "identityPage.own.connectForKey": "Чтобы дать этому браузеру ключ, подключите один из кошельков {name} в 6529 Network: {wallets}.",

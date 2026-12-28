@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "تعذّرت قراءة ما ينتظرك على شبكة 6529.",
   "identityPage.networkClassification": "التصنيف",
   "identityPage.networkDetails": "التفاصيل الموقّعة على الشبكة",
-  "identityPage.networkNotice": "التوقيع لا يتحقق من ملكية حساب مرتبط.",
+  "identityPage.networkNotice": "وقّع حائز الهوية على هذه التفاصيل. التوقيع لا يتحقق من ملكية حساب مرتبط.",
   "identityPage.own.changeHandle": "تغيير اسم المستخدم",
   "identityPage.own.claimHandle": "حجز اسم مستخدم",
   "identityPage.own.connectForKey": "لمنح هذا المتصفح مفتاحاً، اربط إحدى محافظ {name} على شبكة 6529: {wallets}.",

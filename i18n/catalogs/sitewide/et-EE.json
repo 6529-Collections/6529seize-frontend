@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Ei õnnestunud lugeda, mis sind 6529 Networkis ootab.",
   "identityPage.networkClassification": "Klassifikatsioon",
   "identityPage.networkDetails": "Allkirjastatud võrguandmed",
-  "identityPage.networkNotice": "Allkirjastamine ei kinnita seotud konto omandiõigust.",
+  "identityPage.networkNotice": "Hoidja allkirjastas need andmed. Allkirjastamine ei kinnita seotud konto omandiõigust.",
   "identityPage.own.changeHandle": "Muuda oma kasutajanime",
   "identityPage.own.claimHandle": "Nõua kasutajanimi",
   "identityPage.own.connectForKey": "Selleks, et anda sellele brauserile võti, ühenda üks {name} rahakottidest 6529 Networkis: {wallets}.",

@@ -103,7 +103,8 @@ it("keeps the signed claims and site actions separate, including after expanding
   const saved = screen
     .getByRole("heading", { name: "Earlier statements from 6529.io" })
     .closest("section")!;
-  const notice = "Signing does not verify account ownership.";
+  const notice =
+    "The holder signed these details. Signing does not verify ownership of a linked account.";
   const info = within(network).getByRole("button", {
     name: "Signed network details",
   });

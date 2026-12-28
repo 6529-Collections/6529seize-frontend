@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "อ่านสิ่งที่รอคุณอยู่บน 6529 Network ไม่สำเร็จ",
   "identityPage.networkClassification": "การจัดประเภท",
   "identityPage.networkDetails": "รายละเอียดเครือข่ายที่ลงนามแล้ว",
-  "identityPage.networkNotice": "การลงนามไม่ได้ยืนยันความเป็นเจ้าของของบัญชีที่เชื่อมโยง",
+  "identityPage.networkNotice": "ผู้ถือได้ลงนามในรายละเอียดเหล่านี้แล้ว การลงนามไม่ได้ยืนยันความเป็นเจ้าของของบัญชีที่เชื่อมโยง",
   "identityPage.own.changeHandle": "เปลี่ยน handle ของคุณ",
   "identityPage.own.claimHandle": "จอง handle",
   "identityPage.own.connectForKey": "เพื่อให้เบราว์เซอร์นี้มีคีย์ ให้เชื่อมต่อกระเป๋าเงินใดก็ได้ของ {name} บน 6529 Network: {wallets}",

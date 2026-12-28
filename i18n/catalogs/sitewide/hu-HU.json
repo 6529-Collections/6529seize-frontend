@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Nem sikerült beolvasni, mi vár rád a 6529 Networkön.",
   "identityPage.networkClassification": "Besorolás",
   "identityPage.networkDetails": "Aláírt hálózati adatok",
-  "identityPage.networkNotice": "Az aláírás nem igazolja egy kapcsolt fiók tulajdonjogát.",
+  "identityPage.networkNotice": "A tulajdonos aláírta ezeket az adatokat. Az aláírás nem igazolja egy kapcsolt fiók tulajdonjogát.",
   "identityPage.own.changeHandle": "Felhasználónév módosítása",
   "identityPage.own.claimHandle": "Felhasználónév igénylése",
   "identityPage.own.connectForKey": "Ha kulcsot szeretnél adni ennek a böngészőnek, csatlakoztass egyet {name} tárcái közül a 6529 Networkön: {wallets}.",

@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Neizdevās nolasīt, kas jūs gaida 6529 tīklā.",
   "identityPage.networkClassification": "Klasifikācija",
   "identityPage.networkDetails": "Parakstīta tīkla informācija",
-  "identityPage.networkNotice": "Parakstīšana nepārbauda saistītā konta piederību.",
+  "identityPage.networkNotice": "Turētājs parakstīja šo informāciju. Parakstīšana nepārbauda saistītā konta piederību.",
   "identityPage.own.changeHandle": "Mainīt savu lietotājvārdu",
   "identityPage.own.claimHandle": "Pieprasiet lietotājvārdu",
   "identityPage.own.connectForKey": "Lai šim pārlūkam piešķirtu atslēgu, 6529 tīklā pievienojiet vienu no {name} makiem: {wallets}.",

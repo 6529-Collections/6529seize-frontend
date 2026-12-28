@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 Network에서 확인이 필요한 항목을 읽을 수 없어요.",
   "identityPage.networkClassification": "분류",
   "identityPage.networkDetails": "서명된 네트워크 세부 정보",
-  "identityPage.networkNotice": "서명은 연결된 계정의 소유권을 검증하지 않아요.",
+  "identityPage.networkNotice": "보유자가 이 세부 정보에 서명했어요. 서명은 연결된 계정의 소유권을 검증하지 않아요.",
   "identityPage.own.changeHandle": "핸들 변경",
   "identityPage.own.claimHandle": "핸들 등록",
   "identityPage.own.connectForKey": "이 브라우저에 키를 부여하려면 6529 Network에서 {name}의 지갑 중 하나를 연결하세요: {wallets}.",

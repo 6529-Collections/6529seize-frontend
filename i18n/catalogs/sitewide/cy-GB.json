@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Methu darllen yr hyn sy'n aros amdanoch ar y Rhwydwaith 6529.",
   "identityPage.networkClassification": "Dosbarthiad",
   "identityPage.networkDetails": "Manylion rhwydwaith wedi'u llofnodi",
-  "identityPage.networkNotice": "Nid yw llofnodi yn gwirio perchnogaeth cyfrif cysylltiedig.",
+  "identityPage.networkNotice": "Llofnododd y deiliad y manylion hyn. Nid yw llofnodi yn gwirio perchnogaeth cyfrif cysylltiedig.",
   "identityPage.own.changeHandle": "Newidiwch eich handlen",
   "identityPage.own.claimHandle": "Hawlio handlen",
   "identityPage.own.connectForKey": "I roi allwedd i'r porwr hwn, cysylltwch un o waledi {name} ar y Rhwydwaith 6529: {wallets}.",

@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Kunne ikke lese hva som venter på deg på 6529 Network.",
   "identityPage.networkClassification": "Klassifisering",
   "identityPage.networkDetails": "Signerte nettverksdetaljer",
-  "identityPage.networkNotice": "Signering bekrefter ikke eierskap til en tilknyttet konto.",
+  "identityPage.networkNotice": "Innehaveren signerte disse detaljene. Signering bekrefter ikke eierskap til en tilknyttet konto.",
   "identityPage.own.changeHandle": "Endre brukernavnet ditt",
   "identityPage.own.claimHandle": "Krev et brukernavn",
   "identityPage.own.connectForKey": "For å gi denne nettleseren en nøkkel, koble til en av lommebøkene til {name} på 6529 Network: {wallets}.",

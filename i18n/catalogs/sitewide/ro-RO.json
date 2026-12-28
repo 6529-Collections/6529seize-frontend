@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Nu s-a putut citi ce te așteaptă în 6529 Network.",
   "identityPage.networkClassification": "Clasificare",
   "identityPage.networkDetails": "Detalii de rețea semnate",
-  "identityPage.networkNotice": "Semnarea nu verifică proprietatea unui cont asociat.",
+  "identityPage.networkNotice": "Deținătorul a semnat aceste detalii. Semnarea nu verifică proprietatea unui cont asociat.",
   "identityPage.own.changeHandle": "Schimbă-ți handle-ul",
   "identityPage.own.claimHandle": "Revendică un handle",
   "identityPage.own.connectForKey": "Pentru a oferi acestui browser o cheie, conectează unul dintre portofelele lui {name} în rețeaua 6529: {wallets}.",

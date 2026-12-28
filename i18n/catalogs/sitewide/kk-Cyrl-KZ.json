@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 желісінде сізді күтіп тұрған нәрсені оқу мүмкін болмады.",
   "identityPage.networkClassification": "Жіктеме",
   "identityPage.networkDetails": "Қол қойылған желілік мәліметтер",
-  "identityPage.networkNotice": "Қол қою байланыстырылған тіркелгінің иелігін растамайды.",
+  "identityPage.networkNotice": "Иеленуші осы мәліметтерге қол қойды. Қол қою байланыстырылған тіркелгінің иелігін растамайды.",
   "identityPage.own.changeHandle": "Лақабыңызды өзгерту",
   "identityPage.own.claimHandle": "Лақап алу",
   "identityPage.own.connectForKey": "Бұл браузерге кілт беру үшін {name} иесінің 6529 желісіндегі әмияндарының бірін қосыңыз: {wallets}.",

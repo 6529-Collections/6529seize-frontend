@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Không đọc được các mục đang chờ bạn trên 6529 Network.",
   "identityPage.networkClassification": "Phân loại",
   "identityPage.networkDetails": "Chi tiết mạng đã ký",
-  "identityPage.networkNotice": "Việc ký không xác minh quyền sở hữu một tài khoản liên kết.",
+  "identityPage.networkNotice": "Chủ sở hữu đã ký các chi tiết này. Việc ký không xác minh quyền sở hữu một tài khoản liên kết.",
   "identityPage.own.changeHandle": "Đổi handle của bạn",
   "identityPage.own.claimHandle": "Nhận một handle",
   "identityPage.own.connectForKey": "Để cấp khóa cho trình duyệt này, hãy kết nối một trong các ví của {name} trên 6529 Network: {wallets}.",

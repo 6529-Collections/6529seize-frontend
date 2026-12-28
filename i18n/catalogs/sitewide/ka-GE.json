@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "ვერ წავიკითხეთ, რა გელოდებათ 6529 Network-ზე.",
   "identityPage.networkClassification": "კლასიფიკაცია",
   "identityPage.networkDetails": "ქსელის ხელმოწერილი დეტალები",
-  "identityPage.networkNotice": "ხელმოწერა არ ადასტურებს დაკავშირებული ანგარიშის მფლობელობას.",
+  "identityPage.networkNotice": "მფლობელმა ხელი მოაწერა ამ დეტალებს. ხელმოწერა არ ადასტურებს დაკავშირებული ანგარიშის მფლობელობას.",
   "identityPage.own.changeHandle": "შეცვალეთ თქვენი მეტსახელი",
   "identityPage.own.claimHandle": "მოითხოვეთ მეტსახელი",
   "identityPage.own.connectForKey": "ამ ბრაუზერისთვის გასაღების მისაცემად დააკავშირეთ {name}-ის ერთ-ერთი საფულე 6529 Network-ზე: {wallets}.",

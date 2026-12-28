@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 Network тармагында сизди күтүп турган нерселерди окуй алган жокпуз.",
   "identityPage.networkClassification": "Классификация",
   "identityPage.networkDetails": "Кол коюлган тармак маалыматтары",
-  "identityPage.networkNotice": "Кол коюу байланышкан аккаунттун ээлигин тастыктабайт.",
+  "identityPage.networkNotice": "Ээси бул маалыматтарга кол койду. Кол коюу байланышкан аккаунттун ээлигин тастыктабайт.",
   "identityPage.own.changeHandle": "Хэндлиңизди өзгөртүү",
   "identityPage.own.claimHandle": "Хэндлди талап кылуу",
   "identityPage.own.connectForKey": "Бул браузерге ачкыч берүү үчүн 6529 Network тармагында {name}дин капчыктарынын бирин туташтырыңыз: {wallets}.",

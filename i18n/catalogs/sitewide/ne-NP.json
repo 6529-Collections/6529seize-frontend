@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 Network मा तपाईंको लागि के पर्खिरहेको छ पढ्न सकिएन।",
   "identityPage.networkClassification": "वर्गीकरण",
   "identityPage.networkDetails": "हस्ताक्षर गरिएका नेटवर्क विवरणहरू",
-  "identityPage.networkNotice": "हस्ताक्षर गर्दा जोडिएको खाताको स्वामित्व प्रमाणित हुँदैन।",
+  "identityPage.networkNotice": "धारकले यी विवरणहरूमा हस्ताक्षर गरेका छन्। हस्ताक्षर गर्दा जोडिएको खाताको स्वामित्व प्रमाणित हुँदैन।",
   "identityPage.own.changeHandle": "तपाईंको ह्यान्डल परिवर्तन गर्नुहोस्",
   "identityPage.own.claimHandle": "ह्यान्डल दाबी गर्नुहोस्",
   "identityPage.own.connectForKey": "यो ब्राउजरलाई कुञ्जी दिन, 6529 Network मा {name} का वालेटहरूमध्ये एउटा जोड्नुहोस्: {wallets}।",

@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 નેટવર્ક પર તમારી રાહમાં શું છે તે વાંચી શકાયું નથી.",
   "identityPage.networkClassification": "વર્ગીકરણ",
   "identityPage.networkDetails": "સહી કરેલી નેટવર્ક વિગતો",
-  "identityPage.networkNotice": "સહી કરવાથી લિંક કરેલા ખાતાની માલિકી ચકાસાતી નથી.",
+  "identityPage.networkNotice": "ધારકે આ વિગતો પર સહી કરી છે. સહી કરવાથી લિંક કરેલા ખાતાની માલિકી ચકાસાતી નથી.",
   "identityPage.own.changeHandle": "તમારું હેન્ડલ બદલો",
   "identityPage.own.claimHandle": "હેન્ડલનો દાવો કરો",
   "identityPage.own.connectForKey": "આ બ્રાઉઝરને કી આપવા માટે, 6529 નેટવર્ક પર {name} ના વૉલેટમાંથી એક જોડો: {wallets}.",

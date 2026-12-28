@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "ບໍ່ສາມາດອ່ານສິ່ງທີ່ກຳລັງລໍຖ້າທ່ານຢູ່ເທິງ 6529 Network ໄດ້",
   "identityPage.networkClassification": "ການຈັດປະເພດ",
   "identityPage.networkDetails": "ລາຍລະອຽດເຄືອຂ່າຍທີ່ລົງລາຍເຊັນ",
-  "identityPage.networkNotice": "ການລົງລາຍເຊັນບໍ່ໄດ້ຢືນຢັນຄວາມເປັນເຈົ້າຂອງບັນຊີທີ່ເຊື່ອມຕໍ່.",
+  "identityPage.networkNotice": "ຜູ້ຖືໄດ້ລົງລາຍເຊັນລາຍລະອຽດເຫຼົ່ານີ້ແລ້ວ. ການລົງລາຍເຊັນບໍ່ໄດ້ຢືນຢັນຄວາມເປັນເຈົ້າຂອງບັນຊີທີ່ເຊື່ອມຕໍ່.",
   "identityPage.own.changeHandle": "ປ່ຽນ handle ຂອງທ່ານ",
   "identityPage.own.claimHandle": "ຮຽກເອົາ handle",
   "identityPage.own.connectForKey": "ເພື່ອໃຫ້ບຣາວເຊີນີ້ມີກະແຈ, ເຊື່ອມຕໍ່ໜຶ່ງໃນກະເປົ໋າເງິນຂອງ {name} ເທິງ 6529 Network: {wallets}.",

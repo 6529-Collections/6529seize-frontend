@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 ਨੈੱਟਵਰਕ ਉੱਤੇ ਤੁਹਾਡੀ ਉਡੀਕ ਵਿੱਚ ਜੋ ਕੁਝ ਹੈ, ਉਹ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ।",
   "identityPage.networkClassification": "ਵਰਗੀਕਰਨ",
   "identityPage.networkDetails": "ਸਾਈਨ ਕੀਤੇ ਨੈੱਟਵਰਕ ਵੇਰਵੇ",
-  "identityPage.networkNotice": "ਸਾਈਨ ਕਰਨ ਨਾਲ ਲਿੰਕ ਕੀਤੇ ਖਾਤੇ ਦੀ ਮਾਲਕੀ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੁੰਦੀ।",
+  "identityPage.networkNotice": "ਧਾਰਕ ਨੇ ਇਹ ਵੇਰਵੇ ਸਾਈਨ ਕੀਤੇ ਹਨ। ਸਾਈਨ ਕਰਨ ਨਾਲ ਲਿੰਕ ਕੀਤੇ ਖਾਤੇ ਦੀ ਮਾਲਕੀ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੁੰਦੀ।",
   "identityPage.own.changeHandle": "ਆਪਣਾ ਹੈਂਡਲ ਬਦਲੋ",
   "identityPage.own.claimHandle": "ਹੈਂਡਲ ਦਾ ਦਾਅਵਾ ਕਰੋ",
   "identityPage.own.connectForKey": "ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਨੂੰ ਕੁੰਜੀ ਦੇਣ ਲਈ, 6529 Network ਉੱਤੇ {name} ਦੇ ਵਾਲਿਟਾਂ ਵਿੱਚੋਂ ਇੱਕ ਨਾਲ ਕਨੈਕਟ ਕਰੋ: {wallets}।",

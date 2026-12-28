@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "No s'ha pogut llegir què t'espera a la 6529 Network.",
   "identityPage.networkClassification": "Classificació",
   "identityPage.networkDetails": "Detalls de la xarxa signats",
-  "identityPage.networkNotice": "Signar no verifica la propietat d'un compte vinculat.",
+  "identityPage.networkNotice": "El titular ha signat aquests detalls. Signar no verifica la propietat d'un compte vinculat.",
   "identityPage.own.changeHandle": "Canvia el teu identificador",
   "identityPage.own.claimHandle": "Reclama un identificador",
   "identityPage.own.connectForKey": "Per donar una clau a aquest navegador, connecta una de les carteres de {name} a la 6529 Network: {wallets}.",

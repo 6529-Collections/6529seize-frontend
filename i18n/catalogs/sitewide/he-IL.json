@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "לא ניתן היה לקרוא מה ממתין לך ברשת 6529.",
   "identityPage.networkClassification": "סיווג",
   "identityPage.networkDetails": "פרטי רשת חתומים",
-  "identityPage.networkNotice": "חתימה אינה מאמתת בעלות על חשבון מקושר.",
+  "identityPage.networkNotice": "המחזיק חתם על פרטים אלה. חתימה אינה מאמתת בעלות על חשבון מקושר.",
   "identityPage.own.changeHandle": "שינוי שם המשתמש",
   "identityPage.own.claimHandle": "תביעת שם משתמש",
   "identityPage.own.connectForKey": "כדי להעניק לדפדפן זה מפתח, יש לחבר אחד מהארנקים של {name} ברשת 6529: {wallets}.",

@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 نیٹ ورک پر آپ کے منتظر امور نہیں پڑھے جا سکے۔",
   "identityPage.networkClassification": "درجہ بندی",
   "identityPage.networkDetails": "دستخط شدہ نیٹ ورک تفصیلات",
-  "identityPage.networkNotice": "دستخط کرنے سے کسی منسلک اکاؤنٹ کی ملکیت کی تصدیق نہیں ہوتی۔",
+  "identityPage.networkNotice": "ہولڈر نے ان تفصیلات پر دستخط کیے ہیں۔ دستخط کرنے سے کسی منسلک اکاؤنٹ کی ملکیت کی تصدیق نہیں ہوتی۔",
   "identityPage.own.changeHandle": "اپنا ہینڈل تبدیل کریں",
   "identityPage.own.claimHandle": "ہینڈل حاصل کریں",
   "identityPage.own.connectForKey": "اس براؤزر کو کلید دینے کے لیے، 6529 نیٹ ورک پر {name} کے والیٹس میں سے ایک منسلک کریں: {wallets}۔",

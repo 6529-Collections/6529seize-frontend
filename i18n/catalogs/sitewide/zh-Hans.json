@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "无法读取 6529 Network 上等待你处理的事项。",
   "identityPage.networkClassification": "分类",
   "identityPage.networkDetails": "已签名的网络详情",
-  "identityPage.networkNotice": "签署并不验证关联账户的所有权。",
+  "identityPage.networkNotice": "持有人已签署这些详情。签署并不验证关联账户的所有权。",
   "identityPage.own.changeHandle": "更改你的用户名",
   "identityPage.own.claimHandle": "认领用户名",
   "identityPage.own.connectForKey": "要为此浏览器授予密钥，请在 6529 Network 上连接 {name} 的某个钱包：{wallets}。",

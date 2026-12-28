@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Kon niet lezen wat op het 6529-netwerk op je wacht.",
   "identityPage.networkClassification": "Classificatie",
   "identityPage.networkDetails": "Ondertekende netwerkgegevens",
-  "identityPage.networkNotice": "Ondertekening verifieert geen eigendom van een gekoppeld account.",
+  "identityPage.networkNotice": "De houder heeft deze gegevens ondertekend. Ondertekening verifieert geen eigendom van een gekoppeld account.",
   "identityPage.own.changeHandle": "Je handle wijzigen",
   "identityPage.own.claimHandle": "Een handle claimen",
   "identityPage.own.connectForKey": "Om deze browser een sleutel te geven, verbind je een van de wallets van {name} op het 6529-netwerk: {wallets}.",

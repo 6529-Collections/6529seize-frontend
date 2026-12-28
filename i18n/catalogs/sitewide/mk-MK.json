@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Не можев да прочитам што те чека на мрежата 6529.",
   "identityPage.networkClassification": "Класификација",
   "identityPage.networkDetails": "Потпишани детали за мрежата",
-  "identityPage.networkNotice": "Потписот не ја потврдува сопственоста на поврзана сметка.",
+  "identityPage.networkNotice": "Носителот ги потпиша овие детали. Потписот не ја потврдува сопственоста на поврзана сметка.",
   "identityPage.own.changeHandle": "Смени го твоето корисничко име",
   "identityPage.own.claimHandle": "Побарај корисничко име",
   "identityPage.own.connectForKey": "За да му дадеш на овој прелистувач клуч, поврзи еден од паричниците на {name} на мрежата 6529: {wallets}.",

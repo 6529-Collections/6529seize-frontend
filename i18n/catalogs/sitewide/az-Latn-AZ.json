@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 Network üzrə sizi gözləyənlər oxuna bilmədi.",
   "identityPage.networkClassification": "Təsnifat",
   "identityPage.networkDetails": "İmzalanmış şəbəkə təfərrüatları",
-  "identityPage.networkNotice": "İmzalama bağlı hesabın mülkiyyətini təsdiqləmir.",
+  "identityPage.networkNotice": "Sahib bu təfərrüatları imzalayıb. İmzalama bağlı hesabın mülkiyyətini təsdiqləmir.",
   "identityPage.own.changeHandle": "İstifadəçi adınızı dəyişin",
   "identityPage.own.claimHandle": "İstifadəçi adı tələb edin",
   "identityPage.own.connectForKey": "Bu brauzerə açar vermək üçün {name} adlı kimliyin 6529 Network üzrə cüzdanlarından birini qoşun: {wallets}.",

@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Չհաջողվեց կարդալ, թե ինչն է ձեզ սպասում 6529 Network-ում։",
   "identityPage.networkClassification": "Դասակարգում",
   "identityPage.networkDetails": "Ստորագրված ցանցային տվյալներ",
-  "identityPage.networkNotice": "Ստորագրումը չի հաստատում կապակցված հաշվի սեփականությունը։",
+  "identityPage.networkNotice": "Պահողը ստորագրել է այս տվյալները։ Ստորագրումը չի հաստատում կապակցված հաշվի սեփականությունը։",
   "identityPage.own.changeHandle": "Փոխել ձեր կեղծանունը",
   "identityPage.own.claimHandle": "Պահանջել կեղծանուն",
   "identityPage.own.connectForKey": "Այս զննարկիչին բանալի տալու համար 6529 Network-ում միացրեք {name}-ի դրամապանակներից մեկը՝ {wallets}։",

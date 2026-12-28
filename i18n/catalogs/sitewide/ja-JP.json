@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 Networkであなたを待っている内容を読み取れませんでした。",
   "identityPage.networkClassification": "分類",
   "identityPage.networkDetails": "署名済みのネットワーク詳細",
-  "identityPage.networkNotice": "署名はリンクされたアカウントの所有権を検証するものではありません。",
+  "identityPage.networkNotice": "保持者がこれらの詳細に署名しました。署名はリンクされたアカウントの所有権を検証するものではありません。",
   "identityPage.own.changeHandle": "ハンドルを変更",
   "identityPage.own.claimHandle": "ハンドルを申請",
   "identityPage.own.connectForKey": "このブラウザにキーを付与するには、6529 Network上で{name}のウォレットのいずれかを接続します: {wallets}。",

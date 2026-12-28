@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Gat ekki lesið það sem bíður þín á 6529 netinu.",
   "identityPage.networkClassification": "Flokkun",
   "identityPage.networkDetails": "Undirritaðar upplýsingar á netkerfinu",
-  "identityPage.networkNotice": "Undirskrift staðfestir ekki eignarhald á tengdum reikningi.",
+  "identityPage.networkNotice": "Handhafinn skrifaði undir þessar upplýsingar. Undirskrift staðfestir ekki eignarhald á tengdum reikningi.",
   "identityPage.own.changeHandle": "Breyttu notendanafninu þínu",
   "identityPage.own.claimHandle": "Sækja notendanafn",
   "identityPage.own.connectForKey": "Til að gefa þessum vafra lykil skaltu tengja eitt af veskjum {name} á 6529 netinu: {wallets}.",

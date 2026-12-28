@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "خواندن موارد در انتظار شما در شبکه 6529 امکان‌پذیر نبود.",
   "identityPage.networkClassification": "دسته‌بندی",
   "identityPage.networkDetails": "جزئیات امضاشده شبکه",
-  "identityPage.networkNotice": "امضا کردن مالکیت یک حساب متصل را تأیید نمی‌کند.",
+  "identityPage.networkNotice": "دارنده این جزئیات را امضا کرده است. امضا کردن مالکیت یک حساب متصل را تأیید نمی‌کند.",
   "identityPage.own.changeHandle": "تغییر نام کاربری خود",
   "identityPage.own.claimHandle": "ثبت یک نام کاربری",
   "identityPage.own.connectForKey": "برای دادن کلید به این مرورگر، یکی از کیف‌پول‌های {name} را در شبکه 6529 متصل کنید: {wallets}.",

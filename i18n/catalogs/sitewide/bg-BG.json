@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Не можа да се прочете какво ви очаква в мрежата 6529.",
   "identityPage.networkClassification": "Класификация",
   "identityPage.networkDetails": "Подписани данни в мрежата",
-  "identityPage.networkNotice": "Подписването не потвърждава собствеността върху свързан акаунт.",
+  "identityPage.networkNotice": "Притежателят подписа тези данни. Подписването не потвърждава собствеността върху свързан акаунт.",
   "identityPage.own.changeHandle": "Променете потребителското си име",
   "identityPage.own.claimHandle": "Заявете потребителско име",
   "identityPage.own.connectForKey": "За да дадете на този браузър ключ, свържете един от портфейлите на {name} в мрежата 6529: {wallets}.",

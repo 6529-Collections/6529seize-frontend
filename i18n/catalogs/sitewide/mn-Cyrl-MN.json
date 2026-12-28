@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 Network дээр таныг хүлээж буй зүйлийг уншиж чадсангүй.",
   "identityPage.networkClassification": "Ангилал",
   "identityPage.networkDetails": "Гарын үсэг зурсан сүлжээний дэлгэрэнгүй мэдээлэл",
-  "identityPage.networkNotice": "Гарын үсэг зурах нь холбогдсон бүртгэлийн эзэмшлийг баталгаажуулахгүй.",
+  "identityPage.networkNotice": "Эзэмшигч эдгээр дэлгэрэнгүй мэдээлэлд гарын үсэг зурсан. Гарын үсэг зурах нь холбогдсон бүртгэлийн эзэмшлийг баталгаажуулахгүй.",
   "identityPage.own.changeHandle": "Хэрэглэгчийн нэрээ өөрчлөх",
   "identityPage.own.claimHandle": "Хэрэглэгчийн нэр авах",
   "identityPage.own.connectForKey": "Энэ хөтөчдөд түлхүүр өгөхийн тулд {name}-ийн 6529 Network дээрх түрийвчнүүдийн аль нэгийг холбоно уу: {wallets}.",

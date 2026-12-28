@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 Network හි ඔබ වෙනුවෙන් බලා සිටින දේ කියවිය නොහැකි විය.",
   "identityPage.networkClassification": "වර්ගීකරණය",
   "identityPage.networkDetails": "අත්සන් කළ ජාල විස්තර",
-  "identityPage.networkNotice": "අත්සන් කිරීම සම්බන්ධිත ගිණුමක හිමිකාරිත්වය තහවුරු නොකරයි.",
+  "identityPage.networkNotice": "මෙම විස්තර හිමිකරු අත්සන් කළේය. අත්සන් කිරීම සම්බන්ධිත ගිණුමක හිමිකාරිත්වය තහවුරු නොකරයි.",
   "identityPage.own.changeHandle": "ඔබේ අතනාමය වෙනස් කරන්න",
   "identityPage.own.claimHandle": "අතනාමයක් හිමිකම් කියන්න",
   "identityPage.own.connectForKey": "මෙම බ්‍රව්සරයට යතුරක් ලබා දීමට, 6529 Network හි {name} හි පසුම්බියක් සම්බන්ධ කරන්න: {wallets}.",

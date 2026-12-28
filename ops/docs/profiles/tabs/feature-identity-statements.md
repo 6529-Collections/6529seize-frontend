@@ -8,7 +8,9 @@ look on the right. On mobile, select `ID Statements`.
 When both sources are present, `Signed on the 6529 Network` appears above
 `Earlier statements from 6529.io`. The holder’s classification appears below
 the signed heading when available. Tap, hover over or focus the info icon
-beside that heading to read the notice. Signing does not verify account ownership.
+beside that heading to read the notice.
+
+> The holder signed these details. Signing does not verify ownership of a linked account.
 
 If a statement appears in both lists, select `Show` to see the matching
 6529.io entry. Other 6529.io statements stay visible.

@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Nuk u arrit të lexohej çfarë ju pret në 6529 Network.",
   "identityPage.networkClassification": "Klasifikimi",
   "identityPage.networkDetails": "Detajet e nënshkruara të rrjetit",
-  "identityPage.networkNotice": "Nënshkrimi nuk verifikon pronësinë e një llogarie të lidhur.",
+  "identityPage.networkNotice": "Mbajtësi i ka nënshkruar këto detaje. Nënshkrimi nuk verifikon pronësinë e një llogarie të lidhur.",
   "identityPage.own.changeHandle": "Ndryshoni handle-n tuaj",
   "identityPage.own.claimHandle": "Kërkoni një handle",
   "identityPage.own.connectForKey": "Për t’i dhënë këtij shfletuesi një çelës, lidhni një nga portofolët e {name} në rrjetin 6529: {wallets}.",

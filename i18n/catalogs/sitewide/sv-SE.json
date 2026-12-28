@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Kunde inte läsa vad som väntar på dig på 6529 Network.",
   "identityPage.networkClassification": "Klassificering",
   "identityPage.networkDetails": "Signerade nätverksuppgifter",
-  "identityPage.networkNotice": "Signering verifierar inte ägandet av ett länkat konto.",
+  "identityPage.networkNotice": "Innehavaren har signerat dessa uppgifter. Signering verifierar inte ägandet av ett länkat konto.",
   "identityPage.own.changeHandle": "Ändra ditt användarnamn",
   "identityPage.own.claimHandle": "Gör anspråk på ett användarnamn",
   "identityPage.own.connectForKey": "För att ge den här webbläsaren en nyckel, anslut en av {name}s plånböcker på 6529 Network: {wallets}.",

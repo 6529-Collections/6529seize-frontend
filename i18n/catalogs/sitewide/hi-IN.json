@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 Network पर आपकी प्रतीक्षा में क्या है, वह पढ़ा नहीं जा सका।",
   "identityPage.networkClassification": "वर्गीकरण",
   "identityPage.networkDetails": "हस्ताक्षरित नेटवर्क विवरण",
-  "identityPage.networkNotice": "हस्ताक्षर करना लिंक किए गए खाते के स्वामित्व की पुष्टि नहीं करता।",
+  "identityPage.networkNotice": "धारक ने इन विवरणों पर हस्ताक्षर किए हैं। हस्ताक्षर करना लिंक किए गए खाते के स्वामित्व की पुष्टि नहीं करता।",
   "identityPage.own.changeHandle": "अपना हैंडल बदलें",
   "identityPage.own.claimHandle": "हैंडल का दावा करें",
   "identityPage.own.connectForKey": "इस ब्राउज़र को कुंजी देने के लिए, 6529 Network पर {name} के किसी एक वॉलेट को कनेक्ट करें: {wallets}।",

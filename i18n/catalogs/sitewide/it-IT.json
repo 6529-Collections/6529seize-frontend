@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Impossibile leggere ciò che ti attende sulla 6529 Network.",
   "identityPage.networkClassification": "Classificazione",
   "identityPage.networkDetails": "Dettagli firmati della rete",
-  "identityPage.networkNotice": "La firma non verifica la proprietà di un account collegato.",
+  "identityPage.networkNotice": "Il titolare ha firmato questi dettagli. La firma non verifica la proprietà di un account collegato.",
   "identityPage.own.changeHandle": "Cambia il tuo handle",
   "identityPage.own.claimHandle": "Richiedi un handle",
   "identityPage.own.connectForKey": "Per dare a questo browser una chiave, connetti uno dei wallet di {name} sulla 6529 Network: {wallets}.",

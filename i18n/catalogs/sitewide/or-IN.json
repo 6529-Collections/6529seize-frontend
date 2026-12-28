@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 Network ରେ ଆପଣଙ୍କ ପାଇଁ ଯାହା ଅପେକ୍ଷା କରୁଛି, ତାହା ପଢ଼ାଯାଇପାରିଲା ନାହିଁ।",
   "identityPage.networkClassification": "ବର୍ଗୀକରଣ",
   "identityPage.networkDetails": "ସାଇନ୍ କରାଯାଇଥିବା ନେଟୱାର୍କ ବିବରଣୀ",
-  "identityPage.networkNotice": "ସ୍ୱାକ୍ଷର କରିବା ଦ୍ୱାରା ସଂଯୁକ୍ତ ଆକାଉଣ୍ଟର ମାଲିକାନା ଯାଞ୍ଚ ହୁଏ ନାହିଁ।",
+  "identityPage.networkNotice": "ଧାରକ ଏହି ବିବରଣୀଗୁଡ଼ିକ ସ୍ୱାକ୍ଷର କରିଛନ୍ତି। ସ୍ୱାକ୍ଷର କରିବା ଦ୍ୱାରା ସଂଯୁକ୍ତ ଆକାଉଣ୍ଟର ମାଲିକାନା ଯାଞ୍ଚ ହୁଏ ନାହିଁ।",
   "identityPage.own.changeHandle": "ଆପଣଙ୍କ ହ୍ୟାଣ୍ଡଲ୍ ପରିବର୍ତ୍ତନ କରନ୍ତୁ",
   "identityPage.own.claimHandle": "ଏକ ହ୍ୟାଣ୍ଡଲ୍ ଦାବି କରନ୍ତୁ",
   "identityPage.own.connectForKey": "ଏହି ବ୍ରାଉଜରକୁ ଏକ କୀ ଦେବା ପାଇଁ, 6529 Network ରେ {name} ର ଗୋଟିଏ ୱାଲେଟ୍ ସଂଯୋଗ କରନ୍ତୁ: {wallets}।",

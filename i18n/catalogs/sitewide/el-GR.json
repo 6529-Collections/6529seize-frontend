@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Δεν ήταν δυνατή η ανάγνωση όσων περιμένουν εσάς στο 6529 Network.",
   "identityPage.networkClassification": "Ταξινόμηση",
   "identityPage.networkDetails": "Υπογεγραμμένα στοιχεία δικτύου",
-  "identityPage.networkNotice": "Η υπογραφή δεν επαληθεύει την κυριότητα ενός συνδεδεμένου λογαριασμού.",
+  "identityPage.networkNotice": "Ο κάτοχος υπέγραψε αυτά τα στοιχεία. Η υπογραφή δεν επαληθεύει την κυριότητα ενός συνδεδεμένου λογαριασμού.",
   "identityPage.own.changeHandle": "Αλλαγή του handle σας",
   "identityPage.own.claimHandle": "Διεκδίκηση handle",
   "identityPage.own.connectForKey": "Για να δοθεί σε αυτό το πρόγραμμα περιήγησης ένα κλειδί, συνδέστε ένα από τα πορτοφόλια του {name} στο 6529 Network: {wallets}.",

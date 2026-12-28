@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Imeshindikana kusoma kinachokusubiri kwenye Mtandao wa 6529.",
   "identityPage.networkClassification": "Uainishaji",
   "identityPage.networkDetails": "Maelezo ya mtandao yaliyosainiwa",
-  "identityPage.networkNotice": "Kusaini hakuthibitishi umiliki wa akaunti iliyounganishwa.",
+  "identityPage.networkNotice": "Mmiliki alisaini maelezo haya. Kusaini hakuthibitishi umiliki wa akaunti iliyounganishwa.",
   "identityPage.own.changeHandle": "Badilisha jina lako la mtumiaji",
   "identityPage.own.claimHandle": "Dai jina la mtumiaji",
   "identityPage.own.connectForKey": "Ili kukipa kivinjari hiki ufunguo, unganisha moja ya pochi za {name} kwenye Mtandao wa 6529: {wallets}.",

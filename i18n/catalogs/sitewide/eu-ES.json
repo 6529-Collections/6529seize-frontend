@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Ezin izan da irakurri zer dagoen zure zain 6529 sarean.",
   "identityPage.networkClassification": "Sailkapena",
   "identityPage.networkDetails": "Sareko xehetasun sinatuak",
-  "identityPage.networkNotice": "Sinatzeak ez du egiaztatzen lotutako kontu baten jabetza.",
+  "identityPage.networkNotice": "Titularrak xehetasun hauek sinatu ditu. Sinatzeak ez du egiaztatzen lotutako kontu baten jabetza.",
   "identityPage.own.changeHandle": "Aldatu zure erabiltzaile-izena",
   "identityPage.own.claimHandle": "Eskatu erabiltzaile-izen bat",
   "identityPage.own.connectForKey": "Nabigatzaile honi gako bat emateko, konektatu {name} identitatearen 6529 sareko zorroetako bat: {wallets}.",

@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Kon nie lees wat op die 6529-netwerk vir jou wag nie.",
   "identityPage.networkClassification": "Klassifikasie",
   "identityPage.networkDetails": "Ondertekende netwerkbesonderhede",
-  "identityPage.networkNotice": "Ondertekening verifieer nie eienaarskap van ’n gekoppelde rekening nie.",
+  "identityPage.networkNotice": "Die houer het hierdie besonderhede onderteken. Ondertekening verifieer nie eienaarskap van ’n gekoppelde rekening nie.",
   "identityPage.own.changeHandle": "Verander jou handle",
   "identityPage.own.claimHandle": "Eis 'n handle",
   "identityPage.own.connectForKey": "Om hierdie blaaier 'n sleutel te gee, koppel een van {name} se beursies op die 6529-netwerk: {wallets}.",

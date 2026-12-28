@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 Network-இல் உங்களுக்காகக் காத்திருப்பதைப் படிக்க முடியவில்லை.",
   "identityPage.networkClassification": "வகைப்பாடு",
   "identityPage.networkDetails": "கையொப்பமிடப்பட்ட நெட்வொர்க் விவரங்கள்",
-  "identityPage.networkNotice": "கையொப்பமிடுவது இணைக்கப்பட்ட கணக்கின் உரிமையைச் சரிபார்க்காது.",
+  "identityPage.networkNotice": "வைத்திருப்பவர் இந்த விவரங்களில் கையொப்பமிட்டுள்ளார். கையொப்பமிடுவது இணைக்கப்பட்ட கணக்கின் உரிமையைச் சரிபார்க்காது.",
   "identityPage.own.changeHandle": "உங்கள் ஹேண்டிலை மாற்றவும்",
   "identityPage.own.claimHandle": "ஒரு ஹேண்டிலை உரிமை கோரவும்",
   "identityPage.own.connectForKey": "இந்த உலாவிக்கு ஒரு விசையை வழங்க, 6529 Network-இல் {name}-இன் வாலட்களில் ஒன்றை இணைக்கவும்: {wallets}.",

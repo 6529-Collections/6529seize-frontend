@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 Network’da sizni kutayotgan narsalarni o‘qib bo‘lmadi.",
   "identityPage.networkClassification": "Tasnif",
   "identityPage.networkDetails": "Imzolangan tarmoq tafsilotlari",
-  "identityPage.networkNotice": "Imzolash bog‘langan hisobga egalikni tasdiqlamaydi.",
+  "identityPage.networkNotice": "Egasi bu tafsilotlarni imzolagan. Imzolash bog‘langan hisobga egalikni tasdiqlamaydi.",
   "identityPage.own.changeHandle": "Handle’ingizni o‘zgartiring",
   "identityPage.own.claimHandle": "Handle olish",
   "identityPage.own.connectForKey": "Bu brauzerga kalit berish uchun {name}ning 6529 Network’dagi hamyonlaridan birini ulang: {wallets}.",

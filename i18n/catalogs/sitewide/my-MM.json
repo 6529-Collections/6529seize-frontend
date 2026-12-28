@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "6529 ကွန်ရက်ပေါ်တွင် သင့်အတွက် စောင့်နေသည့်အရာကို ဖတ်၍မရပါ။",
   "identityPage.networkClassification": "ခွဲခြားသတ်မှတ်ချက်",
   "identityPage.networkDetails": "လက်မှတ်ထိုးထားသော ကွန်ရက်အသေးစိတ်အချက်အလက်များ",
-  "identityPage.networkNotice": "လက်မှတ်ထိုးခြင်းသည် ချိတ်ဆက်ထားသော အကောင့်တစ်ခု၏ ပိုင်ဆိုင်မှုကို အတည်ပြုခြင်း မဟုတ်ပါ။",
+  "identityPage.networkNotice": "ပိုင်ဆိုင်သူက ဤအသေးစိတ်အချက်အလက်များကို လက်မှတ်ထိုးထားသည်။ လက်မှတ်ထိုးခြင်းသည် ချိတ်ဆက်ထားသော အကောင့်တစ်ခု၏ ပိုင်ဆိုင်မှုကို အတည်ပြုခြင်း မဟုတ်ပါ။",
   "identityPage.own.changeHandle": "သင့် handle ကို ပြောင်းပါ",
   "identityPage.own.claimHandle": "handle တစ်ခု ရယူပါ",
   "identityPage.own.connectForKey": "ဤဘရောက်ဇာကို သော့တစ်ခု ပေးရန် 6529 ကွန်ရက်ပေါ်ရှိ {name} ၏ ဝေါလက်တစ်ခုကို ချိတ်ဆက်ပါ- {wallets}။",

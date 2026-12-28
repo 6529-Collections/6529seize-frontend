@@ -8542,7 +8542,7 @@
   "identityPage.needs.readError": "Impossible de lire ce qui demande votre attention sur le 6529 Network.",
   "identityPage.networkClassification": "Classification",
   "identityPage.networkDetails": "Détails signés du réseau",
-  "identityPage.networkNotice": "La signature ne vérifie pas la propriété d'un compte lié.",
+  "identityPage.networkNotice": "Le détenteur a signé ces détails. La signature ne vérifie pas la propriété d'un compte lié.",
   "identityPage.own.changeHandle": "Modifier votre pseudo",
   "identityPage.own.claimHandle": "Réclamer un pseudo",
   "identityPage.own.connectForKey": "Pour donner une clé à ce navigateur, connectez l'un des portefeuilles de {name} sur le 6529 Network : {wallets}.",

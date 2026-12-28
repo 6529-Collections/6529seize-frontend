@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Akukwazekanga ukufunda lokho okukulindile ku-6529 Network.",
   "identityPage.networkClassification": "Isigaba",
   "identityPage.networkDetails": "Imininingwane yenethiwekhi esayiniwe",
-  "identityPage.networkNotice": "Ukusayina akukwazisi ubunikazi be-akhawunti exhunyiwe.",
+  "identityPage.networkNotice": "Umnikazi wasayina le mininingwane. Ukusayina akukwazisi ubunikazi be-akhawunti exhunyiwe.",
   "identityPage.own.changeHandle": "Shintsha i-handle yakho",
   "identityPage.own.claimHandle": "Funa i-handle",
   "identityPage.own.connectForKey": "Ukuze unikeze lesi siphequluli ukhiye, xhuma elinye lamawalidi ka-{name} ku-6529 Network: {wallets}.",

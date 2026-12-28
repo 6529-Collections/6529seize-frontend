@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Tidak dapat membaca perkara yang menunggu anda pada Rangkaian 6529.",
   "identityPage.networkClassification": "Klasifikasi",
   "identityPage.networkDetails": "Butiran rangkaian yang ditandatangani",
-  "identityPage.networkNotice": "Penandatanganan tidak mengesahkan pemilikan akaun yang dipautkan.",
+  "identityPage.networkNotice": "Pemegang menandatangani butiran ini. Penandatanganan tidak mengesahkan pemilikan akaun yang dipautkan.",
   "identityPage.own.changeHandle": "Tukar handle anda",
   "identityPage.own.claimHandle": "Tuntut handle",
   "identityPage.own.connectForKey": "Untuk memberi pelayar ini kunci, sambungkan salah satu dompet {name} pada Rangkaian 6529: {wallets}.",

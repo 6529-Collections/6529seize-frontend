@@ -8802,7 +8802,7 @@
   "identityPage.needs.readError": "Nije moguće pročitati što vas čeka na 6529 mreži.",
   "identityPage.networkClassification": "Klasifikacija",
   "identityPage.networkDetails": "Potpisani podaci mreže",
-  "identityPage.networkNotice": "Potpis ne potvrđuje vlasništvo nad povezanim računom.",
+  "identityPage.networkNotice": "Nositelj je potpisao ove detalje. Potpis ne potvrđuje vlasništvo nad povezanim računom.",
   "identityPage.own.changeHandle": "Promijenite svoj nadimak",
   "identityPage.own.claimHandle": "Zatražite nadimak",
   "identityPage.own.connectForKey": "Da biste ovom pregledniku dali ključ, povežite jedan od novčanika korisnika {name} na 6529 mreži: {wallets}.",
