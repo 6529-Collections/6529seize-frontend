@@ -82,6 +82,21 @@ describe("IntentLink", () => {
       idleHost.requestIdleCallback = originalRequestIdleCallback;
     });
 
+    // First: a page settles once, so later tests start already settled.
+    it("cancels when it is turned off or removed first", () => {
+      const { rerender, unmount } = render(
+        <IntentLink href="/waves" prefetchWhenIdle>
+          Waves
+        </IntentLink>
+      );
+      rerender(<IntentLink href="/waves">Waves</IntentLink>);
+      act(() => jest.advanceTimersByTime(10_000));
+
+      expect(requestIdleCallback).not.toHaveBeenCalled();
+      expect(link()).toHaveAttribute("data-prefetch", "false");
+      unmount();
+    });
+
     it("prefetches two seconds after load, once the browser is idle", () => {
       render(
         <IntentLink href="/waves" prefetchWhenIdle>
@@ -97,20 +112,6 @@ describe("IntentLink", () => {
 
       act(() => requestIdleCallback.mock.calls[0][0]());
       expect(link()).toHaveAttribute("data-prefetch", "null");
-    });
-
-    it("cancels when it is turned off or removed first", () => {
-      const { rerender, unmount } = render(
-        <IntentLink href="/waves" prefetchWhenIdle>
-          Waves
-        </IntentLink>
-      );
-      rerender(<IntentLink href="/waves">Waves</IntentLink>);
-      act(() => jest.advanceTimersByTime(10_000));
-
-      expect(requestIdleCallback).not.toHaveBeenCalled();
-      expect(link()).toHaveAttribute("data-prefetch", "false");
-      unmount();
     });
   });
 });

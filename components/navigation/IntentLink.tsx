@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "@/components/navigation/IntentLink";
+import Link from "next/link";
 import { type ComponentProps, useState } from "react";
 
 import { useAfterStartup } from "@/hooks/useAfterStartup";
 
-export type IntentLinkProps = Omit<ComponentProps<typeof Link>, "prefetch"> & {
+type IntentLinkProps = Omit<ComponentProps<typeof Link>, "prefetch"> & {
   // Also prefetches once the page has settled, without waiting for intent.
   readonly prefetchWhenIdle?: boolean | undefined;
 };
