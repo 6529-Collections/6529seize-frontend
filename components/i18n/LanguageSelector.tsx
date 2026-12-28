@@ -111,6 +111,8 @@ export default function LanguageSelector({
             ref={button}
             type="button"
             onKeyDown={(event) => {
+              // Keep the list's opening key out of sidebar shortcuts.
+              if (event.key === "ArrowDown") event.stopPropagation();
               if (event.key === "Enter") {
                 event.preventDefault();
                 // Headless UI ignores clicks after a mouse press. Use its

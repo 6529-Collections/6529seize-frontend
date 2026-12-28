@@ -3071,6 +3071,14 @@ test.describe("Sidebar language preference", () => {
       await expectNoHorizontalOverflow(page);
       await trigger.click();
       await expect(choice).toHaveAttribute("aria-selected", "true");
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(choices).toBeFocused();
+      await expect(choice).toBeInViewport();
+      const optionId = await choice.getAttribute("id");
+      if (!optionId) throw new Error("Missing language option ID");
+      await expect(choices).toHaveAttribute("aria-activedescendant", optionId);
     }
     // Uzbek moved into the Latin alphabet. Reach it by keyboard typeahead.
     await page.keyboard.press("o");
