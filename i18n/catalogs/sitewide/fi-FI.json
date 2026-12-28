@@ -20960,7 +20960,7 @@
   "user.profile.identity.statements.primarySuccess": "Ensisijainen osoite asetettu.",
   "user.profile.identity.statements.retry": "Yritä uudelleen",
   "user.profile.identity.statements.save": "Tallenna",
-  "user.profile.identity.statements.savedOnSite": "Aiemmat lausumat 6529.io-sivustolta",
+  "user.profile.identity.statements.savedOnSite": "Profiilin aiemmat lausumat",
   "user.profile.identity.statements.selectPlatform": "Valitse alusta",
   "user.profile.identity.statements.setPrimary": "Aseta ensisijaiseksi",
   "user.profile.identity.statements.settingPrimary": "Asetetaan ensisijaiseksi",
