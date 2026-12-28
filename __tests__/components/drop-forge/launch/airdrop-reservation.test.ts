@@ -300,8 +300,13 @@ describe("releasing an unsigned reservation", () => {
     });
     await opened;
 
-    // Model the browser discarding the original tab and its held lock.
+    // Model the browser discarding the original tab and both its locks.
     await locks.request(first.lockName, { steal: true }, () => undefined);
+    await locks.request(
+      "drop-forge:airdrop-evidence:" + interruptedId,
+      { steal: true },
+      () => undefined
+    );
     await firstOutcome;
 
     second.send.mockRejectedValueOnce(new Error("Wallet activity changed"));
@@ -376,10 +381,13 @@ describe("releasing an unsigned reservation", () => {
   });
 
   it("keeps the recovery marker visible to a second tab when saving and registering the hash both fail", async () => {
-    installLocks(createFakeLocks());
+    const locks = createFakeLocks();
+    installLocks(locks);
     const recoveryId = "storage-quota";
+    const evidenceLock = "drop-forge:airdrop-evidence:" + recoveryId;
     const first = setup();
     const second = { ...setup(), id: recoveryId };
+    const anotherBatch = { ...setup(), id: "independent-batch" };
     first.send
       .mockResolvedValueOnce({ lease_id: recoveryId, reservations: [] })
       .mockRejectedValueOnce(new Error("offline"));
@@ -407,8 +415,72 @@ describe("releasing an unsigned reservation", () => {
         await expect(abandonFromSecondTab(second)).rejects.toThrow("reserved");
       });
       expect(second.send).not.toHaveBeenCalled();
+      expect(locks.isHeld(evidenceLock)).toBe(true);
+      await abandonReservedAirdrop(anotherBatch);
+      expect(anotherBatch.send).toHaveBeenCalledWith({
+        operation: Op.AbandonAirdrop,
+        lease_id: anotherBatch.id,
+      });
+
+      first.send.mockResolvedValueOnce({
+        lease_id: recoveryId,
+        reservations: [
+          { ...row, id: recoveryId, hash, state: State.Confirmed },
+        ],
+      });
+      await recoverAirdrops(first.send, "retry");
+      const acquiredAfterRecovery = jest.fn();
+      await locks.request(
+        evidenceLock,
+        { signal: AbortSignal.timeout(1000) },
+        acquiredAfterRecovery
+      );
+      expect(acquiredAfterRecovery).toHaveBeenCalledTimes(1);
     } finally {
       set.mockRestore();
+    }
+  });
+
+  it("keeps the original wallet error if browser storage cannot revoke the prompt", async () => {
+    const locks = createFakeLocks();
+    installLocks(locks);
+    const recoveryId = "wallet-error-without-storage";
+    const request = setup();
+    request.send.mockResolvedValueOnce({
+      lease_id: recoveryId,
+      reservations: [],
+    });
+    const error = new Error("wallet disconnected while sending");
+    const lockRequest = jest.spyOn(locks, "request");
+    const removeItem = Storage.prototype.removeItem;
+    const remove = jest
+      .spyOn(Storage.prototype, "removeItem")
+      .mockImplementation(function (this: Storage, key) {
+        if (key === "drop-forge:airdrop-prompt:" + recoveryId)
+          throw new DOMException("Storage unavailable", "SecurityError");
+        removeItem.call(this, key);
+      });
+    request.write.mockImplementationOnce(async () => {
+      lockRequest.mockRejectedValueOnce(new Error("browser lock unavailable"));
+      throw error;
+    });
+
+    try {
+      await expect(sendReservedAirdrop(request)).rejects.toBe(error);
+      expect(lockRequest).toHaveBeenCalledTimes(2);
+      expect(locks.isHeld("drop-forge:airdrop-evidence:" + recoveryId)).toBe(
+        true
+      );
+    } finally {
+      lockRequest.mockRestore();
+      remove.mockRestore();
+      request.send.mockResolvedValueOnce({
+        lease_id: recoveryId,
+        reservations: [
+          { ...row, id: recoveryId, hash, state: State.Confirmed },
+        ],
+      });
+      await recoverAirdrops(request.send, "retry");
     }
   });
 

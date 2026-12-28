@@ -131,6 +131,11 @@ function revokePromptRelease(id: string) {
   }
 }
 
+function releaseEvidenceLock(id: string) {
+  releaseEvidenceLocks.get(id)?.();
+  releaseEvidenceLocks.delete(id);
+}
+
 function forget(id: string) {
   unsaved.delete(id);
   revokePromptRelease(id);
@@ -139,8 +144,7 @@ function forget(id: string) {
   } catch {
     /* already registered or released */
   }
-  releaseEvidenceLocks.get(id)?.();
-  releaseEvidenceLocks.delete(id);
+  releaseEvidenceLock(id);
 }
 
 export function canDismissReservation(id: string) {
@@ -155,30 +159,35 @@ export function canDismissReservation(id: string) {
   }
 }
 
-function browserWalletLock(
+async function browserWalletLock(
   name: string,
   mode: LockMode,
   reserved: string,
   run: () => Promise<void>
-) {
+): Promise<void> {
   const browser: { navigator?: Partial<Pick<Navigator, "locks">> } = globalThis;
   const locks = browser.navigator?.locks;
   if (locks === undefined) {
     // Keep wallet sends and hash recovery available. Explicit release needs
     // confirmation that another tab is not in the middle of a send.
-    return mode === "shared" ? run() : Promise.reject(new Error(reserved));
+    if (mode === "exclusive") throw new Error(reserved);
+    return run();
   }
-  return locks.request(name, { mode, ifAvailable: true }, async (lock) => {
+  await locks.request(name, { mode, ifAvailable: true }, async (lock) => {
     if (!lock) throw new Error(reserved);
     await run();
   });
 }
 
-// If storage stopped accepting writes during the prompt, the tab can still
-// prevent another tab's release while it holds the only copy of the outcome.
-function holdMemoryEvidence(lockName: string, reserved: string, id: string) {
+function evidenceLockName(id: string) {
+  return `drop-forge:airdrop-evidence:${id}`;
+}
+
+// Acquire before asking the wallet. If browser storage and registration fail
+// later, retain the lock for this batch until its evidence is recorded.
+function acquireEvidenceLock(id: string, reserved: string) {
   const acquired = Promise.withResolvers<void>();
-  void browserWalletLock(lockName, "shared", reserved, () => {
+  void browserWalletLock(evidenceLockName(id), "shared", reserved, () => {
     const done = Promise.withResolvers<void>();
     releaseEvidenceLocks.set(id, done.resolve);
     acquired.resolve();
@@ -200,11 +209,13 @@ export function abandonReservedAirdrop({
   reserved: string;
   current: () => boolean;
 }) {
-  return browserWalletLock(lockName, "exclusive", reserved, async () => {
-    if (!current() || !canDismissReservation(id)) throw new Error(reserved);
-    await send({ operation: Op.AbandonAirdrop, lease_id: id });
-    forget(id);
-  });
+  return browserWalletLock(lockName, "exclusive", reserved, () =>
+    browserWalletLock(evidenceLockName(id), "exclusive", reserved, async () => {
+      if (!current() || !canDismissReservation(id)) throw new Error(reserved);
+      await send({ operation: Op.AbandonAirdrop, lease_id: id });
+      forget(id);
+    })
+  );
 }
 
 async function registerAirdrop(send: Send, id: string, hash: Hash) {
@@ -299,13 +310,15 @@ export function sendReservedAirdrop({
     if (!id) throw new Error(unavailable);
     refresh();
     const reject = () => send({ operation: Op.RejectAirdrop, lease_id: id });
-    if (!current()) {
+    try {
+      await acquireEvidenceLock(id, reserved);
+    } catch (error) {
       await reject();
-      throw new Error(unavailable);
+      throw error;
     }
     // A reloaded tab may offer explicit release only while the prompt has no
     // outcome. The backend still checks the owner's wallet before releasing.
-    if (!rememberPendingPrompt(id)) {
+    if (!current() || !rememberPendingPrompt(id)) {
       forget(id);
       await reject();
       throw new Error(unavailable);
@@ -319,22 +332,22 @@ export function sendReservedAirdrop({
         // Keep the explicit release option if the reject request cannot reach
         // the server. No transaction was sent.
         unsaved.delete(id);
+        releaseEvidenceLock(id);
         await reject();
         forget(id);
-      } else if (!revokePromptRelease(id)) {
-        await holdMemoryEvidence(lockName, reserved, id);
+      } else if (revokePromptRelease(id)) {
+        releaseEvidenceLock(id);
       }
       throw error;
     }
 
-    const releaseRevoked = revokePromptRelease(id);
+    revokePromptRelease(id);
     const hashSaved = remember(id, hash);
     try {
       await registerAirdrop(send, id, hash);
     } catch {
+      if (hashSaved) releaseEvidenceLock(id);
       onUnrecorded(hash);
-      if (!releaseRevoked && !hashSaved)
-        await holdMemoryEvidence(lockName, reserved, id);
     }
   });
 }
