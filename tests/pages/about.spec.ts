@@ -386,6 +386,41 @@ test.describe("About Pages @smoke @medium @large", () => {
 
   test.describe("Persian browser language", () => {
     test.use({ locale: "fa-IR" });
+
+    test("keeps Automatic below the Desktop title bar and the version left to right", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1282, height: 640 });
+      await page.goto("/about", { waitUntil: "domcontentloaded" });
+      await waitForRouteReady(page);
+      await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+      await page.evaluate(() => {
+        const root = document.documentElement;
+        root.dataset["desktopTitlebar"] = "overlay";
+        root.style.setProperty("--desktop-titlebar-height", "34px");
+        root.style.setProperty("--desktop-app-version", '"0.1.0-rc.12"');
+      });
+      const toolbar = page.locator(
+        '[data-desktop-drag-region][role="toolbar"]'
+      );
+      await expect(toolbar.locator("bdi")).toHaveCSS("direction", "ltr");
+      const trigger = page.locator("button[data-language-selector]:visible");
+      await trigger.press("Enter");
+      const automatic = page.getByRole("option", {
+        name: "خودکار (زبان مرورگر)",
+        selected: true,
+      });
+      await expect(automatic).toBeInViewport({ ratio: 1 });
+      await automatic.click({ trial: true });
+      const bounds = await toolbar.boundingBox();
+      const option = await automatic.boundingBox();
+      expect(bounds && option && option.y >= bounds.y + bounds.height).toBe(
+        true
+      );
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+    });
+
     test("keeps the English policy readable inside the Persian interface", async ({
       page,
     }) => {
