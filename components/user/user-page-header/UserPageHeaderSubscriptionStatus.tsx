@@ -38,9 +38,12 @@ import {
 import clsx from "clsx";
 import Link from "next/link";
 import {
+  useCallback,
   useId,
+  useState,
   type ComponentType,
   type ReactNode,
+  type RefCallback,
   type SVGProps,
 } from "react";
 import ProfileHeaderTooltipContent from "./ProfileHeaderTooltipContent";
@@ -110,9 +113,14 @@ function buttonLabel(
 function SubscriptionButtonSlot({
   children,
   locale,
+  measure,
 }: Readonly<{
   children: ReactNode;
   locale: SupportedLocale;
+  measure?: {
+    status: ApiSubscriptionCoverageStatus;
+    ref: RefCallback<HTMLSpanElement>;
+  };
 }>) {
   const title = t(locale, SUBSCRIPTIONS_TITLE_KEY);
   return (
@@ -129,11 +137,12 @@ function SubscriptionButtonSlot({
           {COVERAGE_STATES.map((state) => (
             <span
               key={state}
+              ref={measure?.status === state ? measure.ref : undefined}
               data-title={title}
               data-label={buttonLabel(locale, state)}
               className={clsx(
                 BUTTON_TEXT,
-                "tw-col-start-1 tw-row-start-1 before:tw-static before:tw-content-[attr(data-title)] after:tw-static after:tw-content-[attr(data-label)]"
+                "tw-col-start-1 tw-row-start-1 tw-self-start before:tw-static before:tw-content-[attr(data-title)] after:tw-static after:tw-content-[attr(data-label)]"
               )}
             />
           ))}
@@ -361,9 +370,27 @@ function SubscriptionButton({
   const touch = useIsTouchDevice();
   const Icon = BUTTON_ICONS[status];
   const title = t(locale, SUBSCRIPTIONS_TITLE_KEY);
+  // Observe the available space in the sizing row, independent of the link.
+  // Switching to a column then lets the link shrink to its wider line.
+  const [stacked, setStacked] = useState(false);
+  const measure = useCallback((element: HTMLSpanElement | null) => {
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      const lineHeight = Number.parseFloat(
+        getComputedStyle(element).lineHeight
+      );
+      setStacked(entry.contentRect.height > lineHeight * 1.5);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   return (
     <>
-      <SubscriptionButtonSlot locale={locale}>
+      <SubscriptionButtonSlot
+        locale={locale}
+        measure={{ status, ref: measure }}
+      >
         <ButtonLink
           href={href}
           onNavigate={(event) => navigateToSubscriptionSection(event, href)}
@@ -383,7 +410,12 @@ function SubscriptionButton({
             className={clsx("tw-size-4 tw-shrink-0", BUTTON_TONE[tone])}
             aria-hidden="true"
           />
-          <span className={BUTTON_TEXT}>
+          <span
+            className={clsx(
+              BUTTON_TEXT,
+              stacked && "tw-flex-col !tw-items-start"
+            )}
+          >
             <span>{title}</span>
             <span
               className={clsx(

@@ -357,6 +357,9 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       "/playwright/subscriptions#profile-subscriptions-top-up"
     );
     const avatar = page.getByRole("main").locator("[data-profile-avatar]");
+    const statusIcon = header
+      .getByRole("link", { name: /^Subscriptions/ })
+      .locator("svg");
     const preferences = header.getByRole("link", {
       name: "Preferences",
       exact: true,
@@ -370,50 +373,61 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       await expect(
         page.getByRole("main").locator("[data-profile-edit-trigger]")
       ).toHaveCount(0);
-      const [picture, button, settings, title, action] = await Promise.all([
-        avatar.boundingBox(),
-        shortcut.boundingBox(),
-        preferences.boundingBox(),
-        shortcut.getByText("Subscriptions", { exact: true }).boundingBox(),
-        shortcut
-          .getByText("Running low · Top up", { exact: true })
-          .boundingBox(),
-      ]);
-      if (!picture || !button || !settings || !title || !action) {
-        throw new Error("Missing owner header controls");
-      }
-      // The desktop sidebar leaves room for the action only below the title.
-      expect(action.height).toBeCloseTo(title.height, 1);
-      if (width === 320 && !coarsePointer) {
-        expect(action.x).toBeCloseTo(title.x, 1);
-        expect(action.y).toBeCloseTo(title.y + title.height, 1);
-      } else {
-        expect(action.y).toBeCloseTo(title.y, 1);
-        expect(action.x - title.x - title.width).toBeCloseTo(12, 1);
-      }
-      // Allow fractional pixels above the compact target, never below the minimum.
-      const targetHeight = width < 640 || coarsePointer ? 44 : 36;
-      expect(button.height).toBeGreaterThanOrEqual(targetHeight);
-      expect(button.height).toBeCloseTo(targetHeight, 0);
-      expect(button.x + button.width).toBeLessThanOrEqual(width - 16);
-      if (width < 640) {
-        expect(settings.y + settings.height).toBeLessThan(picture.y);
-        expect(button.x).toBeCloseTo(picture.x, 1);
-        expect(button.y - picture.y - picture.height).toBeGreaterThanOrEqual(
-          12
+      await expect(async () => {
+        const [picture, button, settings, icon, title, action] =
+          await Promise.all([
+            avatar.boundingBox(),
+            shortcut.boundingBox(),
+            preferences.boundingBox(),
+            statusIcon.boundingBox(),
+            shortcut.getByText("Subscriptions", { exact: true }).boundingBox(),
+            shortcut
+              .getByText("Running low · Top up", { exact: true })
+              .boundingBox(),
+          ]);
+        if (!picture || !button || !settings || !icon || !title || !action) {
+          throw new Error("Missing owner header controls");
+        }
+        const textEnd = Math.max(
+          title.x + title.width,
+          action.x + action.width
         );
-      } else {
-        expect(button.x - picture.x - picture.width).toBeGreaterThanOrEqual(12);
-        expect(settings.x - button.x - button.width).toBeCloseTo(8, 1);
-        expect(button.height).toBeCloseTo(settings.height, 1);
-        expect(button.y).toBeCloseTo(settings.y, 1);
-      }
+        expect(button.x + button.width - textEnd).toBeCloseTo(
+          icon.x - button.x,
+          1
+        );
+        // The desktop sidebar leaves room for the action only below the title.
+        expect(action.height).toBeCloseTo(title.height, 1);
+        if (width === 320 && !coarsePointer) {
+          expect(action.x).toBeCloseTo(title.x, 1);
+          expect(action.y).toBeCloseTo(title.y + title.height, 1);
+        } else {
+          expect(action.y).toBeCloseTo(title.y, 1);
+          expect(action.x - title.x - title.width).toBeCloseTo(12, 1);
+        }
+        // Allow fractional pixels above the compact target, never below the minimum.
+        const targetHeight = width < 640 || coarsePointer ? 44 : 36;
+        expect(button.height).toBeGreaterThanOrEqual(targetHeight);
+        expect(button.height).toBeCloseTo(targetHeight, 0);
+        expect(button.x + button.width).toBeLessThanOrEqual(width - 16);
+        if (width < 640) {
+          expect(settings.y + settings.height).toBeLessThan(picture.y);
+          expect(button.x).toBeCloseTo(picture.x, 1);
+          expect(button.y - picture.y - picture.height).toBeGreaterThanOrEqual(
+            12
+          );
+        } else {
+          expect(button.x - picture.x - picture.width).toBeGreaterThanOrEqual(
+            12
+          );
+          expect(settings.x - button.x - button.width).toBeCloseTo(8, 1);
+          expect(button.height).toBeCloseTo(settings.height, 1);
+          expect(button.y).toBeCloseTo(settings.y, 1);
+        }
+      }).toPass({ timeout: 5000 });
     }
     if (testInfo.project.use.hasTouch) {
-      await header
-        .getByRole("link", { name: /^Subscriptions/ })
-        .locator("svg")
-        .tap();
+      await statusIcon.tap();
     } else {
       await shortcut.press("Enter");
     }
