@@ -246,7 +246,7 @@ export default function ProfileLevelScale({
   }
   return (
     <>
-      {summary?.gain && !coherent && (
+      {summary && !coherent && Boolean(summary.gain) && (
         <div className="tw-mt-1 tw-text-[13px] tw-leading-[21px] tw-text-iron-400">
           {summary.gain}
         </div>
