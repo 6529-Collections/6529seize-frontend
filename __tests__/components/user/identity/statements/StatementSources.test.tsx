@@ -6,6 +6,7 @@ import { STATEMENT_GROUP, STATEMENT_TYPE } from "@/helpers/Types";
 import { signedDetails } from "@/lib/identity-content/networkStatements";
 import type { IdentityContent } from "@/lib/identity-content/profileContent";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import type { CicStatement } from "@/entities/IProfile";
 
 const threads = "https://www.threads.com/@skies";
@@ -14,6 +15,7 @@ const signedWebsite = "https://example.test/new";
 const profile = {
   id: "p",
   handle: "skies",
+  classification: ApiProfileClassification.Pseudonym,
   wallets: [],
 } as unknown as ApiIdentity;
 
@@ -95,7 +97,39 @@ beforeEach(() => {
   mockIdentity.mockReturnValue({ content });
 });
 
-it("keeps the signed claims and site actions separate, including after expanding a match", () => {
+it("shows site statements directly when only the header classification is signed", () => {
+  mockIdentity.mockReturnValue({
+    content: { classification: ApiProfileClassification.Pseudonym },
+  });
+  render(<UserPageIdentityStatements profile={profile} />);
+  expect(screen.queryByText("Signed on the 6529 Network")).toBeNull();
+  expect(screen.queryByText("Earlier statements from 6529.io")).toBeNull();
+  expect(screen.queryByText("Classification · Pseudonym")).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Signed network details" })
+  ).toBeNull();
+  expect(screen.getByRole("link", { name: "Open Website" })).toHaveAttribute(
+    "href",
+    siteWebsite
+  );
+  expect(screen.getByRole("button", { name: "Copy Threads" })).toBeVisible();
+});
+
+it.each([ApiProfileClassification.Organization, undefined])(
+  "keeps the signed classification without statements when the header is %s",
+  (classification) => {
+    mockIdentity.mockReturnValue({
+      content: { classification: ApiProfileClassification.Pseudonym },
+    });
+    const header = { ...profile, classification } as ApiIdentity;
+    render(<UserPageIdentityStatements profile={header} />);
+    expect(screen.getByText("Signed on the 6529 Network")).toBeVisible();
+    expect(screen.getByText("Classification · Pseudonym")).toBeVisible();
+    expect(screen.getByText("Earlier statements from 6529.io")).toBeVisible();
+  }
+);
+
+it("keeps signed statements and site actions separate even when classifications match", () => {
   render(<UserPageIdentityStatements profile={profile} />);
   const network = screen
     .getByRole("heading", { name: "Signed on the 6529 Network" })

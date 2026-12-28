@@ -5,10 +5,13 @@
 Open the `Identity` tab on a profile to see its `ID Statements`. On desktop,
 look on the right. On mobile, select `ID Statements`.
 
-When both sources are present, `Signed on the 6529 Network` appears above
-`Earlier statements from 6529.io`. The holder’s classification appears below
-the signed heading when available. Tap, hover over or focus the info icon
-beside that heading to read the notice.
+If the holder has no signed statements and the signed classification matches
+the profile header, 6529.io entries appear directly under `ID Statements`.
+
+If the holder has signed statements or a different signed classification,
+`Signed on the 6529 Network` appears above any `Earlier statements from 6529.io`.
+The signed classification appears below the signed heading when available.
+Tap, hover over or focus the info icon beside that heading to read the notice.
 
 > The holder signed these details. Signing does not verify ownership of a linked account.
 

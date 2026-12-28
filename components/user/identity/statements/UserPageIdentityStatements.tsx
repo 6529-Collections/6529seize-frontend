@@ -91,7 +91,7 @@ export default function UserPageIdentityStatements({
   const {
     network,
     classification,
-    hasNetwork,
+    hasNetworkStatements,
     matches,
     site,
     isLoading,
@@ -99,6 +99,9 @@ export default function UserPageIdentityStatements({
     isFetching,
     refetch,
   } = useProfileStatements(profile);
+  const showNetwork =
+    hasNetworkStatements ||
+    (classification !== undefined && classification !== profile.classification);
   const shouldShowStatementGroup = (group: CicStatement[]) =>
     isLoading || group.length > 0;
   const hasDistinct = Object.values(site).some((group) => group.length > 0);
@@ -111,18 +114,18 @@ export default function UserPageIdentityStatements({
         headerAction={headerAction}
       />
       <div className="tw-mt-4 tw-grid tw-min-w-0 tw-grid-cols-1 tw-gap-5 tw-pb-6 lg:tw-pb-8">
-        {hasNetwork && (
+        {showNetwork && (
           <NetworkDetails network={network} classification={classification} />
         )}
         {hasSite && (
           <section
             className={
-              hasNetwork
+              showNetwork
                 ? "tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-5"
                 : undefined
             }
           >
-            {hasNetwork && (
+            {showNetwork && (
               <h4 className="tw-m-0 tw-mb-2 tw-text-base tw-font-semibold tw-text-iron-100">
                 {t(locale, "user.profile.identity.statements.savedOnSite")}
               </h4>

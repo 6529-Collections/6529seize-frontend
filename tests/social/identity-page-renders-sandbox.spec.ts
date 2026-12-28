@@ -1591,7 +1591,7 @@ for (const width of WIDTHS) {
   });
 }
 
-test("ID statement labels stay above their values as the card changes width", async ({
+test("ID statements omit a matching signed classification when there are no signed statements", async ({
   page,
   context,
   baseURL,
@@ -1599,6 +1599,52 @@ test("ID statement labels stay above their values as the card changes width", as
   const { checkPage } = await monitorProfilePage(page, "profile-document");
   await routeIdentityPageApi(page, baseURL);
   await routeIdentityPageGateway(page, [], "profile-document");
+  await hideNextDevOverlay(context);
+  await seedSignedOut(context);
+  await page.goto(`/${north.handle}`, { timeout: 180_000 });
+  await settle(page);
+  await expect(page.locator("a[data-header-website]:visible")).toHaveAttribute(
+    "href",
+    IDENTITY_PAGE_DOCUMENT.website
+  );
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    if (width < 1024) {
+      await page.getByRole("button", { name: "ID Statements" }).click();
+    }
+    await expect(
+      page.getByText("Pseudonym", { exact: true }).filter({ visible: true })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Copy Discord" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Open Website" })
+    ).toHaveAttribute("href", SITE_VALUES.website);
+    await expect(
+      page.getByRole("heading", { name: "Signed on the 6529 Network" })
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Signed network details" })
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Earlier statements from 6529.io" })
+    ).toHaveCount(0);
+  }
+  checkPage();
+});
+
+test("ID statement labels stay above their values as the card changes width", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const { checkPage } = await monitorProfilePage(
+    page,
+    "profile-with-statements"
+  );
+  await routeIdentityPageApi(page, baseURL);
+  await routeIdentityPageGateway(page, [], "profile-with-statements");
   await hideNextDevOverlay(context);
   await seedSignedOut(context);
   await page.goto(`/${north.handle}`, { timeout: 180_000 });
@@ -1624,6 +1670,12 @@ test("ID statement labels stay above their values as the card changes width", as
       await page.getByRole("button", { name: "ID Statements" }).click();
     }
     await expect(classification).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Copy Discord" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Earlier statements from 6529.io" })
+    ).toBeVisible();
     const titleBox = await title.boundingBox();
     const classificationBox = await classification.boundingBox();
     expect(classificationBox!.x).toBeCloseTo(titleBox!.x, 0);

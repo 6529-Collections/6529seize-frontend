@@ -87,7 +87,7 @@ export function statementSources(
   return {
     network: groupStatements(signed),
     classification: details?.classification,
-    hasNetwork: signed.length > 0 || details?.classification !== undefined,
+    hasNetworkStatements: signed.length > 0,
     site,
     matches,
   };
