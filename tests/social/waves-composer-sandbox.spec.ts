@@ -1440,7 +1440,7 @@ test.describe("Waves composer local sandbox @auth @medium @local-only", () => {
     await expectNoUnsafeSandboxMutations(baseURL);
   });
 
-  test("keeps desktop keyboard focus after Enter sends a chat message", async ({
+  test("keeps desktop keyboard focus after sending two messages with Enter", async ({
     baseURL,
     page,
   }, testInfo) => {
@@ -1461,7 +1461,16 @@ test.describe("Waves composer local sandbox @auth @medium @local-only", () => {
     ).toContainText(SANDBOX_CHAT_DROP_CONTENT);
     await expect(composer).toHaveText("");
     await expect(composer).toBeFocused();
-    // Use the keyboard directly: locator.fill/press would refocus a broken editor.
+    await expectNoUnsafeSandboxMutations(baseURL);
+
+    // The second send skips the guidelines check. The sandbox allows one
+    // post per reset. Use the keyboard directly so a click cannot restore focus.
+    await resetSandboxRequests(baseURL);
+    await page.keyboard.type(SANDBOX_CHAT_DROP_CONTENT);
+    await expect(composer).toHaveText(SANDBOX_CHAT_DROP_CONTENT);
+    await page.keyboard.press("Enter");
+    await expect(composer).toHaveText("");
+    await expect(composer).toBeFocused();
     await page.keyboard.type("The next message starts without clicking.");
     await expect(composer).toHaveText(
       "The next message starts without clicking."
