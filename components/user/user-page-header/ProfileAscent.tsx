@@ -23,7 +23,9 @@ export default function ProfileAscent({
   onOpen,
   expanded,
   panel,
+  preview = false,
 }: {
+  readonly preview?: boolean;
   readonly level: number;
   readonly score: number;
   readonly share: number | null;
@@ -95,6 +97,20 @@ export default function ProfileAscent({
     start: fmt(threshold(pick - 1)!),
     end: target,
   });
+  const plot = (
+    <ProfileLevelPlot
+      help={help}
+      current={level}
+      score={score}
+      pick={pick}
+      first={first}
+      total={total}
+      share={share}
+      onPick={choose}
+      valueText={interval}
+    />
+  );
+  if (preview) return plot;
   const move = (forward: boolean) => (
     <button
       type="button"
@@ -147,17 +163,7 @@ export default function ProfileAscent({
         </div>
       </div>
       <div id={panelId} role="tabpanel" aria-label={activeView?.label}>
-        <ProfileLevelPlot
-          help={help}
-          current={level}
-          score={score}
-          pick={pick}
-          first={first}
-          total={total}
-          share={share}
-          onPick={choose}
-          valueText={interval}
-        />
+        {plot}
       </div>
       <div className="tw-flex tw-items-center tw-gap-x-1 tw-border-x-0 tw-border-y tw-border-solid tw-border-iron-800 tw-py-1">
         {move(false)}

@@ -856,8 +856,10 @@ test.describe("Profile editing @auth @medium @local-only", () => {
           const preferences = await page
             .getByRole("link", { name: "Preferences", exact: true })
             .boundingBox();
-          expect(edit!.y).toBeGreaterThanOrEqual(bannerBox.y);
-          expect(edit!.y + edit!.height).toBeLessThan(avatarBox.y);
+          expect(edit!.y).toBeGreaterThanOrEqual(
+            bannerBox.y + bannerBox.height + 8
+          );
+          expect(edit!.y).toBeCloseTo(preferences!.y, 0);
           expect(preferences!.x).toBeGreaterThan(edit!.x);
         } else {
           const follow = await page
@@ -1815,16 +1817,13 @@ test.describe("Profile editing @auth @medium @local-only", () => {
           throw new Error("Owner header controls must have visible bounds");
         }
         expect(editBox.y + editBox.height).toBeLessThan(headingBox.y);
-        if ((page.viewportSize()?.width ?? 0) < 640) {
-          expect(Math.abs(editBox.y - preferencesBox.y)).toBeLessThanOrEqual(4);
-          expect(preferencesBox.x).toBeGreaterThan(editBox.x);
-        } else {
-          await expect(preferences).toHaveText("Preferences");
-          expect(preferencesBox.y).toBeGreaterThan(editBox.y + editBox.height);
-          expect(preferencesBox.y + preferencesBox.height).toBeLessThan(
-            headingBox.y
-          );
-        }
+        await expect(preferences).toHaveText("");
+        expect(Math.abs(editBox.y - preferencesBox.y)).toBeLessThanOrEqual(4);
+        expect(preferencesBox.x).toBeGreaterThan(editBox.x);
+        expect(preferencesBox.height).toBeGreaterThanOrEqual(44);
+        expect(preferencesBox.y + preferencesBox.height).toBeLessThanOrEqual(
+          headingBox.y
+        );
         expect(preferencesBox.x + preferencesBox.width).toBeGreaterThan(
           (page.viewportSize()?.width ?? 0) - 64
         );
@@ -1909,13 +1908,13 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     await expect(input).toHaveCount(0);
     await expect(page.getByText(LONG_ABOUT, { exact: true })).toBeVisible();
     if (isMobile) {
-      const [bio, links, level] = await Promise.all([
+      const [bio, stats, level] = await Promise.all([
         page.getByRole("main").locator("#profile-about").boundingBox(),
-        page.getByRole("main").locator("[data-header-details]").boundingBox(),
+        page.getByRole("main").locator("[data-profile-stats]").boundingBox(),
         page.getByRole("main").locator("[data-profile-level]").boundingBox(),
       ]);
-      expect(links!.y).toBeGreaterThanOrEqual(bio!.y + bio!.height);
-      expect(level!.y).toBeGreaterThanOrEqual(links!.y + links!.height);
+      expect(stats!.y).toBeGreaterThanOrEqual(bio!.y + bio!.height);
+      expect(level!.y).toBeGreaterThanOrEqual(stats!.y + stats!.height);
       await page.getByRole("button", { name: "See more", exact: true }).click();
       await expect(
         page.getByRole("button", { name: "See less", exact: true })

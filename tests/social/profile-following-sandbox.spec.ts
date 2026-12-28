@@ -154,7 +154,7 @@ test.describe("Own profile Following sandbox @auth @medium @local-only", () => {
   test(
     "wraps a long validator date instead of overflowing narrow screens",
     { tag: "@guest" },
-    async ({ page, baseURL, request }) => {
+    async ({ page, baseURL, request }, testInfo) => {
       const api = getSandboxApiOrigin(baseURL);
       // September 30 is the longest date the badge can print; the header
       // line prints its month short.
@@ -171,18 +171,21 @@ test.describe("Own profile Following sandbox @auth @medium @local-only", () => {
         const history = page.getByText("Network history", { exact: true });
         const details = page.getByRole("main").locator("[data-header-details]");
         const wallet = details.getByRole("link", { name: "1 wallet" });
-        await expect(wallet).toBeVisible();
         await expect(history).toBeVisible();
-        const [link, summary, gap] = await Promise.all([
-          wallet.boundingBox(),
-          history.boundingBox(),
-          details.evaluate((row) =>
-            Number.parseFloat(getComputedStyle(row).columnGap)
-          ),
-        ]);
-        expect(summary!.y).toBeCloseTo(link!.y, 0);
-        expect(summary!.x - link!.x - link!.width).toBeCloseTo(gap, 0);
-        await history.click();
+        if ((page.viewportSize()?.width ?? 0) >= 1024) {
+          await expect(wallet).toBeVisible();
+          const [link, summary, gap] = await Promise.all([
+            wallet.boundingBox(),
+            history.boundingBox(),
+            details.evaluate((row) =>
+              Number.parseFloat(getComputedStyle(row).columnGap)
+            ),
+          ]);
+          expect(summary!.y).toBeCloseTo(link!.y, 0);
+          expect(summary!.x - link!.x - link!.width).toBeCloseTo(gap, 0);
+        } else {
+          await expect(wallet).toHaveCount(0);
+        }
         const line = page.getByText("Validator on record since Sep 30, 2026", {
           exact: true,
         });
@@ -192,13 +195,20 @@ test.describe("Own profile Following sandbox @auth @medium @local-only", () => {
         });
         for (const width of [320, 390, 768, 1280]) {
           await page.setViewportSize({ width, height: 844 });
+          await expect(history).toBeVisible();
+          if (
+            !(await history.evaluate((node) => node.closest("details")?.open))
+          )
+            await history.click();
           await expect(line).toBeVisible();
           await expect(badge.first()).toBeVisible();
           await expectNoHorizontalOverflow(page);
           if (width >= 768) {
-            // Wide screens keep the line on one 16px line.
+            // The compact layout uses a 21px line. Desktop keeps the existing line height.
+            const compact =
+              width < 1024 || testInfo.project.name.startsWith("capacitor-");
             expect((await line.boundingBox())?.height ?? 0).toBeLessThanOrEqual(
-              20
+              compact ? 21 : 20
             );
           }
         }

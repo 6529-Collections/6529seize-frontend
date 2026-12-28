@@ -371,34 +371,34 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
         avatar.boundingBox(),
         shortcut.boundingBox(),
         preferences.boundingBox(),
-        shortcut
-          .getByText("Subscriptions", { exact: true })
-          .evaluate((element) => {
-            const range = document.createRange();
-            range.selectNodeContents(element);
-            return range.getBoundingClientRect().right;
-          }),
-        // A narrow desktop sidebar can leave room for only the first word.
+        shortcut.getByText("Subscriptions", { exact: true }).boundingBox(),
         shortcut
           .getByText("Running low · Top up", { exact: true })
-          .evaluate((element) => element.getClientRects()[0]?.left),
+          .boundingBox(),
       ]);
-      if (!picture || !button || !settings || action === undefined) {
+      if (!picture || !button || !settings || !title || !action) {
         throw new Error("Missing owner header controls");
       }
-      expect(action - title).toBeCloseTo(12, 1);
-      // Allow fractional pixels above the compact target, never below the touch minimum.
+      expect(action.y).toBeGreaterThanOrEqual(title.y + title.height - 2);
+      expect(action.x).toBeCloseTo(title.x, 0);
       expect(button.height).toBeGreaterThanOrEqual(44);
-      expect(button.height).toBeCloseTo(44, 0);
-      expect(button.x + button.width).toBeLessThanOrEqual(width - 16);
-      if (width < 640) {
-        expect(settings.y + settings.height).toBeLessThan(picture.y);
-        expect(button.x).toBeCloseTo(picture.x, 1);
-        expect(button.y - picture.y - picture.height).toBeGreaterThanOrEqual(
-          12
+      if (width >= 639) expect(button.height).toBeCloseTo(44, 0);
+      expect(button.x + button.width).toBeLessThanOrEqual(width - 3);
+      const besidePhoto = button.y < picture.y + picture.height;
+      if (width >= 639) expect(besidePhoto).toBe(true);
+      if (besidePhoto)
+        expect(button.x - picture.x - picture.width).toBeGreaterThanOrEqual(12);
+      else expect(button.y).toBeGreaterThanOrEqual(picture.y + picture.height);
+      const available = await shortcut.evaluate(
+        (node) => node.parentElement!.clientWidth
+      );
+      if (button.width + 8 + settings.width > available + 1) {
+        expect(settings.y).toBeGreaterThanOrEqual(button.y + button.height);
+        expect(settings.x + settings.width).toBeCloseTo(
+          button.x + button.width,
+          0
         );
       } else {
-        expect(button.x - picture.x - picture.width).toBeGreaterThanOrEqual(12);
         expect(settings.x - button.x - button.width).toBeCloseTo(8, 1);
         expect(settings.y + settings.height / 2).toBeCloseTo(
           button.y + button.height / 2,

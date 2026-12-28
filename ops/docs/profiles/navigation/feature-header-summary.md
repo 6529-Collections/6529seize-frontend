@@ -7,7 +7,7 @@ The profile header appears on profile routes under `/{user}` and shows:
 - identity and profile metadata
 - profile actions (edit, follow, direct message, artwork alerts)
 - a **Website** link when a published profile website is available
-- a stats row (`TDH`, `NIC`, `Rep`, `Followers`)
+- the level, TDH, Rep, NIC and follower count
 - a `Following` count beside `Followers` on your own signed-in profile
 - artist activity entry when available
 
@@ -43,11 +43,15 @@ The profile header appears on profile routes under `/{user}` and shows:
      on narrow screens, both appear above the level chart. A social icon
      identifies the website’s platform. Other websites show a globe.
      Neither the icon nor a signed profile proves who owns a linked account.
-   - wallet and validator counts linking to their tabs. The Validators tab
-     identifies which wallet runs the validators.
+   - wallet and validator counts on desktop. In the app and on smaller
+     screens, use the **Wallets** and **Validators** tabs. The Validators
+     tab identifies which wallet runs the validators.
    - **Network history** opens the available onchain identity creation date and
      the date shown under **Validator on record since**. The latter can be
      earlier on the site than on a node that only sees currently named keys.
+   - On screens narrower than 1024 pixels and in the app, TDH, Rep and NIC appear together below the
+     profile details. Followers and your own Following count appear below them.
+     On desktop, the figures appear below the chart.
    - the assigned level and TDH + REP. The colored bar shows each
      share of the score. A negative Rep reduces it, so that case shows
      amounts without percentages. **Per level** shows the points needed
@@ -55,13 +59,22 @@ The profile header appears on profile routes under `/{user}` and shows:
      level and thresholds for other levels. Both views use the same whole
      score shares when available. **Reset chart** restores the next step
      in **Per level**. Progress always refers to the next level.
-     Tap, hover over or focus the percentage to see the points earned
+     In the app and on screens narrower than 1024 pixels, tap the chart
+     or the level number to see the total score and how many people gave Rep.
+     The latest TDH gain appears beside the TDH share, with its date when
+     available. Below the shares, you can see how many points you need for
+     the next level and the percentage complete. You can scroll past the
+     chart on the profile and drag across the bars in the sheet.
+     In the sheet or on desktop, tap, hover over or focus the percentage
+     to see the points earned
      and the full cost of the step. The information icon explains the
      selected chart view.
      Select a bar or use the arrows to see the exact cost and threshold.
-     The white dot marks the selected level. Open **Compare levels** below
-     the chart. Choose a level with the slider, the plus and minus buttons
-     or a row below the stats. Each row in **Points per level** shows the
+     The white dot marks the selected level. Open **Compare levels** beside
+     the level or below the interactive chart. In the app and on smaller
+     screens, **Back** returns to the chart and **Close** returns to the
+     profile. Choose a level with the slider, the plus and minus buttons
+     or a row in the comparison. Each row in **Points per level** shows the
      TDH + REP needed for one step. **Level thresholds** shows the score
      required for the selected level, the increase from the previous level
      and how far the profile's score is above or below the threshold. Mint marks
@@ -73,8 +86,7 @@ The profile header appears on profile routes under `/{user}` and shows:
      if the figures disagree or cannot be calculated exactly. The assigned
      level stays visible. The level does not show voting power, a rating
      allowance or time spent validating.
-   - stats row (`TDH`, `NIC`, `Rep`, `Followers`)
-4. Use quick stats:
+4. Select a figure to open its details.
    - `TDH` -> `/{user}/collected`
    - `NIC` and `Rep` -> `/{user}`
    - `Followers` -> opens the followers modal (no route change)
@@ -92,13 +104,13 @@ The profile header appears on profile routes under `/{user}` and shows:
      details**. The header editor stays hidden after the move to the network.
    - Where site editing is still open, sign in directly to your profile with a
      handle. Select **Edit** beside **Preferences** on desktop or **Edit profile**
-     in the banner on smaller screens.
-   - Look for **Subscriptions** below your profile links and above your level.
-     At 640 pixels and wider, it sits to the right of your profile picture.
-   - **Preferences** opens privacy, direct message, and notification settings.
-     At 640 pixels and wider, it shares the row with **Subscriptions**.
-     On narrower screens, the **Preferences** icon sits at the top right of
-     the banner.
+     next to the profile picture on smaller screens.
+   - To change your handle from any profile tab, select the pencil after
+     your name and badges on smaller screens or **Change your handle** on
+     desktop. If you have no handle, select **Claim a handle**.
+   - Look for **Subscriptions** and the **Preferences** gear beside your
+     picture. A long subscription status can move to the next line.
+     **Preferences** opens privacy, direct message and notification settings.
    - Choose **Follow** to follow a profile. **Follow back** appears when that
      profile already follows you.
    - **Following** shows opposing arrows when you both follow each other.
@@ -147,7 +159,7 @@ also offers a direct shortcut to add or edit an optional About statement.
   focus to Classification. Your profile editor stays open.
 - If the profile name check fails, select `Retry` to check the same name
   again. Your draft stays in the editor.
-- On smaller screens, the site editor opens from **Edit profile** in the banner.
+- On smaller screens, the site editor opens from **Edit profile** below the banner.
   Choose a field in its icon menu to open that editor; use `Back` to return.
   These editors use the same compact field styling as desktop. The picture
   editor shows Meme search and file upload together, separated by `or`.
@@ -159,14 +171,14 @@ also offers a direct shortcut to add or edit an optional About statement.
 - The desktop editor keeps unsaved changes after a save error. If one field
   saves before another fails, retry saves only the remaining changes. Closing
   with unsaved desktop changes asks whether to discard them.
-- Mobile profile banners show full-strength artwork and
-  top-right owner controls. Desktop banners fade into the content surface at
-  the bottom; only the profile picture crosses that boundary.
+- Only the profile picture overlaps the banner. On phones, the actions
+  sit below the banner. If you have an xTDH record, select
+  **Download my xTDH record** above the tabs.
 - In the app, the standard app header stays above the banner, retaining Search,
   Share page, and the usual Back or account-menu control. There is no separate
   profile Back overlay.
 - On the web and Android, your **Subscriptions** button shows your status
-  or next action beside the title. The iOS app hides the button and the
+  or next action. The iOS app hides the button and the
   Subscriptions tab.
   **Covered** means your subscription is funded. Select
   anywhere on the button, including the checkmark, to go to the subscription

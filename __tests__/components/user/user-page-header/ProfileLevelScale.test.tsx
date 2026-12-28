@@ -550,3 +550,90 @@ describe("TDH and Rep composition", () => {
     }
   });
 });
+
+describe("Single-column profile level", () => {
+  const summary = {
+    handle: "northlight",
+    gain: "+40 on Mon 28 Dec",
+    raters: 19,
+  };
+
+  it("separates the score shares from progress and moves chart controls off the page", () => {
+    const { container } = render(
+      <ProfileLevelScale
+        summary={summary}
+        profile={{ level: 50, tdh: 36792, rep: 527183 }}
+      />
+    );
+    expect(container).toHaveTextContent("Level 50");
+    expect(container).toHaveTextContent("6.5%");
+    expect(container).toHaveTextContent("93.5%");
+    expect(container).toHaveTextContent("27.95% complete");
+    expect(container).toHaveTextContent("36,025 points to Level 51");
+    expect(container).toHaveTextContent("+40 on Mon 28 Dec");
+    expect(container).not.toHaveTextContent(/raters|36,792|527,183|563,975/);
+    expect(screen.getByRole("button", { name: "Level 50" })).toHaveAttribute(
+      "aria-haspopup",
+      "dialog"
+    );
+    expect(
+      screen.getByRole("button", { name: "Select a level on the chart" })
+    ).toHaveAttribute("aria-haspopup", "dialog");
+    expect(
+      screen.getByRole("button", { name: "Compare levels" })
+    ).toHaveAttribute("aria-haspopup", "dialog");
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByRole("link", { name: /6.5% TDH/ })).toHaveAttribute(
+      "href",
+      "/northlight/collected"
+    );
+    expect(screen.getByRole("link", { name: /Rep/ })).toHaveAttribute(
+      "href",
+      "/northlight"
+    );
+  });
+
+  it("keeps the assigned level without presenting a stale chart or total", () => {
+    const { container } = render(
+      <ProfileLevelScale
+        summary={summary}
+        profile={{ level: 50, tdh: 36792, rep: 527183 }}
+        observed={{ rep: { total: "527182", raters: 19 } }}
+      />
+    );
+    expect(container.querySelector("[data-profile-level]")?.textContent).toBe(
+      "Level 50"
+    );
+    expect(container).toHaveTextContent("+40 on Mon 28 Dec");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("preserves the zero, negative and last exact level messages", () => {
+    const { container, rerender } = render(
+      <ProfileLevelScale
+        summary={summary}
+        profile={{ level: 0, tdh: 0, rep: 0 }}
+      />
+    );
+    expect(container).toHaveTextContent("No TDH or Rep yet.");
+    expect(container.querySelector("[data-score-split]")).toBeNull();
+    rerender(
+      <ProfileLevelScale
+        summary={summary}
+        profile={{ level: 0, tdh: 4, rep: -12 }}
+      />
+    );
+    expect(container).toHaveTextContent("Negative Rep reduces the score.");
+    expect(container).toHaveTextContent("33 points to Level 1");
+    expect(screen.queryByRole("button")).toBeNull();
+    rerender(
+      <ProfileLevelScale
+        summary={summary}
+        profile={{ level: 602, tdh: threshold(602)!, rep: 0 }}
+      />
+    );
+    expect(container).toHaveTextContent("Level 602");
+    expect(container).not.toHaveTextContent("Level 603");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});

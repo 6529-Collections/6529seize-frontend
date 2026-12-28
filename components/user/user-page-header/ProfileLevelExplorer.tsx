@@ -83,7 +83,9 @@ export default function ProfileLevelExplorer({
   score,
   initial,
   onClose,
+  inSheet = false,
 }: {
+  readonly inSheet?: boolean;
   readonly id: string;
   readonly level: number;
   readonly score: number;
@@ -112,7 +114,7 @@ export default function ProfileLevelExplorer({
       aria-label={title}
       id={id}
       data-level-explorer=""
-      className="tw-mb-4 tw-mt-6 tw-min-w-0 tw-scroll-mb-28 tw-scroll-mt-4 tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-text-sm tw-tabular-nums tw-text-iron-50 tw-@container [overflow-wrap:anywhere] sm:tw-p-5 lg:tw-p-6"
+      className={`tw-min-w-0 tw-bg-iron-950 tw-p-4 tw-text-sm tw-tabular-nums tw-text-iron-50 tw-@container [overflow-wrap:anywhere] sm:tw-p-5 lg:tw-p-6 ${inSheet ? "" : "tw-mb-4 tw-mt-6 tw-scroll-mb-28 tw-scroll-mt-4 tw-rounded-xl"}`}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.stopPropagation();
@@ -184,7 +186,7 @@ export default function ProfileLevelExplorer({
               −
             </button>
             <input
-              ref={focusPicker}
+              ref={inSheet ? undefined : focusPicker}
               type="range"
               aria-label={t(locale, "identityPage.scale.select")}
               aria-valuetext={label}

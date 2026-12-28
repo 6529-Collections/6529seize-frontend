@@ -124,3 +124,25 @@
     @apply tw-border-y-0 tw-border-l tw-border-r-0 tw-border-solid tw-border-iron-800 tw-pl-4;
   }
 }
+
+.summary {
+  @apply tw-grid tw-items-baseline tw-justify-between tw-gap-x-2 tw-gap-y-[5px];
+  grid-template-columns: repeat(3, minmax(0, max-content));
+}
+
+.summary > * {
+  @apply tw-min-w-0 tw-text-start tw-text-sm tw-leading-[21px] tw-no-underline desktop-hover:hover:tw-underline;
+  overflow-wrap: anywhere;
+}
+
+.summary > button {
+  @apply -tw-my-0.5 tw-min-h-[25px];
+}
+
+.summary .value {
+  @apply tw-font-semibold tw-text-iron-50;
+}
+
+.summary .label {
+  @apply tw-font-normal tw-text-iron-400;
+}

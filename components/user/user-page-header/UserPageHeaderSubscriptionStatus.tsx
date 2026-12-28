@@ -74,7 +74,7 @@ const STATUS_ICON_CLASSES: Record<SubscriptionCoverageTone, string> = {
 };
 
 const SUBSCRIPTIONS_TITLE_KEY = "subscriptions.coverage.header.title";
-type SubscriptionStatusLayout = "card" | "button";
+type SubscriptionStatusLayout = "card" | "button" | "compact";
 
 const BUTTON_SIZE =
   "tw-min-h-9 tw-min-w-0 tw-max-w-full tw-rounded-lg tw-px-2 tw-py-1 tw-text-xs tw-font-semibold tw-col-start-1 tw-row-start-1 max-lg:tw-min-h-11 lg:tw-px-3 lg:tw-py-px [@media(any-pointer:coarse)]:tw-min-h-11";
@@ -165,6 +165,25 @@ function SubscriptionLoading({
   locale: SupportedLocale;
 }>) {
   const label = t(locale, "subscriptions.coverage.loading");
+  if (layout === "compact") {
+    return (
+      <div
+        role="status"
+        aria-label={label}
+        className="tw-grid tw-min-h-11 tw-min-w-0 tw-grid-cols-1 tw-rounded-lg tw-bg-iron-900 tw-py-[5px] tw-pe-[13px] tw-ps-[37px] tw-text-[13px] tw-font-medium tw-leading-4 motion-safe:tw-animate-pulse"
+      >
+        {COVERAGE_STATES.map((state) => (
+          <span
+            key={state}
+            aria-hidden="true"
+            data-title={t(locale, SUBSCRIPTIONS_TITLE_KEY)}
+            data-label={buttonLabel(locale, state)}
+            className="tw-invisible tw-col-start-1 tw-row-start-1 [overflow-wrap:anywhere] before:tw-static before:tw-block before:tw-content-[attr(data-title)] after:tw-static after:tw-content-[attr(data-label)]"
+          />
+        ))}
+      </div>
+    );
+  }
   if (layout === "button") {
     return (
       <SubscriptionButtonSlot locale={locale}>
@@ -204,6 +223,7 @@ function SubscriptionSpace({
       data-testid="subscription-status-space"
       className={clsx(
         layout === "button" && BUTTON_SPACE_CLASS,
+        layout === "compact" && "tw-h-11 tw-w-28",
         layout === "card" && "tw-min-h-14 tw-w-full sm:tw-w-[22rem]",
         "!tw-border-transparent"
       )}
@@ -226,9 +246,10 @@ function SubscriptionUnknown({
   locale: SupportedLocale;
 }>) {
   const label = t(locale, "subscriptions.coverage.status.unknown");
-  if (layout === "button") {
+  if (layout !== "card") {
     return (
       <SubscriptionButton
+        compact={layout === "compact"}
         locale={locale}
         href={href}
         tone="neutral"
@@ -343,7 +364,9 @@ function SubscriptionButton({
   status,
   tone,
   tooltipAction,
+  compact,
 }: Readonly<{
+  compact: boolean;
   href: string;
   label: string;
   locale: SupportedLocale;
@@ -356,36 +379,60 @@ function SubscriptionButton({
   const touch = useIsTouchDevice();
   const Icon = BUTTON_ICONS[status];
   const title = t(locale, SUBSCRIPTIONS_TITLE_KEY);
+  const icon = (
+    <Icon
+      className={clsx("tw-size-4 tw-shrink-0", BUTTON_TONE[tone])}
+      aria-hidden="true"
+    />
+  );
+  const linkProps = {
+    href,
+    onNavigate: (event: { preventDefault: () => void }) =>
+      navigateToSubscriptionSection(event, href),
+    "aria-label": `${title} ${label}`,
+    "aria-description": secondaryLine,
+    ...(touch ? {} : { "data-tooltip-id": id }),
+  };
   return (
     <>
-      <SubscriptionButtonSlot locale={locale}>
-        <ButtonLink
-          href={href}
-          onNavigate={(event) => navigateToSubscriptionSection(event, href)}
-          variant="tertiary"
-          size={null}
-          aria-label={`${title} ${label}`}
-          aria-description={secondaryLine}
-          {...(touch ? {} : { "data-tooltip-id": id })}
+      {compact ? (
+        <Link
+          {...linkProps}
           className={clsx(
             USER_PAGE_HEADER_SURFACE_CLASS,
             USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
-            BUTTON_SIZE,
-            "tw-w-max !tw-shrink"
+            "tw-flex tw-min-h-11 tw-min-w-0 tw-max-w-full tw-items-center tw-gap-2 tw-rounded-lg tw-px-3 tw-py-1 tw-text-start tw-text-[13px] tw-font-medium tw-leading-4 tw-text-iron-50 tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-primary-300"
           )}
         >
-          <Icon
-            className={clsx("tw-size-4 tw-shrink-0", BUTTON_TONE[tone])}
-            aria-hidden="true"
-          />
+          {icon}
           <span className={BUTTON_TEXT}>
-            <span className="tw-relative tw-inline-block tw-max-w-full tw-pe-3 after:tw-absolute after:tw-inset-y-0.5 after:tw-end-1.5 after:tw-w-px after:tw-bg-iron-600 after:tw-content-['']">
-              {title}
-            </span>
+            <span className="tw-block">{title}</span>
             <span className={BUTTON_TONE[tone]}>{label}</span>
           </span>
-        </ButtonLink>
-      </SubscriptionButtonSlot>
+        </Link>
+      ) : (
+        <SubscriptionButtonSlot locale={locale}>
+          <ButtonLink
+            {...linkProps}
+            variant="tertiary"
+            size={null}
+            className={clsx(
+              USER_PAGE_HEADER_SURFACE_CLASS,
+              USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
+              BUTTON_SIZE,
+              "tw-w-max !tw-shrink"
+            )}
+          >
+            {icon}
+            <span className={BUTTON_TEXT}>
+              <span className="tw-relative tw-inline-block tw-max-w-full tw-pe-3 after:tw-absolute after:tw-inset-y-0.5 after:tw-end-1.5 after:tw-w-px after:tw-bg-iron-600 after:tw-content-['']">
+                {title}
+              </span>
+              <span className={BUTTON_TONE[tone]}>{label}</span>
+            </span>
+          </ButtonLink>
+        </SubscriptionButtonSlot>
+      )}
       {!touch && (
         <ProfileHeaderTooltipContent id={id} openOnClick={false}>
           <span className="tw-block tw-text-balance tw-text-center">
@@ -455,7 +502,7 @@ export default function UserPageHeaderSubscriptionStatus({
     true
   );
   const anchor =
-    layout === "button" && status === ApiSubscriptionCoverageStatus.Covered
+    layout !== "card" && status === ApiSubscriptionCoverageStatus.Covered
       ? "#profile-subscriptions-overview"
       : getSubscriptionCoverageAnchor(presentation.action);
   const href = `${profileHref}${anchor}`;
@@ -491,6 +538,7 @@ export default function UserPageHeaderSubscriptionStatus({
   return (
     <SubscriptionButton
       {...presentationProps}
+      compact={layout === "compact"}
       status={status}
       label={buttonLabel(locale, status)}
       tooltipAction={presentation.action === "manage" ? actionLabel : null}

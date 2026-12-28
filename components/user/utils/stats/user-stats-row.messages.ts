@@ -1,3 +1,4 @@
+import { selectCountKey } from "@/i18n/count-key";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -30,4 +31,15 @@ export function formatUserStatsRowStatFloor(
       ? Math.floor(value)
       : value;
   return formatInteger(locale, floored);
+}
+
+export function formatRaters(count: number, locale: SupportedLocale) {
+  return getUserStatsRowMessage(
+    selectCountKey(locale, count, {
+      one: "user.statsRow.raters.one",
+      other: "user.statsRow.raters.other",
+    }),
+    { count: formatUserStatsRowInteger(count, locale) },
+    locale
+  );
 }

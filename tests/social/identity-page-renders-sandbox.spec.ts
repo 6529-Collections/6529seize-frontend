@@ -338,7 +338,11 @@ const WIDTH_NAMES = new Set(
 );
 const WIDTHS = ALL_WIDTHS.filter((width) => WIDTH_NAMES.has(width.name));
 
-async function seedSession(context: BrowserContext, wallet: string) {
+async function seedSession(
+  context: BrowserContext,
+  wallet: string,
+  profile: typeof north | typeof quiet = north
+) {
   const jwt = [
     Buffer.from(JSON.stringify({ alg: "none", typ: "JWT" })).toString(
       "base64url"
@@ -368,7 +372,12 @@ async function seedSession(context: BrowserContext, wallet: string) {
         ])
       );
     },
-    { address: wallet, jwt, profileId: north.profileId, handle: north.handle }
+    {
+      address: wallet,
+      jwt,
+      profileId: profile.profileId,
+      handle: profile.handle,
+    }
   );
 }
 
@@ -643,48 +652,72 @@ for (const width of WIDTHS) {
           scenario.name === "northlight-signed-out" ||
           scenario.name === "northlight-own"
         ) {
-          const items = page
-            .getByRole("main")
-            .locator("[data-profile-stats]")
-            .locator(
-              '[data-tdh-day], [data-raters], button[aria-label*="followers" i]'
-            );
-          await expect(items).toHaveCount(4);
-          const boxes = await items.evaluateAll((cells) =>
-            cells.map((cell) => {
-              const { top, left, right } = cell.getBoundingClientRect();
-              const action = cell.querySelector("a") ?? cell;
-              const [value, label] = Array.from(action.children, (node) =>
-                node.getBoundingClientRect()
+          if (width.mobile) {
+            const stats = page
+              .getByRole("main")
+              .locator("[data-profile-stats]");
+            const level = page
+              .getByRole("main")
+              .locator("[data-profile-level]");
+            await expect(stats).toContainText("2,818,500 NIC");
+            await expect(stats).toContainText("1,284 Followers");
+            await expect(stats).toContainText("91,204,330 TDH");
+            await expect(stats).toContainText("4,952,507 Rep");
+            await expect(stats).not.toContainText(/raters|61,420/);
+            await expect(level).not.toContainText(/91,204,330|4,952,507/);
+            await expect(level).toContainText("94.8% TDH");
+            await expect(level).toContainText("5.2% Rep");
+            await expect(
+              stats.getByRole("button", { name: /following/i })
+            ).toHaveCount(scenario.own ? 1 : 0);
+            await expect(
+              stats.getByRole("link", { name: /collected TDH/ })
+            ).toHaveAttribute("href", "/northlight/collected");
+            await expect(
+              stats.getByRole("link", { name: /Rep/ })
+            ).toHaveAttribute("href", "/northlight");
+            const [counts, chart] = await Promise.all([
+              stats.boundingBox(),
+              level.boundingBox(),
+            ]);
+            expect(chart!.y - counts!.y - counts!.height).toBeCloseTo(34, 0);
+          } else {
+            const items = page
+              .getByRole("main")
+              .locator("[data-profile-stats]")
+              .locator(
+                '[data-tdh-day], [data-raters], button[aria-label*="followers" i]'
               );
-              return {
-                top,
-                left,
-                right,
-                inline:
-                  label!.left >= value!.right && label!.top < value!.bottom,
-                fits: cell.scrollWidth <= cell.clientWidth,
-              };
-            })
-          );
-          for (const box of boxes) {
-            expect(box.inline).toBe(true);
-            expect(box.fits).toBe(true);
-          }
-          for (const start of [0, 2]) {
-            expect(boxes[start + 1]!.top).toBeCloseTo(boxes[start]!.top, 0);
-            expect(boxes[start + 1]!.left).toBeGreaterThanOrEqual(
-              boxes[start]!.right
+            await expect(items).toHaveCount(4);
+            const boxes = await items.evaluateAll((cells) =>
+              cells.map((cell) => {
+                const { top, left, right } = cell.getBoundingClientRect();
+                const action = cell.querySelector("a") ?? cell;
+                const [value, label] = Array.from(action.children, (node) =>
+                  node.getBoundingClientRect()
+                );
+                return {
+                  top,
+                  left,
+                  right,
+                  inline:
+                    label!.left >= value!.right && label!.top < value!.bottom,
+                  fits: cell.scrollWidth <= cell.clientWidth,
+                };
+              })
             );
-          }
-          // At 639px the smaller side padding leaves room for all four
-          // Northlight stats. At 640px the wider padding wraps the pairs.
-          if (width.viewport.width >= 768 || width.name === "639") {
+            for (const box of boxes) {
+              expect(box.inline).toBe(true);
+              expect(box.fits).toBe(true);
+            }
+            for (const start of [0, 2]) {
+              expect(boxes[start + 1]!.top).toBeCloseTo(boxes[start]!.top, 0);
+              expect(boxes[start + 1]!.left).toBeGreaterThanOrEqual(
+                boxes[start]!.right
+              );
+            }
             expect(boxes[2]!.top).toBeCloseTo(boxes[0]!.top, 0);
             expect(boxes[2]!.left).toBeGreaterThanOrEqual(boxes[1]!.right);
-          } else {
-            expect(boxes[2]!.top).toBeGreaterThan(boxes[0]!.top);
-            expect(boxes[3]!.left).toBeCloseTo(boxes[1]!.left, 0);
           }
           const nav = page.getByRole("navigation", {
             name: "Identity sections",
@@ -741,14 +774,10 @@ for (const width of WIDTHS) {
             .locator("a[data-header-website]");
           await expect(website).toBeVisible();
           const scale = page.getByRole("main").locator("[data-profile-level]");
-          await expect(scale).toHaveCSS(
-            "border-top-width",
-            width.mobile ? "1px" : "0px"
-          );
-          const stackedSize = width.viewport.width < 640 ? "18px" : "20px";
+          await expect(scale).toHaveCSS("border-top-width", "0px");
           await expect(scale.getByText("Level 134", { exact: true })).toHaveCSS(
             "font-size",
-            width.mobile ? stackedSize : "24px"
+            width.mobile ? "18px" : "24px"
           );
           const [name, bio, row, level] = await Promise.all([
             page.getByRole("main").locator("#profile-heading").boundingBox(),
@@ -761,7 +790,7 @@ for (const width of WIDTHS) {
           if (width.mobile) {
             expect(level!.y).toBeGreaterThanOrEqual(row!.y + row!.height);
           }
-          if (width.viewport.width >= 768) {
+          if (!width.mobile) {
             const [site, links, history] = await Promise.all([
               website.boundingBox(),
               page
@@ -799,17 +828,31 @@ for (const width of WIDTHS) {
               .locator("[data-profile-avatar]")
               .boundingBox(),
           ]);
-          if (width.viewport.width < 640) {
-            expect(status!.x).toBeCloseTo(avatar!.x, 1);
-            expect(status!.y - row!.y - row!.height).toBeGreaterThanOrEqual(12);
-            expect(
-              level!.y - status!.y - status!.height
-            ).toBeGreaterThanOrEqual(12);
-          } else {
-            expect(
-              status!.x - avatar!.x - avatar!.width
-            ).toBeGreaterThanOrEqual(12);
-            expect(status!.y).toBeLessThan(avatar!.y + avatar!.height);
+          expect(status!.x - avatar!.x - avatar!.width).toBeGreaterThanOrEqual(
+            12
+          );
+          expect(status!.y).toBeLessThan(avatar!.y + avatar!.height);
+          if (width.mobile) {
+            await expect(main.locator("[data-network-links]")).toHaveCount(0);
+            const banner = await main
+              .locator("[data-profile-banner]")
+              .boundingBox();
+            expect(status!.y - banner!.y - banner!.height).toBeCloseTo(8, 0);
+            if (width.viewport.width < 640) {
+              expect(banner!.height).toBe(144);
+              expect(avatar!.height).toBe(89);
+              expect(avatar!.y - banner!.y - banner!.height).toBeCloseTo(
+                -55,
+                0
+              );
+              expect(name!.y - avatar!.y - avatar!.height).toBeCloseTo(21, 0);
+            }
+            const handle = main.getByRole("link", {
+              name: "Change your handle",
+              exact: true,
+            });
+            await expect(handle).toHaveText("");
+            await expect(handle).toHaveCSS("height", "44px");
           }
           expect(status!.x + status!.width).toBeLessThanOrEqual(
             width.viewport.width - 16
@@ -827,14 +870,15 @@ for (const width of WIDTHS) {
             "/preferences?from=profile"
           );
           const settings = await preferences.boundingBox();
-          if (width.viewport.width >= 640) {
+          if (!width.mobile) {
             await expect(preferences).toHaveText("Preferences");
             expect(settings!.height).toBe(status!.height);
             expect(settings!.x).toBeGreaterThan(status!.x + status!.width);
             expect(settings!.y).toBeCloseTo(status!.y, 0);
           } else {
             await expect(preferences).toHaveText("");
-            expect(settings!.y + settings!.height).toBeLessThan(avatar!.y);
+            expect(settings!.height).toBe(44);
+            expect(settings!.y).toBeCloseTo(status!.y, 0);
             expect(settings!.x + settings!.width).toBeGreaterThan(
               width.viewport.width - 64
             );
@@ -868,18 +912,27 @@ for (const width of WIDTHS) {
             .locator("[data-identity-needs-you]");
           await expect(needsYou).toBeVisible({ timeout: 30_000 });
           await scale.getByRole("button", { name: "Compare levels" }).click();
-          const comparison = main.getByRole("group", {
+          const comparison = page.getByRole("group", {
             name: "Compare levels",
           });
           await expect(comparison).toBeVisible();
-          const [panel, notice] = await Promise.all([
-            comparison.boundingBox(),
-            needsYou.boundingBox(),
-          ]);
-          expect(notice!.y - panel!.y - panel!.height).toBeGreaterThanOrEqual(
-            16
-          );
-          await page.keyboard.press("Escape");
+          if (width.mobile) {
+            const dialog = page.getByRole("dialog");
+            await expect(dialog).toHaveCount(1);
+            await dialog
+              .getByRole("button", { name: "Close", exact: true })
+              .click();
+            await expect(dialog).toHaveCount(0);
+          } else {
+            const [panel, notice] = await Promise.all([
+              comparison.boundingBox(),
+              needsYou.boundingBox(),
+            ]);
+            expect(notice!.y - panel!.y - panel!.height).toBeGreaterThanOrEqual(
+              16
+            );
+            await page.keyboard.press("Escape");
+          }
           await expect(comparison).toBeHidden();
 
           if (width.mobile) {
@@ -1219,7 +1272,43 @@ for (const width of WIDTHS) {
       await seedSignedOut(context);
       await page.goto(`/${north.handle}`, { timeout: 180_000 });
       await settle(page);
-      const scale = page.getByRole("main").locator("[data-profile-level]");
+      const header = page.getByRole("main").locator("[data-profile-level]");
+      const dialog = page.getByRole("dialog");
+      const preview = header.getByRole("button", {
+        name: "Select a level on the chart",
+      });
+      if (width.mobile) {
+        await expect(header.getByRole("slider")).toHaveCount(0);
+        await expect(header.locator("[data-score-split]")).toHaveCSS(
+          "height",
+          "5px"
+        );
+        await expect(header.locator("[data-score-split]")).toHaveCSS(
+          "column-gap",
+          "3px"
+        );
+        const bounds = await header.evaluate((el) => {
+          const bars = el.querySelectorAll("[data-level-ruler] svg > rect");
+          const box = el.getBoundingClientRect();
+          return [
+            bars[0]!.getBoundingClientRect().left - box.left,
+            box.right - bars[bars.length - 1]!.getBoundingClientRect().right,
+          ];
+        });
+        for (const gap of bounds) expect(Math.abs(gap)).toBeLessThan(3);
+        await preview.tap();
+        await expect(dialog).toHaveCount(1);
+        await expect(dialog).toHaveAccessibleName("Level 134");
+        await dialog
+          .getByRole("heading", { name: "Level 134" })
+          .tap({ trial: true });
+        await expect(dialog).toContainText("+61,420 on Thu 10 Dec");
+        await expect(dialog).toContainText("from 497 raters");
+        await expect(dialog).toContainText("96,156,837 TDH + Rep");
+      }
+      const scale = width.mobile
+        ? dialog.locator("[data-level-detail]")
+        : header;
       const points = "1,298,960 of 3,794,315";
       const fullProgress = `Progress to Level 135 34.23% · ${points}`;
       const stepHint =
@@ -1316,7 +1405,9 @@ for (const width of WIDTHS) {
         "Level 134 shows the actual score of 96,156,837."
       );
       await expect(tooltip).toHaveCSS("opacity", "1");
-      await page.keyboard.press("Escape");
+      if (width.mobile)
+        await dialog.getByRole("heading", { name: "Level 134" }).tap();
+      else await page.keyboard.press("Escape");
       await expect(tooltip).toBeHidden();
       const reset = scale.getByRole("button", {
         name: "Reset chart for Level 134",
@@ -1354,10 +1445,20 @@ for (const width of WIDTHS) {
         exact: true,
       });
       const picker = comparison.getByRole("slider");
-      await expect(
-        scale.getByRole("button", { name: "Close comparison" })
-      ).toBeVisible();
-      await expect(picker).toBeFocused();
+      if (width.mobile) {
+        await expect(dialog).toHaveCount(1);
+        await expect(
+          dialog.getByRole("heading", { name: "Compare levels" })
+        ).toBeFocused();
+        await expect(
+          dialog.getByRole("button", { name: "Back", exact: true })
+        ).toBeVisible();
+      } else {
+        await expect(
+          scale.getByRole("button", { name: "Close comparison" })
+        ).toBeVisible();
+        await expect(picker).toBeFocused();
+      }
       const costs = comparison.getByText("Points per level", { exact: true });
       const thresholds = comparison.getByText("Level thresholds", {
         exact: true,
@@ -1420,10 +1521,28 @@ for (const width of WIDTHS) {
       await expect(currentLevel).toBeVisible();
       await expectNoHorizontalOverflow(page);
       fs.mkdirSync(RENDER_DIR, { recursive: true });
-      await comparison.screenshot({
+      await (width.mobile ? page : comparison).screenshot({
         path: path.join(RENDER_DIR, `comparison-northlight-${width.name}.png`),
         animations: "disabled",
       });
+      if (width.mobile) {
+        await dialog.getByRole("button", { name: "Back", exact: true }).click();
+        await expect(chart).toBeVisible();
+        await expect(dialog).toHaveCount(1);
+        await dialog
+          .getByRole("button", { name: "Close", exact: true })
+          .click();
+        await expect(dialog).toHaveCount(0);
+        await expect(preview).toBeFocused();
+        await header.getByRole("button", { name: "Compare levels" }).click();
+        await expect(dialog).toHaveAccessibleName("Compare levels");
+        await dialog
+          .getByRole("button", { name: "Close", exact: true })
+          .click();
+        await expect(dialog).toHaveCount(0);
+        checkPage();
+        return;
+      }
       await page.keyboard.press("Escape");
       await expect(comparison).toBeHidden();
       await expect(compare).toBeFocused();
@@ -1462,9 +1581,9 @@ for (const width of WIDTHS) {
       await settle(page);
       const diagram = page.getByRole("main").locator("[data-profile-level]");
       await expect(diagram).toHaveCSS("overflow-wrap", "anywhere");
-      await expect(
-        page.getByRole("main").locator("[data-network-links]")
-      ).toContainText("16 wallets");
+      const links = page.getByRole("main").locator("[data-network-links]");
+      if (width.mobile) await expect(links).toHaveCount(0);
+      else await expect(links).toContainText("16 wallets");
       await expect(
         diagram.getByText("Level 134", { exact: true })
       ).toBeVisible();
@@ -1558,6 +1677,29 @@ for (const width of WIDTHS) {
       const tdhChange = page
         .getByRole("main")
         .locator("[data-tdh-day] [data-tdh-day-change]");
+      if (width.mobile) {
+        const level = page.getByRole("main").locator("[data-profile-level]");
+        await expect(caption).toHaveCount(0);
+        await expect(level).toContainText("+61,420");
+        await expect(level).not.toContainText("Thu 10 Dec");
+        await page.evaluate(() => document.fonts.ready.then(() => true));
+        const before = await level.boundingBox();
+        hold.release();
+        await expect(
+          page.getByRole("main").locator("[data-chain-since]")
+        ).toHaveCount(1);
+        await expect(level).toContainText("+61,420 on Thu 10 Dec");
+        expect(await level.boundingBox()).toEqual(before);
+        await level
+          .getByRole("button", { name: "Select a level on the chart" })
+          .tap();
+        await expect(page.getByRole("dialog")).toContainText(
+          "+61,420 on Thu 10 Dec"
+        );
+        await expectNoHorizontalOverflow(page);
+        expect(pageErrors).toEqual([]);
+        return;
+      }
       // Held: no validator count and no TDH day yet, with their rooms.
       await expect(caption).toContainText("3 wallets");
       await expect(caption).not.toHaveText(/validator/);
@@ -1717,6 +1859,78 @@ test("ID statement labels stay above their values as the card changes width", as
   checkPage();
 });
 
+test.describe("Single-column profile header", () => {
+  test.use({
+    viewport: { width: 393, height: 852 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 1,
+  });
+
+  test("groups the owner's numbers and keeps the compact xTDH notice above the tabs", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const { checkPage } = await monitorProfilePage(page, "nothing-waits");
+    await routeIdentityPageApi(page, baseURL);
+    await routeIdentityPageGateway(page, [], "nothing-waits");
+    await page.route("**/xtdh/stats/**", (route) =>
+      route.fulfill({ json: { xtdh: 30 } })
+    );
+    await hideNextDevOverlay(context);
+    await seedSession(context, quiet.wallets[0]!, quiet);
+    await page.goto(`/${quiet.handle}`, { timeout: 180_000 });
+    await settle(page);
+    const main = page.getByRole("main");
+    const stats = main.locator("[data-profile-stats]");
+    const level = main.locator("[data-profile-level]");
+    const notice = main.getByTestId("xtdh-record-notice");
+    const tabs = main.getByRole("navigation", { name: "Identity sections" });
+    await expect(
+      notice.getByRole("button", { name: "Download my xTDH record" })
+    ).toBeVisible();
+    await expect(stats).toContainText(/TDH.*Rep.*NIC.*Followers.*Following/);
+    await expect(level).toContainText("+2,104 on Thu 10 Dec");
+    const [banner, picture, heading, grid, summary, plot, box, row] =
+      await Promise.all(
+        [
+          main.locator("[data-profile-banner]"),
+          main.locator("[data-profile-avatar]"),
+          main.locator("#profile-heading"),
+          stats,
+          level,
+          level.locator("[data-level-ruler]"),
+          notice,
+          tabs,
+        ].map(async (locator) => {
+          const bounds = await locator.boundingBox();
+          if (!bounds) throw new Error("Missing profile header element");
+          return bounds;
+        })
+      );
+    expect(banner!.height).toBe(144);
+    expect(picture!.height).toBe(89);
+    expect(banner!.y + banner!.height - picture!.y).toBe(55);
+    expect(heading!.y - picture!.y - picture!.height).toBe(21);
+    expect(grid!.height).toBe(47);
+    expect(summary!.y - grid!.y - grid!.height).toBe(34);
+    expect(box!.y - plot!.y - plot!.height).toBe(21);
+    expect(box!.height).toBe(94);
+    expect(row!.y - box!.y - box!.height).toBe(16);
+    // Relative to the banner so an optional install prompt cannot affect the check.
+    expect(row!.y - banner!.y).toBe(778);
+    await expectNoHorizontalOverflow(page);
+    await level.getByRole("button", { name: "Level 61", exact: true }).tap();
+    const sheet = page.getByRole("dialog", { name: "Level 61" });
+    await expect(
+      sheet.getByRole("heading", { name: "Level 61" })
+    ).toBeVisible();
+    await expect(sheet.getByRole("slider")).toBeVisible();
+    checkPage();
+  });
+});
+
 test.describe("at 320", () => {
   test.use({
     viewport: { width: 320, height: 720 },
@@ -1765,9 +1979,9 @@ test.describe("at 320", () => {
       .locator("[data-header-details] [data-network-links] a");
     const history = page
       .getByRole("main")
-      .locator("[data-header-details] summary");
+      .getByText("Network history", { exact: true });
     await expect(website).toBeVisible();
-    await expect(wallets).toHaveText(/3 wallets/);
+    await expect(wallets).toHaveCount(0);
     await expect(history).toBeVisible();
     await expect(bio).toBeVisible();
     await expect(
@@ -1777,16 +1991,21 @@ test.describe("at 320", () => {
     for (const width of [320, 390, 568, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await expectNoHorizontalOverflow(page);
-      const [about, row, scale, site, wallet, summary] = await Promise.all(
-        [bio, details, level, website, wallets, history].map((item) =>
+      const compact =
+        width < 1024 || testInfo.project.name.startsWith("capacitor");
+      await expect(wallets).toHaveCount(compact ? 0 : 1);
+      const [about, row, scale, site, summary] = await Promise.all(
+        [bio, details, level, website, history].map((item) =>
           item.boundingBox()
         )
       );
       expect(row!.y).toBeGreaterThanOrEqual(about!.y + about!.height);
-      if (width < 1024 || testInfo.project.name.startsWith("capacitor")) {
+      if (compact) {
         expect(scale!.y).toBeGreaterThanOrEqual(row!.y + row!.height);
-      }
-      if (width >= 768) {
+        expect(summary!.y + summary!.height).toBeLessThanOrEqual(about!.y);
+      } else {
+        await expect(wallets).toHaveText(/3 wallets/);
+        const wallet = await wallets.boundingBox();
         expect(wallet!.y).toBeCloseTo(summary!.y, 0);
         expect(summary!.x - wallet!.x - wallet!.width).toBeCloseTo(
           wallet!.x - site!.x - site!.width,
@@ -1816,7 +2035,7 @@ test.describe("at 320", () => {
     const scale = await visitProfile(page, context, baseURL, "different-rep");
     await expect(
       page.getByRole("main").locator("[data-network-links]")
-    ).toContainText("3 wallets");
+    ).toHaveCount(0);
     await expect(scale.getByText("Level 134", { exact: true })).toBeVisible();
     await expect(
       page
@@ -1828,50 +2047,76 @@ test.describe("at 320", () => {
     await expect(scale.getByRole("button")).toHaveCount(0);
     await expect(
       page.getByRole("main").locator("[data-profile-stats]")
-    ).toContainText("4,952,507");
+    ).toContainText("2,818,500 NIC");
+    await expect(scale).not.toContainText("4,952,507");
     await expectNoHorizontalOverflow(page);
   });
 
-  for (const [state, count] of [
-    ["eight-wallets", "8 wallets"],
-    ["one-wallet", "1 wallet"],
-  ] as const) {
-    test(`${state}: wallet count and interactive level scale fit the header`, async ({
+  for (const state of ["eight-wallets", "one-wallet"] as const) {
+    test(`${state}: the chart scrolls with the page and the level sheet supports dragging`, async ({
       page,
       context,
       baseURL,
     }) => {
-      const scale = await visitProfile(page, context, baseURL, state);
+      const header = await visitProfile(page, context, baseURL, state);
       await expect(
         page.getByRole("main").locator("[data-network-links]")
-      ).toContainText(count);
-      await expect(
-        page
-          .getByRole("main")
-          .locator("[data-profile-level]")
-          .locator("[data-level-ruler]")
-      ).toBeVisible();
+      ).toHaveCount(0);
+      await expect(header.locator("[data-level-ruler]")).toBeVisible();
+      await expect(header.locator("[data-score-split]")).toBeVisible();
       const stats = page.getByRole("main").locator("[data-profile-stats]");
-      await expect(stats).toBeVisible();
       const top = () =>
         stats.evaluate((node) => node.getBoundingClientRect().top + scrollY);
+      const before = await top();
+      await expect(stats).toBeVisible();
+      const preview = header.getByRole("button", {
+        name: "Select a level on the chart",
+      });
+      await preview.scrollIntoViewIfNeeded();
+      if (context.browser()?.browserType().name() === "chromium") {
+        await preview.scrollIntoViewIfNeeded();
+        const origin = await page.evaluate(() => window.scrollY);
+        const room = await page.evaluate(
+          () => document.documentElement.scrollHeight - innerHeight - scrollY
+        );
+        const gesture = await preview.boundingBox();
+        if (!gesture) throw new Error("Missing touch target");
+        const client = await context.newCDPSession(page);
+        try {
+          const direction = room > 90 ? -1 : 1;
+          for (let i = 0; i <= 6; i++) {
+            await client.send("Input.dispatchTouchEvent", {
+              type: i ? "touchMove" : "touchStart",
+              touchPoints: [
+                {
+                  x: gesture.x + gesture.width / 2,
+                  y: gesture.y + 74 + direction * i * 11,
+                },
+              ],
+            });
+          }
+          await client.send("Input.dispatchTouchEvent", {
+            type: "touchEnd",
+            touchPoints: [],
+          });
+          await expect
+            .poll(() => page.evaluate(() => window.scrollY))
+            .not.toBe(origin);
+          await expect(page.getByRole("dialog")).toHaveCount(0);
+        } finally {
+          await client.detach();
+        }
+      }
+      await preview.tap();
+      const scale = page.getByRole("dialog");
+      await expect(scale).toHaveCount(1);
       const chart = scale.getByRole("slider", {
         name: "Select a level on the chart",
       });
       await expect(chart).toHaveValue("135");
-      await expect(
-        page
-          .getByRole("main")
-          .locator("[data-profile-level]")
-          .locator("[data-score-split]")
-      ).toBeVisible();
-      const plot = page
-        .getByRole("main")
-        .locator("[data-profile-level]")
-        .locator("[data-level-ruler]");
-      const svg = page
-        .getByRole("main")
-        .locator("[data-profile-level] [data-level-ruler] svg");
+      await expect(scale.locator("[data-score-split]")).toBeVisible();
+      const plot = scale.locator("[data-level-ruler]");
+      const svg = plot.locator("svg");
       await plot.scrollIntoViewIfNeeded();
       const width = await svg.evaluate(
         (node) => node.getBoundingClientRect().width
@@ -1903,83 +2148,35 @@ test.describe("at 320", () => {
       }, dir);
       await chart.press("ArrowLeft");
       await expect(chart).toHaveValue("134");
-      await expect(
-        page
-          .getByRole("main")
-          .locator("[data-profile-level]")
-          .locator('[data-level-tick="134"]')
-      ).toBeVisible();
+      await expect(scale.locator('[data-level-tick="134"]')).toBeVisible();
       await scale.getByRole("tab", { name: "Total", exact: true }).tap();
-      await expect(
-        page
-          .getByRole("main")
-          .locator("[data-profile-level]")
-          .locator('[data-picked-level="134"]')
-      ).toBeVisible();
+      await expect(scale.locator('[data-picked-level="134"]')).toBeVisible();
       await scale
         .getByRole("button", { name: "Reset chart for Level 134" })
         .click();
       await expect(chart).toHaveValue("135");
-      if (context.browser()?.browserType().name() === "chromium") {
-        await plot.scrollIntoViewIfNeeded();
-        const origin = await page.evaluate(() => window.scrollY);
-        const room = await page.evaluate(
-          () => document.documentElement.scrollHeight - innerHeight - scrollY
-        );
-        const gesture = await svg.boundingBox();
-        if (!gesture) throw new Error("Missing touch target");
-        const client = await context.newCDPSession(page);
-        try {
-          const direction = room > 90 ? -1 : 1;
-          for (let i = 0; i <= 6; i++) {
-            await client.send("Input.dispatchTouchEvent", {
-              type: i ? "touchMove" : "touchStart",
-              touchPoints: [
-                {
-                  x: gesture.x + width / 2,
-                  y: gesture.y + 74 + direction * i * 11,
-                },
-              ],
-            });
-          }
-          await client.send("Input.dispatchTouchEvent", {
-            type: "touchEnd",
-            touchPoints: [],
-          });
-          await expect
-            .poll(() => page.evaluate(() => window.scrollY))
-            .not.toBe(origin);
-          await expect(chart).toHaveValue("135");
-        } finally {
-          await client.detach();
-        }
-      }
-      const before = await top();
+      fs.mkdirSync(RENDER_DIR, { recursive: true });
+      await page.screenshot({
+        path: path.join(RENDER_DIR, `scale-${state}-320.png`),
+        animations: "disabled",
+      });
       await scale.getByRole("button", { name: "Compare levels" }).click();
-      const explorer = page.getByRole("main").locator("[data-level-explorer]");
+      const explorer = scale.locator("[data-level-explorer]");
       await expect(explorer).toHaveCSS("overflow-wrap", "anywhere");
       const amount = explorer
         .getByRole("button", { name: /Level 134 to 135/ })
         .locator("bdi");
       await expect(amount).toHaveCSS("overflow-wrap", "anywhere");
       const slider = explorer.getByRole("slider");
-      await expect(slider).toBeFocused();
-      expect(await top()).toBeCloseTo(before, 0);
-      expect(
-        await explorer.evaluate(
-          (node) => node.getBoundingClientRect().top + scrollY
-        )
-      ).toBeGreaterThan(before);
+      await expect(
+        scale.getByRole("heading", { name: "Compare levels" })
+      ).toBeFocused();
+      await expect(scale).toHaveCount(1);
       await expect(slider).toHaveValue("134");
       await slider.press("ArrowRight");
       await expect(slider).toHaveValue("135");
       await expectNoHorizontalOverflow(page);
-      fs.mkdirSync(RENDER_DIR, { recursive: true });
-      await scale.screenshot({
-        path: path.join(RENDER_DIR, `scale-${state}-320.png`),
-        animations: "disabled",
-      });
-      await explorer.screenshot({
+      await page.screenshot({
         path: path.join(RENDER_DIR, `comparison-${state}-320.png`),
         animations: "disabled",
       });
@@ -2006,15 +2203,15 @@ test.describe("at 320", () => {
         document.documentElement.dir = "rtl";
       });
       await expect(explorer).toHaveCSS("direction", "rtl");
-      await expect(
-        page
-          .getByRole("main")
-          .locator("[data-profile-level]")
-          .locator("[data-level-ruler]")
-      ).toHaveCSS("direction", "ltr");
+      await expect(scale.locator("[data-level-ruler]")).toHaveCSS(
+        "direction",
+        "ltr"
+      );
       await expectNoHorizontalOverflow(page);
       await scale.getByRole("button", { name: "Close" }).click();
       await expect(slider).toHaveCount(0);
+      await expect(scale).toHaveCount(0);
+      expect(await top()).toBeCloseTo(before, 0);
     });
   }
 });
@@ -2049,18 +2246,16 @@ test.describe("at 320 beside the side rail", () => {
 
     await page.goto(`/${north.handle}`, { timeout: 240_000 });
     await settle(page);
-    const figure = page.getByRole("main").locator("[data-network-links]");
-    const caption = page.getByRole("main").locator("[data-network-links]");
-    // The chain has answered: the validator count, the TDH day and the
-    // identity creation date are available in the header.
-    await expect(caption).toContainText("validator");
+    const figure = page.getByRole("main").locator("[data-profile-level]");
+    const caption = figure.locator("[data-score-split] + div");
+    await expect(
+      page.getByRole("main").locator("[data-network-links]")
+    ).toHaveCount(0);
     await page.getByText("Network history", { exact: true }).click();
     await expect(
       page.getByRole("main").locator("[data-chain-since]")
     ).toBeVisible();
-    await expect(
-      page.getByRole("main").locator("[data-tdh-day]")
-    ).toBeVisible();
+    await expect(caption).toContainText("+61,420");
     await expect(
       page.getByRole("main").locator("[data-level-ruler]")
     ).toBeVisible();
