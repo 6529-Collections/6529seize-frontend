@@ -2,33 +2,19 @@
 
 ## Overview
 
-Identity statements are managed inside the combined `Identity` tab on `/{user}`.
-This surface includes:
+Open the `Identity` tab on a profile to see its `ID Statements`. On desktop,
+look on the right. On mobile, select `ID Statements`.
 
-- The profile’s `Wallet` section, followed by its `ID Statements` heading
-- `Social Media Accounts`
-- `NFT Accounts`
-- `Contact`
-- `Social Media Verification Posts`
+When both sources are present, `Signed on the 6529 Network` appears above
+`Saved on 6529.io`. A signature tells you who signed the details. It does
+not verify ownership of a linked account.
 
-On mobile, selecting the `ID Statements` score card opens the addresses and
-statements card. Desktop shows the same content in the right side of the
-combined Identity layout. The profile’s personalized `Wallet` heading comes
-first, with its wallet rows and actions directly below. A divider introduces the
-profile’s `ID Statements` heading, information button, and compact owner-only
-`Add` action. Both section headings use the same compact 18px type on desktop
-and mobile, with natural wrapping for longer names. There is no separate
-`Consolidated Addresses` label.
+If a statement appears in both lists, select `Show` to see the matching
+6529.io entry. Other 6529.io statements stay visible.
 
-The information button beside `ID Statements` opens a tooltip on hover, keyboard
-focus, or tap. It explains that statements are optional and permanently public,
-that social accounts are self-declared and unverified by 6529, and that the
-community rates statement accuracy. Escape, clicking outside, or a page-scrolling
-gesture dismisses it. Automatic page adjustments keep the tooltip open and
-aligned with its information button; scrolling inside the tooltip also keeps it
-open.
-While the page is initially loading, the information button stays disabled until
-it can respond to hover, focus, and taps.
+After the move to the 6529 Network, use [Edit your details](../feature-identity-on-6529-network.md)
+to change signed statements. Earlier 6529.io entries remain visible. Editing
+a signed statement leaves the earlier entry unchanged.
 
 ## Location in the Site
 
@@ -48,9 +34,9 @@ it can respond to hover, focus, and taps.
 ## User Journey
 
 1. Open `/{user}` and show the `ID Statements` surface.
-2. Review the profile’s `Wallet`, then its `ID Statements` sections.
-3. If `Add` is visible, open the add-statements sheet on mobile or dialog on
-   desktop.
+2. Review the profile’s statements. Select `Show` to expand any matches.
+3. Where 6529.io editing is still available, select `Add` to open the
+   add-statements sheet on mobile or dialog on desktop.
 4. Choose one of the four statement groups from the list. Each row has a circular
    icon, a description, and a chevron. The information footer explains that
    statements are optional and fully and permanently public, and that 6529 does
@@ -212,12 +198,11 @@ in your wallet...`, then confirmation or error). On success, a success toast
 
 ## Limitations / Notes
 
-- All statements are optional.
-- All statements are fully and permanently public.
-- Social accounts are self-declared. The information tooltip beside the
-  `ID Statements` heading explains that 6529 does not connect to social media
+- The 6529.io statement form explains that statements are optional and
+  permanently public.
+- Social accounts are self-declared. 6529 does not connect to social media
   accounts or verify account ownership or posts.
-- The community rates statement accuracy.
+- Saved copies of signed details can remain public after you remove them.
 - The statements interface uses canonical `en-US` messages. Locales without
   translated statement keys currently show English fallback copy while the
   complete workflow remains functional.

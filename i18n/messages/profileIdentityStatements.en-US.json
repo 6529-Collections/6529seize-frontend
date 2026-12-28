@@ -22,7 +22,6 @@
   "user.profile.identity.statements.add.caveatPublic": "All statements are fully and permanently public.",
   "user.profile.identity.statements.add.caveatNoVerification": "6529 does not connect to social media accounts or verify posts.",
   "user.profile.identity.statements.add.caveatCommunityRates": "The community will rate the accuracy of statements.",
-  "user.profile.identity.statements.sources": "Profile owners can sign statements on the 6529 Network or save them on 6529.io. Each list updates separately.",
   "user.profile.identity.statements.signedOnNetwork": "Signed on the 6529 Network",
   "user.profile.identity.statements.savedOnSite": "Saved on 6529.io",
   "user.profile.identity.statements.matches.all": "All {count} statements also appear above",
