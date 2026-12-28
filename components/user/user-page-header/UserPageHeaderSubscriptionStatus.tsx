@@ -45,6 +45,7 @@ import {
 } from "react";
 import ProfileHeaderTooltipContent from "./ProfileHeaderTooltipContent";
 import {
+  PROFILE_HEADER_ROW_ACTION_CLASS,
   USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
   USER_PAGE_HEADER_SURFACE_CLASS,
 } from "./user-page-header-surface";
@@ -76,12 +77,11 @@ const STATUS_ICON_CLASSES: Record<SubscriptionCoverageTone, string> = {
 const SUBSCRIPTIONS_TITLE_KEY = "subscriptions.coverage.header.title";
 type SubscriptionStatusLayout = "card" | "button";
 
-const BUTTON_SIZE =
-  "tw-min-h-9 tw-min-w-0 tw-max-w-full tw-rounded-lg tw-px-2 tw-py-1 tw-text-xs tw-font-semibold tw-col-start-1 tw-row-start-1 max-lg:tw-min-h-11 lg:tw-px-3 lg:tw-py-px [@media(any-pointer:coarse)]:tw-min-h-11";
+const BUTTON_SIZE = `${PROFILE_HEADER_ROW_ACTION_CLASS} tw-min-w-0 tw-max-w-full tw-rounded-lg tw-px-2 tw-py-1 tw-text-xs tw-font-semibold tw-col-start-1 tw-row-start-1 max-sm:tw-min-h-11 sm:tw-py-px sm:tw-leading-[15px] lg:tw-px-3`;
 const BUTTON_SPACE_CLASS = `${BUTTON_SIZE} tw-w-[12.5rem] tw-border tw-border-solid tw-border-transparent`;
 
 const BUTTON_TEXT =
-  "tw-min-w-0 tw-whitespace-normal tw-text-start [overflow-wrap:anywhere]";
+  "tw-min-w-0 tw-whitespace-normal tw-text-start sm:tw-text-balance [overflow-wrap:anywhere]";
 const COVERAGE_STATES = Object.values(ApiSubscriptionCoverageStatus);
 
 function isUrgentTopUp(status: ApiSubscriptionCoverageStatus) {

@@ -361,7 +361,10 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       name: "Preferences",
       exact: true,
     });
-    for (const width of [320, 639, 640]) {
+    const coarsePointer = await page.evaluate(
+      () => matchMedia("(any-pointer: coarse)").matches
+    );
+    for (const width of [320, 639, 640, 768]) {
       await page.setViewportSize({ width, height: 850 });
       await expect(preferences).toBeVisible();
       await expect(
@@ -387,9 +390,10 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
         throw new Error("Missing owner header controls");
       }
       expect(action - title).toBeCloseTo(12, 1);
-      // Allow fractional pixels above the compact target, never below the touch minimum.
-      expect(button.height).toBeGreaterThanOrEqual(44);
-      expect(button.height).toBeCloseTo(44, 0);
+      // Allow fractional pixels above the compact target, never below the minimum.
+      const targetHeight = width < 640 || coarsePointer ? 44 : 36;
+      expect(button.height).toBeGreaterThanOrEqual(targetHeight);
+      expect(button.height).toBeCloseTo(targetHeight, 0);
       expect(button.x + button.width).toBeLessThanOrEqual(width - 16);
       if (width < 640) {
         expect(settings.y + settings.height).toBeLessThan(picture.y);
@@ -400,10 +404,8 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       } else {
         expect(button.x - picture.x - picture.width).toBeGreaterThanOrEqual(12);
         expect(settings.x - button.x - button.width).toBeCloseTo(8, 1);
-        expect(settings.y + settings.height / 2).toBeCloseTo(
-          button.y + button.height / 2,
-          1
-        );
+        expect(button.height).toBeCloseTo(settings.height, 1);
+        expect(button.y).toBeCloseTo(settings.y, 1);
       }
     }
     if (testInfo.project.use.hasTouch) {
@@ -421,7 +423,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     await expect(heading).toBeFocused();
   });
 
-  for (const width of [320, 1024]) {
+  for (const width of [320, 640, 1024]) {
     test(`reserves space for the Armenian warning at ${width} px`, async ({
       page,
       context,
@@ -479,21 +481,31 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
         name: "Բաժանորդագրություններ Պահանջվում է գործողություն · Համալրել",
       });
       await expect(shortcut).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
-      const height = await shortcut.evaluate(
-        (el) => el.getBoundingClientRect().height
+      const button = await shortcut.boundingBox();
+      if (!button)
+        throw new Error("Missing Subscriptions after coverage loaded");
+      const coarsePointer = await page.evaluate(
+        () => matchMedia("(any-pointer: coarse)").matches
       );
-      const mouseDesktop =
-        width >= 1024 && testInfo.project.name.startsWith("web-desktop-");
-      expect(height).toBeGreaterThanOrEqual(mouseDesktop ? 36 : 44);
-      expect(height).toBeCloseTo(reservedHeight, 1);
+      expect(button.height).toBeGreaterThanOrEqual(
+        width < 640 || coarsePointer ? 44 : 36
+      );
+      expect(button.height).toBeCloseTo(reservedHeight, 1);
+      if (width >= 640) {
+        const settings = await header
+          .getByRole("link", { name: "Նախընտրություններ", exact: true })
+          .boundingBox();
+        if (!settings)
+          throw new Error("Missing Preferences beside Subscriptions");
+        expect(button.height).toBeCloseTo(settings.height, 1);
+        expect(button.y).toBeCloseTo(settings.y, 1);
+      }
       if (siteTop !== undefined) {
         const site = await website.boundingBox();
-        const button = await shortcut.boundingBox();
-        expect(site!.y).toBeCloseTo(siteTop, 1);
-        expect(site!.y + site!.height / 2).toBeCloseTo(
-          button!.y + height / 2,
-          1
-        );
+        if (!site) throw new Error("Missing Website after coverage loaded");
+        expect(site.y).toBeCloseTo(siteTop, 1);
+        expect(site.height).toBeCloseTo(button.height, 1);
+        expect(site.y).toBeCloseTo(button.y, 1);
       }
       await expectNoHorizontalOverflow(page);
     });
