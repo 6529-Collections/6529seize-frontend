@@ -132,12 +132,12 @@ function NextMintArtwork({ wave, fallback, cacheOnly }: ArtworkProps) {
     [src, deadline]
   );
   const expired = useLatestTimeBoundary(boundaries) === deadline;
-  const unavailable =
-    isError ||
-    waveId !== wave.id ||
+  const unavailable = isError || waveId !== wave.id;
+  const discard =
+    unavailable ||
+    !isPublic ||
     expired ||
     (decisionsUpdatedAt !== null && !src);
-  const discard = unavailable || !isPublic;
   const shouldSave = !discard && expiresAt !== restored?.expiresAt;
   const entry = useMemo(
     () =>
@@ -154,6 +154,7 @@ function NextMintArtwork({ wave, fallback, cacheOnly }: ArtworkProps) {
     <MemoizedWinnerImage
       key={src}
       src={src}
+      expired={expired}
       title={title}
       artist={artist}
       onImageResult={onImageResult}
@@ -172,6 +173,7 @@ const MemoizedWinnerImage = memo(WinnerImage);
 
 function WinnerImage({
   src,
+  expired,
   title: rawTitle,
   artist: handle,
   onImageResult,
@@ -180,6 +182,7 @@ function WinnerImage({
   fallback,
 }: {
   readonly src: string;
+  readonly expired: boolean;
   readonly title: string | null;
   readonly artist: string | null;
   readonly onImageResult: (src: string | null) => void;
@@ -196,8 +199,11 @@ function WinnerImage({
   const [status, setStatus] = useState<"loading" | "ready" | "failed">(
     "loading"
   );
-  const [open, setOpen] = useState(false);
-  if (status === "failed") return fallback;
+  const [preview, setPreview] = useState<"idle" | "focused" | "open">("idle");
+  const open = preview === "open";
+  // Expire the saved copy on time, but keep the dialog and its focus target
+  // until the reader moves on.
+  if (status === "failed" || (expired && preview === "idle")) return fallback;
   return (
     <>
       <Image
@@ -236,9 +242,13 @@ function WinnerImage({
             aria-describedby={titleId}
             aria-haspopup="dialog"
             aria-expanded={open}
+            onFocus={() => setPreview("focused")}
+            onBlur={() =>
+              setPreview((state) => (state === "open" ? state : "idle"))
+            }
             onClick={(event) => {
               event.currentTarget.focus({ preventScroll: true });
-              setOpen(true);
+              setPreview("open");
             }}
           >
             <span id={titleId} className="tw-sr-only">
@@ -251,7 +261,7 @@ function WinnerImage({
           </button>
           <MobileWrapperDialog
             isOpen={open}
-            onClose={() => setOpen(false)}
+            onClose={() => setPreview("focused")}
             title={title}
             focusTitleOnOpen
           >

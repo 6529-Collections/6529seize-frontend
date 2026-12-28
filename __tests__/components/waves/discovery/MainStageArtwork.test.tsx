@@ -40,13 +40,18 @@ jest.mock("@/components/mobile-wrapper-dialog/MobileWrapperDialog", () => ({
     isOpen,
     title,
     children,
+    onClose,
   }: {
     isOpen: boolean;
     title: string;
     children: ReactNode;
+    onClose: () => void;
   }) =>
     isOpen ? (
       <div role="dialog" aria-label={title}>
+        <button type="button" onClick={onClose}>
+          Close
+        </button>
         {children}
       </div>
     ) : null,
@@ -156,6 +161,34 @@ it("expires restored artwork while the tab stays open", () => {
   act(() => jest.advanceTimersByTime(30_000));
   expect(screen.getByText("Wave cover")).toBeInTheDocument();
 });
+
+it.each([true, false])(
+  "keeps the open dialog and its focus target through expiry (cacheOnly=%s)",
+  (cacheOnly) => {
+    jest.useFakeTimers({ now: winner.decisionsUpdatedAt });
+    mockNextMint.mockReturnValue({
+      ...winner,
+      nextDecisionTime: winner.decisionsUpdatedAt + 30_000,
+    });
+    render(
+      <MainStageArtwork wave={main} fallback={cover} cacheOnly={cacheOnly} />
+    );
+    fireEvent.load(screen.getByRole("presentation"));
+    const trigger = screen.getByRole("button", { name: "Open preview image" });
+    fireEvent.click(trigger);
+    const close = screen.getByRole("button", { name: "Close" });
+    act(() => close.focus());
+    act(() => jest.advanceTimersByTime(30_000));
+    expect(close).toHaveFocus();
+    expect(sessionStorage.getItem("6529:discover:main-stage:v1")).toBeNull();
+    fireEvent.click(close);
+    // The real dialog restores focus to its opener after the transition.
+    act(() => trigger.focus());
+    expect(trigger).toHaveFocus();
+    act(() => trigger.blur());
+    expect(screen.getByText("Wave cover")).toBeInTheDocument();
+  }
+);
 
 it("restores a loaded public winner and credits on desktop without fetching", () => {
   showWinner();

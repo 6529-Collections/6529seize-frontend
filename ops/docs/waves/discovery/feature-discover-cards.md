@@ -21,8 +21,9 @@ score threshold.
   `Open wave` button.
 - When `The Memes - Main Stage` comes first, its card reserves space for the
   latest winning artwork. The Wave emblem appears in the corner. Tap the
-  information icon to see the artwork, title and artist. If no image is
-  available or it fails to load, the card shows the original Wave cover.
+  information icon to see the artwork, title and artist. At the next scheduled
+  decision, the card shows the original Wave cover until the app receives
+  the new result. The cover also appears if the image is missing or fails to load.
 - Each row below the card shows a thumbnail and up to one line of description.
   A green time means someone posted a drop in that Wave less than 10 minutes
   ago. The drop count stays gray.

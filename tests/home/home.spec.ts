@@ -1035,11 +1035,13 @@ test("Discover controls fade offscreen options and hide the scrollbar @smoke @me
 test("Discover keeps winning artwork on desktop refresh without requesting a winner @smoke @medium @large", async ({
   page,
   baseURL,
+  browserName,
 }) => {
   await installLocalCountryCheck(page, baseURL);
   await routeAppKitHostedReads(page);
   await installComingUpFixture(page);
   const start = Date.now();
+  await page.clock.install();
   await page.clock.setFixedTime(new Date(start));
   const wave = {
     ...comingUpWave,
@@ -1134,6 +1136,13 @@ test("Discover keeps winning artwork on desktop refresh without requesting a win
   expect([waveRequests, decisions]).toEqual([1, 1]);
 
   await page.clock.setFixedTime(new Date(start + 15 * 60_000));
+  await page.clock.fastForward(5 * 60_000);
+  await expect(dialog.getByRole("button", { name: "Close" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeFocused();
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(desktopLink).toBeFocused();
+  await expect(preview).not.toBeAttached();
   await page.reload({ waitUntil: "domcontentloaded" });
   await waitForRouteReady(page, { readySelector: '[role="tabpanel"]' });
   await expect(
