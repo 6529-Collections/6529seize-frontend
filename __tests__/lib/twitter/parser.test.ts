@@ -116,6 +116,22 @@ describe("Twitter preview parsing", () => {
     });
   });
 
+  it("ignores an attachment inside a nested quoted post", () => {
+    const url = "https://x.com/artist/status/43";
+    const result = parseTwitterOEmbed(
+      {
+        html: `<blockquote><p>Comment</p>
+        <blockquote><p><a href="https://t.co/gif">pic.twitter.com/gif</a></p>
+          <a href="https://x.com/quoted/status/42">Earlier</a></blockquote>
+        <a href="${url}">Today</a></blockquote>`,
+      },
+      url,
+      "43"
+    );
+    expect(result.url).toBe(url);
+    expect(result.mediaLink).toBeUndefined();
+  });
+
   it("keeps template content separate from its surrounding quote and paragraph", () => {
     const source = "https://x.com/artist/status/43";
     const preview = parseTwitterOEmbed(
