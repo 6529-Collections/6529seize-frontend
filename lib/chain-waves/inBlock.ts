@@ -30,7 +30,7 @@ export interface InBlockRecord {
   readonly primaryType: string;
   /** The draft's expiresAt (ms): no block at or after it takes the write. */
   readonly expiresAt: number;
-  /** Where a block last held it. */
+  /** Where a block last held it, or zero for a submitted rating awaiting its first block. */
   readonly height: number;
   readonly block: Hex | null;
   readonly phase: InBlockPhase;
