@@ -440,6 +440,8 @@ export * from '../models/ApiDropContextProfileContext';
 export * from '../models/ApiDropCuration';
 export * from '../models/ApiDropCurationRequest';
 export * from '../models/ApiDropForgeAction';
+export * from '../models/ApiDropForgeAirdropBatch';
+export * from '../models/ApiDropForgeAirdropReservation';
 export * from '../models/ApiDropForgeControlRequest';
 export * from '../models/ApiDropForgeFundingRequest';
 export * from '../models/ApiDropForgeFundingResponse';
@@ -703,6 +705,7 @@ export * from '../models/ApiMemeLabMarketData';
 export * from '../models/ApiMemeLabMedia';
 export * from '../models/ApiMemeLabPage';
 export * from '../models/ApiMemeLabStats';
+export * from '../models/ApiMemesAirdropPolicy';
 export * from '../models/ApiMemesExtendedData';
 export * from '../models/ApiMemesExtendedDataNft';
 export * from '../models/ApiMemesExtendedDataPage';
@@ -1640,6 +1643,8 @@ import { ApiDropContextProfileContext } from '../models/ApiDropContextProfileCon
 import { ApiDropCuration } from '../models/ApiDropCuration';
 import { ApiDropCurationRequest } from '../models/ApiDropCurationRequest';
 import { ApiDropForgeAction } from '../models/ApiDropForgeAction';
+import { ApiDropForgeAirdropBatch } from '../models/ApiDropForgeAirdropBatch';
+import { ApiDropForgeAirdropReservation } from '../models/ApiDropForgeAirdropReservation';
 import { ApiDropForgeControlRequest , ApiDropForgeControlRequestOperationEnum   } from '../models/ApiDropForgeControlRequest';
 import { ApiDropForgeFundingRequest } from '../models/ApiDropForgeFundingRequest';
 import { ApiDropForgeFundingResponse } from '../models/ApiDropForgeFundingResponse';
@@ -1649,7 +1654,7 @@ import { ApiDropForgeLaunch } from '../models/ApiDropForgeLaunch';
 import { ApiDropForgeListPage } from '../models/ApiDropForgeListPage';
 import { ApiDropForgeListPageRowsInner } from '../models/ApiDropForgeListPageRowsInner';
 import { ApiDropForgeManualProgress } from '../models/ApiDropForgeManualProgress';
-import { ApiDropForgeManualRequest, ApiDropForgeManualRequestActionEnum  , ApiDropForgeManualRequestOperationEnum     } from '../models/ApiDropForgeManualRequest';
+import { ApiDropForgeManualRequest } from '../models/ApiDropForgeManualRequest';
 import { ApiDropForgeManualResponse } from '../models/ApiDropForgeManualResponse';
 import { ApiDropForgePhase } from '../models/ApiDropForgePhase';
 import { ApiDropForgePhaseInput } from '../models/ApiDropForgePhaseInput';
@@ -2352,7 +2357,7 @@ import { CreateDrop403Response } from '../models/CreateDrop403Response';
 import { CreateWalletAuthSession201ResponseClass } from '../models/CreateWalletAuthSession201Response';
 import { DistributionNormalized } from '../models/DistributionNormalized';
 import { DistributionNormalizedPage } from '../models/DistributionNormalizedPage';
-import { DistributionOverview } from '../models/DistributionOverview';
+import { DistributionOverview          } from '../models/DistributionOverview';
 import { DistributionPhasesPage } from '../models/DistributionPhasesPage';
 import { DistributionPhoto } from '../models/DistributionPhoto';
 import { DistributionPhotoCompleteRequest } from '../models/DistributionPhotoCompleteRequest';
@@ -2360,7 +2365,7 @@ import { DistributionPhotoCompleteRequestPhoto } from '../models/DistributionPho
 import { DistributionPhotoCompleteResponse } from '../models/DistributionPhotoCompleteResponse';
 import { DistributionPhotosPage } from '../models/DistributionPhotosPage';
 import { LogoutWalletAuthSessionRequestClass } from '../models/LogoutWalletAuthSessionRequest';
-import { MintingClaim } from '../models/MintingClaim';
+import { MintingClaim                    } from '../models/MintingClaim';
 import { MintingClaimAnimationDetailsClass } from '../models/MintingClaimAnimationDetails';
 import { MintingClaimAnimationDetailsGlb , MintingClaimAnimationDetailsGlbFormatEnum    } from '../models/MintingClaimAnimationDetailsGlb';
 import { MintingClaimAnimationDetailsHtml, MintingClaimAnimationDetailsHtmlFormatEnum   } from '../models/MintingClaimAnimationDetailsHtml';
@@ -2551,6 +2556,7 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiDecentralizedMediaProtocol",
     "ApiDropForgeActionKindEnum",
     "ApiDropForgeActionStateEnum",
+    "ApiDropForgeAirdropReservationStateEnum",
     "ApiDropForgeControlRequestOperationEnum",
     "ApiDropForgeJobKindEnum",
     "ApiDropForgeJobStatusEnum",
@@ -2640,6 +2646,7 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiMemeCollaborationInvitationStatusEnum",
     "ApiMemeCollaborationResponseRequestActionEnum",
     "ApiMemeLabTokenTypeEnum",
+    "ApiMemesAirdropPolicy",
     "ApiMemesExtendedDataTokenTypeEnum",
     "ApiMemesExtendedDataNftTokenTypeEnum",
     "ApiModeratedProfileStatus",
@@ -3198,6 +3205,8 @@ let typeMap: {[index: string]: any} = {
     "ApiDropCuration": ApiDropCuration,
     "ApiDropCurationRequest": ApiDropCurationRequest,
     "ApiDropForgeAction": ApiDropForgeAction,
+    "ApiDropForgeAirdropBatch": ApiDropForgeAirdropBatch,
+    "ApiDropForgeAirdropReservation": ApiDropForgeAirdropReservation,
     "ApiDropForgeControlRequest": ApiDropForgeControlRequest,
     "ApiDropForgeFundingRequest": ApiDropForgeFundingRequest,
     "ApiDropForgeFundingResponse": ApiDropForgeFundingResponse,

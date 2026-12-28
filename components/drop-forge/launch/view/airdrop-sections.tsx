@@ -1,14 +1,20 @@
+import { useAirdropRow } from "../useAirdropReservations";
+import { getDropForgeManualAction } from "@/services/api/drop-forge-api";
+import { NETWORK_MUSEUM_AIRDROP_ACTION } from "@/constants/network-museum-airdrop";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
+import AirdropPolicyPill from "@/components/drop-forge/AirdropPolicyPill";
+import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy";
+import type { MintingClaim } from "@/generated/models/MintingClaim";
 import DropForgeFieldBox from "@/components/drop-forge/DropForgeFieldBox";
 import {
   DropForgeInlineStatus,
   getLaunchResearchStatus,
   type getLaunchInlineStatuses,
 } from "@/components/drop-forge/launch/DropForgeInlineStatus";
-import { useId, type ComponentProps } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import {
   BTN_METADATA_UPDATE_ACTION,
   BTN_SUBSCRIPTIONS_AIRDROP,
@@ -19,6 +25,7 @@ import { findBestMatchingLaunchActionName } from "@/components/drop-forge/launch
 import type {
   DropForgeLaunchClaimPageViewProps,
   LaunchAirdropSummaryView,
+  LaunchMuseumReceipt,
   LaunchSubscriptionAirdropSectionView,
 } from "@/components/drop-forge/launch/view/types";
 import type { ApiMintingClaimAction } from "@/generated/models/ApiMintingClaimAction";
@@ -27,6 +34,8 @@ import type { ManifoldClaim } from "@/hooks/useManifoldClaim";
 
 function DropForgeAirdropSummaryActionRow({
   title,
+  category,
+  entries,
   loading,
   summary,
   isInitialized,
@@ -38,8 +47,13 @@ function DropForgeAirdropSummaryActionRow({
   actionPending,
   onActionToggle,
   inlineStatus,
+  showCompletionToggle = true,
+  completionControl,
+  recipient,
 }: Readonly<{
   title: string;
+  category: string;
+  entries?: PhaseAirdrop[] | null;
   loading: boolean;
   summary: LaunchAirdropSummaryView;
   isInitialized: boolean;
@@ -50,9 +64,16 @@ function DropForgeAirdropSummaryActionRow({
   claimWritePending: boolean;
   actionPending: string | null;
   onActionToggle: (action: string, completed: boolean) => Promise<void>;
+  showCompletionToggle?: boolean;
+  completionControl?: ReactNode;
+  recipient?: string | undefined;
   inlineStatus?: ComponentProps<typeof DropForgeInlineStatus>["status"];
 }>) {
   const locale = useBrowserLocale();
+  const reservation = useAirdropRow(
+    category,
+    entries?.map((entry) => entry.wallet)
+  );
   const isCompleted = action?.completed ?? false;
   const isActionToggleDisabled =
     !isInitialized || claimWritePending || actionPending !== null;
@@ -61,8 +82,12 @@ function DropForgeAirdropSummaryActionRow({
     <div className="tw-space-y-5">
       <DropForgeSectionTitleWithToggle
         title={title}
-        status={<DropForgeInlineStatus status={inlineStatus} />}
-        action={action}
+        status={
+          <DropForgeInlineStatus
+            status={airdropStatus(reservation, inlineStatus)}
+          />
+        }
+        action={showCompletionToggle ? action : undefined}
         toggleDisabled={isActionToggleDisabled}
         toggleAriaLabel={t(locale, "dropForge.titleCompletedStatus", {
           title: `${title}`,
@@ -73,27 +98,79 @@ function DropForgeAirdropSummaryActionRow({
         <DropForgeFieldBox
           label={t(locale, "dropForge.addressCountTotalAirdropsLabel")}
         >
-          {loading
-            ? t(locale, "dropForge.loadingPlaceholder")
-            : `${formatInteger(locale, summary.addresses)} / ${formatInteger(locale, summary.totalAirdrops)}`}
+          <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
+            <span>
+              {loading
+                ? t(locale, "dropForge.loadingPlaceholder")
+                : `${formatInteger(locale, summary.addresses)} / ${formatInteger(locale, summary.totalAirdrops)}`}
+            </span>
+            {recipient && (
+              <span className="tw-break-all tw-font-mono tw-text-sm tw-text-iron-300">
+                {recipient}
+              </span>
+            )}
+          </div>
         </DropForgeFieldBox>
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-4 lg:tw-self-end">
           <button
             type="button"
-            disabled={disabled || isCompleted || actionPending !== null}
+            disabled={
+              !!reservation || disabled || isCompleted || actionPending !== null
+            }
             onClick={onClick}
             className={BTN_SUBSCRIPTIONS_AIRDROP}
           >
             {buttonLabel}
           </button>
+          {completionControl}
+          {reservation?.recovery}
         </div>
       </div>
     </div>
   );
 }
 
+type InlineStatus = ComponentProps<typeof DropForgeInlineStatus>["status"];
+
+function airdropStatus(
+  reservation: ReturnType<typeof useAirdropRow>,
+  inline: InlineStatus
+): InlineStatus {
+  const saved = reservation?.status;
+  if (!saved) return inline;
+  if (
+    saved.key === "submitted" &&
+    inline?.hash &&
+    inline.hash.toLowerCase() === saved.hash?.toLowerCase() &&
+    (inline.key === "mined" || inline.key === "needsReview")
+  ) {
+    return inline;
+  }
+  return saved;
+}
+
+function getMuseumAirdropStatus(
+  status: ComponentProps<typeof DropForgeInlineStatus>["status"],
+  receipt: LaunchMuseumReceipt | undefined
+): ComponentProps<typeof DropForgeInlineStatus>["status"] {
+  if (!receipt) return status;
+  const sameHash = status?.hash?.toLowerCase() === receipt.hash.toLowerCase();
+  if (status?.key === "needsReview" || (status?.key === "reverted" && sameHash))
+    return status;
+  if (
+    status?.key === "completedManually" ||
+    status?.key === "transactionVerified"
+  )
+    return status.hash ? status : { ...status, ...receipt };
+  return { key: "transactionVerified", ...receipt };
+}
+
 export function DropForgePhase0AirdropsSection({
   visible,
+  airdropPolicy,
+  museumAirdrop,
+  museumLoading,
+  museumReceipt,
   phase0AirdropsError,
   phase0AirdropsLoading,
   isInitialized,
@@ -109,6 +186,10 @@ export function DropForgePhase0AirdropsSection({
   inlineStatuses,
 }: Readonly<{
   visible: boolean;
+  airdropPolicy: MintingClaim["airdrop_policy"];
+  museumAirdrop?: PhaseAirdrop | undefined;
+  museumLoading?: boolean | undefined;
+  museumReceipt?: LaunchMuseumReceipt | undefined;
   inlineStatuses?: ReturnType<typeof getLaunchInlineStatuses>;
   phase0AirdropsError: string | null;
   phase0AirdropsLoading: boolean;
@@ -127,10 +208,40 @@ export function DropForgePhase0AirdropsSection({
   ) => Promise<void>;
 }>) {
   const locale = useBrowserLocale();
+  const museumReservation = useAirdropRow(NETWORK_MUSEUM_AIRDROP_ACTION);
   if (!visible) {
     return null;
   }
 
+  const networkMuseum = airdropPolicy === ApiMemesAirdropPolicy.NetworkMuseum;
+  const museumAction =
+    mintingClaimActionsByName[NETWORK_MUSEUM_AIRDROP_ACTION] ?? null;
+  const unsavedReceipt = museumAction?.completed ? undefined : museumReceipt;
+  const museumStatus = airdropStatus(
+    museumReservation,
+    getMuseumAirdropStatus(inlineStatuses?.museum, unsavedReceipt)
+  );
+  const museumSettled =
+    museumStatus?.key === "completedManually" ||
+    museumStatus?.key === "transactionVerified";
+  const museumInFlightOrComplete =
+    museumSettled ||
+    museumStatus?.key === "submitted" ||
+    museumStatus?.key === "mined" ||
+    museumStatus?.key === "needsReview";
+  const museumCompletionControl =
+    museumSettled && museumAction?.completed !== true ? (
+      <button
+        type="button"
+        disabled={mintingClaimActionPending !== null}
+        className="tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-4 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-100 hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-opacity-50"
+        onClick={() =>
+          void onMintingClaimActionToggle(NETWORK_MUSEUM_AIRDROP_ACTION, false)
+        }
+      >
+        {t(locale, "dropForge.saveMuseumCompletion")}
+      </button>
+    ) : undefined;
   const availableActionNames = Object.keys(mintingClaimActionsByName);
   const artistActionName = findBestMatchingLaunchActionName(
     availableActionNames,
@@ -149,6 +260,7 @@ export function DropForgePhase0AirdropsSection({
 
   return (
     <div className="tw-space-y-5 tw-pt-3">
+      <AirdropPolicyPill policy={airdropPolicy} />
       {phase0AirdropsError && (
         <p className="tw-mb-0 tw-text-sm tw-text-rose-300">
           {phase0AirdropsError}
@@ -157,6 +269,8 @@ export function DropForgePhase0AirdropsSection({
 
       <DropForgeAirdropSummaryActionRow
         title={t(locale, "dropForge.craft.artistAirdropsTitle")}
+        category="ARTIST_AIRDROP"
+        entries={artistAirdrops}
         inlineStatus={inlineStatuses?.artist}
         loading={phase0AirdropsLoading}
         summary={artistAirdropSummary}
@@ -167,7 +281,7 @@ export function DropForgePhase0AirdropsSection({
           phase0AirdropsLoading ||
           artistAirdropSummary.totalAirdrops <= 0
         }
-        buttonLabel={t(locale, "dropForge.feedback.airdropArtist", {
+        buttonLabel={t(locale, "dropForge.airdropArtistCount", {
           count: formatInteger(locale, artistAirdropSummary.totalAirdrops),
         })}
         onClick={() =>
@@ -183,33 +297,75 @@ export function DropForgePhase0AirdropsSection({
         onActionToggle={onMintingClaimActionToggle}
       />
 
-      <DropForgeAirdropSummaryActionRow
-        title={t(locale, "dropForge.craft.teamAirdropsTitle")}
-        inlineStatus={inlineStatuses?.team}
-        loading={phase0AirdropsLoading}
-        summary={teamAirdropSummary}
-        isInitialized={isInitialized}
-        disabled={
-          !isInitialized ||
-          claimWritePending ||
-          phase0AirdropsLoading ||
-          teamAirdropSummary.totalAirdrops <= 0
-        }
-        buttonLabel={t(locale, "dropForge.feedback.airdropTeam", {
-          count: formatInteger(locale, teamAirdropSummary.totalAirdrops),
-        })}
-        onClick={() =>
-          runAirdropWrite({
-            entries: teamAirdrops,
-            actionLabel: "Airdrop Team",
-            mintingClaimAction: teamActionName,
-          })
-        }
-        action={teamAction}
-        claimWritePending={claimWritePending}
-        actionPending={mintingClaimActionPending}
-        onActionToggle={onMintingClaimActionToggle}
-      />
+      {networkMuseum ? (
+        <DropForgeAirdropSummaryActionRow
+          title={t(locale, "dropForge.networkMuseum")}
+          category="NETWORK_MUSEUM_AIRDROP"
+          inlineStatus={museumStatus}
+          loading={!!museumLoading}
+          summary={{
+            addresses: museumAirdrop ? 1 : 0,
+            totalAirdrops: museumAirdrop?.amount ?? 0,
+          }}
+          isInitialized={isInitialized}
+          disabled={
+            !isInitialized ||
+            claimWritePending ||
+            !museumAirdrop ||
+            museumInFlightOrComplete
+          }
+          buttonLabel={t(locale, "dropForge.airdropNetworkMuseum", {
+            count: formatInteger(locale, museumAirdrop?.amount ?? 0),
+          })}
+          onClick={() =>
+            runAirdropWrite({
+              entries: museumAirdrop ? [museumAirdrop] : null,
+              actionLabel: "Airdrop Network Museum",
+              mintingClaimAction: NETWORK_MUSEUM_AIRDROP_ACTION,
+            })
+          }
+          action={museumAction}
+          completionControl={museumCompletionControl}
+          claimWritePending={claimWritePending}
+          actionPending={mintingClaimActionPending}
+          onActionToggle={onMintingClaimActionToggle}
+          showCompletionToggle={
+            museumAction?.completed === true ||
+            (museumStatus === undefined && unsavedReceipt === undefined)
+          }
+          recipient={museumAirdrop?.wallet}
+        />
+      ) : (
+        <DropForgeAirdropSummaryActionRow
+          title={t(locale, "dropForge.craft.teamAirdropsTitle")}
+          category="TEAM_AIRDROP"
+          entries={teamAirdrops}
+          inlineStatus={inlineStatuses?.team}
+          loading={phase0AirdropsLoading}
+          summary={teamAirdropSummary}
+          isInitialized={isInitialized}
+          disabled={
+            !isInitialized ||
+            claimWritePending ||
+            phase0AirdropsLoading ||
+            teamAirdropSummary.totalAirdrops <= 0
+          }
+          buttonLabel={t(locale, "dropForge.airdropTeamCount", {
+            count: formatInteger(locale, teamAirdropSummary.totalAirdrops),
+          })}
+          onClick={() =>
+            runAirdropWrite({
+              entries: teamAirdrops,
+              actionLabel: "Airdrop Team",
+              mintingClaimAction: teamActionName,
+            })
+          }
+          action={teamAction}
+          claimWritePending={claimWritePending}
+          actionPending={mintingClaimActionPending}
+          onActionToggle={onMintingClaimActionToggle}
+        />
+      )}
     </div>
   );
 }
@@ -268,6 +424,10 @@ export function DropForgeSubscriptionAirdropSections({
             ) : null}
             <DropForgeAirdropSummaryActionRow
               title={section.title}
+              category={
+                getDropForgeManualAction(section.phaseKey) ?? section.phaseKey
+              }
+              entries={section.airdropEntries}
               inlineStatus={inlineStatuses?.subscription(section.phaseKey)}
               loading={section.loading}
               summary={section}
@@ -390,6 +550,7 @@ export function DropForgeResearchAirdropSection({
   ) => Promise<void>;
 }>) {
   const locale = useBrowserLocale();
+  const reservation = useAirdropRow("RESEARCH_AIRDROP");
   const targetEditionId = useId();
   const isCompleted = researchAction?.completed ?? false;
   const isActionToggleDisabled =
@@ -408,7 +569,10 @@ export function DropForgeResearchAirdropSection({
         title={t(locale, "dropForge.research.heading")}
         status={
           <DropForgeInlineStatus
-            status={getLaunchResearchStatus(automationLaunch)}
+            status={airdropStatus(
+              reservation,
+              getLaunchResearchStatus(automationLaunch)
+            )}
           />
         }
         action={researchAction}
@@ -443,6 +607,7 @@ export function DropForgeResearchAirdropSection({
               claimWritePending ||
               mintingClaimActionPending !== null ||
               !isInitialized ||
+              !!reservation ||
               researchAirdropCount <= 0 ||
               isCompleted
             }
@@ -453,6 +618,7 @@ export function DropForgeResearchAirdropSection({
               ? t(locale, "dropForge.research.processing")
               : researchButtonLabel}
           </button>
+          {reservation?.recovery}
         </div>
       </div>
     </div>
