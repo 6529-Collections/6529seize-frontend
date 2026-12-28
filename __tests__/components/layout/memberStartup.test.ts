@@ -1,4 +1,3 @@
-/** @jest-environment jsdom */
 import { runInNewContext } from "node:vm";
 
 import {
