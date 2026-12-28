@@ -202,8 +202,12 @@ plan; Launch exposes progress and transaction recovery controls.
     correct one. The batch stays reserved while Launch verifies it.
   - If you closed the wallet without sending, dismiss any remaining wallet
     prompts and check the wallet history. Only the sending operator can choose
-    **I didn’t submit** and **Confirm and release**. If the wallet activity
-    changed or you are unsure, keep the reservation and recover the hash.
+    **I didn’t submit** and **Confirm and release**, including after reopening
+    Launch when the tab closed before the wallet responded. Drop Forge checks
+    the wallet’s pending and confirmed transaction counts before releasing the
+    batch. If the wallet reported a possible submission or you see a
+    transaction in the wallet history, use **Register transaction** with its
+    hash.
   - If you used Speed Up or Cancel, Launch tries to register the replacement.
     You can also use **Register a replacement transaction** and paste the new
     hash. Launch checks that it replaced the original transaction. A speed-up

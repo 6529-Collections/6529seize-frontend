@@ -261,6 +261,96 @@ describe("releasing an unsigned reservation", () => {
     });
   });
 
+  it("allows explicit recovery when the tab closes before the safety marker is saved", async () => {
+    installLocks(createFakeLocks());
+    const interruptedId = "interrupted-before-wallet";
+    localStorage.setItem("drop-forge:airdrop-prompt:" + interruptedId, "open");
+    const request = { ...setup(), id: interruptedId };
+
+    await abandonReservedAirdrop(request);
+
+    expect(request.send).toHaveBeenCalledWith({
+      operation: Op.AbandonAirdrop,
+      lease_id: interruptedId,
+    });
+    expect(request.write).not.toHaveBeenCalled();
+  });
+
+  it("allows explicit recovery after a tab closes during the prompt and lets the backend decide whether to release", async () => {
+    const locks = createFakeLocks();
+    installLocks(locks);
+    const interruptedId = "interrupted-wallet";
+    const first = setup();
+    const second = { ...setup(), id: interruptedId };
+    first.send.mockResolvedValueOnce({
+      lease_id: interruptedId,
+      reservations: [],
+    });
+    const { promise: opened, resolve: walletOpened } =
+      Promise.withResolvers<void>();
+    const { promise: wallet } = Promise.withResolvers<typeof hash>();
+    first.write.mockImplementationOnce(() => {
+      walletOpened();
+      return wallet;
+    });
+    const firstOutcome = expect(
+      sendReservedAirdrop(first)
+    ).rejects.toMatchObject({
+      name: "AbortError",
+    });
+    await opened;
+
+    // Model the browser discarding the original tab and its held lock.
+    await locks.request(first.lockName, { steal: true }, () => undefined);
+    await firstOutcome;
+
+    second.send.mockRejectedValueOnce(new Error("Wallet activity changed"));
+    await jest.isolateModulesAsync(async () => {
+      const recovery =
+        await import("@/components/drop-forge/launch/airdrop-reservation");
+      expect(recovery.canDismissReservation(interruptedId)).toBe(true);
+      await expect(recovery.abandonReservedAirdrop(second)).rejects.toThrow(
+        "Wallet activity changed"
+      );
+      expect(recovery.canDismissReservation(interruptedId)).toBe(true);
+      await recovery.abandonReservedAirdrop(second);
+    });
+    expect(second.send).toHaveBeenLastCalledWith({
+      operation: Op.AbandonAirdrop,
+      lease_id: interruptedId,
+    });
+    expect(
+      localStorage.getItem("drop-forge:airdrop:" + interruptedId)
+    ).toBeNull();
+    expect(
+      localStorage.getItem("drop-forge:airdrop-prompt:" + interruptedId)
+    ).toBeNull();
+    expect(first.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a wallet response with unknown submission state reserved after reload", async () => {
+    installLocks(createFakeLocks());
+    const recoveryId = "wallet-rpc-error";
+    const first = setup();
+    const second = { ...setup(), id: recoveryId };
+    first.send.mockResolvedValueOnce({
+      lease_id: recoveryId,
+      reservations: [],
+    });
+    first.write.mockRejectedValueOnce(new Error("RPC timeout"));
+    await expect(sendReservedAirdrop(first)).rejects.toThrow("RPC timeout");
+
+    await jest.isolateModulesAsync(async () => {
+      const recovery =
+        await import("@/components/drop-forge/launch/airdrop-reservation");
+      expect(recovery.canDismissReservation(recoveryId)).toBe(false);
+      await expect(recovery.abandonReservedAirdrop(second)).rejects.toThrow(
+        "reserved"
+      );
+    });
+    expect(second.send).not.toHaveBeenCalled();
+  });
+
   it("keeps a locally saved transaction reserved after the browser lock is released", async () => {
     installLocks(createFakeLocks());
     const first = setup();
@@ -308,6 +398,9 @@ describe("releasing an unsigned reservation", () => {
       expect(localStorage.getItem("drop-forge:airdrop:" + recoveryId)).toBe(
         "uncertain"
       );
+      expect(
+        localStorage.getItem("drop-forge:airdrop-prompt:" + recoveryId)
+      ).toBeNull();
       await jest.isolateModulesAsync(async () => {
         const { abandonReservedAirdrop: abandonFromSecondTab } =
           await import("@/components/drop-forge/launch/airdrop-reservation");

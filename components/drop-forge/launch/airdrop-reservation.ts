@@ -78,8 +78,14 @@ function definitelyNotSent(error: unknown): boolean {
 // A separate key per reservation keeps concurrent operators and tabs independent.
 // Retain a volatile copy if browser storage is unavailable.
 const unsaved = new Map<string, Hash | "uncertain">();
+const releaseEvidenceLocks = new Map<string, () => void>();
+
 function key(id: string) {
   return `drop-forge:airdrop:${id}`;
+}
+
+function pendingPromptKey(id: string) {
+  return `drop-forge:airdrop-prompt:${id}`;
 }
 function saved(id: string) {
   try {
@@ -100,19 +106,50 @@ function remember(id: string, hash: Hash | "uncertain") {
   }
 }
 
+function rememberPendingPrompt(id: string) {
+  try {
+    const storage = globalThis.localStorage;
+    storage.setItem(pendingPromptKey(id), "open");
+    return (
+      storage.getItem(pendingPromptKey(id)) === "open" &&
+      remember(id, "uncertain")
+    );
+  } catch {
+    return false;
+  }
+}
+
+// Remove the release option before trying to write a hash. Removing the
+// smaller marker works even if the storage quota cannot accommodate a hash.
+function revokePromptRelease(id: string) {
+  try {
+    const storage = globalThis.localStorage;
+    storage.removeItem(pendingPromptKey(id));
+    return storage.getItem(pendingPromptKey(id)) === null;
+  } catch {
+    return false;
+  }
+}
+
 function forget(id: string) {
   unsaved.delete(id);
+  revokePromptRelease(id);
   try {
     globalThis.localStorage.removeItem(key(id));
   } catch {
-    /* already registered */
+    /* already registered or released */
   }
+  releaseEvidenceLocks.get(id)?.();
+  releaseEvidenceLocks.delete(id);
 }
 
 export function canDismissReservation(id: string) {
   if (unsaved.has(id)) return false;
   try {
-    return globalThis.localStorage.getItem(key(id)) === null;
+    const storage = globalThis.localStorage;
+    const evidence = storage.getItem(key(id));
+    const prompt = storage.getItem(pendingPromptKey(id));
+    return evidence === null || (evidence === "uncertain" && prompt === "open");
   } catch {
     return false;
   }
@@ -137,6 +174,19 @@ function browserWalletLock(
   });
 }
 
+// If storage stopped accepting writes during the prompt, the tab can still
+// prevent another tab's release while it holds the only copy of the outcome.
+function holdMemoryEvidence(lockName: string, reserved: string, id: string) {
+  const acquired = Promise.withResolvers<void>();
+  void browserWalletLock(lockName, "shared", reserved, () => {
+    const done = Promise.withResolvers<void>();
+    releaseEvidenceLocks.set(id, done.resolve);
+    acquired.resolve();
+    return done.promise;
+  }).catch(acquired.reject);
+  return acquired.promise;
+}
+
 export function abandonReservedAirdrop({
   send,
   id,
@@ -153,11 +203,11 @@ export function abandonReservedAirdrop({
   return browserWalletLock(lockName, "exclusive", reserved, async () => {
     if (!current() || !canDismissReservation(id)) throw new Error(reserved);
     await send({ operation: Op.AbandonAirdrop, lease_id: id });
+    forget(id);
   });
 }
 
 async function registerAirdrop(send: Send, id: string, hash: Hash) {
-  remember(id, hash);
   const result = await send({
     operation: Op.RecordAirdrop,
     lease_id: id,
@@ -200,7 +250,11 @@ export async function recoverAirdrops(send: Send, retryMessage: string) {
   const failed = new Set<string>();
   let response = await send({ operation: Op.AirdropStatus });
   for (const row of response.reservations ?? []) {
-    if (!row.owned || row.state === State.Confirmed) continue;
+    if (!row.owned) continue;
+    if (row.state === State.Confirmed) {
+      if (saved(row.id)) forget(row.id);
+      continue;
+    }
     const original = row.hash ?? saved(row.id);
     if (!original || !isHash(original)) continue;
     try {
@@ -249,10 +303,9 @@ export function sendReservedAirdrop({
       await reject();
       throw new Error(unavailable);
     }
-    // Persist the recovery marker before the wallet can broadcast. If saving
-    // the hash later fails, other tabs can still see the reservation is unsafe
-    // to release.
-    if (!remember(id, "uncertain")) {
+    // A reloaded tab may offer explicit release only while the prompt has no
+    // outcome. The backend still checks the owner's wallet before releasing.
+    if (!rememberPendingPrompt(id)) {
       forget(id);
       await reject();
       throw new Error(unavailable);
@@ -263,15 +316,25 @@ export function sendReservedAirdrop({
       hash = await write();
     } catch (error) {
       if (definitelyNotSent(error)) {
-        forget(id);
+        // Keep the explicit release option if the reject request cannot reach
+        // the server. No transaction was sent.
+        unsaved.delete(id);
         await reject();
+        forget(id);
+      } else if (!revokePromptRelease(id)) {
+        await holdMemoryEvidence(lockName, reserved, id);
       }
       throw error;
     }
+
+    const releaseRevoked = revokePromptRelease(id);
+    const hashSaved = remember(id, hash);
     try {
       await registerAirdrop(send, id, hash);
     } catch {
       onUnrecorded(hash);
+      if (!releaseRevoked && !hashSaved)
+        await holdMemoryEvidence(lockName, reserved, id);
     }
   });
 }
