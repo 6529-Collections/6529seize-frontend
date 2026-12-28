@@ -87,9 +87,12 @@ sections:
 - The desktop homepage health shortcut stays still, with a subtle colour change
   on hover and a visible keyboard-focus ring.
 - Reduced-motion settings make button colour changes immediate.
-- While wallet state is initializing or connecting, the page does not assume
-  the visitor is logged out. The newcomer actions and steps appear once that
-  state resolves.
+- The newcomer actions and steps are in the page from the first paint, before
+  wallet state resolves. A browser that holds a stored sign-in keeps them
+  hidden while that sign-in is checked, so members never see them. If the
+  sign-in has expired, they appear once the check finishes.
+- The newcomer actions and steps stay in place while a visitor connects a
+  wallet.
 - If a wallet is present but authentication is not valid, the newcomer
   actions remain available so the visitor can continue through onboarding.
 - The mission block has no interactive controls or outbound links.

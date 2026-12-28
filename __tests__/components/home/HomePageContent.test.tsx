@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import HomePageContent from "@/components/home/HomePageContent";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { render, screen, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 
 jest.mock("@/helpers/desktop-shell", () => ({
   isDesktopApp: jest.fn(() => false),
@@ -73,13 +74,13 @@ const useSeizeConnectContextMock = jest.mocked(useSeizeConnectContext);
 
 describe("HomePageContent", () => {
   it.each([
-    ["while authentication initializes", "initializing", false, false],
-    ["while a wallet connects", "connecting", false, false],
-    ["for an authenticated member", "connected", true, false],
-    ["for a logged-out visitor", "disconnected", false, true],
-    ["after a connection error", "error", false, true],
+    ["while authentication initializes", "initializing", false, "pending"],
+    ["while a wallet connects", "connecting", false, "pending"],
+    ["for an authenticated member", "connected", true, null],
+    ["for a logged-out visitor", "disconnected", false, "ready"],
+    ["after a connection error", "error", false, "ready"],
   ] as const)(
-    "shows newcomer actions and steps only %s",
+    "sets the newcomer actions and steps %s",
     async (_description, connectionState, hasValidWalletAuth, expected) => {
       useSeizeConnectContextMock.mockReturnValue({
         connectionState,
@@ -88,14 +89,17 @@ describe("HomePageContent", () => {
 
       render(<HomePageContent initialDrop={null} />);
 
-      const intro = screen.queryByText("Newcomer intro");
-      const steps = screen.queryByText("How to start");
-      if (expected) {
-        expect(intro).toBeInTheDocument();
-        expect(steps).toBeInTheDocument();
-      } else {
-        expect(intro).not.toBeInTheDocument();
-        expect(steps).not.toBeInTheDocument();
+      for (const text of ["Newcomer intro", "How to start"]) {
+        const content = screen.queryByText(text);
+        if (expected === null) {
+          expect(content).not.toBeInTheDocument();
+        } else {
+          // memberStartup hides "pending" content from stored sessions.
+          expect(content?.parentElement).toHaveAttribute(
+            "data-newcomer-content",
+            expected
+          );
+        }
       }
       // Latest drop follows the hero directly for visitors and members alike.
       expect(screen.getByText("Latest drop").previousElementSibling).toBe(
@@ -181,3 +185,15 @@ it.each([true, false])(
     }
   }
 );
+
+it("puts the newcomer actions and steps in the server HTML", () => {
+  useSeizeConnectContextMock.mockReturnValue({
+    connectionState: "initializing",
+    hasValidWalletAuth: false,
+  } as ReturnType<typeof useSeizeConnectContext>);
+
+  const html = renderToString(<HomePageContent initialDrop={null} />);
+
+  expect(html).toContain("Newcomer intro");
+  expect(html).toContain("How to start");
+});
