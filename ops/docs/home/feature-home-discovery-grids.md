@@ -11,10 +11,16 @@ Drops section. Boosting and boosted-drop preferences inside Waves are unchanged.
 - Open `/` and scroll below `Coming up`.
 - `View all` opens `/waves`.
 - Each card opens `/waves/{waveId}`, or `/messages/{waveId}` for a direct-message
-  wave. The entire card is one keyboard-accessible link.
+  wave. Each card has one keyboard-accessible Wave link.
 
 ## Layout and Content
 
+- When The Memes - Main Stage appears first, its card shows the latest winning
+  artwork with the Wave logo in the corner. The information button opens a
+  preview with the title and artist. The rest of the card opens the Wave.
+- The card reuses the winner data that `Coming up` loads. If the artwork is
+  missing or fails to load, the card shows the usual Wave cover. Main Stage
+  keeps its usual cover in every other position.
 - Below `768px`, the wave cover occupies the left third of each homepage card,
   beside its content. From `768px`, the cover fills the card behind a dark, image-tinted fade
   that keeps the text readable. The tint comes from a small, cached sample of the

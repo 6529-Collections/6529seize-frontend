@@ -256,7 +256,7 @@ export function ExploreWavesSection({
               <div key={wave.id} className="tw-h-full tw-w-full">
                 <ExploreWaveCard
                   wave={wave}
-                  firstRecommendation={headingVariant === "page" && index === 0}
+                  firstRecommendation={index === 0}
                   horizontalOnMobile={headingVariant === "default"}
                   artworkOverlay={headingVariant === "page"}
                   subtleHover

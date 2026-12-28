@@ -20,14 +20,17 @@ jest.mock("@/components/home/explore-waves/ExploreWaveCard", () => ({
     wave,
     horizontalOnMobile,
     artworkOverlay,
+    firstRecommendation,
   }: {
     readonly wave: { readonly name: string };
     readonly horizontalOnMobile?: boolean;
     readonly artworkOverlay?: boolean;
+    readonly firstRecommendation?: boolean;
   }) => (
     <div
       data-horizontal-on-mobile={horizontalOnMobile}
       data-artwork-overlay={artworkOverlay}
+      data-first-recommendation={firstRecommendation}
     >
       {wave.name}
     </div>
@@ -68,6 +71,10 @@ describe("ExploreWavesSection", () => {
       expect(await screen.findByText("Scored wave")).toHaveAttribute(
         "data-horizontal-on-mobile",
         horizontalOnMobile
+      );
+      expect(screen.getByText("Scored wave")).toHaveAttribute(
+        "data-first-recommendation",
+        "true"
       );
       expect(screen.getByText("Scored wave")).toHaveAttribute(
         "data-artwork-overlay",

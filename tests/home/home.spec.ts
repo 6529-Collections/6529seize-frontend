@@ -28,6 +28,7 @@ import {
   comingUpLeaderboardPattern,
   comingUpSettings,
   comingUpWave,
+  installActiveMintStatus,
   installComingUpFixture,
   installCompletedMintStatus,
   loadingTestArtwork,
@@ -1474,6 +1475,81 @@ test.describe("Home Page @smoke @medium @large", () => {
         exact: true,
       })
     ).toBeVisible();
+  });
+
+  test("homepage winner preview stays separate from the Wave link and reuses Coming up", async ({
+    page,
+  }) => {
+    // Keep an active mint so Latest Drop never requests a post-mint refresh.
+    await installActiveMintStatus(page);
+    // Isolate the card from network-wide refreshes when a new block arrives.
+    await page.route("**/v1/status*", (route) =>
+      route.fulfill({ json: { ready: false } })
+    );
+    await page.route(`**/api/waves/${comingUpWave.id}`, (route) =>
+      route.fulfill({ status: 404, json: { error: "No Wave details" } })
+    );
+    const wave = {
+      ...comingUpWave,
+      pfp: loadingTestArtwork.image,
+      description_drop: { contents: "Main Stage", media: [] },
+      last_drop_time: 0,
+      total_drops_count: 2,
+    };
+    const drop = {
+      ...comingUpLeaderboard.drops[0],
+      title: "Winning artwork",
+      wave: comingUpWave,
+      media: [
+        {
+          mime_type: "image/png",
+          url: "https://d3lqz0a4bldqgf.cloudfront.net/drops/home-fixture/winner.png",
+        },
+      ],
+      metadata: [],
+    };
+    await page.route("**/api/v2/waves?*", (route) =>
+      route.fulfill({ json: { data: [wave], page: 1, count: 1, next: false } })
+    );
+    let decisions = 0;
+    await page.route("**/api/v2/waves/*/decisions?*", (route) => {
+      decisions++;
+      const winners = [{ place: 1, awards: [], drop }];
+      return route.fulfill({
+        json: {
+          data: [{ decision_time: 1, winners }],
+          page: 1,
+          count: 1,
+          next: false,
+        },
+      });
+    });
+    await page.route("**/_next/image?*", (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="blue"/></svg>',
+      })
+    );
+    await openHomePage(page);
+    const section = page.locator('[data-home-section="Explore waves"]');
+    const link = section.getByRole("link", { name: /^View wave / });
+    const preview = section.getByRole("button", { name: "Open preview image" });
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toHaveAttribute("href", "/waves/" + wave.id);
+      await expect(link.getByAltText(drop.title)).toBeVisible();
+      await preview.click();
+      const dialog = page.getByRole("dialog");
+      await expect(
+        dialog.getByRole("heading", { name: drop.title })
+      ).toBeFocused();
+      await expect(dialog.getByText("coming-up-artist")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(preview).toBeFocused();
+      await expect(page).toHaveURL(/\/$/);
+    }
+    expect(decisions).toBe(1);
   });
 
   test("homepage wave cards use desktop artwork overlays and preserve mobile details", async ({
