@@ -26,11 +26,17 @@ score threshold.
 
 ## On screens 640px wide or wider
 
-The loading placeholders and cards form a grid. The sort and score controls
-share a row above it. If some controls are offscreen, scroll the row or use
-the arrows at its edges.
+The grid fits one, two or three cards per row, depending on how much space
+is available. The loading placeholders follow the same layout. Use the sort
+and score controls above the grid. If some controls are offscreen, scroll
+the row or use the arrows at its edges.
+
+When `The Memes - Main Stage` comes first, its card shows the original Wave
+cover unless the app already has the winning artwork. Select the information
+icon on the artwork to see its title and artist.
 
 Each card shows the latest activity and drop count below the Wave name.
+A green dot and time mark a drop posted less than 10 minutes ago.
 The card reserves two lines for the description. A dark tint behind the text
 keeps it readable. The browser samples the tint from the cover, saves it for
 that image and uses dark gray if it cannot sample the color. On desktop,
@@ -43,17 +49,18 @@ results. Grid cards show the available scores below the description.
 
 - `Score` measures visibility out of 100.
 - `Hot` measures hotness out of 100.
-- `REP` shows the Wave’s signed REP total. Below 640px, the total and drop
-  count appear in full. Grid cards abbreviate the REP total. When a total is
-  missing, the card shows the REP score out of 100. Screen readers distinguish
-  the total from the score.
+- `REP` shows the Wave’s full signed REP total. When the total is missing,
+  the card shows the REP score out of 100. Screen readers distinguish the
+  total from the score.
 
 ## What appears in a preview
 
 The preview comes from the Wave description drop. It can contain text, media
-or both. The card hides Markdown formatting, preserves thumbnails and keeps
-plain URLs intact, including any `_` characters. Tap anywhere in the preview,
-including a URL, to open the Wave. If the description has no text or media,
+or both. The card hides Markdown formatting and preserves thumbnails.
+If the description contains only a 6529 drop link or a GIPHY GIF link, the
+grid can show the drop number or GIF source in place of the long URL.
+Other plain URLs keep their original text, including any `_` characters.
+Select anywhere in the preview, including a URL, to open the Wave. If the description has no text or media,
 you can still open the Wave.
 
 Headings, controls, loading announcements and empty results use the selected

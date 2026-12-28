@@ -1030,7 +1030,7 @@ test("Discover controls fade offscreen options and hide the scrollbar @smoke @me
   await controls.screenshot({ path: testInfo.outputPath("controls-wide.png") });
 });
 
-test("Active Votes keeps full-height artwork and every metric visible at responsive widths @smoke @medium @large", async ({
+test("Active Votes shows the open wave count and every metric at responsive widths @smoke @medium @large", async ({
   page,
 }, testInfo) => {
   const data = [0, 2, null, 1, null, 3].map((count, index) => ({
@@ -1075,9 +1075,9 @@ test("Active Votes keeps full-height artwork and every metric visible at respons
   const section = page
     .getByRole("region", { name: "Active Votes", exact: true })
     .last();
-  const cards = section.getByRole("link", {
-    name: /^View wave Community proposal/,
-  });
+  const waveLink = { name: /^View wave Community proposal/ };
+  const cards = section.getByRole("link", waveLink);
+  const firstCover = section.getByRole("link", waveLink).first().locator("img");
   await expect(cards).toHaveCount(data.length);
   await expect(
     section.getByText("0 active submissions", { exact: true })
@@ -1085,14 +1085,27 @@ test("Active Votes keeps full-height artwork and every metric visible at respons
   await expect(
     section.getByText("2 active submissions", { exact: true })
   ).toBeVisible();
-  const countBadge = section
-    .getByRole("heading", { name: /^Active Votes/ })
-    .locator("span");
-  for (const width of [320, 390, 640, 768, 1024, 1280, 1440]) {
+  const countHeading = section.getByRole("heading", {
+    name: "6 waves open for voting",
+    exact: true,
+    level: 1,
+  });
+  const subtitle = section.getByText(
+    "Explore ongoing TDH votes. Voting eligibility depends on each wave’s rules.",
+    { exact: true }
+  );
+  for (const width of [320, 390, 639, 640, 768, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await expectNoHorizontalOverflow(page);
-    const badgeBox = (await countBadge.boundingBox())!;
-    expect(Math.abs(badgeBox.width - badgeBox.height)).toBeLessThanOrEqual(0.5);
+    await expect(countHeading).toBeVisible();
+    await expect(countHeading.getByRole("button")).not.toBeAttached();
+    if (width < 640) await expect(subtitle).not.toBeVisible();
+    else await expect(subtitle).toBeVisible();
+    const thumbnailWidth = width === 320 ? "50px" : "62px";
+    await expect(firstCover).toHaveCSS(
+      "width",
+      width < 640 ? thumbnailWidth : "96px"
+    );
 
     for (const card of await cards.all()) {
       await expect(
@@ -1101,7 +1114,7 @@ test("Active Votes keeps full-height artwork and every metric visible at respons
         })
       ).toBeVisible();
       const layout = await card.evaluate((element) => {
-        const cover = element.firstElementChild!;
+        const cover = element.querySelector("img")!;
         const metrics = element.querySelector(".explore-wave-card-metrics")!;
         return {
           card: element.getBoundingClientRect().toJSON(),
@@ -1121,11 +1134,16 @@ test("Active Votes keeps full-height artwork and every metric visible at respons
           ),
         };
       });
-      expect(layout.cover.width).toBe(width < 640 ? 80 : 96);
-      expect(layout.cover.height).toBeCloseTo(layout.card.height, 1);
-      expect(layout.cover.left).toBeCloseTo(layout.card.left, 1);
-      expect(layout.cover.top).toBeCloseTo(layout.card.top, 1);
-      expect(layout.cover.bottom).toBeCloseTo(layout.card.bottom, 1);
+      if (width < 640) {
+        expect(layout.cover.height).toBe(layout.cover.width);
+        expect(layout.cover.left).toBeGreaterThan(layout.card.left);
+      } else {
+        expect(layout.cover.width).toBe(96);
+        expect(layout.cover.height).toBeCloseTo(layout.card.height, 1);
+        expect(layout.cover.left).toBeCloseTo(layout.card.left, 1);
+        expect(layout.cover.top).toBeCloseTo(layout.card.top, 1);
+        expect(layout.cover.bottom).toBeCloseTo(layout.card.bottom, 1);
+      }
       expect(layout.metrics).toHaveLength(3);
       for (const metric of layout.metrics) {
         expect(metric.clipped).toBe(false);
@@ -1135,9 +1153,20 @@ test("Active Votes keeps full-height artwork and every metric visible at respons
             Math.abs(iconCenter - (text.top + text.height / 2))
           ).toBeLessThanOrEqual(0.5);
         }
-        expect(metric.box.left).toBeGreaterThan(layout.cover.right);
-        expect(metric.box.right).toBeLessThanOrEqual(layout.card.right - 12);
-        expect(metric.box.bottom).toBeLessThanOrEqual(layout.card.bottom - 12);
+        if (width < 640) {
+          expect(metric.box.top).toBeGreaterThan(layout.cover.bottom);
+          expect(metric.box.left).toBeGreaterThanOrEqual(layout.card.left + 8);
+          expect(metric.box.right).toBeLessThanOrEqual(layout.card.right - 8);
+          expect(metric.box.bottom).toBeLessThanOrEqual(
+            layout.card.bottom - 10
+          );
+        } else {
+          expect(metric.box.left).toBeGreaterThan(layout.cover.right);
+          expect(metric.box.right).toBeLessThanOrEqual(layout.card.right - 12);
+          expect(metric.box.bottom).toBeLessThanOrEqual(
+            layout.card.bottom - 12
+          );
+        }
       }
       if (width === 1440) {
         expect(
@@ -1258,13 +1287,17 @@ test.describe("Home Page @smoke @medium @large", () => {
     await page.route(comingUpLeaderboardPattern, (route) =>
       route.fulfill({ json: comingUpLeaderboard })
     );
+  });
+
+  async function openHomePage(page: Page) {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await waitForRouteReady(page);
-  });
+  }
 
   test("hero keeps the approved copy and actions in a responsive typography layout @smoke", async ({
     page,
   }, testInfo) => {
+    await openHomePage(page);
     await page.reload({ waitUntil: "domcontentloaded" });
     const hero = page
       .getByRole("main")
@@ -1342,6 +1375,7 @@ test.describe("Home Page @smoke @medium @large", () => {
   test("How to start keeps its actions accessible across screen sizes @smoke", async ({
     page,
   }, testInfo) => {
+    await openHomePage(page);
     const start = page.getByRole("region", {
       name: "How to start",
       exact: true,
@@ -1443,8 +1477,7 @@ test.describe("Home Page @smoke @medium @large", () => {
       })
     );
     await page.setViewportSize({ width: 390, height: 1000 });
-    await page.reload({ waitUntil: "domcontentloaded" });
-    await waitForRouteReady(page);
+    await openHomePage(page);
     const cards = page.getByRole("link", { name: /^View wave / });
     await expect(cards.first()).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     // Require artwork so sampling remains covered even when other live Waves
@@ -1572,7 +1605,10 @@ test.describe("Home Page @smoke @medium @large", () => {
     await expect(firstCard).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     const originalName = await firstCard.getAttribute("aria-label");
     const originalHref = await firstCard.getAttribute("href");
-    const coverAlt = await firstCard
+    const coverAlt = await panel
+      .getByRole("link", waveLink)
+      .first()
+      .locator("..")
       .getByRole("img")
       .first()
       .getAttribute("alt");
@@ -1604,12 +1640,15 @@ test.describe("Home Page @smoke @medium @large", () => {
       expect(artwork.y).toBeCloseTo(bounds.y, 0);
       expect(bounds.x).toBeGreaterThanOrEqual(0);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
-      await expect(
-        panel
-          .getByRole("link", { name: /^Open wave / })
-          .locator(":scope > span")
-          .first()
-      ).toHaveCSS("background-image", /linear-gradient/);
+      const gradient = await panel
+        .getByRole("link", waveLink)
+        .first()
+        .locator(":scope > span")
+        .first()
+        .evaluate(
+          (element) => getComputedStyle(element, "::before").backgroundImage
+        );
+      expect(gradient).toContain("linear-gradient");
       await expectNoHorizontalOverflow(page);
       if (width === 390)
         await page.screenshot({
@@ -1633,7 +1672,7 @@ test.describe("Home Page @smoke @medium @large", () => {
         )
         .toBe("19 19 58");
       const layout = await firstCard.evaluate((card) => {
-        const cover = card.firstElementChild!;
+        const cover = card.previousElementSibling!;
         const details = card.lastElementChild!;
         return {
           card: card.getBoundingClientRect().toJSON(),
@@ -1649,14 +1688,14 @@ test.describe("Home Page @smoke @medium @large", () => {
       expect(layout.card.right).toBeLessThanOrEqual(width);
       expect(layout.card.left).toBeGreaterThanOrEqual(0);
       expect(layout.cover.width).toBeCloseTo(layout.card.width, 0);
-      expect(layout.cover.height).toBeCloseTo(layout.card.height, 0);
-      expect(layout.card.height).toBeCloseTo(
-        width < 768 ? Math.max(layout.card.width, 288) : layout.card.width,
-        0
-      );
+      expect(layout.cover.top).toBeCloseTo(layout.card.top, 0);
+      expect(layout.cover.left).toBeCloseTo(layout.card.left, 0);
+      expect(layout.cover.bottom).toBeCloseTo(layout.card.bottom - 111, 0);
+      expect(layout.card.height).toBeCloseTo(width === 1440 ? 355 : 308, 0);
+      expect(layout.cover.bottom).toBeGreaterThan(layout.details.top);
       expect(layout.details.top).toBeGreaterThan(layout.card.top);
       expect(layout.metrics.bottom).toBeLessThan(layout.card.bottom);
-      expect(layout.gradient).toContain("rgb(19, 19, 58) calc(100% - 60px)");
+      expect(layout.gradient).toContain("rgb(19, 19, 58) calc(100% - 100px)");
       if (width === 1440) {
         await page.screenshot({
           path: testInfo.outputPath(`discover-cards-${width}.png`),
@@ -1679,6 +1718,7 @@ test.describe("Home Page @smoke @medium @large", () => {
   });
 
   test("should display the home landing content", async ({ page }) => {
+    await openHomePage(page);
     // Prod serves "6529.io"; staging serves "6529 Staging".
     await expect(page).toHaveTitle(/^6529(\.io| Staging)$/);
     await expectNoHorizontalOverflow(page);
@@ -1856,6 +1896,7 @@ test.describe("Home Page @smoke @medium @large", () => {
   test("keeps long countdowns readable in standard and compact homepage layouts", async ({
     page,
   }, testInfo) => {
+    await openHomePage(page);
     if (isMobileWebProject(testInfo.project.name)) {
       await page.setViewportSize({ width: 320, height: 800 });
     }
@@ -2081,6 +2122,7 @@ test.describe("Home Page @smoke @medium @large", () => {
   });
 
   test("should expose the network health route", async ({ page }) => {
+    await openHomePage(page);
     const healthLink = page.getByRole("link", {
       name: "Open network health dashboard",
     });
@@ -2092,6 +2134,7 @@ test.describe("Home Page @smoke @medium @large", () => {
   test("keeps homepage hover feedback subtle and respects reduced motion", async ({
     page,
   }, testInfo) => {
+    await openHomePage(page);
     const waveLink = page.getByRole("link", { name: /^View wave / }).first();
     await expect(waveLink).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     const comingUp = page.getByRole("region", {

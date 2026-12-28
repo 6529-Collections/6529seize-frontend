@@ -7,13 +7,14 @@ jest.mock("@/hooks/useActiveWaveVotes");
 const mockVotes = jest.mocked(useActiveWaveVotes);
 const refetch = jest.fn();
 function state({
+  count = 0,
   isPending = false,
   isError = false,
   hasNextPage = false,
   isFetchingNextPage = false,
 } = {}): ReturnType<typeof useActiveWaveVotes> {
   const data: InfiniteData<ApiActiveWaveVotesPage> = {
-    pages: [{ count: 0, data: [], page: 1, next: false }],
+    pages: [{ count, data: [], page: 1, next: false }],
     pageParams: [1],
   };
   const shared = {
@@ -97,13 +98,46 @@ it("shows an empty status only after a successful request", () => {
     "No active TDH votes right now."
   );
 });
+it.each([
+  [1, "1 wave open for voting"],
+  [13, "13 waves open for voting"],
+  [1234, "1,234 waves open for voting"],
+] as const)(
+  "shows %i waves open for voting as a plain desktop heading",
+  (count, label) => {
+    mockVotes.mockReturnValue(state({ count }));
+    render(<ActiveWaveVotes />);
+    expect(
+      screen.getByRole("heading", { name: label, level: 1 })
+    ).toBeVisible();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  }
+);
+
 it("marks pagination busy while fetching more votes", () => {
   mockVotes.mockReturnValue(
     state({ hasNextPage: true, isFetchingNextPage: true })
   );
   render(<ActiveWaveVotes />);
-  expect(screen.getByRole("button")).toHaveAttribute("aria-busy", "true");
-  expect(screen.getByRole("button")).toBeDisabled();
+  const more = screen.getByRole("button", { name: "Loading waves…" });
+  expect(more).toHaveAttribute("aria-busy", "true");
+  expect(more).toBeDisabled();
+});
+
+it("shows the mobile count as a plain heading after loading", () => {
+  mockVotes.mockReturnValue(state({ isPending: true }));
+  const { rerender } = render(<ActiveWaveVotes phone />);
+  expect(screen.getByRole("status")).toHaveTextContent("Loading waves");
+  expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  mockVotes.mockReturnValue(state());
+  rerender(<ActiveWaveVotes phone />);
+  expect(
+    screen.getByRole("heading", { name: "0 waves open for voting", level: 1 })
+  ).toBeVisible();
+  expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "No active TDH votes right now."
+  );
 });
 
 it("shows accessible shimmer loading without a visible loading message", () => {

@@ -341,7 +341,11 @@ The Wave discovery record covers the first recommendation, Main Stage artwork,
 compact rows, Scores toggle and combined sort and threshold sheet below 640px.
 It describes the mobile loading layout, when the original cover appears,
 which previews use one line and when a recent drop time appears in green.
-It includes the wider scrollable row with dark edge fades and accessible arrows. It also describes the independent
+The record also explains how many waves are open for voting and where to
+find Score, Hot and full REP totals on mobile Active Votes cards.
+It covers the wider grid, full REP totals, recent activity, short link labels,
+the Main Stage cover and the position of Score formula. It includes the
+scrollable row with dark edge fades and accessible arrows. It also describes the independent
 Active Votes and Worth Checking Out sidebar sections, their explanations and
 view-all destinations. It describes
 quiet loading placeholders, explanations that appear with content, empty messages

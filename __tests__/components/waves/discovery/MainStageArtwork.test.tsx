@@ -6,7 +6,7 @@ import { PROD_MEDIA_ORIGIN } from "@/lib/media/first-party-media";
 const mockNextMint = jest.fn();
 const mockSettings = jest.fn();
 jest.mock("@/hooks/useNextMintDrop", () => ({
-  useNextMintDrop: () => mockNextMint(),
+  useNextMintDrop: (options: unknown) => mockNextMint(options),
 }));
 jest.mock("@/contexts/SeizeSettingsContext", () => ({
   useSeizeSettings: () => mockSettings(),
@@ -69,6 +69,23 @@ const winner = {
 beforeEach(() => {
   mockNextMint.mockReset().mockReturnValue(winner);
   mockSettings.mockReset().mockReturnValue(settings);
+});
+
+it("shows only cached artwork in the grid and uses the cover on a cache miss", () => {
+  mockNextMint.mockReturnValueOnce({ waveId: main.id, nextMint: null });
+  const artwork = () => (
+    <MainStageArtwork wave={main} fallback={cover} cacheOnly />
+  );
+  const { rerender } = render(artwork());
+  expect(screen.getByText("Wave cover")).toBeInTheDocument();
+  expect(mockNextMint).toHaveBeenLastCalledWith({ enabled: false });
+  rerender(artwork());
+  expect(mockNextMint).toHaveBeenLastCalledWith({ enabled: false });
+  expect(screen.queryByText("Wave cover")).not.toBeInTheDocument();
+  expect(screen.getByAltText("")).toHaveAttribute(
+    "src",
+    expect.stringContaining("art.png")
+  );
 });
 
 it("does not fetch winners for other Waves", () => {

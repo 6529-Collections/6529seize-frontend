@@ -9,16 +9,23 @@ You can browse both tabs without a wallet. Wave visibility rules apply.
 ## Active Votes
 
 Open `/discover?view=active-votes`, or select `View all` in the Active Votes
-sidebar heading. The page shows the total accessible count and compact discovery
-cards with cover artwork on the left, single-line ellipsized
-titles and single-line description previews. Approval waves show how many
-submissions are open for voting. Other waves show the voting end or next result
-when available, otherwise `Voting open`. Submission counts appear as text;
-zero submissions use muted text. Score, Hot and REP remain visible beneath the
-plain-text description. Metrics wrap when needed on narrow cards. Cover artwork
-fills the full card height along the left edge. A subtle border separates each
-card from the page and brightens on hover without lifting the card or zooming
-the artwork.
+sidebar heading. The heading counts the waves open for voting that you can
+view. Select a wave to check your eligibility and vote.
+
+Below 640px, each row shows the wave cover, name, voting status and one line
+of its description.
+Each card shows Score, Hot and the full REP total below the description when
+those values are available.
+
+At 640px and above, each card shows the cover along the left edge, a single-line
+title and a one-line description. Score, Hot and REP stay visible below the
+description and wrap as needed. The card border brightens on hover.
+
+Approval waves show the number of submissions open for voting. A muted zero
+means there are no open submissions. Other waves show the earlier of the next
+result and voting deadline. If neither has a date, the status reads
+`Voting open`.
+
 The Memes - Main Stage appears first whenever it has active voting. Remaining
 waves with active leaderboard entries appear above waves with zero. Within
 each group, the waves with the highest total Wave REP appear first.
@@ -31,7 +38,7 @@ excluded. DMs, subwaves of DMs and inaccessible waves are excluded, even when
 you can read the DM parent. Visibility does not guarantee
 that your profile meets a wave's voting rules.
 
-Initial loading uses matching shimmer cards. No-active-votes and request-failure
+Loading placeholders match the rows or cards. No-active-votes and request-failure
 states are explicit. Select
 `Try again` after a request failure. The count and list refresh periodically.
 
@@ -62,8 +69,9 @@ Arrow keys move focus to the selected threshold as the URL updates. Closing
 the sheet returns focus to the sort button.
 Newest and Latest Posts disable score thresholds and reset them to All.
 Sort and threshold choices remain in the URL when switching between discovery
-tabs. Use `Score formula` beside the heading to open the score explanation; on
-compact layouts, the calculator icon has the same accessible name and tooltip.
+tabs. Use `Score formula` beside the tabs to open the score explanation.
+On phones, tap the calculator beside the section heading. The icon has the
+same accessible name and tooltip.
 The score page keeps the originating Discover view, including its sort and
 threshold. In the app, use Back in the header to return to that view. The page's
 `Back to previous page` link provides the same return path on the web.
