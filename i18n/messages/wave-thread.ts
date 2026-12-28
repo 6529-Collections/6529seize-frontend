@@ -3,6 +3,7 @@ import {
   objectMessages,
   PLEASE_TRY_AGAIN,
 } from "@/i18n/messages/message-groups";
+import { WAVE_VOTING_MESSAGES } from "@/i18n/messages/wave-voting";
 
 const WAVE_NAVIGATION_MESSAGES = objectMessages("wave.navigation", {
   chat: "Chat",
@@ -31,100 +32,6 @@ const WAVE_SCORE_NAVIGATION_MESSAGES = objectMessages("waveScore.navigation", {
   breadcrumb: "About / Network & Reputation / Wave Score",
   description:
     "This Network page explains the score shown on waves across discovery, the sidebar, home, and wave pages. Find it in About under Network & Reputation whenever you want the formula or a live wave calculation.",
-} as const);
-
-const WAVE_LEADERBOARD_MESSAGES = objectMessages("waves.leaderboard", {
-  "voteSummary.total": "{creditType} total",
-  "voteSummary.yourVote": "Your vote: {vote}",
-  listLabel: "Leaderboard drops",
-  loadingEarlier: "Loading earlier drops",
-  previousLoadError:
-    "Earlier drops could not be loaded. Use the retry button to try again.",
-  retryEarlier: "Retry loading earlier drops",
-  loadingMore: "Loading more drops",
-  nextLoadError:
-    "More drops could not be loaded. Use the retry button to try again.",
-  retryMore: "Retry loading more drops",
-  loadMore: "Load more drops",
-  loadingMoreButton: "Loading more…",
-  "grid.untitled": "Untitled drop",
-  "grid.readFull": "Read full",
-  "grid.open": "Open",
-  "grid.openNamed": "Open {title}",
-  "grid.authorProfile": "View {author}'s profile",
-  "grid.voters.one": "{count} voter",
-  "grid.voters.other": "{count} voters",
-  "podium.place.first": "1st",
-  "podium.place.second": "2nd",
-  "podium.place.third": "3rd",
-  "podium.open.first": "Open 1st {name}",
-  "podium.open.second": "Open 2nd {name}",
-  "podium.open.third": "Open 3rd {name}",
-  "podium.avatar": "{name} avatar",
-  "podium.selfNominated": "self-nominated",
-  "podium.nominatedBy": "nominated by {nominator}",
-  "podium.outcome": "Outcome",
-  "podium.empty.title": "No Winners to Display",
-  "podium.empty.description": "This wave ended without any submissions",
-  "grid.you": "You",
-  "grid.votesNow": "Votes now",
-  "grid.status.approved": "Approved",
-  "grid.status.approvingIn": "Approving in {time}",
-  "grid.status.reachedThreshold": "Reached threshold",
-  "grid.status.closed": "Closed",
-  "grid.status.needs": "Needs {amount}",
-  "grid.voteSummary.approval":
-    "Reached {reached} of {required} {unit}. Status: {status}.",
-  "grid.voteSummary.approvalWithRealtime":
-    "Reached {reached} of {required} {unit}. Votes now: {votesNow} {unit}. Status: {status}.",
-  "grid.voteSummary.standard":
-    "Current vote: {current} {unit}. Projected: {projected} {unit}.",
-  "timeline.toggle": "Toggle results timeline",
-  "timeline.decisionTimeline": "Results timeline",
-  "timeline.announcementHistory": "Announcement history",
-  "timeline.paused": "Paused",
-  "timeline.nextDecisionAfter": "Next result after {date}",
-  "timeline.noDecisionScheduled": "No result scheduled",
-  "timeline.noUpcomingEvents": "No upcoming events",
-  "timeline.nextWinner": "Next winner",
-  "timeline.nextWinnerIn": "Next winner in {countdown}",
-  "timeline.unit.day.one": "{count} day",
-  "timeline.unit.day.other": "{count} days",
-  "timeline.unit.hour.one": "{count} hour",
-  "timeline.unit.hour.other": "{count} hours",
-  "timeline.unit.minute.one": "{count} minute",
-  "timeline.unit.minute.other": "{count} minutes",
-  "timeline.unit.second.one": "{count} second",
-  "timeline.unit.second.other": "{count} seconds",
-  "timeline.status.next": "Next",
-  "timeline.status.done": "Done",
-  "timeline.status.completed": "Completed",
-} as const);
-
-const WAVE_VOTE_DETAILS_MESSAGES = objectMessages("waves.voteDetails", {
-  title: "Votes",
-  "trigger.one": "View voters and vote log for {count} voter",
-  "trigger.few": "View voters and vote log for {count} voters",
-  "trigger.other": "View voters and vote log for {count} voters",
-  "trigger.unavailable":
-    "View vote history; historical voter count unavailable",
-  "voters.unavailable": "Voters unavailable",
-  "voters.unavailableExplanation":
-    "The voter list at the time this winner was decided was not saved. The final score is available. Open {voteLogTab} to view any recorded changes.",
-  "voters.one": "{count} voter",
-  "voters.other": "{count} voters",
-  "voters.tab": "Voters",
-  "logs.tab": "Vote log",
-  "voters.empty": "No voters yet.",
-  "voters.loading": "Loading voters...",
-  "voters.error": "Could not load voters.",
-  "logs.empty": "No vote changes yet.",
-  "logs.loading": "Loading vote log...",
-  "logs.error": "Could not load vote log.",
-  retry: "Try again",
-  close: "Close votes",
-  tabsLabel: "Vote details",
-  total: "{value} {unit} total",
 } as const);
 
 const WAVE_DROP_ACTIONS_MESSAGES = objectMessages("waves.drop.actions", {
@@ -227,168 +134,6 @@ const WAVE_COMPETITION_BADGE_MESSAGES = objectMessages(
     rating: "{rating} total",
   } as const
 );
-
-const WAVE_VOTE_RATIONALE_MESSAGES = objectMessages("waves.voteRationale", {
-  explain: "Explain vote",
-  explainAriaLabel: "Explain vote",
-  savedDescription: "Post a public reply in the wave about your saved vote.",
-  publicReplyDescription:
-    "Posts a public reply in the wave after your vote is saved.",
-  fieldLabel: "Optional rationale reply",
-  fieldPlaceholder: "Why this vote? (optional)",
-  fieldDescription:
-    "Posts a public reply in the wave after your vote is saved. Editing this text turns on Explain vote until you choose the switch setting yourself.",
-  switchLabel: "Explain vote",
-  stateOn: "On",
-  stateOff: "Off",
-  emptyBlockReason: "Add rationale text or turn Explain vote off.",
-  submitLabel: "Vote + reply",
-  postErrorTitle: "Vote saved, but couldn't post your rationale reply.",
-  postErrorRetry: "Please try posting the reply again.",
-  postErrorEmpty: "Add rationale text and try posting the reply again.",
-  postErrorNoTarget: "The voted drop has no reply target.",
-  prefixTotal: "Vote rationale ({voteTotal} at time of posting):\n\n",
-  prefixTotalAndChange:
-    "Vote rationale ({voteTotal} total, {voteChange} change at time of posting):\n\n",
-} as const);
-
-const WAVE_VOTE_MODE_MESSAGES = objectMessages("waves.voteMode", {
-  groupLabel: "Vote input mode",
-  slider: "Slider",
-  numeric: "Numeric",
-  switchTitle: "Switch mode",
-  switchToNumeric: "Switch to numeric",
-  switchToSlider: "Switch to slider",
-  switchToNumericAriaLabel: "Switch to numeric input",
-  switchToSliderAriaLabel: "Switch to slider input",
-} as const);
-
-const WAVE_VOTE_MESSAGES = objectMessages("waves.vote", {
-  controlsLegend: "Vote controls",
-  modalTitle: "Vote for this artwork",
-  decreaseLabel: "Decrease vote",
-  increaseLabel: "Increase vote",
-} as const);
-
-const WAVE_VOTE_INSIGHTS_MESSAGES = objectMessages("waves.voteInsights", {
-  topVoters: "Top voters",
-  activityLog: "Activity log",
-  votePlaced: "voted",
-  voteChanged: "changed from",
-  viewVoters: "View voters",
-  hideVoters: "Hide voters",
-  emptyVotersTitle: "Be the First to Make a Vote",
-  emptyVotersDescription:
-    "Vote on this drop to see voter rankings appear here.",
-  emptyActivityTitle: "Be the First to Make a Vote",
-  emptyActivityDescription:
-    "Vote on this drop to see activity updates appear here in real-time.",
-  downloadAll: "Download All",
-  downloading: "Downloading",
-  downloadAllVoters: "Download all voters as CSV",
-  saveOrShareAllVoters: "Save or share all voters as CSV",
-  downloadError: "Couldn't download voters.",
-  downloadErrorDescription: "Please try again.",
-  largestVote: "Largest vote",
-  largestVotes: "Largest votes",
-  currentVotes: "Current votes",
-  loadingCurrentVotes: "Loading current votes…",
-  loadError: "Current votes couldn’t be loaded.",
-  retry: "Retry",
-  viewBreakdown: "View vote breakdown",
-  largestPositive: "Largest supporting vote",
-  largestNegative: "Largest opposing vote",
-  others: "Others",
-  otherPositiveVotes: "Other positive voters combined: {vote} {unit}",
-  otherNegativeVotes: "Other negative voters combined: {vote} {unit}",
-  positiveTotal: "Positive total",
-  negativeTotal: "Negative total",
-  allocationExplanation:
-    "Current individual vote allocations, not vote changes or the time-weighted score.",
-  voteByName: "{name}: {vote} {unit}",
-  largestVoteByName: "Largest vote by {name}: {vote} {unit}",
-} as const);
-
-const WAVE_MY_VOTES_MESSAGES = objectMessages("waves.myVotes", {
-  sort: "Sort by",
-  "sort.voteAmount": "Your vote amount",
-  "sort.leaderboard": "Leaderboard position",
-  "sort.lastVoted": "Last voted",
-  total: "Total",
-  votesGivenNow: "Votes given now",
-  projectedAtDecision: "Projected vote count at result time",
-  yourVotes: "Your votes",
-  yourVotesInCredit: "Your votes in {credit}",
-  maxRating: "{label} {value}",
-  inCredit: "in {credit}",
-  vote: "Vote",
-  submitVote: "Submit vote",
-  voteUpdated: "Vote updated.",
-  voteUpdateError: "Couldn't update your vote.",
-  authError: "Couldn't authenticate. Reconnect your wallet and try again.",
-  tryAgain: "Please try again.",
-  "limit.maximum": "{label} is {value} {credit}.",
-  "limit.minimum": "Minimum is {value} {credit}.",
-  selectAll: "Select all",
-  select: "Select",
-  doneSelecting: "Done",
-  deselectAll: "Deselect all",
-  resetVotes: "Reset votes",
-  resetting: "Resetting…",
-  resetError: "Couldn't reset this vote.",
-  availableInWave: "Available in wave",
-  "selected.one": "{count} selected",
-  "selected.other": "{count} selected",
-  "resetSelected.one": "Reset {count} vote",
-  "resetSelected.few": "Reset {count} votes",
-  "resetSelected.other": "Reset {count} votes",
-  "resetTitle.one": "Reset {count} vote?",
-  "resetTitle.few": "Reset {count} votes?",
-  "resetTitle.other": "Reset {count} votes?",
-  "resetMessage.one":
-    "This will set your vote to 0 on the selected submission.",
-  "resetMessage.other":
-    "This will set your votes to 0 on the {count} selected submissions.",
-  "confirmReset.one": "Reset vote",
-  "confirmReset.other": "Reset {count} votes",
-  cancelReset: "Cancel",
-  selectForReset: "Select {title} for vote reset",
-  deselectForReset: "Deselect {title} from vote reset",
-  voterAvatar: "Voter {profile}",
-  "voter.one": "voter",
-  "voter.other": "voters",
-  empty: "You haven't voted on any submissions in this wave yet.",
-} as const);
-
-const WAVE_POLL_MESSAGES = objectMessages("waves.poll", {
-  "actions.viewResults": "View results",
-  "actions.vote": "Vote",
-  "actions.changeVote": "Change vote",
-  "status.voted": "Voted",
-  "status.updated": "Updated",
-  "composer.title": "Create poll",
-  "composer.questionPlaceholder": "Ask a poll question",
-  "composer.questionRequired": "Add a poll question.",
-  "composer.mode.groupLabel": "Poll response type",
-  "composer.mode.single": "Single",
-  "composer.mode.multiple": "Multiple",
-  "composer.mode.singleDescription": "Voters can select one option.",
-  "composer.mode.multipleDescription":
-    "Voters can select more than one option.",
-  "composer.optionLabel": "Poll option {number}",
-  "composer.optionPlaceholder": "Option {number}",
-  "composer.removeOption": "Remove option {number}",
-  "composer.add": "Add poll",
-  "composer.addOption": "Add option",
-  "composer.remove": "Remove poll",
-  "composer.closingTime": "Closing time",
-  "composer.onlyDroppersCanRespond": "Only people who can chat can respond",
-  "composer.anonymous": "Anonymous poll",
-  "composer.validation.minimumOptions": "Enter at least {count} options.",
-  "composer.validation.optionLength": "Options can be up to {max} characters.",
-  "composer.validation.uniqueOptions": "Poll options must be unique.",
-  "composer.validation.futureClosingTime": "Choose a future closing time.",
-} as const);
 
 const WAVE_SUBMISSION_BUTTON_LABEL_MESSAGES = objectMessages(
   "waves.submissionButtonLabel",
@@ -559,24 +304,6 @@ const WAVE_ACCESS_MESSAGES = objectMessages("waves.access", {
   "preview.differentGroups":
     "Chat and submissions use different access groups. Permission for one does not grant the other. Voting access is separate.",
 } as const);
-
-const WAVE_LEADERBOARD_PHASE_MESSAGES = objectMessages(
-  "waves.leaderboard.phase",
-  {
-    votingOngoing: "Voting open",
-    droppingOngoing: "Submissions open",
-    submissionsClosed: "Submissions closed",
-    submissionsOpenIn: "Submissions open in",
-    submissionsCloseIn: "Submissions close in",
-    votingClosed: "Voting closed",
-    votingOpensIn: "Voting opens in",
-    votingClosesIn: "Voting closes in",
-    noEndDate: "No end date",
-    nextWinnersIn: "Next winners announced in",
-    countdown: "{hours}h {minutes}m",
-    countdownWithDays: "{days}d {hours}h {minutes}m",
-  } as const
-);
 
 const WAVE_RULES_SCHEDULE_MESSAGES = objectMessages("waves.rules.schedule", {
   perpetualRankType: "Rank — Perpetual Ranking",
@@ -908,26 +635,18 @@ const WAVE_SLOW_MODE_NOTICE_MESSAGES = objectMessages("waves.slowMode.notice", {
 
 /** Reading, posting and voting in a wave. */
 export const WAVE_THREAD_MESSAGES = {
+  ...WAVE_VOTING_MESSAGES,
   ...WAVE_NAVIGATION_MESSAGES,
   ...WAVE_SCORE_NAVIGATION_MESSAGES,
-  ...WAVE_LEADERBOARD_MESSAGES,
-  ...WAVE_VOTE_DETAILS_MESSAGES,
   ...WAVE_DROP_ACTIONS_MESSAGES,
   ...WAVE_PROPOSAL_CARD_MESSAGES,
   ...WAVE_COMPETITION_BADGE_MESSAGES,
-  ...WAVE_VOTE_RATIONALE_MESSAGES,
-  ...WAVE_VOTE_MODE_MESSAGES,
-  ...WAVE_VOTE_MESSAGES,
-  ...WAVE_VOTE_INSIGHTS_MESSAGES,
-  ...WAVE_MY_VOTES_MESSAGES,
-  ...WAVE_POLL_MESSAGES,
   ...WAVE_SUBMISSION_BUTTON_LABEL_MESSAGES,
   ...WAVE_HEADER_MESSAGES,
   ...WAVE_JOIN_MESSAGES,
   ...WAVE_DROP_ELIGIBILITY_MESSAGES,
   ...WAVE_NOTIFICATION_SETTINGS_MESSAGES,
   ...WAVE_ACCESS_MESSAGES,
-  ...WAVE_LEADERBOARD_PHASE_MESSAGES,
   ...WAVE_RULES_SCHEDULE_MESSAGES,
   ...WAVE_CHAT_MESSAGES,
   ...WAVE_COMPOSER_ACTION_MESSAGES,
