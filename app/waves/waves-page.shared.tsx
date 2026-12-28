@@ -21,7 +21,7 @@ import WaveServerFeedSeed, {
 } from "@/components/waves/WaveServerFeedSeed";
 import { getAppCommonHeaders } from "@/helpers/server.app.helpers";
 import { commonApiFetch } from "@/services/api/common-api";
-import { fetchWaveDropsPageV2 } from "@/services/api/wave-drops-v2-api";
+import { fetchWaveDropsPageV2 } from "@/services/api/wave-drops-page-v2-api";
 import { getWaveQueryKey } from "@/services/api/wave-query";
 import { SERVER_WAVE_FEED_SEED_REQUEST_LIMIT } from "@/contexts/wave/server-wave-feed-seed";
 import type { ApiWave } from "@/generated/models/ApiWave";

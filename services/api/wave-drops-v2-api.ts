@@ -15,12 +15,7 @@ import type { ApiDropVotersPage } from "@/generated/models/ApiDropVotersPage";
 import type { ApiDropWithoutWavesPageWithoutCount } from "@/generated/models/ApiDropWithoutWavesPageWithoutCount";
 import type { ApiWaveDropsFeed } from "@/generated/models/ApiWaveDropsFeed";
 import type { ApiWaveMin } from "@/generated/models/ApiWaveMin";
-import type { ApiWaveDropsFeedV2 } from "@/generated/models/ApiWaveDropsFeedV2";
-import {
-  commonApiFetch,
-  commonApiFetchWithRetry,
-  commonApiPost,
-} from "@/services/api/common-api";
+import { commonApiFetch, commonApiPost } from "@/services/api/common-api";
 import {
   createBasePart,
   getContextProfileContext,
@@ -35,7 +30,6 @@ import {
   normalizeWaveMin,
 } from "@/services/api/drop-v2-mappers";
 import {
-  DEFAULT_WAVE_DROPS_RETRY_OPTIONS,
   getDropApprovalTiming,
   getDropEndpointId,
   requestDropBatchV2,
@@ -52,6 +46,7 @@ import { readWithCurrentProfileBlocks } from "@/services/content-moderation/prof
 import { recordWaveCompetitionPresence } from "@/helpers/waves/wave-competition-presence";
 import type { ApiWaveMinWithChatLinkSettings } from "@/helpers/waves/wave.helpers";
 import { fetchDropMetadataByIdV2 } from "./wave-drop-metadata-v2-api";
+import { fetchWaveDropsPageV2 } from "./wave-drops-page-v2-api";
 import type {
   ApiWaveDropsV2PageFeed,
   ApiWavePollsPage,
@@ -424,52 +419,6 @@ export async function fetchWaveDropsFeedV2(
     () => fetchWaveDropsFeedPageV2(props),
     props.signal
   );
-}
-
-/** One page of a wave's drops as the API sends it, before mapping. */
-export async function fetchWaveDropsPageV2({
-  waveId,
-  limit,
-  serialNoLimit,
-  searchStrategy,
-  dropType,
-  signal,
-  headers,
-  withRetry = false,
-}: Omit<
-  FetchWaveDropsV2Props,
-  "page" | "includeFullMetadata" | "includeTopRaters"
->): Promise<ApiWaveDropsFeedV2> {
-  const params: Record<string, string> = {
-    limit: limit.toString(),
-    respect_drop_reply_collapse: "true",
-  };
-
-  if (typeof serialNoLimit === "number") {
-    params["serial_no_limit"] = `${serialNoLimit}`;
-  }
-
-  if (searchStrategy !== undefined) {
-    params["search_strategy"] = searchStrategy;
-  }
-
-  if (dropType !== undefined) {
-    params["drop_type"] = dropType;
-  }
-
-  const request = {
-    endpoint: `v2/waves/${waveId}/drops`,
-    params,
-    signal,
-    headers,
-  };
-
-  return withRetry
-    ? await commonApiFetchWithRetry<ApiWaveDropsFeedV2>({
-        ...request,
-        retryOptions: DEFAULT_WAVE_DROPS_RETRY_OPTIONS,
-      })
-    : await commonApiFetch<ApiWaveDropsFeedV2>(request);
 }
 
 async function fetchWaveDropsFeedPageV2({
