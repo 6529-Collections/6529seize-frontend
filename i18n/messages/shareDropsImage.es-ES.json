@@ -35,7 +35,7 @@
   "shareImage.include.reactions": "Reacciones",
   "shareImage.leftOut": "Siempre fuera: la app alrededor de los posts (tu botón de perfil, la línea de no leídos, insignias, el cuadro de mensaje) y cuáles reacciones son tuyas.",
   "shareImage.mediaWarning": "Algunas imágenes no se pudieron añadir ({count}). Aparecen como recuadros oscuros.",
-  "shareImage.privateNote": "Estos posts son de una conversación privada. Compártelos solo con personas que los miembros esperarían. El nombre del archivo omite el nombre de la conversación.",
+  "shareImage.privateNote": "Estos posts son de una conversación privada. Compártelos solo con quienes los miembros esperarían que los compartieras. El nombre del archivo omite el nombre de la conversación.",
   "shareImage.onDevice": "Creada en tu dispositivo. No se sube nada.",
   "shareImage.copyText": "Copiar texto",
   "shareImage.download": "Descargar imagen",

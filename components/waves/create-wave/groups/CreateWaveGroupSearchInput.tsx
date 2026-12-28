@@ -38,8 +38,8 @@ export default function CreateWaveGroupSearchInput({
 }) {
   const locale = useBrowserLocale();
   const inputClasses = [
-    "tw-form-input tw-peer tw-block tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-bg-iron-950 tw-pb-3 tw-pl-10 tw-pt-3 tw-text-base sm:tw-text-sm tw-font-medium tw-shadow-inner tw-ring-1 tw-ring-inset tw-ring-white/5 tw-transition tw-duration-300 tw-ease-out",
-    showClearButton ? "tw-pr-10" : "tw-pr-4",
+    "tw-form-input tw-peer tw-block tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-bg-iron-950 tw-pb-3 tw-ps-10 tw-pt-3 tw-text-base sm:tw-text-sm tw-font-medium tw-shadow-inner tw-ring-1 tw-ring-inset tw-ring-white/5 tw-transition tw-duration-300 tw-ease-out",
+    showClearButton ? "tw-pe-10" : "tw-pe-4",
     disabled
       ? "tw-bg-iron-900/80 tw-text-iron-500 tw-caret-iron-500 placeholder:tw-text-iron-500"
       : "tw-caret-primary-400 placeholder:tw-text-iron-500 desktop-hover:hover:tw-ring-white/10 desktop-hover:hover:focus:tw-ring-primary-400 focus:tw-border-primary-400 focus:tw-bg-iron-950 focus:tw-ring-2 focus:tw-ring-inset focus:tw-ring-primary-400",
@@ -70,7 +70,7 @@ export default function CreateWaveGroupSearchInput({
         autoComplete="off"
       />
       <svg
-        className="tw-pointer-events-none tw-absolute tw-left-3 tw-top-1/2 tw-size-5 -tw-translate-y-1/2 tw-text-iron-500"
+        className="tw-pointer-events-none tw-absolute tw-start-3 tw-top-1/2 tw-size-5 -tw-translate-y-1/2 tw-text-iron-500"
         viewBox="0 0 20 20"
         fill="currentColor"
         aria-hidden="true"
@@ -93,7 +93,7 @@ export default function CreateWaveGroupSearchInput({
                 )
               : t(locale, "waves.creationSettings.groups.clearSearchLabel")
           }
-          className="tw-absolute tw-right-2.5 tw-top-3 tw-flex tw-size-6 tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 tw-transition tw-duration-300 tw-ease-out hover:tw-text-error"
+          className="tw-absolute tw-end-2.5 tw-top-3 tw-flex tw-size-6 tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 tw-transition tw-duration-300 tw-ease-out hover:tw-text-error"
         >
           <svg
             className="tw-h-5 tw-w-5"
@@ -117,7 +117,7 @@ export default function CreateWaveGroupSearchInput({
         htmlFor={inputId}
         className={`tw-absolute tw-cursor-text tw-rounded-lg tw-text-base tw-font-medium sm:tw-text-sm ${
           disabled ? "tw-text-iron-400" : "tw-text-iron-500"
-        } tw-start-1 tw-top-2 tw-z-10 tw-ml-7 tw-origin-[0] -tw-translate-y-4 tw-scale-75 tw-transform tw-bg-iron-950 tw-px-2 tw-duration-300 peer-placeholder-shown:tw-top-1/2 peer-placeholder-shown:-tw-translate-y-1/2 peer-placeholder-shown:tw-scale-100 peer-focus:tw-top-2 peer-focus:-tw-translate-y-4 peer-focus:tw-scale-75 peer-focus:tw-bg-iron-950 peer-focus:tw-px-2 peer-focus:tw-text-primary-400 rtl:peer-focus:tw-left-auto rtl:peer-focus:tw-translate-x-1/4`}
+        } tw-start-1 tw-top-2 tw-z-10 tw-ms-7 tw-origin-left -tw-translate-y-4 tw-scale-75 tw-transform tw-bg-iron-950 tw-px-2 tw-duration-300 peer-placeholder-shown:tw-top-1/2 peer-placeholder-shown:-tw-translate-y-1/2 peer-placeholder-shown:tw-scale-100 peer-focus:tw-top-2 peer-focus:-tw-translate-y-4 peer-focus:tw-scale-75 peer-focus:tw-bg-iron-950 peer-focus:tw-px-2 peer-focus:tw-text-primary-400 rtl:tw-origin-right`}
       >
         {label}
       </label>

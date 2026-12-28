@@ -1,7 +1,7 @@
 {
   "artworkShare.title": "Подели уметничко дело",
   "artworkShare.close": "Затвори дељење уметничког дела",
-  "artworkShare.captionWithArtist": "{title}\nод {artist} · {collection}\n{url}",
+  "artworkShare.captionWithArtist": "{title}\nАутор: {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
   "artworkShare.previewAlt": "Слика за дељење: {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
@@ -10,7 +10,7 @@
   "artworkShare.retry": "Покушај поново",
   "artworkShare.download": "Преузми слику",
   "artworkShare.downloadError": "Слика није могла да се преузме. Покушајте поново.",
-  "artworkShare.saveOrShare": "Сачувајте или поделите слику",
+  "artworkShare.saveOrShare": "Сачувај или подели слику",
   "artworkShare.shareImage": "Подели слику",
   "artworkShare.shareError": "Дељење слике није доступно. Преузмите слику и отпремите је у својој апликацији.",
   "artworkShare.nativeShareError": "Слика није могла да се подели. Покушајте поново.",

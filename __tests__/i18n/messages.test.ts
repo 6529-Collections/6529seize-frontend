@@ -213,7 +213,7 @@ describe("frontend i18n helpers", () => {
       "Date de mint :"
     );
     expect(t("es-ES", "theMemes.detail.live.artwork.mintDateLabel")).toBe(
-      "Fecha de mint:"
+      "Fecha de acuñación:"
     );
     expect(t("de-DE", "theMemes.detail.live.artwork.mintDateLabel")).toBe(
       "Mint-Datum:"

@@ -221,6 +221,74 @@ it("asks the wallet, saying the fee first, when it is above the key's cap", asyn
   );
 });
 
+describe("the steps a rating reaches", () => {
+  const stagesOf = async (): Promise<string[]> => {
+    const stages: string[] = [];
+    await writeChainRating(config, WALLET, {
+      ruleVersion: 6,
+      matter: "NIC",
+      target: { handle: "rated_one", wallets: [] },
+      category: null,
+      value: 60n,
+      onStage: (stage) => stages.push(stage),
+    }).catch(() => stages.push("threw"));
+    return stages;
+  };
+  const submitEnds = (accepted: boolean, error?: Error) =>
+    (submitAndAwait as jest.Mock).mockImplementationOnce(
+      async (
+        _draft: unknown,
+        _signatures: unknown,
+        _signal: unknown,
+        _until: unknown,
+        onSubmitted: (accepted: boolean) => void
+      ) => {
+        onSubmitted(accepted);
+        if (error) throw error;
+        return { status: "in_block", final: false, height: 9 };
+      }
+    );
+
+  beforeEach(() => {
+    (usableSessionKey as jest.Mock).mockResolvedValue(null);
+    (walletSigner as jest.Mock).mockReturnValue({
+      keyType: 1,
+      sign: async () => "0x5151",
+    });
+  });
+
+  it("says the wallet, the send, then the wait for a block", async () => {
+    submitEnds(true);
+    expect(await stagesOf()).toEqual(["wallet", "sending", "waiting"]);
+  });
+
+  it("never says the wallet when this browser's key signs", async () => {
+    (usableSessionKey as jest.Mock).mockResolvedValue(key);
+    (sessionSigner as jest.Mock).mockReturnValueOnce({
+      keyType: 2,
+      sign: async () => "0x5151",
+    });
+    submitEnds(true);
+    expect(await stagesOf()).toEqual(["sending", "waiting"]);
+  });
+
+  it("never says sent when the gateway refused it", async () => {
+    submitEnds(false, new Error("refused"));
+    expect(await stagesOf()).toEqual(["wallet", "sending", "threw"]);
+  });
+
+  it("stops at the wallet when the wallet says no", async () => {
+    (walletSigner as jest.Mock).mockReturnValue({
+      keyType: 1,
+      sign: async () => {
+        throw new Error("rejected");
+      },
+    });
+    expect(await stagesOf()).toEqual(["wallet", "threw"]);
+    expect(submitAndAwait).not.toHaveBeenCalled();
+  });
+});
+
 describe("done once a block holds the rating", () => {
   it("returns at inclusion and follows the rating until its block is final", async () => {
     const status = { status: "in_block", final: false, height: 9 };

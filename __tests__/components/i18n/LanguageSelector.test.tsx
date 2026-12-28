@@ -62,6 +62,34 @@ it("offers automatic and every supported language with its own name and script",
   const list = within(await screen.findByRole("listbox"));
   const options = list.getAllByRole("option");
   expect(options).toHaveLength(MESSAGE_LOCALES.length + 1);
+  expect(
+    options
+      .filter((option) => option.querySelector("[data-language-divider]"))
+      .map((option) => option.getAttribute("data-language-option"))
+  ).toEqual([
+    "el-GR",
+    "bg-BG",
+    "ka-GE",
+    "hy-AM",
+    "he-IL",
+    "ur-PK",
+    "ne-NP",
+    "as-IN",
+    "pa-Guru-IN",
+    "gu-IN",
+    "or-IN",
+    "ta-IN",
+    "te-IN",
+    "kn-IN",
+    "ml-IN",
+    "si-LK",
+    "th-TH",
+    "lo-LA",
+    "my-MM",
+    "ko-KR",
+    "ja-JP",
+    "zh-Hans",
+  ]);
   // The displayed names put Bahasa Melayu under B and Čeština under C.
   expect(optionOrder()).toEqual([
     "auto",
@@ -80,6 +108,7 @@ it("offers automatic and every supported language with its own name and script",
     "en-GB",
     "en-US",
     "es-ES",
+    "eu-ES",
     "fil-PH",
     "fr-FR",
     "gl-ES",
@@ -89,6 +118,7 @@ it("offers automatic and every supported language with its own name and script",
     "it-IT",
     "sw-KE",
     "lv-LV",
+    "lt-LT",
     "hu-HU",
     "mt-MT",
     "nl-NL",
@@ -115,6 +145,9 @@ it("offers automatic and every supported language with its own name and script",
     "uk-UA",
     "ka-GE",
     "hy-AM",
+    "he-IL",
+    "ur-PK",
+    "ar",
     "fa-IR",
     "ne-NP",
     "mr-IN",
@@ -147,7 +180,7 @@ it("offers automatic and every supported language with its own name and script",
     expect(option).toHaveAttribute("lang", locale);
     expect(option?.querySelector("bdi")).toHaveAttribute(
       "dir",
-      locale === "fa-IR" ? "rtl" : "ltr"
+      ["ar", "fa-IR", "he-IL", "ur-PK"].includes(locale) ? "rtl" : "ltr"
     );
     expect(option?.querySelector("svg use")).toHaveAttribute(
       "href",
@@ -167,10 +200,15 @@ it("offers automatic and every supported language with its own name and script",
     "ਪੰਜਾਬੀ",
     "Oʻzbekcha",
     "Cymraeg",
+    "Euskara",
+    "Lietuvių",
     "Norsk bokmål",
     "Монгол",
     "தமிழ்",
     "فارسی",
+    "العربية",
+    "עברית",
+    "اردو",
   ]) {
     expect(list.getByRole("option", { name })).toBeVisible();
   }
@@ -222,36 +260,48 @@ it("dismisses the list on Escape without closing the drawer or applying a change
   expect(setLanguagePreference).not.toHaveBeenCalled();
 });
 
-it("reflects a changed preference and translated labels without losing focus", async () => {
-  await loadLocaleMessages("fr-FR");
-  const user = userEvent.setup();
-  const { rerender } = render(<LanguageSelector />);
-  const button = screen.getByRole("button");
-  await user.click(button);
-  const french = await screen.findByRole("option", { name: "Français" });
-  const originalOrder = optionOrder();
-  await user.click(french);
-  expect(setLanguagePreference).toHaveBeenCalledWith("fr-FR");
-  await waitFor(() => expect(button).toHaveFocus());
-  jest.mocked(useLanguagePreference).mockReturnValue("fr-FR");
-  jest.mocked(useBrowserLocale).mockReturnValue("fr-FR");
-  rerender(<LanguageSelector />);
-  expect(button).toHaveAccessibleName(
-    `${t("fr-FR", "languageSelector.label")} Français ${t("fr-FR", "languageSelector.betaBadge")}`
-  );
-  expect(button).toHaveAttribute("lang", "fr-FR");
-  expect(button).toHaveFocus();
-  await user.click(button);
-  expect(
-    await screen.findByRole("option", { selected: true })
-  ).toHaveAccessibleName("Français");
-  expect(optionOrder()).toEqual(originalOrder);
-  expect(
-    screen.getByRole("option", {
-      name: t("fr-FR", "languageSelector.automatic"),
-    })
-  ).toBeInTheDocument();
-});
+it.each([
+  ["fr-FR", "Français", "ltr"],
+  ["ar", "العربية", "rtl"],
+  ["he-IL", "עברית", "rtl"],
+  ["ur-PK", "اردو", "rtl"],
+] as const)(
+  "reflects the %s preference and translated labels without losing focus",
+  async (locale, name, direction) => {
+    await loadLocaleMessages(locale);
+    const user = userEvent.setup();
+    const { rerender } = render(<LanguageSelector />);
+    const button = screen.getByRole("button");
+    await user.click(button);
+    const option = await screen.findByRole("option", { name });
+    const originalOrder = optionOrder();
+    await user.click(option);
+    expect(setLanguagePreference).toHaveBeenCalledWith(locale);
+    await waitFor(() => expect(button).toHaveFocus());
+    jest.mocked(useLanguagePreference).mockReturnValue(locale);
+    jest.mocked(useBrowserLocale).mockReturnValue(locale);
+    rerender(<LanguageSelector />);
+    expect(button).toHaveAccessibleName(
+      `${t(locale, "languageSelector.label")} ${name} ${t(locale, "languageSelector.betaBadge")}`
+    );
+    expect(button).toHaveAttribute("lang", locale);
+    expect(button).toHaveAttribute("dir", direction);
+    expect(button).toHaveFocus();
+    await user.click(button);
+    expect(
+      await screen.findByRole("option", { selected: true })
+    ).toHaveAccessibleName(name);
+    const list = screen.getByRole("listbox");
+    expect(list).toHaveAttribute("lang", locale);
+    expect(list).toHaveAttribute("dir", direction);
+    expect(optionOrder()).toEqual(originalOrder);
+    expect(
+      screen.getByRole("option", {
+        name: t(locale, "languageSelector.automatic"),
+      })
+    ).toBeInTheDocument();
+  }
+);
 
 it("keeps an inactive startup control disabled", async () => {
   const user = userEvent.setup();

@@ -41,6 +41,8 @@ export const autonyms = {
   "da-DK": "Dansk",
   "el-GR": "Ελληνικά",
   "gl-ES": "Galego",
+  "eu-ES": "Euskara",
+  "lt-LT": "Lietuvių",
   "hi-IN": "हिन्दी",
   "ka-GE": "ქართული",
   "kk-Cyrl-KZ": "Қазақша",
@@ -91,6 +93,9 @@ export const autonyms = {
   "ta-IN": "தமிழ்",
   "zu-ZA": "isiZulu",
   "fa-IR": "فارسی",
+  ar: "العربية",
+  "he-IL": "עברית",
+  "ur-PK": "اردو",
 } satisfies Record<MessageLocale, string>;
 
 export interface LanguageSelectorProps {

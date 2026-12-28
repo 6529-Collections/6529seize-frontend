@@ -13,7 +13,7 @@ const useDeviceInfoMock = jest.fn(() => ({
   isApp: false,
   isMobileDevice: false,
 }));
-const mockContainsDisallowedLink = jest.fn(() => false);
+const mockContainsDisallowedLink = jest.fn((_text: string) => false);
 
 const rootMock = {
   getChildren: jest.fn(() => [] as unknown[]),
@@ -23,15 +23,27 @@ const rootMock = {
 const getRootMock = jest.fn(() => rootMock);
 const editorMock = {
   update: jest.fn(),
+  setEditable: jest.fn(),
+  isComposing: jest.fn(() => false),
   getEditorState: jest.fn(() => ({
     read: (fn: () => void) => fn(),
   })),
-  registerCommand: jest.fn(() => jest.fn()),
+  registerCommand: jest.fn(
+    (_command: string, _handler: (event: KeyboardEvent) => boolean) => jest.fn()
+  ),
   focus: jest.fn(),
   getRootElement: jest.fn(() =>
     document.querySelector<HTMLElement>('[data-testid="content-editable"]')
   ),
 };
+
+function dispatchKey(key: "ENTER" | "ESCAPE", options?: KeyboardEventInit) {
+  const call = editorMock.registerCommand.mock.calls.findLast(
+    ([command]) => command === `KEY_${key}_COMMAND`
+  );
+  if (!call) throw new Error(`Missing keyboard handler for ${key}`);
+  return call[1](new KeyboardEvent("keydown", options));
+}
 
 let mentionSelectHandler: MentionSelectHandler | null = null;
 const expandMentionAliasesMock = jest.fn(async () => ({
@@ -40,6 +52,22 @@ const expandMentionAliasesMock = jest.fn(async () => ({
 }));
 let markdownShortcutTransformers: unknown[] = [];
 
+jest.mock("@lexical/react/LexicalTabIndentationPlugin", () => ({
+  TabIndentationPlugin: () => null,
+}));
+jest.mock("@lexical/table", () => ({
+  TableNode: class {},
+  TableCellNode: class {},
+  TableRowNode: class {},
+}));
+jest.mock(
+  "@/components/drops/create/lexical/plugins/SelectAllContentsPlugin",
+  () => () => null
+);
+jest.mock("@/components/drops/create/lexical/plugins/MaxLengthPlugin", () => ({
+  MaxLengthPlugin: () => null,
+}));
+jest.mock("@/hooks/useCapacitor", () => () => ({ isCapacitor: false }));
 jest.mock("@lexical/list", () => ({
   ListNode: class MockListNode {},
   ListItemNode: class MockListItemNode {},
@@ -104,12 +132,15 @@ jest.mock("@lexical/react/LexicalOnChangePlugin", () => ({
     return null;
   },
 }));
-jest.mock("@/components/drops/create/lexical/plugins/MarkdownShortcutPlugin", () => ({
-  MarkdownShortcutPlugin: ({ transformers }: { transformers: unknown[] }) => {
-    markdownShortcutTransformers = transformers;
-    return null;
-  },
-}));
+jest.mock(
+  "@/components/drops/create/lexical/plugins/MarkdownShortcutPlugin",
+  () => ({
+    MarkdownShortcutPlugin: ({ transformers }: { transformers: unknown[] }) => {
+      markdownShortcutTransformers = transformers;
+      return null;
+    },
+  })
+);
 jest.mock("@lexical/react/LexicalListPlugin", () => ({
   ListPlugin: () => null,
 }));
@@ -257,8 +288,7 @@ const {
 jest.mock(
   "@/components/drops/view/part/dropPartMarkdown/linkPreviewDetection",
   () => ({
-    containsDisallowedLink: (...args: unknown[]) =>
-      mockContainsDisallowedLink(...args),
+    containsDisallowedLink: (text: string) => mockContainsDisallowedLink(text),
   })
 );
 jest.mock(
@@ -276,6 +306,8 @@ const {
 };
 jest.mock("lexical", () => ({
   $getRoot: getRootMock,
+  $getSelection: () => null,
+  $isRangeSelection: () => false,
   COMMAND_PRIORITY_HIGH: 4,
   KEY_ENTER_COMMAND: "KEY_ENTER_COMMAND",
   KEY_ESCAPE_COMMAND: "KEY_ESCAPE_COMMAND",
@@ -745,33 +777,50 @@ describe("EditDropLexical", () => {
 
     await act(async () => {});
 
-    const escapeCall = editorMock.registerCommand.mock.calls.find(
-      ([command]) => command === "KEY_ESCAPE_COMMAND"
-    );
-    const enterCall = editorMock.registerCommand.mock.calls.find(
-      ([command]) => command === "KEY_ENTER_COMMAND"
-    );
-
-    expect(escapeCall).toBeDefined();
-    expect(enterCall).toBeDefined();
-
-    const escapeHandler = escapeCall?.[1] as () => boolean;
-    const enterHandler = enterCall?.[1] as (event?: {
-      shiftKey?: boolean | undefined;
-    }) => boolean;
-
     await act(async () => {
-      escapeHandler?.();
+      dispatchKey("ESCAPE");
     });
     expect(onCancel).toHaveBeenCalledTimes(1);
 
     let handled = false;
     await act(async () => {
-      handled = enterHandler?.({ shiftKey: false }) ?? false;
+      handled = dispatchKey("ENTER");
     });
     expect(handled).toBe(true);
     expect(exportDropMarkdownMock).toHaveBeenCalled();
+    expect(onSave).toHaveBeenCalledTimes(1);
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets an IME confirm text without saving the edit", () => {
+    render(<EditDropLexical {...defaultProps} />);
+    expect(dispatchKey("ENTER", { isComposing: true })).toBe(true);
+    expect(expandMentionAliasesMock).not.toHaveBeenCalled();
+    expect(defaultProps.onSave).not.toHaveBeenCalled();
+  });
+
+  it.each(["x".repeat(25001), "界".repeat(22000)])(
+    "blocks over-limit Markdown, including multi-byte text (case %#)",
+    async (markdown) => {
+      exportDropMarkdownMock.mockReturnValue(markdown);
+      render(<EditDropLexical {...defaultProps} />);
+      expect(await screen.findByRole("alert")).toBeVisible();
+      expect(screen.getByRole("button", { name: /save/i })).toBeDisabled();
+      expect(defaultProps.onSave).not.toHaveBeenCalled();
+    }
+  );
+
+  it("locks editing and cancellation while saving and unlocks on failure", () => {
+    const { rerender } = render(<EditDropLexical {...defaultProps} isSaving />);
+    expect(editorMock.setEditable).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole("button", { name: /saving/i })).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent(/saving/i);
+    expect(screen.getByRole("button", { name: /cancel/i })).toBeDisabled();
+    expect(dispatchKey("ESCAPE")).toBe(true);
+    expect(defaultProps.onCancel).not.toHaveBeenCalled();
+    rerender(<EditDropLexical {...defaultProps} />);
+    expect(editorMock.setEditable).toHaveBeenLastCalledWith(true);
+    expect(screen.getByRole("button", { name: /save/i })).toBeEnabled();
   });
 
   it("does not submit on Enter for mobile devices", async () => {
@@ -789,18 +838,9 @@ describe("EditDropLexical", () => {
 
     await act(async () => {});
 
-    const enterCall = editorMock.registerCommand.mock.calls.find(
-      ([command]) => command === "KEY_ENTER_COMMAND"
-    );
-    expect(enterCall).toBeDefined();
-
-    const enterHandler = enterCall?.[1] as (event?: {
-      shiftKey?: boolean | undefined;
-    }) => boolean;
-
     let handled = false;
     await act(async () => {
-      handled = enterHandler?.({ shiftKey: false }) ?? false;
+      handled = dispatchKey("ENTER");
     });
 
     expect(handled).toBe(true);

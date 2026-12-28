@@ -13,6 +13,7 @@ import type {
 } from "@/components/header/header-search/HeaderSearchModalItem";
 import type { SidebarSection } from "@/components/navigation/navTypes";
 import * as dictionaries from "@/i18n/localeDictionaries";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
 import { loadLocaleMessages } from "@/i18n/messages";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -49,6 +50,7 @@ const useAuthMock = jest.fn();
 const useSeizeConnectMock = jest.fn();
 type HeaderSearchModalItemProps = {
   readonly isSelected: boolean;
+  readonly optionId?: string | undefined;
   readonly searchValue: string;
   readonly content: HeaderSearchModalItemType;
   readonly onHover: (state: boolean) => void;
@@ -66,7 +68,7 @@ const mockHeaderSearchModalItem = jest.fn(
         : null;
 
     return (
-      <div data-testid="item">
+      <div id={props.optionId} data-testid="item">
         {page && <a href={page.href}>{page.title}</a>}
         {JSON.stringify(props)}
       </div>
@@ -1297,6 +1299,91 @@ describe("HeaderSearchModal", () => {
     const { onClose } = setup();
     clickAwayCb();
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it.each([true, false])(
+    "tracks a profile when NFTs arrive above it (profile retained: %s)",
+    (retained) => {
+      const second = { ...profile, handle: "alicetwo", wallet: "0x2" };
+      let profiles = [profile, second];
+      let loaded = false;
+      const { push, onClose, rerender } = setup({
+        queryImpl: ({ queryKey, profilesRefetch, nftsRefetch }) =>
+          queryKey[0] === QueryKey.PROFILE_SEARCH
+            ? { data: profiles, isFetching: false, refetch: profilesRefetch }
+            : {
+                data: loaded ? [{ contract: "0xabc", id: 1, name: "NFT" }] : [],
+                isFetching: !loaded,
+                refetch: nftsRefetch,
+              },
+      });
+      const input = getSearchInput();
+      fireEvent.change(input, { target: { value: "alice" } });
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+      const active = input.getAttribute("aria-activedescendant") ?? "";
+      expect(document.getElementById(active)).toHaveTextContent("alicetwo");
+
+      loaded = true;
+      if (!retained) profiles = [profile];
+      rerender(<HeaderSearchModal onClose={onClose} wave={null} />);
+      expect(screen.getAllByTestId("item")[0]).toHaveTextContent("0xabc");
+      if (retained) {
+        expect(input).toHaveAttribute("aria-activedescendant", active);
+        expect(document.getElementById(active)).toHaveTextContent("alicetwo");
+        expect(document.getElementById(active)).toHaveTextContent(
+          '"isSelected":true'
+        );
+        fireEvent.keyDown(input, { key: "Enter" });
+        expect(push).toHaveBeenCalledWith("/alicetwo/");
+      } else {
+        expect(input).not.toHaveAttribute("aria-activedescendant");
+        fireEvent.keyDown(input, { key: "Enter" });
+        expect(push).not.toHaveBeenCalled();
+        expect(onClose).not.toHaveBeenCalled();
+      }
+    }
+  );
+
+  it("keeps the same page active when localized titles reverse order", async () => {
+    await loadLocaleMessages("de-DE");
+    const pages = (first: string, second: string): SidebarSection[] => [
+      {
+        key: "nfts",
+        name: "NFTs",
+        icon: () => null,
+        items: [
+          { name: first, href: "/needle-a" },
+          { name: second, href: "/needle-b" },
+        ],
+        subsections: [],
+      },
+    ];
+    const { push } = setup({
+      selectedCategory: "PAGES",
+      sidebarSections: pages("Needle Apple", "Needle Bicycle"),
+    });
+    const input = getSearchInput();
+    fireEvent.change(input, { target: { value: "needle" } });
+    fireEvent.keyDown(input, { key: "End" });
+    const active = input.getAttribute("aria-activedescendant") ?? "";
+    expect(document.getElementById(active)).toHaveTextContent("Needle Bicycle");
+    useSidebarSectionsMock.mockReturnValue(
+      pages("Needle Zug", "Needle Fahrrad")
+    );
+    try {
+      act(() => saveLanguagePreference("de-DE"));
+      expect(screen.getAllByTestId("item")[0]).toHaveTextContent(
+        "Needle Fahrrad"
+      );
+      expect(input).toHaveAttribute("aria-activedescendant", active);
+      expect(document.getElementById(active)).toHaveTextContent(
+        "Needle Fahrrad"
+      );
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(push).toHaveBeenCalledWith("/needle-b");
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
   });
 
   it("navigates on enter key", () => {

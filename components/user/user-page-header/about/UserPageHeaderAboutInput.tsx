@@ -40,6 +40,7 @@ export default function UserPageHeaderAboutInput({
       <textarea
         className={`tw-block tw-w-full tw-resize-none tw-border-0 tw-bg-transparent tw-pb-2 tw-font-normal tw-leading-6 tw-text-iron-50 tw-caret-primary-400 focus:tw-outline-none ${compact ? "tw-min-h-24 tw-px-3 tw-pt-2.5 tw-text-base placeholder:tw-text-iron-500 sm:tw-text-sm [@media(any-pointer:coarse)]:tw-text-base" : "tw-min-h-32 tw-px-4 tw-pt-3.5 tw-text-sm placeholder:tw-text-iron-400"}`}
         name="profile-about"
+        dir="auto"
         id={id}
         aria-label={t(locale, "user.profileHeader.aboutEdit.textareaLabel")}
         aria-invalid={errorMsg !== null && errorType !== AboutEditError.UNKNOWN}

@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/world-time-zones";
 
 import { selectCountKey } from "@/i18n/count-key";
 import clsx from "clsx";

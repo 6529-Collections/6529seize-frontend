@@ -1,5 +1,5 @@
 import { renderHook, act } from "@testing-library/react";
-import { useCountdown } from "@/hooks/useCountdown";
+import { useCountdown, useCountdownState } from "@/hooks/useCountdown";
 import {
   LOCAL_DISPLAY_TIME_ZONE,
   type DisplayTimeZone,
@@ -64,6 +64,69 @@ describe("useCountdown", () => {
       jest.advanceTimersByTime(5 * 60 * 1000);
     });
     expect(result.current).toBe("0:55");
+  });
+
+  it("switches from hourly to five-minute updates on the last day", () => {
+    const minute = 60_000;
+    const target = now + (24 * 60 + 1) * minute;
+    const { result } = renderHook(() => useCountdownState(target));
+    act(() => {
+      now += minute;
+      jest.advanceTimersByTime(minute);
+    });
+    expect(result.current.text).toBe("in 1d 0h");
+    act(() => {
+      now += 5 * minute;
+      jest.advanceTimersByTime(5 * minute);
+    });
+    expect(result.current).toEqual({ now, text: "in 23h 55m" });
+  });
+
+  it("tightens the cadence and expires at the deadline without a parent render", () => {
+    const minute = 60_000;
+    const target = now + 66 * minute;
+    const { result } = renderHook(() => useCountdownState(target));
+    const advance = (duration: number) => {
+      act(() => {
+        now += duration;
+        jest.advanceTimersByTime(duration);
+      });
+    };
+
+    advance(5 * minute);
+    expect(result.current).toEqual({ now, text: "in 1h 1m" });
+    advance(minute);
+    expect(result.current.text).toBe("in 1h 0m");
+    advance(minute);
+    expect(result.current).toEqual({ now, text: "in 59m" });
+    advance(59 * minute);
+    expect(result.current).toEqual({ now: target, text: "Now" });
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it("replaces an expired target and cancels any pending tick", () => {
+    const { result, rerender, unmount } = renderHook(
+      (target: number | null) => useCountdownState(target),
+      { initialProps: (now - 1) as number | null }
+    );
+    expect(jest.getTimerCount()).toBe(0);
+    now += 86_400_000;
+    rerender(now + 25_000);
+    expect(result.current).toEqual({ now, text: "in 0m" });
+    act(() => {
+      now += 25_000;
+      jest.advanceTimersByTime(25_000);
+    });
+    expect(result.current.text).toBe("Now");
+    expect(jest.getTimerCount()).toBe(0);
+    rerender(now + 100_000);
+    expect(jest.getTimerCount()).toBe(1);
+    rerender(null);
+    expect(result.current.text).toBe("");
+    expect(jest.getTimerCount()).toBe(0);
+    rerender(now + 80_000);
+    unmount();
+    expect(jest.getTimerCount()).toBe(0);
   });
 
   it("dates a distant target in the display zone", () => {

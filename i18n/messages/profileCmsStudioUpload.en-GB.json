@@ -1,7 +1,7 @@
 {
   "profileCmsStudioUpload.title": "Upload an image",
   "profileCmsStudioUpload.file": "Image file",
-  "profileCmsStudioUpload.publicHelp": "PNG, JPEG, WebP or GIF, up to 20 MiB. Uploads are public before you publish your site.",
+  "profileCmsStudioUpload.publicHelp": "PNG, JPEG, WebP or GIF, up to 20 MiB. Anyone can see an image as soon as you upload it, even before you publish your site.",
   "profileCmsStudioUpload.alt": "Alt text",
   "profileCmsStudioUpload.altHelp": "Describe the image for people who cannot see it.",
   "profileCmsStudioUpload.rights": "Credit or rights (optional)",

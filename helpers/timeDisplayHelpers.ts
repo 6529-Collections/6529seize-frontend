@@ -69,9 +69,10 @@ function justNow(locale: SupportedLocale): string {
 
 export function getTimeAgo(
   milliseconds: number,
-  locale: SupportedLocale = DEFAULT_LOCALE
+  locale: SupportedLocale = DEFAULT_LOCALE,
+  referenceTime: number = Date.now()
 ): string {
-  const { timePart, isFuture } = getTimeUntilPart(milliseconds);
+  const { timePart, isFuture } = getTimeUntilPart(milliseconds, referenceTime);
   if (!timePart || isFuture) return justNow(locale);
   return formatRelativeTime(locale, -timePart.value, timePart.unit, {
     numeric: "always",
@@ -165,8 +166,11 @@ const formatTimeUntilPart = (
   return `${prefix} ${value} ${unit}${pluralSuffix} ${suffix}`;
 };
 
-export const getTimeUntilPart = (milliseconds: number) => {
-  let timeDifference = milliseconds - Date.now();
+export const getTimeUntilPart = (
+  milliseconds: number,
+  referenceTime: number = Date.now()
+) => {
+  let timeDifference = milliseconds - referenceTime;
   const isFuture = timeDifference >= 0;
   timeDifference = Math.abs(timeDifference);
   const seconds = Math.floor(timeDifference / 1000);

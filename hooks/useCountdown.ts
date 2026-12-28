@@ -1,61 +1,55 @@
 "use client";
 
-import { useEffect, useReducer } from "react";
+import { useEffect, useState } from "react";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import {
   formatCountdown,
   type ShortCountdownFormatter,
 } from "@/utils/timeFormatters";
 
-/**
- * Hook that provides auto-updating countdown text
- * @param targetTime Future timestamp in milliseconds or null
- * @param formatShort Optional full message for countdowns shorter than a day
- * @returns Formatted string that updates periodically
- */
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+function nextTick(remaining: number): number {
+  if (remaining <= HOUR) return Math.min(MINUTE, remaining);
+  // Hit the hour/day boundary before switching to the shorter cadence.
+  if (remaining <= 24 * HOUR) return Math.min(5 * MINUTE, remaining - HOUR);
+  return Math.min(HOUR, remaining - 24 * HOUR);
+}
+
+/** The text and any urgency indicators must use the same reactive instant. */
+export function useCountdownState(
+  targetTime: number | null,
+  formatShort?: ShortCountdownFormatter
+) {
+  const [now, setNow] = useState(() => Date.now());
+  const zone = useDisplayTimeZone();
+
+  useEffect(() => {
+    if (targetTime === null) return;
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = () => {
+      const current = Date.now();
+      setNow(current);
+      const remaining = targetTime - current;
+      if (remaining > 0) {
+        timer = setTimeout(tick, nextTick(remaining));
+      }
+    };
+
+    // A replacement target may arrive long after the old timer stopped.
+    tick();
+    return () => clearTimeout(timer);
+  }, [targetTime]);
+
+  return { now, text: formatCountdown(targetTime, zone, formatShort, now) };
+}
+
+/** Text-only callers need not know how the next update is scheduled. */
 export function useCountdown(
   targetTime: number | null,
   formatShort?: ShortCountdownFormatter
 ): string {
-  // Use reducer to trigger re-renders; display value is calculated during render
-  const [, forceUpdate] = useReducer((x) => x + 1, 0);
-  const zone = useDisplayTimeZone();
-
-  useEffect(() => {
-    // Skip if no target time or already passed
-    if (targetTime === null || Date.now() >= targetTime) {
-      return;
-    }
-
-    // Determine update frequency based on time remaining
-    function getUpdateInterval(): number {
-      if (targetTime === null) return 0;
-      const timeRemaining = targetTime - Date.now();
-
-      if (timeRemaining < 60 * 60 * 1000) {
-        return 60 * 1000; // 1 minute updates when < 1 hour away
-      }
-
-      if (timeRemaining < 24 * 60 * 60 * 1000) {
-        return 5 * 60 * 1000; // 5 minute updates when < 1 day away
-      }
-      return 60 * 60 * 1000; // 1 hour updates otherwise
-    }
-
-    // Set interval for updates
-    const intervalTime = getUpdateInterval();
-    const interval = setInterval(() => {
-      // Stop updating if target reached
-      if (Date.now() >= targetTime) {
-        clearInterval(interval);
-      }
-      forceUpdate();
-    }, intervalTime);
-
-    // Clean up interval on unmount or when targetTime changes
-    return () => clearInterval(interval);
-  }, [targetTime]);
-
-  // ✅ Calculate display during rendering (not in effect)
-  return formatCountdown(targetTime, zone, formatShort);
+  return useCountdownState(targetTime, formatShort).text;
 }

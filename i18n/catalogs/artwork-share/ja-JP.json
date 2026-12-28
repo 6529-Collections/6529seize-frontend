@@ -28,7 +28,7 @@
   "artworkShare.linkShareError": "共有は利用できません。代わりにリンクまたはキャプションをコピーしてください。",
   "artworkShare.captionLabel": "キャプションとリンク",
   "artworkShare.instagramHelp": "Instagram：画像を保存または共有してから、キャプションを貼り付けてください。",
-  "artworkShare.format": "画像形式",
+  "artworkShare.format": "画像の縦横比",
   "artworkShare.format.portrait": "フィード · 4:5",
   "artworkShare.format.square": "正方形 · 1:1",
   "artworkShare.format.story": "ストーリー · 9:16",

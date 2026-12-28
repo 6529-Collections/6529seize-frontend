@@ -1,7 +1,7 @@
 {
   "artworkShare.title": "Kopīgot mākslas darbu",
   "artworkShare.close": "Aizvērt mākslas darba kopīgošanu",
-  "artworkShare.captionWithArtist": "{title}\n{artist} · {collection}\n{url}",
+  "artworkShare.captionWithArtist": "{title}\nautors: {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
   "artworkShare.previewAlt": "Kopīgošanas attēls darbam {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",

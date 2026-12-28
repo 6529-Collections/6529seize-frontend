@@ -6,7 +6,7 @@
   "artworkShare.previewAlt": "Immaġni tal-qsim għal {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
   "artworkShare.preparing": "Qed nipprepara l-immaġni tiegħek…",
-  "artworkShare.exportError": "L-immaġni ma setgħetx tiġi ppreparata. Xorta tista' taqsam il-link jew tikkopja l-caption.",
+  "artworkShare.exportError": "L-immaġni ma setgħetx tiġi ppreparata. Xorta tista' taqsam il-link jew tikkopja l-kaptjon.",
   "artworkShare.retry": "Erġa' pprova",
   "artworkShare.download": "Niżżel l-immaġni",
   "artworkShare.downloadError": "L-immaġni ma setgħetx tiniżżel. Jekk jogħġbok erġa' pprova.",
@@ -14,7 +14,7 @@
   "artworkShare.shareImage": "Aqsam l-immaġni",
   "artworkShare.shareError": "Il-qsim tal-immaġni mhux disponibbli. Niżżel l-immaġni u tellagħha fl-app tiegħek.",
   "artworkShare.nativeShareError": "L-immaġni ma setgħetx tinqasam. Jekk jogħġbok erġa' pprova.",
-  "artworkShare.copyCaption": "Ikkopja l-caption",
+  "artworkShare.copyCaption": "Ikkopja l-kaptjon",
   "artworkShare.copyLink": "Ikkopja l-link",
   "artworkShare.artworkLink": "Link tax-xogħol tal-arti",
   "artworkShare.copy": "Ikkopja",
@@ -32,10 +32,10 @@
   "artworkShare.format.portrait": "Feed · 4:5",
   "artworkShare.format.square": "Kwadru · 1:1",
   "artworkShare.format.story": "Story · 9:16",
-  "artworkShare.format.landscape": "Pajsaġġ · 1.91:1",
+  "artworkShare.format.landscape": "Orizzontali · 1.91:1",
   "artworkShare.ready": "L-immaġni hija lesta biex tinqasam.",
   "saveToDevice.savedToGallery": "Issejvjat fil-gallerija tiegħek.",
   "saveToDevice.savedToDownloads": "Issejvjat f'Downloads.",
   "saveToDevice.failed": "Ma setax jiġi ssejvjat fuq it-telefon tiegħek. Erġa' pprova, jew uża Aqsam.",
-  "saveToDevice.denied": "Ma setax jiġi ssejvjat mingħajr aċċess għall-ħażna. Ħallih fl-issettjar tat-telefon tiegħek, imbagħad erġa' pprova."
+  "saveToDevice.denied": "Ma setax jiġi ssejvjat mingħajr aċċess għall-ħażna. Ippermetti l-aċċess fl-issettjar tat-telefon tiegħek, imbagħad erġa' pprova."
 }

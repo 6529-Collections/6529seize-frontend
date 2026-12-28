@@ -10,7 +10,7 @@
   "artworkShare.retry": "Erneut versuchen",
   "artworkShare.download": "Bild herunterladen",
   "artworkShare.downloadError": "Das Bild konnte nicht heruntergeladen werden. Bitte versuche es erneut.",
-  "artworkShare.saveOrShare": "Speichern oder teilen",
+  "artworkShare.saveOrShare": "Bild speichern oder teilen",
   "artworkShare.shareImage": "Bild teilen",
   "artworkShare.shareError": "Das Bild kann nicht geteilt werden. Lade es herunter und füge es in deiner App hinzu.",
   "artworkShare.nativeShareError": "Das Bild konnte nicht geteilt werden. Bitte versuche es erneut.",

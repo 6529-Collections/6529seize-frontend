@@ -163,7 +163,7 @@ export default function IdentityFormSelect({
         </span>
         <ChevronDownIcon
           aria-hidden="true"
-          className={`tw-absolute tw-right-3.5 tw-top-1/2 tw-size-4 -tw-translate-y-1/2 tw-text-iron-400 tw-transition-transform motion-reduce:tw-transition-none ${isOpen ? "tw-rotate-180" : ""}`}
+          className={`tw-absolute tw-end-3.5 tw-top-1/2 tw-size-4 -tw-translate-y-1/2 tw-text-iron-400 tw-transition-transform motion-reduce:tw-transition-none ${isOpen ? "tw-rotate-180" : ""}`}
         />
       </button>
       {page ? (

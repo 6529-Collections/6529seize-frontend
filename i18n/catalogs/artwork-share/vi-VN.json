@@ -1,7 +1,7 @@
 {
   "artworkShare.title": "Chia sẻ tác phẩm",
   "artworkShare.close": "Đóng chia sẻ tác phẩm",
-  "artworkShare.captionWithArtist": "{title}\ncủa {artist} · {collection}\n{url}",
+  "artworkShare.captionWithArtist": "{title}\nbởi {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
   "artworkShare.previewAlt": "Hình ảnh chia sẻ cho {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
@@ -25,7 +25,7 @@
   "artworkShare.facebook": "Facebook",
   "artworkShare.farcaster": "Farcaster",
   "artworkShare.more": "Ứng dụng khác",
-  "artworkShare.linkShareError": "Không thể chia sẻ. Hãy sao chép liên kết hoặc chú thích thay thế.",
+  "artworkShare.linkShareError": "Không thể chia sẻ. Thay vào đó, hãy sao chép liên kết hoặc chú thích.",
   "artworkShare.captionLabel": "Chú thích và liên kết",
   "artworkShare.instagramHelp": "Instagram: lưu hoặc chia sẻ hình ảnh, sau đó dán chú thích của bạn.",
   "artworkShare.format": "Định dạng hình ảnh",

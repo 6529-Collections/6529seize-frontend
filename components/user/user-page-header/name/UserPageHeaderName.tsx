@@ -1,4 +1,4 @@
-import { CLASSIFICATIONS } from "@/entities/IProfile";
+import { profileClassificationLabel } from "@/components/user/utils/profile/profileClassificationLabel";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import ProfileNameWithAiMarker from "@/components/common/profile/ProfileNameWithAiMarker";
 import UserCICTypeIconWrapper from "@/components/user/utils/user-cic-type/UserCICTypeIconWrapper";
@@ -17,7 +17,7 @@ import {
 } from "../user-page-header.messages";
 import { toValidatorSince } from "@/helpers/validator-badge.helpers";
 import type { ReactNode } from "react";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 
@@ -56,22 +56,24 @@ export function ProfileNetworkHistory({
   readonly children?: ReactNode;
   readonly className?: string;
 }) {
+  const locale = useBrowserLocale();
   const validatorSince = toValidatorSince(profile.validator_since);
   const validatorSinceLabel =
     validatorSince === null
       ? null
-      : formatUserProfileHeaderValidatorSince(validatorSince);
+      : formatUserProfileHeaderValidatorSince(locale, validatorSince);
 
   return (
     <details className={`tw-hidden has-[p]:tw-block ${className}`}>
       <summary className="tw-w-fit tw-cursor-pointer tw-rounded tw-text-[13px] tw-font-medium tw-leading-6 tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300">
-        {t(DEFAULT_LOCALE, "identityPage.header.history")}
+        {t(locale, "identityPage.header.history")}
       </summary>
       <div className="tw-grid tw-gap-1.5 tw-pt-1">
         {children}
         {validatorSinceLabel && (
           <ProfileHeaderMetaItem>
             {getUserProfileHeaderMessage(
+              locale,
               "user.profileHeader.name.validatorSince",
               { date: validatorSinceLabel }
             )}
@@ -108,9 +110,10 @@ export default function UserPageHeaderName({
    */
   readonly metaAccessory?: ReactNode;
 }) {
+  const locale = useBrowserLocale();
   const displayName = getUserProfileHeaderDisplayName(profile, mainAddress);
   const profileEnabledLabel = profileEnabledAt
-    ? formatUserProfileHeaderMonthYear(profileEnabledAt)
+    ? formatUserProfileHeaderMonthYear(locale, profileEnabledAt)
     : null;
 
   const showTitle = variant !== "meta";
@@ -127,13 +130,13 @@ export default function UserPageHeaderName({
           >
             <h1
               id="profile-heading"
-              className="tw-m-0 tw-break-all tw-text-left tw-text-2xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 md:tw-text-3xl"
+              className="tw-m-0 tw-break-all tw-text-start tw-text-2xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 md:tw-text-3xl"
             >
               <ProfileNameWithAiMarker
                 classification={profile.classification}
                 markerClassName="tw-text-base md:tw-text-lg"
               >
-                <span>{displayName}</span>
+                <bdi>{displayName}</bdi>
               </ProfileNameWithAiMarker>
             </h1>
           </UserPageHeaderNameWrapper>
@@ -167,12 +170,12 @@ export default function UserPageHeaderName({
             profileLabel={displayName}
           >
             <div className="tw-block tw-text-[13px] tw-font-normal tw-leading-4 tw-text-iron-400 tw-transition tw-duration-300 tw-ease-out desktop-hover:group-hover:tw-text-iron-200">
-              {CLASSIFICATIONS[profile.classification].title}
+              {profileClassificationLabel(locale, profile.classification)}
             </div>
           </UserPageClassificationWrapper>
           {profileEnabledLabel && (
             <ProfileHeaderMetaItem suppressHydrationWarning>
-              {t(DEFAULT_LOCALE, "identityPage.header.onSiteSince", {
+              {t(locale, "identityPage.header.onSiteSince", {
                 date: profileEnabledLabel,
               })}
             </ProfileHeaderMetaItem>

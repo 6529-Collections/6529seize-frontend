@@ -7,6 +7,13 @@ const formatDateFilterDate = (d: Date) => {
   return `${year}-${month}-${day}`;
 };
 
+// Requests, period labels and filenames must agree on the same UTC day.
+export function formatOptionalDateFilterDate(date: Date | undefined) {
+  return date && Number.isFinite(date.getTime())
+    ? formatDateFilterDate(date)
+    : undefined;
+}
+
 export function getDateFilters(
   dateSelection: DateIntervalsSelection,
   fromDate: Date | undefined,
@@ -67,10 +74,13 @@ export function getDateFilters(
       filters += `&to_date=${formatDateFilterDate(lastDayOfLastYear)}`;
       break;
     }
-    case DateIntervalsSelection.CUSTOM_DATES:
-      if (fromDate) filters += `&from_date=${formatDateFilterDate(fromDate)}`;
-      if (toDate) filters += `&to_date=${formatDateFilterDate(toDate)}`;
+    case DateIntervalsSelection.CUSTOM_DATES: {
+      const from = formatOptionalDateFilterDate(fromDate);
+      const to = formatOptionalDateFilterDate(toDate);
+      if (from) filters += `&from_date=${from}`;
+      if (to) filters += `&to_date=${to}`;
       break;
+    }
   }
   return filters;
 }

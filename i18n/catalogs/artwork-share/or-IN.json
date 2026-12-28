@@ -1,6 +1,6 @@
 {
   "artworkShare.title": "କଳାକୃତି ସେୟାର କରନ୍ତୁ",
-  "artworkShare.close": "କଳାକୃତି ସେୟାରିଂ ବନ୍ଦ କରନ୍ତୁ",
+  "artworkShare.close": "କଳାକୃତି ସେୟାର ୱିଣ୍ଡୋ ବନ୍ଦ କରନ୍ତୁ",
   "artworkShare.captionWithArtist": "{title}\n{artist}ଙ୍କ ଦ୍ୱାରା · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
   "artworkShare.previewAlt": "{title} ପାଇଁ ସେୟାର ପ୍ରତିଛବି",
@@ -19,7 +19,7 @@
   "artworkShare.artworkLink": "କଳାକୃତି ଲିଙ୍କ",
   "artworkShare.copy": "କପି କରନ୍ତୁ",
   "artworkShare.copied": "କପି ହୋଇଛି",
-  "artworkShare.copyError": "କପି କରାଯାଇପାରିଲା ନାହିଁ। ପାଠ୍ୟ ଚୟନ କରି ହାତେହାତେ କପି କରନ୍ତୁ।",
+  "artworkShare.copyError": "କପି କରାଯାଇପାରିଲା ନାହିଁ। ପାଠ୍ୟ ଚୟନ କରି ମାନୁଆଲ୍ ଭାବରେ କପି କରନ୍ତୁ।",
   "artworkShare.linkHeading": "ଏକ ଲିଙ୍କ ସେୟାର କରନ୍ତୁ",
   "artworkShare.x": "X ରେ ସେୟାର କରନ୍ତୁ",
   "artworkShare.facebook": "Facebook",
@@ -36,6 +36,6 @@
   "artworkShare.ready": "ସେୟାର କରିବା ପାଇଁ ପ୍ରତିଛବି ପ୍ରସ୍ତୁତ।",
   "saveToDevice.savedToGallery": "ଆପଣଙ୍କ ଗ୍ୟାଲେରୀରେ ସେଭ୍ ହୋଇଛି।",
   "saveToDevice.savedToDownloads": "Downloads ରେ ସେଭ୍ ହୋଇଛି।",
-  "saveToDevice.failed": "ଆପଣଙ୍କ ଫୋନ୍‌ରେ ସେଭ୍ କରାଯାଇପାରିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ, କିମ୍ବା Share ବ୍ୟବହାର କରନ୍ତୁ।",
+  "saveToDevice.failed": "ଆପଣଙ୍କ ଫୋନ୍‌ରେ ସେଭ୍ କରାଯାଇପାରିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ, କିମ୍ବା “ସେୟାର କରନ୍ତୁ” ବ୍ୟବହାର କରନ୍ତୁ।",
   "saveToDevice.denied": "ଷ୍ଟୋରେଜ୍ ଆକ୍ସେସ୍ ବିନା ସେଭ୍ କରାଯାଇପାରିଲା ନାହିଁ। ଆପଣଙ୍କ ଫୋନ୍‌ର ସେଟିଂସ୍‌ରେ ଏହାକୁ ଅନୁମତି ଦିଅନ୍ତୁ, ତାପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
 }

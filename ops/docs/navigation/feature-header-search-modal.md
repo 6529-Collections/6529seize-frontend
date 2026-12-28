@@ -24,7 +24,10 @@ the language of search.
 
 Use the result type tabs to narrow a search. When results arrive, screen
 readers can announce the count and query together. Use the arrow keys to
-move between results while typing. Press Escape to close search.
+move between results while typing. For pages, NFTs, profiles, and Waves,
+your selection follows the result when the list changes order. If it
+disappears, choose another result before pressing Enter. Press Escape to
+close search.
 
 ## Advanced message search
 

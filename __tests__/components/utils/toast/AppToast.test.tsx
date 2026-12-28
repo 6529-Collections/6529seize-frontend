@@ -5,6 +5,7 @@ import {
 } from "@/components/utils/toast/AppToast";
 import { setLanguagePreference } from "@/hooks/useLanguagePreference";
 import { loadLocaleMessages, t } from "@/i18n/messages";
+import { sanitizeErrorForUser } from "@/utils/error-sanitizer";
 import { act, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { toast } from "react-toastify";
@@ -48,6 +49,38 @@ describe("AppToast", () => {
       ).toBeInTheDocument();
       expect(screen.getByText("Original title")).toBeInTheDocument();
       expect(toast).not.toHaveBeenCalled();
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
+  });
+
+  it("translates only exact sanitized errors when the language changes", async () => {
+    await loadLocaleMessages("fr-FR");
+    const sanitized = sanitizeErrorForUser(
+      new Error("password diagnostic placeholder")
+    );
+    const callerText = sanitized + " Custom context.";
+    render(
+      <AppToastContent
+        toast={{
+          type: "error",
+          title: <span>Caller title</span>,
+          description: callerText,
+          details: sanitized,
+        }}
+      />
+    );
+    expect(screen.getByText(sanitized)).toBeInTheDocument();
+    try {
+      act(() => setLanguagePreference("fr-FR"));
+      expect(
+        screen.getByText(t("fr-FR", "interface.feedback.error.authentication"))
+      ).toBeInTheDocument();
+      expect(screen.getByText(callerText)).toBeInTheDocument();
+      expect(screen.getByText("Caller title")).toBeInTheDocument();
+      expect(
+        screen.queryByText(/diagnostic placeholder/)
+      ).not.toBeInTheDocument();
     } finally {
       act(() => setLanguagePreference(null));
     }

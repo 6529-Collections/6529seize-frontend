@@ -139,7 +139,7 @@ describe("AppSidebarConnectedAccounts", () => {
       expect(account).toBeInTheDocument();
       expect(account).toHaveAttribute(
         "title",
-        "second • Cuenta autorizada y monedero conectado"
+        "second • Cuenta autorizada y cartera conectada"
       );
       expect(
         screen.getByRole("button", { name: "Añadir perfil" })

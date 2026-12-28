@@ -22,7 +22,7 @@
   "waves.stormComposer.remove": "Entfernen",
   "waves.stormComposer.removePart": "Teil {number} entfernen",
   "waves.stormComposer.nextPart": "Als Nächstes: Teil {number}",
-  "waves.stormComposer.editingPart": "Teil {number} bearbeiten",
+  "waves.stormComposer.editingPart": "Teil {number} wird bearbeitet",
   "waves.stormComposer.cancelEdit": "Bearbeitung abbrechen",
   "waves.stormComposer.writePart": "Teil {number} schreiben",
   "waves.stormComposer.breakIntoStorm": "In Storm aufteilen",

@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/join-6529";
 
 import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";

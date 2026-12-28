@@ -19,7 +19,8 @@ export default function CommunityActivityPageClient({
   logsPage: CountlessPage<ProfileActivityLog>;
 }) {
   const locale = useBrowserLocale();
-  useSetTitle("Activity | Network");
+  const title = t(locale, "about.contents.pages.networkActivity");
+  useSetTitle(`${title} | ${t(locale, "titleContext.routes.network")}`);
 
   const { initCommunityActivityPage } = useContext(ReactQueryWrapperContext);
   initCommunityActivityPage({

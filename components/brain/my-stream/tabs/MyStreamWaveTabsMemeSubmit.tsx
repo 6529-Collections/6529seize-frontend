@@ -20,7 +20,7 @@ import MainStageNominationPopover from "./MainStageNominationPopover";
 import { COMPACT_WAVE_ACTION_CLASSES } from "./CompactWaveActions";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useWave, SubmissionStatus } from "@/hooks/useWave";
-import { useCountdown } from "@/hooks/useCountdown";
+import { useCountdownState } from "@/hooks/useCountdown";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import {
   getMemesSubmissionDeadlineMessage,
@@ -129,18 +129,21 @@ const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
 
   // Get end time for ending soon countdown - must be called before any returns
   const endTimeForCountdown = waveInfo?.participation.endTime ?? null;
-  const closingBadge = useCountdown(endTimeForCountdown, (hours, minutes) => {
-    const minuteCount = formatInteger(locale, minutes);
-    if (hours === 0) {
-      return t(locale, "waveStreamControls.closingMinutes", {
+  const { now, text: closingBadge } = useCountdownState(
+    endTimeForCountdown,
+    (hours, minutes) => {
+      const minuteCount = formatInteger(locale, minutes);
+      if (hours === 0) {
+        return t(locale, "waveStreamControls.closingMinutes", {
+          minutes: minuteCount,
+        });
+      }
+      return t(locale, "waveStreamControls.closingHoursMinutes", {
+        hours: formatInteger(locale, hours),
         minutes: minuteCount,
       });
     }
-    return t(locale, "waveStreamControls.closingHoursMinutes", {
-      hours: formatInteger(locale, hours),
-      minutes: minuteCount,
-    });
-  });
+  );
 
   const canSubmit = useMemo(
     () => waveInfo?.participation.canSubmitNow ?? false,
@@ -245,7 +248,8 @@ const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
 
   const endTime = waveInfo.participation.endTime;
   const urgency = getMemesSubmissionUrgency(
-    waveInfo.participation.isWithinPeriod ? endTime : null
+    waveInfo.participation.isWithinPeriod ? endTime : null,
+    now
   );
   const isEndingVerySoon = urgency === "under-hour";
   const isEndingHighlyUrgent = urgency === "under-six-hours";

@@ -1,4 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
+import { getTimeAgo, getTimeAgoShort } from "@/helpers/timeDisplayHelpers";
 import CommonTimeAgo from "@/components/utils/CommonTimeAgo";
 import {
   resetDisplayTimeZoneSnapshotForTests,
@@ -47,7 +48,11 @@ describe("CommonTimeAgo", () => {
 
     render(<CommonTimeAgo timestamp={timestamp} />);
 
-    expect(helpers.getTimeAgo).toHaveBeenCalledWith(timestamp, "en-US");
+    expect(helpers.getTimeAgo).toHaveBeenCalledWith(
+      timestamp,
+      "en-US",
+      Date.now()
+    );
 
     const time = screen.getByText("long");
     const isoTimestamp = new Date(timestamp).toISOString();
@@ -68,7 +73,7 @@ describe("CommonTimeAgo", () => {
 
     expect(helpers.getTimeAgoShort).toHaveBeenCalledWith(
       timestamp,
-      undefined,
+      Date.now(),
       false,
       { locale: "en-US" }
     );
@@ -98,7 +103,51 @@ describe("CommonTimeAgo", () => {
     });
 
     expect(helpers.getTimeAgo).toHaveBeenCalledTimes(2);
+    expect(helpers.getTimeAgo).toHaveBeenLastCalledWith(
+      timestamp,
+      "en-US",
+      timestamp + 60_000
+    );
     expect(screen.getByText("updated")).toBeInTheDocument();
+  });
+
+  it.each([false, true])(
+    "uses a fresh clock when the timestamp changes with short=%s",
+    (short) => {
+      const { rerender } = render(
+        <CommonTimeAgo timestamp={Date.now()} short={short} />
+      );
+      act(() => {
+        jest.advanceTimersByTime(10_000);
+      });
+
+      const replacement = Date.now() - 5 * 60_000;
+      if (short) {
+        helpers.getTimeAgoShort.mockImplementationOnce(getTimeAgoShort);
+      } else {
+        helpers.getTimeAgo.mockImplementationOnce(getTimeAgo);
+      }
+      rerender(<CommonTimeAgo timestamp={replacement} short={short} />);
+      expect(screen.getByText(short ? "5m" : "5 minutes ago")).toHaveAttribute(
+        "dateTime",
+        new Date(replacement).toISOString()
+      );
+    }
+  );
+
+  it("refreshes the short reference time even if the timestamp is unchanged", () => {
+    const timestamp = Date.now();
+    helpers.getTimeAgoShort.mockReturnValue("short");
+    render(<CommonTimeAgo timestamp={timestamp} short />);
+    act(() => {
+      jest.advanceTimersByTime(60_000);
+    });
+    expect(helpers.getTimeAgoShort).toHaveBeenLastCalledWith(
+      timestamp,
+      timestamp + 60_000,
+      false,
+      { locale: "en-US" }
+    );
   });
 
   it("formats the hover title in the selected language and display zone", () => {
@@ -110,7 +159,11 @@ describe("CommonTimeAgo", () => {
 
     render(<CommonTimeAgo timestamp={timestamp} />);
 
-    expect(helpers.getTimeAgo).toHaveBeenCalledWith(timestamp, "ja-JP");
+    expect(helpers.getTimeAgo).toHaveBeenCalledWith(
+      timestamp,
+      "ja-JP",
+      Date.now()
+    );
     expect(toLocaleStringSpy).toHaveBeenCalledWith(
       "ja-JP",
       expect.objectContaining({

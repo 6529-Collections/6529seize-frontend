@@ -1,6 +1,6 @@
 {
   "artworkShare.title": "ແບ່ງປັນຜົນງານສິລະປະ",
-  "artworkShare.close": "ປິດການແບ່ງປັນຜົນງານສິລະປະ",
+  "artworkShare.close": "ປິດໜ້າຕ່າງແບ່ງປັນຜົນງານສິລະປະ",
   "artworkShare.captionWithArtist": "{title}\nໂດຍ {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
   "artworkShare.previewAlt": "ຮູບພາບສຳລັບແບ່ງປັນ {title}",
@@ -36,6 +36,6 @@
   "artworkShare.ready": "ຮູບພາບພ້ອມແບ່ງປັນແລ້ວ.",
   "saveToDevice.savedToGallery": "ບັນທຶກໃນຄັງຮູບຂອງທ່ານແລ້ວ.",
   "saveToDevice.savedToDownloads": "ບັນທຶກໃນ Downloads ແລ້ວ.",
-  "saveToDevice.failed": "ບໍ່ສາມາດບັນທຶກໃນໂທລະສັບຂອງທ່ານໄດ້. ລອງອີກຄັ້ງ ຫຼື ໃຊ້ Share.",
+  "saveToDevice.failed": "ບໍ່ສາມາດບັນທຶກໃນໂທລະສັບຂອງທ່ານໄດ້. ລອງອີກຄັ້ງ ຫຼື ໃຊ້ “ແບ່ງປັນ”.",
   "saveToDevice.denied": "ບໍ່ສາມາດບັນທຶກໄດ້ໂດຍບໍ່ມີສິດເຂົ້າເຖິງບ່ອນເກັບຂໍ້ມູນ. ອະນຸຍາດໃນການຕັ້ງຄ່າໂທລະສັບຂອງທ່ານ, ແລ້ວລອງອີກຄັ້ງ."
 }

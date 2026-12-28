@@ -72,7 +72,7 @@ describe("Edit Drop Error Scenarios", () => {
     customRequest?: Partial<ApiUpdateDropRequest>
   ) => {
     mockedCommonApiPost.mockRejectedValue(error);
-    const { result } = renderHook(() => useDropUpdateMutation(), {
+    const { result } = renderHook(() => useDropUpdateMutation("drop-123"), {
       wrapper: createWrapper(),
     });
     return {

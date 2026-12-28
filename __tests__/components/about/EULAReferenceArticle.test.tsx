@@ -29,6 +29,7 @@ const liabilityAmounts: Partial<Record<MessageLocale, RegExp>> = {
   "hu-HU": dollarSuffix,
   "ja-JP": /\b100 ドル/,
   "lo-LA": /\b100 ໂດລາ\s/,
+  "lt-LT": dollarSuffix,
   "lv-LV": /\b100 ASV dolāriem\b/,
   "mk-MK": dollarSuffix,
   "nb-NO": usdSuffix,
@@ -43,11 +44,14 @@ const liabilityAmounts: Partial<Record<MessageLocale, RegExp>> = {
 };
 
 const releaseCitations: Partial<Record<MessageLocale, string>> = {
+  ar: "المادة 1542",
   "ca-ES": "secció 1542",
   "fa-IR": "ماده 1542",
   "fr-FR": "article 1542",
+  "he-IL": "סעיף 1542",
   "hu-HU": "1542. szakasza",
   "ja-JP": "第1542条",
+  "ur-PK": "دفعہ 1542",
   "zh-Hant": "第 1542 條",
 };
 
@@ -206,6 +210,8 @@ it.each(MESSAGE_LOCALES.filter((locale) => !locale.startsWith("en-")))(
       t(locale, "legal.terms.liability.clause1"),
       {
         selector: "p",
+        // Preserve the nonbreaking space before the Lithuanian currency symbol.
+        collapseWhitespace: false,
       }
     );
     expect(liability).toHaveTextContent(

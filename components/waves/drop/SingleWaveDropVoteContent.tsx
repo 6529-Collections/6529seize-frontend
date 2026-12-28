@@ -22,6 +22,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-feedback";
+import "@/i18n/namespaces/wave-drop-controls";
 import { VotePanel } from "@/components/voting/VotePanel";
 import { VoteModeControl } from "@/components/voting/VoteModeControl";
 import { VoteRationaleControl } from "@/components/voting/VoteRationaleControl";
@@ -152,7 +153,7 @@ export const SingleWaveDropVoteContent: FC<SingleWaveDropVoteContentProps> = ({
     voteValue,
     setVoteValue,
     submitVoteValue,
-    submitBlockReason,
+    loadedVoteOutOfRange,
     handleSliderValueAccepted,
     handleVoteApplied,
   } = useSingleWaveDropVoteState({ drop });
@@ -191,6 +192,9 @@ export const SingleWaveDropVoteContent: FC<SingleWaveDropVoteContentProps> = ({
   // The voter can delete the generated prefix while the reply switch stays on.
   const isRationaleEmpty = voteRationale.rationaleText.trim().length === 0;
   const showRationaleValidation = shouldPostRationale && isRationaleEmpty;
+  const submitBlockReason = loadedVoteOutOfRange
+    ? t(locale, "waves.dropControls.dropVoting.changeBeforeSubmitting")
+    : null;
   const rationaleSubmitBlockReason = showRationaleValidation
     ? t(locale, "waves.voteRationale.emptyBlockReason")
     : submitBlockReason;

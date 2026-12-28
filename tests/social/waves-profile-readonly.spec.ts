@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { escapeRegExp } from "lodash";
 import { designatedWave } from "../../lib/wave-peer/public-assignment";
+import type { ApiDropV2PageWithoutCount } from "../../generated/models/ApiDropV2PageWithoutCount";
 import type { ApiWaveOverviewPage } from "../../generated/models/ApiWaveOverviewPage";
 import type { ApiWaveDropsFeedV2 } from "../../generated/models/ApiWaveDropsFeedV2";
 import { fetchWaveDiscoveryPage } from "./waveDiscoveryPagination";
@@ -20,6 +21,7 @@ import {
   gotoDocumentWithTransientRetry,
   gotoReadyWithApiResponse,
   RESPONSE_TIMEOUT_MS,
+  waitForApiResponse,
 } from "../support/routeReadiness";
 
 import {
@@ -1977,6 +1979,45 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     }
   });
 
+  test("direct desktop Waves entry renders a recent Wave and settles the profile feed", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "web-desktop-chromium",
+      "Desktop opens the profile feed and recent Waves side by side."
+    );
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Read the same response the UI uses so live changes cannot race a second fetch.
+    const [response] = await Promise.all([
+      waitForApiResponse(
+        page,
+        (url) =>
+          url.pathname === "/api/v2/curated-profile-wave-drops" &&
+          url.searchParams.get("page") === "1"
+      ),
+      getFirstWaveId(page),
+    ]);
+    const { data, next } = (await response.json()) as ApiDropV2PageWithoutCount;
+    const feed = getProfileFeed(page);
+    const post = feed
+      .getByRole("article")
+      .getByRole("button", { name: /^Open Drop #\d/ })
+      .filter({ visible: true })
+      .first();
+    if (data.length === 0) {
+      const empty = feed.getByRole("status").filter({
+        hasText: EN_US_MESSAGES["waves.profileFeed.emptyTitle"],
+      });
+      // An empty first page can still lead to posts on subsequent pages.
+      await expect(next ? empty.or(post) : empty).toBeVisible({
+        timeout: RESPONSE_TIMEOUT_MS,
+      });
+      return;
+    }
+    await expect(post).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(post).toBeEnabled();
+  });
+
   test("opens the Profile Waves Feed across the exact web breakpoint", async ({
     page,
   }) => {
@@ -2074,22 +2115,21 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     });
     expect(feedScrollOffset).toBeGreaterThan(0);
 
-    // The virtualized masonry re-renders its cells after the scroll, so a
-    // matched cell can detach before it is measured. Measure against the feed
-    // itself and retry until a connected post intersects it.
-    let visibleFeedPostIndex = -1;
+    // Masonry can reorder its cells after the scroll. Read the name in the
+    // same sample as the intersection so focus and Enter target one Drop.
+    let visibleFeedPostName = "";
     await expect
       .poll(async () => {
         const profileFeedElement = await profileFeed.elementHandle();
         try {
-          visibleFeedPostIndex = await feedPostButtons.evaluateAll(
+          visibleFeedPostName = await feedPostButtons.evaluateAll(
             (buttons, feed) => {
               if (!feed?.isConnected) {
-                return -1;
+                return "";
               }
 
               const feedRect = feed.getBoundingClientRect();
-              return buttons.findIndex((button) => {
+              const post = buttons.find((button) => {
                 const rect = button.getBoundingClientRect();
                 return (
                   button.isConnected &&
@@ -2098,16 +2138,20 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
                   rect.top < feedRect.bottom
                 );
               });
+              return post?.getAttribute("aria-label") ?? "";
             },
             profileFeedElement
           );
         } finally {
           await profileFeedElement?.dispose();
         }
-        return visibleFeedPostIndex;
+        return visibleFeedPostName;
       })
-      .toBeGreaterThanOrEqual(0);
-    const visibleFeedPost = feedPostButtons.nth(visibleFeedPostIndex);
+      .toMatch(/^Open Drop #[1-9]\d*$/);
+    const visibleFeedPost = feedPostButtons.and(
+      page.getByRole("button", { name: visibleFeedPostName, exact: true })
+    );
+    const targetSerialNo = visibleFeedPostName.slice("Open Drop #".length);
     await expect(
       profileFeed
         .getByRole("article")
@@ -2124,10 +2168,10 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       page.waitForURL(
         (url) =>
           /^\/waves\/[0-9a-f-]{36}$/i.test(url.pathname) &&
-          Boolean(url.searchParams.get("serialNo")),
+          url.searchParams.get("serialNo") === targetSerialNo,
         { waitUntil: "commit", timeout: 20_000 }
       ),
-      visibleFeedPost.press("Enter"),
+      page.keyboard.press("Enter"),
     ]);
     // The cleanup keeps the pathname, so the current URL names the same wave.
     const openedWavePath = new URL(page.url()).pathname;
@@ -2250,6 +2294,12 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     );
 
     await page.addInitScript(() => {
+      // Use Desktop's layout without installing a wallet bridge. A normal
+      // browser sizes Waves for pinch zoom and has no native title strip.
+      Object.defineProperty(navigator, "userAgent", {
+        value: navigator.userAgent + " Electron/35.0.0",
+        configurable: true,
+      });
       const applyTitleStrip = () => {
         const root = document.documentElement;
         if (!root) return false;

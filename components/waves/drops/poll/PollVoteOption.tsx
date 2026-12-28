@@ -34,7 +34,7 @@ export function PollVoteOption({
     >
       {!multichoice && (
         <span
-          className={`tw-pointer-events-none tw-absolute tw-inset-y-0 tw-left-0 tw-w-full tw-origin-left tw-transform-gpu tw-bg-iron-700 tw-transition-[transform,opacity] tw-duration-300 tw-ease-out ${selectionFillClass}`}
+          className={`tw-pointer-events-none tw-absolute tw-inset-y-0 tw-start-0 tw-w-full tw-origin-left tw-transform-gpu tw-bg-iron-700 tw-transition-[transform,opacity] tw-duration-300 tw-ease-out rtl:tw-origin-right ${selectionFillClass}`}
           aria-hidden="true"
         />
       )}
@@ -49,7 +49,7 @@ export function PollVoteOption({
         className="tw-peer tw-sr-only"
       />
       <span
-        className={`tw-relative tw-z-10 tw-mt-0.5 tw-flex tw-size-4 tw-shrink-0 tw-items-center tw-justify-center tw-border tw-border-solid tw-transition-all tw-duration-300 peer-focus-visible:tw-ring-2 peer-focus-visible:tw-ring-white/30 ${indicatorShapeClass} ${indicatorStateClass}`}
+        className={`tw-relative tw-z-10 tw-mt-0.5 tw-flex tw-size-4 tw-shrink-0 tw-items-center tw-justify-center tw-border tw-border-solid tw-transition-all tw-duration-300 peer-focus-visible:tw-outline peer-focus-visible:tw-outline-2 peer-focus-visible:tw-outline-offset-2 peer-focus-visible:tw-outline-primary-300 ${indicatorShapeClass} ${indicatorStateClass}`}
         aria-hidden="true"
       >
         {multichoice ? (
@@ -72,6 +72,7 @@ export function PollVoteOption({
         )}
       </span>
       <span
+        dir="auto"
         className={`tw-[overflow-wrap:anywhere] tw-relative tw-z-10 tw-min-w-0 tw-break-words tw-text-sm tw-leading-5 tw-transition-colors tw-duration-300 ${
           checked
             ? "tw-font-medium tw-text-iron-50"

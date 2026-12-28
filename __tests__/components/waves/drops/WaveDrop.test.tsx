@@ -118,7 +118,7 @@ jest.mock("next/navigation", () => ({
 jest.mock("@/hooks/drops/useDropUpdateMutation", () => ({
   useDropUpdateMutation: jest.fn(() => ({
     mutate: mockMutate,
-    isPending: false,
+    isSaving: false,
   })),
 }));
 

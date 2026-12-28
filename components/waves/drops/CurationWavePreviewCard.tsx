@@ -300,6 +300,7 @@ export const CurationWavePreviewCard: React.FC<
   variant = "hovercard",
   hoverLayout,
 }) => {
+  const locale = useBrowserLocale();
   const createdWavesPanelId = useId();
   const [areCreatedWavesOpen, setAreCreatedWavesOpen] = useState(false);
   const waveLinkRef = useActionFocusRef<HTMLAnchorElement>();
@@ -366,7 +367,7 @@ export const CurationWavePreviewCard: React.FC<
     getTrimmedText(resolvedWave?.name) ??
     getTrimmedText(fallbackName) ??
     getTrimmedText(firstDropWave?.name) ??
-    "Featured wave";
+    t(locale, "waves.featuredFallback");
   const wavePicture =
     getTrimmedText(resolvedWave?.picture) ??
     getTrimmedText(fallbackPfp) ??

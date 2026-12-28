@@ -1,9 +1,9 @@
 {
   "artworkShare.title": "Урлагийн бүтээл хуваалцах",
   "artworkShare.close": "Урлагийн бүтээл хуваалцахыг хаах",
-  "artworkShare.captionWithArtist": "{title}\n{artist} · {collection}\n{url}",
+  "artworkShare.captionWithArtist": "{title}\nУран бүтээлч: {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
-  "artworkShare.previewAlt": "{title}-ийн хуваалцах зураг",
+  "artworkShare.previewAlt": "Хуваалцах зураг: {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
   "artworkShare.preparing": "Зургийг бэлтгэж байна…",
   "artworkShare.exportError": "Зургийг бэлтгэж чадсангүй. Та холбоосыг хуваалцах эсвэл тайлбарыг хуулах боломжтой.",

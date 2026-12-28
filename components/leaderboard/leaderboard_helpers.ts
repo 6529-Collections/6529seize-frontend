@@ -1,7 +1,7 @@
 "use client";
 
 import { apiUrl } from "@/services/api/api-endpoints";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { DBResponse } from "@/entities/IDBResponse";
 import type { CICType } from "@/entities/IProfile";
 import type { SortDirection } from "@/entities/ISort";
@@ -90,6 +90,39 @@ export function getLeaderboardDownloadFileName(
   return `${csvFileName}.csv`;
 }
 
+interface LeaderboardFilters {
+  readonly searchWallets: string[];
+  readonly content: Content;
+  readonly collector: Collector;
+  readonly selectedSeason: number;
+  readonly tdhView?: ApiConsolidatedTdhView | undefined;
+  readonly useGeneratedFilterValues?: boolean | undefined;
+}
+
+export function useLeaderboardPage({
+  searchWallets,
+  content,
+  collector,
+  selectedSeason,
+  tdhView,
+}: LeaderboardFilters) {
+  const filters = JSON.stringify([
+    searchWallets,
+    content,
+    collector,
+    selectedSeason,
+    tdhView,
+  ]);
+  const [cursor, setCursor] = useState({ filters, page: 1 });
+
+  // Reset before requesting the new results. An effect would also fetch the
+  // previous page with the new filters. Keep the table's sort independent.
+  const page = cursor.filters === filters ? cursor.page : 1;
+  if (cursor.filters !== filters) setCursor({ filters, page });
+  const setPage = (next: number) => setCursor({ filters, page: next });
+  return [page, setPage] as const;
+}
+
 async function fetchLeaderboardData<T extends LeaderboardItem>(
   endpoint: string,
   pageSize: number,
@@ -98,14 +131,7 @@ async function fetchLeaderboardData<T extends LeaderboardItem>(
     sort: string;
     sort_direction: SortDirection;
   },
-  query: {
-    searchWallets: string[];
-    content: Content;
-    collector: Collector;
-    selectedSeason: number;
-    tdhView?: ApiConsolidatedTdhView | undefined;
-    useGeneratedFilterValues?: boolean | undefined;
-  }
+  query: LeaderboardFilters
 ): Promise<{
   count: number;
   data: T[];
@@ -165,36 +191,51 @@ export function useFetchLeaderboard<T extends LeaderboardItem>(
     sort: string;
     sort_direction: SortDirection;
   },
-  query: {
-    searchWallets: string[];
-    content: Content;
-    collector: Collector;
-    selectedSeason: number;
-    tdhView?: ApiConsolidatedTdhView | undefined;
-    useGeneratedFilterValues?: boolean | undefined;
-  },
+  query: LeaderboardFilters,
   setIsLoading: (isLoading: boolean) => void
 ) {
   const [myFetchUrl, setMyFetchUrl] = useState("");
   const [totalResults, setTotalResults] = useState(0);
   const [leaderboard, setLeaderboard] = useState<T[]>([]);
 
-  const fetchResults = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const data = await fetchLeaderboardData<T>(
-        endpoint,
-        LEADERBOARD_PAGE_SIZE,
-        page,
-        sort,
-        query
-      );
-      setTotalResults(data.count);
-      setLeaderboard(data.data);
-      setMyFetchUrl(apiUrl(`/api/${data.url}`));
-    } finally {
-      setIsLoading(false);
+  useEffect(() => {
+    const top = document.getElementById(`leaderboard-page`)?.offsetTop;
+    if (top !== undefined && top !== 0 && window.scrollY > 0) {
+      window.scrollTo(0, top);
     }
+  }, [page]);
+
+  useEffect(() => {
+    let current = true;
+    const fetchResults = async () => {
+      setIsLoading(true);
+      try {
+        const data = await fetchLeaderboardData<T>(
+          endpoint,
+          LEADERBOARD_PAGE_SIZE,
+          page,
+          { sort: sort.sort, sort_direction: sort.sort_direction },
+          {
+            searchWallets: query.searchWallets,
+            content: query.content,
+            collector: query.collector,
+            selectedSeason: query.selectedSeason,
+            tdhView: query.tdhView,
+            useGeneratedFilterValues: query.useGeneratedFilterValues,
+          }
+        );
+        if (!current) return;
+        setTotalResults(data.count);
+        setLeaderboard(data.data);
+        setMyFetchUrl(apiUrl(`/api/${data.url}`));
+      } finally {
+        if (current) setIsLoading(false);
+      }
+    };
+    void fetchResults();
+    return () => {
+      current = false;
+    };
   }, [
     endpoint,
     page,
@@ -208,17 +249,6 @@ export function useFetchLeaderboard<T extends LeaderboardItem>(
     query.useGeneratedFilterValues,
     setIsLoading,
   ]);
-
-  useEffect(() => {
-    const top = document.getElementById(`leaderboard-page`)?.offsetTop;
-    if (top && window.scrollY > 0) {
-      window.scrollTo(0, top);
-    }
-  }, [page]);
-
-  useEffect(() => {
-    fetchResults();
-  }, [fetchResults]);
 
   return { myFetchUrl, totalResults, leaderboard };
 }

@@ -2,6 +2,7 @@
 import "@/i18n/namespaces/interface-feedback";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { localizeSanitizedError } from "@/i18n/localizeSanitizedError";
 import type { MessageLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "react-toastify/dist/ReactToastify.css";
@@ -146,6 +147,10 @@ export const AppToastContent = ({ toast: input }: { toast: AppToastInput }) => {
   const locale = useBrowserLocale();
   const toastContent = normalizeAppToast(input, locale);
   const action = toastContent.action;
+  const displayText = (value: ReactNode) =>
+    toastContent.type === "error" && typeof value === "string"
+      ? localizeSanitizedError(locale, value)
+      : value;
 
   return (
     <div className={css("toastContent")}>
@@ -153,12 +158,16 @@ export const AppToastContent = ({ toast: input }: { toast: AppToastInput }) => {
         <ToastIcon type={toastContent.type} />
       </span>
       <div className={css("text")}>
-        <div className={css("title")}>{toastContent.title}</div>
+        <div className={css("title")}>{displayText(toastContent.title)}</div>
         {toastContent.description && (
-          <div className={css("description")}>{toastContent.description}</div>
+          <div className={css("description")}>
+            {displayText(toastContent.description)}
+          </div>
         )}
         {toastContent.details && (
-          <div className={css("details")}>{toastContent.details}</div>
+          <div className={css("details")}>
+            {displayText(toastContent.details)}
+          </div>
         )}
         {action?.href && (
           <a

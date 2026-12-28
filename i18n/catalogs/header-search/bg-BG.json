@@ -31,7 +31,7 @@
   "headerSearch.mode.site": "В целия сайт",
   "headerSearch.mode.wave": "В тази Wave",
   "headerSearch.noResults": "Няма намерени резултати",
-  "headerSearch.noResultsFor": "Няма съвпадения в {category} за „{query}“",
+  "headerSearch.noResultsFor": "Няма съвпадения за „{query}“ ({category})",
   "headerSearch.noResultsHint": "Проверете правописа, опитайте с по-малко думи или изберете друг тип резултати.",
   "headerSearch.placeholder.site": "Търсене в 6529.io",
   "headerSearch.placeholder.wave": "Търсене на съобщения",

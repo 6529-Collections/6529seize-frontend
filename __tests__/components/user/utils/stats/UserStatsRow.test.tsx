@@ -7,6 +7,27 @@ import UserStatsRow, {
 import { weekdayDateNames } from "@/lib/identity-page/weekdayDate";
 
 describe("UserStatsRow", () => {
+  it("formats French follower and rater counts with the active locale", () => {
+    render(
+      <UserStatsRow
+        locale="fr-FR"
+        handle="bob"
+        tdh={1234}
+        tdh_rate={0}
+        cic={2818500}
+        rep={4952507}
+        followersCount={1284}
+        raters={{ nic: 141, rep: 1 }}
+      />
+    );
+    expect(
+      screen.getByText("de la part de 141 évaluateurs")
+    ).toBeInTheDocument();
+    expect(screen.getByText("de la part de 1 évaluateur")).toBeInTheDocument();
+    expect(screen.getByText("Abonnés")).toBeInTheDocument();
+    expect(screen.getByText("1 284")).toBeInTheDocument();
+  });
+
   it("shows how many identities rate NIC and Rep under each figure", () => {
     render(
       <UserStatsRow

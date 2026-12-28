@@ -1,20 +1,32 @@
 import UserPageStatsActivityWalletTableRowGas from "@/components/user/stats/activity/wallet/table/row/UserPageStatsActivityWalletTableRowGas";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { render, screen } from "@testing-library/react";
 import type { CSSProperties, ReactNode } from "react";
 
 jest.mock("react-tooltip", () => ({
   Tooltip: ({
     children,
+    className,
+    globalCloseEvents,
     id,
+    place,
     style,
   }: {
     children: ReactNode;
+    className: string;
+    globalCloseEvents: { escape: boolean };
     id: string;
+    place: string;
     style: CSSProperties;
   }) => (
     <div
       data-testid="react-tooltip"
       data-tooltip-id={id}
+      id={id}
+      role="tooltip"
+      className={className}
+      data-escape={globalCloseEvents.escape}
+      data-place={place}
       data-tooltip-background={style.background}
       data-tooltip-padding={style.padding}
     >
@@ -36,6 +48,31 @@ describe("UserPageStatsActivityWalletTableRowGas", () => {
     expect(screen.getByText("1,23457")).toBeInTheDocument();
     expect(screen.getByText("12.345,1234567")).toBeInTheDocument();
     expect(screen.getByText("1.234,57")).toBeInTheDocument();
+  });
+
+  it("mirrors the gas breakdown and names the Arabic trigger", async () => {
+    await loadLocaleMessages("ar");
+    render(
+      <UserPageStatsActivityWalletTableRowGas
+        locale="ar"
+        gas={1}
+        gasGwei={123}
+        gasPriceGwei={45}
+      />
+    );
+    const button = screen.getByRole("button", { name: "معلومات الغاز" });
+    const tooltip = screen.getByRole("tooltip");
+    expect(button).toHaveAttribute("aria-describedby", tooltip.id);
+    expect(tooltip).toHaveAttribute("data-place", "right");
+    expect(tooltip).toHaveAttribute("data-escape", "true");
+    expect(tooltip).toHaveClass("tw-text-start");
+    expect(screen.getByText("الغاز").closest("dl")).toHaveAttribute(
+      "dir",
+      "rtl"
+    );
+    const values = screen.getAllByRole("definition");
+    expect(values).toHaveLength(3);
+    for (const value of values) expect(value).toHaveClass("tw-text-end");
   });
 
   it("keeps a dash for amounts rounded to zero", () => {
@@ -66,6 +103,7 @@ describe("UserPageStatsActivityWalletTableRowGas", () => {
       "data-tooltip-id",
       tooltip.getAttribute("data-tooltip-id")
     );
+    expect(tooltip).toHaveAttribute("data-place", "left");
     expect(tooltip).toHaveAttribute("data-tooltip-background", "#37373E");
     expect(tooltip).toHaveAttribute("data-tooltip-padding", "6px 10px");
     expect(tooltip).toHaveTextContent("Gas");

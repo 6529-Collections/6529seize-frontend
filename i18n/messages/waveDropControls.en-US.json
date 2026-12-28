@@ -148,5 +148,8 @@
   "waveDropControls.reactions.more.one": "and {count} other",
   "waveDropControls.reactions.more.few": "and {count} others",
   "waveDropControls.reactions.more.many": "and {count} others",
-  "waveDropControls.reactions.more.other": "and {count} others"
+  "waveDropControls.reactions.more.other": "and {count} others",
+  "waves.dropControls.dropVoting.changeBeforeSubmitting": "Change this vote before submitting.",
+  "waves.dropControls.dropActions.showLinkPreviews": "Show link previews",
+  "waves.dropControls.dropActions.hideLinkPreviews": "Hide link previews"
 }

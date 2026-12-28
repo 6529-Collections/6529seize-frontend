@@ -1,6 +1,6 @@
 {
   "artworkShare.title": "แชร์ผลงาน",
-  "artworkShare.close": "ปิดการแชร์ผลงาน",
+  "artworkShare.close": "ปิดหน้าต่างแชร์ผลงาน",
   "artworkShare.captionWithArtist": "{title}\nโดย {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
   "artworkShare.previewAlt": "รูปภาพสำหรับแชร์ {title}",
@@ -36,6 +36,6 @@
   "artworkShare.ready": "รูปภาพพร้อมแชร์",
   "saveToDevice.savedToGallery": "บันทึกไปยังแกลเลอรีของคุณแล้ว",
   "saveToDevice.savedToDownloads": "บันทึกไปยัง Downloads แล้ว",
-  "saveToDevice.failed": "ไม่สามารถบันทึกลงในโทรศัพท์ของคุณได้ ลองอีกครั้ง หรือใช้แชร์แทน",
+  "saveToDevice.failed": "ไม่สามารถบันทึกลงในโทรศัพท์ของคุณได้ ลองอีกครั้ง หรือใช้ปุ่มแชร์แทน",
   "saveToDevice.denied": "ไม่สามารถบันทึกได้โดยไม่มีสิทธิ์เข้าถึงพื้นที่จัดเก็บ โปรดอนุญาตให้เข้าถึงในการตั้งค่าโทรศัพท์ของคุณ แล้วลองอีกครั้ง"
 }

@@ -58,9 +58,10 @@ test("private bookmarks survive proxy changes and isolate account switches @loca
   await expect(
     accountMenu.getByRole("link", { name: "Bookmarks" })
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: "Bookmarks", exact: true })
-  ).toBeFocused();
+  const heading = page.getByRole("heading", { name: "Bookmarks", exact: true });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveCSS("outline-style", "solid");
+  await expect(heading).toHaveCSS("outline-width", "2px");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth

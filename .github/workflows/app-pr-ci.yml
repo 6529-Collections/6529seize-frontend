@@ -41,6 +41,7 @@ jobs:
       app_check_matrix: ${{ steps.plan_outputs.outputs.app_check_matrix }}
       core_playwright_required: ${{ steps.plan_outputs.outputs.core_playwright_required }}
       composer_browser_required: ${{ steps.plan_outputs.outputs.composer_browser_required }}
+      dm_recipient_browser_required: ${{ steps.plan_outputs.outputs.dm_recipient_browser_required }}
       core_playwright_matrix: ${{ steps.plan_outputs.outputs.core_playwright_matrix }}
 
     steps:
@@ -246,6 +247,24 @@ jobs:
             /^(?:components\/waves\/(?:CreateDrop\.tsx$|ChatItemHrefButtons\.tsx$|drops\/(?:WaveDrop(?:ReplyCollapseAction|ActionsMore|MobileMenu)\.tsx$|reply-threads\/|wave-drops-all\/))|components\/drops\/create\/lexical\/plugins\/mentions\/MentionsPlugin\.tsx$|components\/waves\/create-drop-content\/(?:AllMentionConfirmationDialog|CreateDropSubmissionDialogs|useAllMentionConfirmation|part-builders|useDropFilePreparation|useCreateDropSubmission)\.|components\/waves\/create-wave\/services\/multiPartUpload\.ts$|services\/uploads\/(?:multipartUploadCore|dropUploadValidation|ImageProcessingError)\.ts$|components\/drops\/create\/lexical\/nodes\/ImageComponent\.tsx$|tests\/social\/waves-composer-sandbox\.spec\.ts$|tests\/support\/composerSandboxServer\.cjs$)/.test(file)
           );
           write("composer_browser_required", String(composerBrowserRequired));
+          // Run only inside the existing critical-shell job, never its profile shards.
+          const dmRecipientBrowserRequired = plan.checks.playwright_critical_shell.required &&
+            plan.changed_files.some((file) =>
+              file.startsWith("components/waves/create-dm/") ||
+              file.startsWith("app/messages/create/") ||
+              /^i18n\/catalogs\/sitewide\/(?:ar|he-IL|fa-IR|ur-PK)\.json$/.test(file) ||
+              [
+                "components/messages/NewMessagePageClient.tsx",
+                "services/api/identity-search-api.ts",
+                "tests/social/direct-message-sandbox.spec.ts",
+                "tests/support/composerSandboxServer.cjs",
+                "tests/support/localSandbox.ts",
+                "tests/packs.manifest.cjs",
+                "playwright.config.ts",
+                ".github/workflows/app-pr-ci.yml",
+              ].includes(file)
+            );
+          write("dm_recipient_browser_required", String(dmRecipientBrowserRequired));
           const collectBrowserRequired = plan.changed_files.some((file) =>
             /^(?:app\/collect\/|components\/collect\/|components\/nft-market-depth\/|components\/user\/collected\/|components\/nextGen\/|components\/6529Gradient\/|components\/the-memes\/|tests\/collect\/|generated\/models\/Api(?:Collect|Market))/.test(file) ||
             ["services/api/collect-api.ts", "services/api/collect-rules-api.ts", "services/api/market-api.ts", "components/common/RecipientSelector.tsx", "components/mobile-wrapper-dialog/MobileWrapperDialog.tsx", "i18n/messages/collect.ts", "openapi.yaml", ".github/workflows/app-pr-ci.yml"].includes(file)
@@ -705,6 +724,19 @@ jobs:
           ./bin/6529 exec playwright test tests/critical-shell/profile-navigation-readonly.spec.ts
           --project=capacitor-ios-sim --project=capacitor-android-sim
           --grep="Network profile Back" --workers=1
+
+      - name: Run RTL direct message recipient keyboard checks
+        if: matrix.lane == 'playwright-critical-shell' && needs.plan.outputs.dm_recipient_browser_required == 'true'
+        env:
+          PLAYWRIGHT_BASE_URL: "http://localhost:3324"
+          PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3324/api/version"
+          PLAYWRIGHT_COMPOSER_SANDBOX_API_PORT: "4324"
+          NEXT_DEV_DIST_DIR: ".next-playwright-dm-recipients"
+          PLAYWRIGHT_OUTPUT_DIR: "test-results/playwright/dm-recipients"
+          PLAYWRIGHT_HTML_REPORT_DIR: "playwright-report/dm-recipients"
+        run: >-
+          ./bin/6529 run test:e2e:auth-sandbox
+          --grep='RTL recipient picker in (ar|he-IL|fa-IR|ur-PK) selects and removes' --retries=0
 
       # Restart the profile server before it accumulates a full project's routes.
       - name: Run own-profile Following browser regression pack

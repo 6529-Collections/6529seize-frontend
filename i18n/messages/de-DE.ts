@@ -195,7 +195,7 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.recovery.leave":
     "Editor mit ungespeicherten Änderungen oder während eines laufenden Vorgangs verlassen? Eine Wiederherstellungskopie bleibt erhalten, wenn der Browserspeicher verfügbar ist.",
   "profileCms.builder.recovery.replace":
-    "Den aktuellen Editorinhalt ersetzen? Speichere oder lade deine Änderungen zuerst herunter.",
+    "Den aktuellen Editorinhalt ersetzen? Speichere deine Änderungen zuerst oder lade sie herunter.",
   "profileCms.builder.editor.advanced":
     "Dieses Paket enthält eine individuelle Website. Bearbeite sie mit JSON oder Agent, um alle Seiten und Medien zu erhalten.",
   "profileCms.builder.history.changed":
@@ -251,7 +251,7 @@ export const DE_DE_MESSAGES = {
   "user.brain.sidebar.loadMoreError":
     "Weitere Waves konnten nicht geladen werden.",
   "user.brain.sidebar.retry": "Erneut versuchen",
-  "user.brain.sidebar.retryLoadMore": "Mehr erneut laden",
+  "user.brain.sidebar.retryLoadMore": "Erneut versuchen, mehr zu laden",
   "user.brain.sidebar.loadMore": "Mehr laden",
   "user.brain.sidebar.loadingMore": "Wird geladen…",
   "user.brain.sidebar.allWavesLoaded": "Alle Waves sind geladen.",
@@ -355,7 +355,7 @@ export const DE_DE_MESSAGES = {
   "attachment.safety.size": "Größe {size}",
   "attachment.safety.viewDetails": "Sicherheitsdetails anzeigen",
   "linkPreview.collection.maximumEdition": "Maximale Edition",
-  "linkPreview.collection.minted": "Geprägt",
+  "linkPreview.collection.minted": "Gemintet",
   "linkPreview.collection.mintingLive": "Mint läuft",
   "linkPreview.file.externalSource": "Externe Quelle",
   "linkPreview.file.fact.mime": "MIME",
@@ -414,7 +414,7 @@ export const DE_DE_MESSAGES = {
   "linkPreview.etherscan.description.unknown":
     "Eine Etherscan-Seite. Öffne sie, um die vollständige Route zu prüfen.",
   "profileCms.block.audioUnavailable": "Audio nicht verfügbar",
-  "profileCms.block.collectionFallback": "Kollektion",
+  "profileCms.block.collectionFallback": "Sammlung",
   "profileCms.block.galleryUnavailable": "Galerie nicht verfügbar",
   "profileCms.block.imageUnavailable": "Bild nicht verfügbar",
   "profileCms.block.linkUnavailable": "Link nicht verfügbar",
@@ -443,7 +443,7 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.agent.error.navigationMissing":
     "Builder-Entwurf enthält kein bearbeitbares Navigationselement.",
   "profileCms.builder.agent.error.operationUnsupported":
-    "Builder-Überprüfung unterstützt nicht {op}.",
+    "Die Builder-Überprüfung unterstützt {op} nicht.",
   "profileCms.builder.agent.error.pageMissing":
     "Builder-Entwurf enthält keine bearbeitbare Homepage.",
   "profileCms.builder.agent.error.pathUnsupported":
@@ -456,7 +456,7 @@ export const DE_DE_MESSAGES = {
     "Lokale Paketvalidierung hat diese Änderung abgelehnt ({code}).",
   "profileCms.builder.agent.error.valueInvalid":
     "Patch-Wert ist für diese Operation ungültig.",
-  "profileCms.builder.agent.packet.authorCopy": "Autorenkopie",
+  "profileCms.builder.agent.packet.authorCopy": "Autorentext",
   "profileCms.builder.agent.packet.derivedMetadata": "Abgeleitete Metadaten",
   "profileCms.builder.agent.packet.facts": "Fakten",
   "profileCms.builder.agent.packet.label.assets": "Assets",
@@ -558,12 +558,12 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.gallery.assets.moveUp": "Nach oben verschieben",
   "profileCms.builder.gallery.assets.owner": "Besitzer: {owner}",
   "profileCms.builder.gallery.assets.title": "Werke",
-  "profileCms.builder.gallery.assets.unfeature": "Hervorhebung entfernen",
+  "profileCms.builder.gallery.assets.unfeature": "Hervorhebung des Werks entfernen",
   "profileCms.builder.gallery.assets.unhide": "Anzeigen",
   "profileCms.builder.gallery.collections.count": "{count} sichtbare Werke",
   "profileCms.builder.gallery.collections.feature": "Sammlung hervorheben",
   "profileCms.builder.gallery.collections.title": "Hervorgehobene Sammlungen",
-  "profileCms.builder.gallery.collections.unfeature": "Hervorhebung entfernen",
+  "profileCms.builder.gallery.collections.unfeature": "Hervorhebung der Sammlung entfernen",
   "profileCms.builder.gallery.review.description":
     "Überprüfe den eingefrorenen Wallet-Snapshot, bevor du das generierte Galerie-Paket speicherst.",
   "profileCms.builder.gallery.review.empty":
@@ -629,7 +629,7 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.templates.status.comingSoon": "Kommt bald",
   "profileCms.builder.templates.title": "Website-Vorlage",
   "profileCms.builder.templates.walletGallery": "Wallet-Galerie",
-  "profileCms.builder.validation.focusField": "Fokusfeld",
+  "profileCms.builder.validation.focusField": "Feld fokussieren",
   "profileCms.builder.validation.invalid": "Paketkandidat benötigt Änderungen.",
   "profileCms.builder.validation.issueDetail":
     "Überprüfe dieses Feld vor dem Speichern oder Veröffentlichen.",
@@ -678,7 +678,7 @@ export const DE_DE_MESSAGES = {
   "profileCms.media.noCaptions":
     "Für dieses Medienelement wurden keine Untertitel bereitgestellt.",
   "profileCms.nav.label": "{siteTitle} Navigation",
-  "profileCms.reference.chain": "Kette {chainId}",
+  "profileCms.reference.chain": "Chain {chainId}",
   "profileCms.reference.tokenTitle": "Token #{tokenId}",
   "profileCms.state.empty.description":
     "Diese Profil-Website ist veröffentlicht, aber diese Seite ist nicht verfügbar.",
@@ -709,7 +709,7 @@ export const DE_DE_MESSAGES = {
   "quickDm.regionAriaLabel": "Schnelle Direktnachrichten",
   "quickDm.openButtonAriaLabel": "Schnelle Direktnachrichten öffnen",
   "quickDm.openButtonUnreadAriaLabel":
-    "Schnelle Direktnachrichten öffnen, {count} ungelesene Nachrichten",
+    "Schnelle Direktnachrichten öffnen, ungelesene Nachrichten: {count}",
   "quickDm.openButtonTitle": "Direktnachrichten",
   "quickDm.listTitle": "Nachrichten",
   "quickDm.chatTitleFallback": "Nachrichten",
@@ -720,7 +720,7 @@ export const DE_DE_MESSAGES = {
   "quickDm.showAll": "Alle anzeigen",
   "quickDm.openConversation": "Konversation öffnen",
   "quickDm.openConversationAriaLabel": "Konversation mit {name} öffnen",
-  "quickDm.unreadCountAriaLabel": "{count} ungelesene Nachrichten",
+  "quickDm.unreadCountAriaLabel": "Ungelesene Nachrichten: {count}",
   "quickDm.unreadPreview": "Neue Nachrichten",
   "quickDm.noMessagesYet": "Noch keine Nachrichten",
   "quickDm.emptyTitle": "Noch keine Direktnachrichten",
@@ -771,9 +771,9 @@ export const DE_DE_MESSAGES = {
     "Bitte wähle einen Subwave-Typ aus, um fortzufahren.",
   "waves.create.overview.typeRequired":
     "Bitte wähle einen Wave-Typ aus, um fortzufahren.",
-  "waves.create.outcomes.showOutcomes": "Menübereich Ergebnisse anzeigen",
+  "waves.create.outcomes.showOutcomes": "Menübereich „Belohnungen“ anzeigen",
   "waves.create.outcomes.showOutcomesDescription":
-    "Zeigt den Tab Ergebnisse und die Belohnungsdetails auf Ranglisten- und Gewinnerkarten. Belohnungen gelten auch dann, wenn sie ausgeblendet sind.",
+    "Zeigt den Tab „Belohnungen“ und die Belohnungsdetails auf Ranglisten- und Gewinnerkarten. Belohnungen gelten auch dann, wenn sie ausgeblendet sind.",
   "waves.create.rules.title": "Richtlinien",
   "waves.create.rules.guidelinesFieldLabel": "Chat-Richtlinien",
   "waves.create.rules.guidelinesDescription":
@@ -789,7 +789,7 @@ export const DE_DE_MESSAGES = {
   "waves.create.rules.acceptanceCharacterCount": "Zeichen: {count}",
   "waves.create.review.title": "Übersicht",
   "waves.create.review.description":
-    "Prüfe deine Wave vor dem Erstellen. Über Zurück oder die abgeschlossenen Schritte kannst du Änderungen vornehmen.",
+    "Prüfe deine Wave vor dem Erstellen. Über „Zurück“ oder die abgeschlossenen Schritte kannst du Änderungen vornehmen.",
   "waves.create.review.submit": "Bestätigen und erstellen",
   "waves.create.review.uploadsPending":
     "Warte, bis die Bilder vollständig hochgeladen sind.",
@@ -798,13 +798,13 @@ export const DE_DE_MESSAGES = {
   "waves.create.review.parent": "Übergeordnete Wave",
   "waves.create.review.picture": "Wave-Profilbild",
   "waves.create.review.manual": "Manuell",
-  "waves.create.review.outcomeType": "Ergebnistyp",
+  "waves.create.review.outcomeType": "Art der Belohnung",
   "waves.create.review.reward": "Belohnung",
   "waves.create.review.category": "Kategorie",
   "waves.create.review.total": "Gesamt",
   "waves.create.review.winner": "Gewinner {position}",
   "waves.create.review.perApprovedDrop": "Pro genehmigtem Drop",
-  "waves.create.review.outcome": "Ergebnis {number}",
+  "waves.create.review.outcome": "Belohnung {number}",
   "waves.create.dialog.subwaveTitle": "Subwave erstellen",
   "waves.create.dialog.waveTitle": "Wave erstellen",
   "waves.create.dialog.discardTitle": "Änderungen verwerfen?",
@@ -820,7 +820,7 @@ export const DE_DE_MESSAGES = {
   "waves.create.actions.save": "Speichern",
   "waves.create.advanced.title": "Erweiterte Einstellungen",
   "waves.create.advanced.customized": "Angepasst",
-  "waves.create.advanced.needsAttention": "Prüfen",
+  "waves.create.advanced.needsAttention": "Prüfung nötig",
   "waves.create.advanced.errorSummary":
     "Prüfe die markierten Einstellungen, bevor du fortfährst.",
   "waves.create.overview.title": "Wave erstellen",
@@ -829,7 +829,7 @@ export const DE_DE_MESSAGES = {
   "waves.create.overview.displaySettings": "Anzeigeeinstellungen",
   "waves.create.groups.title": "Zugriff",
   "waves.create.groups.description":
-    "Lege fest, wer auf diese Wave zugreifen, teilnehmen und sie verwalten kann.",
+    "Lege fest, wer auf diese Wave zugreifen, an ihr teilnehmen und sie verwalten kann.",
   "waves.create.groups.viewGroupName": "Wer auf diese Wave zugreifen kann",
   "waves.create.groups.accessHelper":
     "Standardmäßig können alle Personen mit Zugriff teilnehmen. Nur du kannst die Wave verwalten.",
@@ -967,9 +967,9 @@ export const DE_DE_MESSAGES = {
   "waves.create.groups.members.currentCount.one": "{count} Benutzer",
   "waves.create.groups.members.currentCount.other": "{count} Benutzer",
   "waves.create.groups.members.countLoading":
-    "Aktuelle Zielgruppe wird geprüft…",
+    "Mitgliederzahl wird ermittelt…",
   "waves.create.groups.members.countUnavailable":
-    "Aktuelle Zielgruppe nicht verfügbar",
+    "Mitgliederzahl nicht verfügbar",
   "waves.create.groups.members.view": "Mitglieder anzeigen",
   "waves.create.groups.members.previewDraft": "Treffer ansehen",
   "waves.create.groups.members.dynamicDescription":
@@ -1001,7 +1001,7 @@ export const DE_DE_MESSAGES = {
   "waves.create.groups.members.criteria.metric.tdhAndXtdh": "TDH + xTDH",
   "waves.create.groups.members.criteria.metric.rep": "REP",
   "waves.create.groups.members.criteria.metric.nic": "NIC",
-  "waves.create.groups.members.criteria.metric.level": "Stufe",
+  "waves.create.groups.members.criteria.metric.level": "Level",
   "waves.create.groups.members.criteria.range.atMost":
     "{metric} höchstens {max}",
   "waves.create.groups.members.criteria.range.atLeast":
@@ -1087,10 +1087,10 @@ export const DE_DE_MESSAGES = {
     "Diese Richtlinien konnten nicht gespeichert werden.",
   "waves.create.rules.guidelinesSaveErrorDescription":
     "Versuche es noch einmal.",
-  "waves.create.voting.rankAdvancedSummary": "Abstimmungslimits und -verhalten",
+  "waves.create.voting.rankAdvancedSummary": "Limits und Funktionsweise der Abstimmung",
   "waves.create.voting.approveAdvancedSummary":
-    "Abstimmungslimits, -verhalten und -zeitplan",
-  "waves.create.outcomes.rankAdvancedSummary": "Sichtbarkeit der Ergebnisse",
+    "Limits, Funktionsweise und Zeitplan der Abstimmung",
+  "waves.create.outcomes.rankAdvancedSummary": "Sichtbarkeit der Belohnungen",
   "waves.create.outcomes.approveAdvancedSummary": "Gewinnerlimits",
   "waves.create.drops.maxSimultaneousSubmissions.label":
     "Maximale gleichzeitige Einreichungen",
@@ -1172,7 +1172,7 @@ export const DE_DE_MESSAGES = {
   "waves.profileFeed.emptyTitle": "Noch keine Profilbeiträge",
   "waves.profileFeed.emptyDescription":
     "Neue Beiträge aus den Profile Waves der Mitglieder erscheinen hier.",
-  "waves.leaderboard.listLabel": "Leaderboard-Drops",
+  "waves.leaderboard.listLabel": "Drops der Rangliste",
   "waves.leaderboard.loadingEarlier": "Frühere Drops werden geladen",
   "waves.leaderboard.previousLoadError":
     "Frühere Drops konnten nicht geladen werden. Wähle „Erneut versuchen“, um den Ladevorgang zu wiederholen.",
@@ -1199,22 +1199,22 @@ export const DE_DE_MESSAGES = {
   "waves.leaderboard.podium.avatar": "Avatar von {name}",
   "waves.leaderboard.podium.selfNominated": "selbst nominiert",
   "waves.leaderboard.podium.nominatedBy": "nominiert von {nominator}",
-  "waves.leaderboard.podium.outcome": "Ergebnis",
+  "waves.leaderboard.podium.outcome": "Belohnung",
   "waves.leaderboard.podium.empty.title": "Keine Gewinner zum Anzeigen",
   "waves.leaderboard.podium.empty.description":
     "Diese Wave endete ohne Einreichungen",
   "waves.voteDetails.title": "Stimmen",
   "waves.voteDetails.trigger.one":
-    "Abstimmende und Protokoll für {count} Person anzeigen",
+    "Wähler und Protokoll für {count} Person anzeigen",
   "waves.voteDetails.trigger.other":
-    "Abstimmende und Protokoll für {count} Personen anzeigen",
+    "Wähler und Protokoll für {count} Personen anzeigen",
   "waves.leaderboard.grid.you": "Du",
   "waves.leaderboard.grid.votesNow": "Stimmen jetzt",
   "waves.leaderboard.grid.status.approved": "Genehmigt",
   "waves.leaderboard.grid.status.approvingIn": "Genehmigung in {time}",
   "waves.leaderboard.grid.status.reachedThreshold": "Schwellenwert erreicht",
   "waves.leaderboard.grid.status.closed": "Geschlossen",
-  "waves.leaderboard.grid.status.needs": "Benötigt {amount}",
+  "waves.leaderboard.grid.status.needs": "Noch {amount} nötig",
   "waves.leaderboard.grid.voteSummary.approval":
     "{reached} von {required} {unit} erreicht. Status: {status}.",
   "waves.leaderboard.grid.voteSummary.approvalWithRealtime":
@@ -1223,7 +1223,7 @@ export const DE_DE_MESSAGES = {
     "Aktueller Stand: {current} {unit}. Prognose: {projected} {unit}.",
   "waves.leaderboard.timeline.toggle": "Ergebniszeitplan ein- oder ausblenden",
   "waves.leaderboard.timeline.decisionTimeline": "Ergebniszeitplan",
-  "waves.leaderboard.timeline.announcementHistory": "Ankündigungsverlauf",
+  "waves.leaderboard.timeline.announcementHistory": "Verlauf der Bekanntgaben",
   "waves.leaderboard.timeline.paused": "Pausiert",
   "waves.leaderboard.timeline.nextDecisionAfter":
     "Nächstes Ergebnis nach dem {date}",
@@ -1238,7 +1238,7 @@ export const DE_DE_MESSAGES = {
   "waves.leaderboard.timeline.nextWinner": "Nächster Gewinner",
   "waves.leaderboard.timeline.nextWinnerIn": "Nächster Gewinner in {countdown}",
   "waves.leaderboard.timeline.unit.day.one": "{count} Tag",
-  "waves.leaderboard.timeline.unit.day.other": "{count} Tage",
+  "waves.leaderboard.timeline.unit.day.other": "{count} Tagen",
   "waves.leaderboard.timeline.unit.hour.one": "{count} Stunde",
   "waves.leaderboard.timeline.unit.hour.other": "{count} Stunden",
   "waves.leaderboard.timeline.unit.minute.one": "{count} Minute",
@@ -1284,7 +1284,7 @@ export const DE_DE_MESSAGES = {
   "waves.poll.composer.validation.optionLength":
     "Optionen dürfen höchstens {max} Zeichen lang sein.",
   "waves.poll.composer.validation.uniqueOptions":
-    "Umfrageoptionen müssen eindeutig sein.",
+    "Jede Umfrageoption darf nur einmal vorkommen.",
   "waves.poll.composer.validation.futureClosingTime":
     "Wähle eine Endzeit in der Zukunft.",
   "theMemes.documentTitle": "The Memes | Sammlungen",
@@ -1316,8 +1316,8 @@ export const DE_DE_MESSAGES = {
   "theMemes.card.linkAriaLabel": "{name}, Karte #{tokenId} ansehen",
   "theMemes.card.metric.editionSize": "Editionsgröße: {value}",
   "theMemes.card.metric.collectors": "Sammler: {value}",
-  "theMemes.card.metric.unique": "Einzigartig: {value}",
-  "theMemes.card.metric.uniqueExMuseum": "Einzigartig ohne Museum: {value}",
+  "theMemes.card.metric.unique": "Verschiedene Sammler: {value}",
+  "theMemes.card.metric.uniqueExMuseum": "Verschiedene Sammler (ohne Museum): {value}",
   "theMemes.card.metric.floorPrice": "Mindestpreis: {value}",
   "theMemes.card.metric.floorPriceUnavailable": "Mindestpreis: nicht verfügbar",
   "theMemes.card.metric.highestOffer": "Höchstes Angebot: {value}",
@@ -1328,8 +1328,8 @@ export const DE_DE_MESSAGES = {
   "theMemes.sort.age": "Alter",
   "theMemes.sort.editionSize": "Editionsgröße",
   "theMemes.sort.collectors": "Sammler",
-  "theMemes.sort.uniquePercent": "% einzigartig",
-  "theMemes.sort.uniquePercentExMuseum": "% einzigartig ohne Museum",
+  "theMemes.sort.uniquePercent": "% verschiedene Sammler",
+  "theMemes.sort.uniquePercentExMuseum": "% verschiedene Sammler (ohne Museum)",
   "theMemes.sort.floorPrice": "Mindestpreis",
   "theMemes.sort.marketCap": "Marktkapitalisierung",
   "theMemes.sort.highestOffer": "Höchstes Angebot",

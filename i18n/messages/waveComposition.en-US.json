@@ -85,5 +85,8 @@
   "waveComposition.curation.example.gammaCollection": "gammaio collection token",
   "waveComposition.curation.example.gammaStacks": "gammaio Stacks NFT",
   "waveComposition.curation.example.openSeaItem": "OpenSea item",
-  "waveComposition.curation.example.openSeaAsset": "OpenSea asset"
+  "waveComposition.curation.example.openSeaAsset": "OpenSea asset",
+  "waves.composition.dropComposer.replyingTo": "Replying to {handle}",
+  "waves.composition.dropComposer.quoting": "Quoting {handle}",
+  "waves.composition.dropComposer.cancelQuote": "Cancel quote"
 }

@@ -175,6 +175,31 @@ describe("WaveLeaderboardEmptyState", () => {
     expect(screen.getByText("No drops to show")).toBeInTheDocument();
   });
 
+  it("updates the default heading, prompt and action together", () => {
+    const view = renderWithAuth(
+      <WaveLeaderboardEmptyState wave={wave} onCreateDrop={jest.fn()} />
+    );
+    try {
+      act(() => saveLanguagePreference("de-DE"));
+      expect(
+        screen.getByRole("heading", {
+          name: t("de-DE", "waves.leaderboard.empty"),
+        })
+      ).toBeVisible();
+      expect(
+        screen.getByText(t("de-DE", "waves.resultsPanel.empty.firstDropPrompt"))
+      ).toBeVisible();
+      expect(
+        screen.getByRole("button", {
+          name: t("de-DE", "waves.submissionButtonLabel.defaultDrop"),
+        })
+      ).toBeEnabled();
+    } finally {
+      view.unmount();
+      saveLanguagePreference(null);
+    }
+  });
+
   it("uses custom button label metadata in the default state", async () => {
     mockUseWaveSubmissionButtonLabelOverride.mockReturnValue("Apply");
     const onCreateDrop = jest.fn();

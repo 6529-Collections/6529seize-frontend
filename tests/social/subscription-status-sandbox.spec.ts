@@ -299,11 +299,107 @@ function coverageFor(overrides: Partial<ApiSubscriptionCoverage>) {
 }
 
 test.describe("Subscription status sandbox @auth @medium @local-only", () => {
+  // Compile the first local route before timing navigation and the French reload.
+  test.use({ devRoutes: ["/playwright/subscriptions"] });
+
   useLocalSandboxMutationGuard(
     test,
     "PLAYWRIGHT_AUTH_SANDBOX",
     "Requires the local subscription sandbox."
   );
+  test("keeps the active Subscriptions tab and top-up options in French after reloading", async ({
+    page,
+    context,
+  }, testInfo) => {
+    testInfo.skip(
+      !testInfo.project.name.startsWith("web-"),
+      "This checks the browser language preference on web profiles."
+    );
+    test.setTimeout(240000);
+    await hideNextDevOverlay(context);
+    await setSubscriptionViewer(page, true);
+    await page.clock.setFixedTime(new Date("2026-10-06T12:00:00Z"));
+    await installSubscriptionFixtures(page);
+    await page.goto("/playwright/subscriptions", {
+      waitUntil: "domcontentloaded",
+      timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+    });
+    await expect(
+      page
+        .getByRole("navigation", { name: "Identity sections" })
+        .getByRole("link", { name: "Subscriptions", exact: true })
+    ).toHaveAttribute("aria-current", "page", { timeout: RESPONSE_TIMEOUT_MS });
+    await page.evaluate(() => {
+      localStorage.setItem("6529-language-preference", "fr-FR");
+    });
+    await page.reload({
+      waitUntil: "domcontentloaded",
+      timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+    });
+    const tabs = page.getByRole("navigation", { name: "Sections d’identité" });
+    await expect(
+      tabs.getByRole("link", { name: "Abonnements", exact: true })
+    ).toHaveAttribute("aria-current", "page", { timeout: RESPONSE_TIMEOUT_MS });
+    for (const label of ["Identité", "Validateurs", "Historique"]) {
+      await expect(
+        tabs.getByRole("link", { name: label, exact: true })
+      ).toBeVisible();
+    }
+    await expectNoHorizontalOverflow(page);
+
+    if (testInfo.project.use.hasTouch) {
+      await page.setViewportSize({ width: 320, height: 680 });
+    }
+    const topUp = page
+      .getByRole("region", { name: "3 Drops financés", exact: true })
+      .getByRole("button", {
+        name: "Ajouter des fonds",
+        exact: true,
+      });
+    await expect(topUp).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await topUp.click();
+    const dialog = page.getByRole("dialog", {
+      name: "Ajouter des fonds",
+      exact: true,
+    });
+    await dialog
+      .getByRole("button", { name: "Afficher les abonnements Deep Time" })
+      .click();
+    const options = dialog.getByRole("radio", { name: /^Reste de / });
+    await expect(options).toHaveCount(6);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const rows = await options.evaluateAll((radios) =>
+      radios.map((radio) => {
+        const row = radio.closest("label");
+        const price = document.getElementById(`${radio.id}-amount`);
+        if (!row || !price || !row.contains(price)) {
+          throw new Error("Missing subscription option or amount");
+        }
+        const amount = price.getBoundingClientRect();
+        const label = row.getBoundingClientRect();
+        const beforePrice = Array.from(row.querySelectorAll("span")).filter(
+          (span) => !span.childElementCount && !price.contains(span)
+        );
+        return {
+          touchHeight: label.height,
+          fits:
+            beforePrice.length === 2 &&
+            amount.right <= label.right &&
+            beforePrice.every(
+              (span) =>
+                span.scrollWidth <= span.clientWidth + 1 &&
+                span.getBoundingClientRect().right <= amount.left
+            ),
+        };
+      })
+    );
+    for (const row of rows) {
+      expect(row.touchHeight).toBeGreaterThanOrEqual(44);
+      expect(row.fits).toBe(true);
+    }
+    await expectNoHorizontalOverflow(page);
+  });
+
   test("shows the rollover forecast and returns to a single eligibility badge at card 4", async ({
     page,
     context,

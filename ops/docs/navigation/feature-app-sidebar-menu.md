@@ -4,6 +4,8 @@
 
 In app layout, the top-left menu/avatar button opens a left drawer for
 primary navigation concepts, grouped secondary routes, and account actions.
+Use [Language](flow-navigation-entry-and-switching.md#choose-a-display-language)
+above the account controls to change the display language.
 Connected account surfaces in this drawer can show unread notification
 indicators (dot/count badges) to help account switching.
 The standalone `Museum` row appears immediately after `NFTs`, keeping the

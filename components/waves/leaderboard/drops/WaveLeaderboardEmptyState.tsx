@@ -61,20 +61,25 @@ export const WaveLeaderboardEmptyState: React.FC<
       dropRestrictionMessage={restrictionMessage}
       createDropLabel={
         customCreateDropLabel ??
-        (isQuorumWave
-          ? t(locale, "waves.submissionButtonLabel.defaultCreateProposal")
-          : undefined)
+        t(
+          locale,
+          isQuorumWave
+            ? "waves.submissionButtonLabel.defaultCreateProposal"
+            : "waves.submissionButtonLabel.defaultDrop"
+        )
       }
-      emptyTitle={
+      emptyTitle={t(
+        locale,
         isQuorumWave
-          ? t(locale, "waveResultsPanel.noProposalsToShow")
-          : undefined
-      }
-      emptyDescription={
+          ? "waveResultsPanel.noProposalsToShow"
+          : "waves.leaderboard.empty"
+      )}
+      emptyDescription={t(
+        locale,
         isQuorumWave
-          ? t(locale, "waveResultsPanel.firstProposalPrompt")
-          : undefined
-      }
+          ? "waveResultsPanel.firstProposalPrompt"
+          : "waves.resultsPanel.empty.firstDropPrompt"
+      )}
     />
   );
 };

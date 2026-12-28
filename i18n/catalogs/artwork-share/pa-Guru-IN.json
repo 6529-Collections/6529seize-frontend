@@ -1,6 +1,6 @@
 {
   "artworkShare.title": "ਕਲਾਕ੍ਰਿਤੀ ਸਾਂਝੀ ਕਰੋ",
-  "artworkShare.close": "ਕਲਾਕ੍ਰਿਤੀ ਸਾਂਝੀ ਕਰਨਾ ਬੰਦ ਕਰੋ",
+  "artworkShare.close": "ਕਲਾਕ੍ਰਿਤੀ ਸਾਂਝੀ ਕਰਨ ਵਾਲਾ ਡਾਇਲਾਗ ਬੰਦ ਕਰੋ",
   "artworkShare.captionWithArtist": "{title}\n{artist} ਵੱਲੋਂ · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
   "artworkShare.previewAlt": "{title} ਲਈ ਸਾਂਝੀ ਕਰਨ ਵਾਲੀ ਤਸਵੀਰ",
@@ -36,6 +36,6 @@
   "artworkShare.ready": "ਤਸਵੀਰ ਸਾਂਝੀ ਕਰਨ ਲਈ ਤਿਆਰ ਹੈ।",
   "saveToDevice.savedToGallery": "ਤੁਹਾਡੀ ਗੈਲਰੀ ਵਿੱਚ ਸੇਵ ਹੋ ਗਈ।",
   "saveToDevice.savedToDownloads": "ਡਾਊਨਲੋਡਜ਼ ਵਿੱਚ ਸੇਵ ਹੋ ਗਈ।",
-  "saveToDevice.failed": "ਤੁਹਾਡੇ ਫ਼ੋਨ ਵਿੱਚ ਸੇਵ ਨਹੀਂ ਹੋ ਸਕੀ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ, ਜਾਂ Share ਵਰਤੋ।",
+  "saveToDevice.failed": "ਤੁਹਾਡੇ ਫ਼ੋਨ ਵਿੱਚ ਸੇਵ ਨਹੀਂ ਹੋ ਸਕੀ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ, ਜਾਂ “ਸਾਂਝਾ ਕਰੋ” ਵਰਤੋ।",
   "saveToDevice.denied": "ਸਟੋਰੇਜ ਪਹੁੰਚ ਤੋਂ ਬਿਨਾਂ ਸੇਵ ਨਹੀਂ ਹੋ ਸਕੀ। ਆਪਣੇ ਫ਼ੋਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਇਸ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ, ਫਿਰ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
 }

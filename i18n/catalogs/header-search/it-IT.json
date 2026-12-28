@@ -39,7 +39,7 @@
   "headerSearch.results.count.one": "{count} risultato",
   "headerSearch.results.count.other": "{count} risultati",
   "headerSearch.results.queryPrefix": "per",
-  "headerSearch.results.panelLabel": "Risultati {category}",
+  "headerSearch.results.panelLabel": "Risultati: {category}",
   "headerSearch.results.status.one": "{count} risultato per \"{query}\"",
   "headerSearch.results.status.other": "{count} risultati per \"{query}\"",
   "headerSearch.recent.description": "Riprendi da dove ti eri fermato.",

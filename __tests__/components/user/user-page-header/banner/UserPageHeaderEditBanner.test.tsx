@@ -91,7 +91,7 @@ describe("UserPageHeaderEditBanner", () => {
       expect(label).not.toBe("Banner editor mode");
       expect(tabs).toHaveAccessibleName(label);
       expect(
-        screen.getByRole("tab", { name: "Gradiente", selected: true })
+        screen.getByRole("tab", { name: "Degradado", selected: true })
       ).toBeInTheDocument();
       expect(
         screen.getByRole("tab", { name: "Imagen", selected: false })

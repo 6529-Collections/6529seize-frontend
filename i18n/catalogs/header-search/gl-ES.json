@@ -39,14 +39,14 @@
   "headerSearch.results.count.one": "{count} resultado",
   "headerSearch.results.count.other": "{count} resultados",
   "headerSearch.results.queryPrefix": "para",
-  "headerSearch.results.panelLabel": "Resultados de {category}",
+  "headerSearch.results.panelLabel": "Resultados: {category}",
   "headerSearch.results.status.one": "{count} resultado para \"{query}\"",
   "headerSearch.results.status.other": "{count} resultados para \"{query}\"",
   "headerSearch.recent.description": "Retoma onde o deixaches.",
   "headerSearch.recent.title": "Buscas recentes",
   "headerSearch.scopeLabel": "Tipo de resultado",
   "headerSearch.scope.allResults": "todos os resultados",
-  "headerSearch.viewAllCategory": "Ver todas as {category}",
+  "headerSearch.viewAllCategory": "Ver todo en {category}",
   "headerSearch.profile.stats": "TDH: {tdh} - Nivel: {level}",
   "headerSearch.viewAllResults": "Ver todos os resultados"
 }

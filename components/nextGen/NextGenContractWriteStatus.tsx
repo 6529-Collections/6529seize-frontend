@@ -6,6 +6,7 @@ import "@/i18n/namespaces/nextgen-actions";
 
 import { NULL_MERKLE } from "@/constants/constants";
 import { areEqualAddresses, getTransactionLink } from "@/helpers/Helpers";
+import { localizeSanitizedError } from "@/i18n/localizeSanitizedError";
 import { sanitizeErrorForUser } from "@/utils/error-sanitizer";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -69,16 +70,13 @@ export default function NextGenContractWriteStatus(props: Readonly<Props>) {
       | { shortMessage?: unknown; details?: unknown; message?: unknown }
       | null
       | undefined;
-    if (error?.shortMessage) {
-      return error.shortMessage as ReactNode;
-    }
-    if (error?.details) {
-      return error.details as ReactNode;
-    }
-    if (error?.message) {
-      return error.message as ReactNode;
-    }
-    return sanitizeErrorForUser(props.error);
+    const message = [error?.shortMessage, error?.details, error?.message].find(
+      (value) => typeof value === "string" && value.trim() !== ""
+    );
+    return localizeSanitizedError(
+      locale,
+      sanitizeErrorForUser(message ?? props.error)
+    );
   }
 
   function getStatusMessage() {

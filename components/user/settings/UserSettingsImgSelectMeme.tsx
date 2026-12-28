@@ -75,9 +75,9 @@ export default function UserSettingsImgSelectMeme({
           aria-controls={isOpen ? "meme-search-results" : undefined}
           autoComplete="off"
           placeholder={t(locale, "common.search")}
-          className={`tw-block tw-min-h-11 tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-py-3 tw-pl-11 tw-pr-4 tw-text-left tw-text-base tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-ring-1 tw-ring-inset tw-transition-colors tw-duration-150 tw-ease-out placeholder:tw-text-iron-500 hover:tw-ring-white/15 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-inset focus:tw-ring-primary-400 motion-reduce:tw-transition-none sm:tw-leading-6 ${compact ? "tw-bg-white/[0.025] tw-ring-white/[0.08]" : "tw-bg-iron-900 tw-shadow-inner tw-ring-white/10"}`}
+          className={`tw-block tw-min-h-11 tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-py-3 tw-pe-4 tw-ps-11 tw-text-start tw-text-base tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-ring-1 tw-ring-inset tw-transition-colors tw-duration-150 tw-ease-out placeholder:tw-text-iron-500 hover:tw-ring-white/15 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-inset focus:tw-ring-primary-400 motion-reduce:tw-transition-none sm:tw-leading-6 ${compact ? "tw-bg-white/[0.025] tw-ring-white/[0.08]" : "tw-bg-iron-900 tw-shadow-inner tw-ring-white/10"}`}
         />
-        <div className="tw-pointer-events-none tw-absolute tw-inset-y-0 tw-left-3.5 tw-flex tw-items-center">
+        <div className="tw-pointer-events-none tw-absolute tw-inset-y-0 tw-start-3.5 tw-flex tw-items-center">
           <svg
             className="tw-h-5 tw-w-5 tw-text-iron-400 tw-transition-colors tw-duration-200 group-focus-within:tw-text-primary-300"
             viewBox="0 0 24 24"
@@ -100,15 +100,21 @@ export default function UserSettingsImgSelectMeme({
           <AnimatePresence mode="wait" initial={false}>
             {isOpen && (
               <m.div
-                className="tw-absolute tw-right-0 tw-z-30 tw-mt-2 tw-w-full tw-origin-top-right tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-shadow-2xl tw-shadow-black/50"
+                className="tw-absolute tw-end-0 tw-z-30 tw-mt-2 tw-w-full tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-shadow-2xl tw-shadow-black/50"
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.2 }}
               >
                 <div className="tw-max-h-[calc(20rem_-_5vh)] tw-overflow-y-auto tw-overflow-x-hidden tw-p-1.5">
+                  <output className="tw-block tw-p-2 tw-text-sm tw-text-iron-300 empty:tw-sr-only">
+                    {memes.length > 0 && filteredMemes.length === 0
+                      ? t(locale, "common.noResults")
+                      : null}
+                  </output>
                   <ul
                     id="meme-search-results"
+                    aria-label={t(locale, "profileDisplay.controls.selectMeme")}
                     className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-p-0"
                   >
                     {filteredMemes.map((meme) => {
@@ -127,7 +133,7 @@ export default function UserSettingsImgSelectMeme({
                                 });
                               setMemeAndCloseDropdown(meme);
                             }}
-                            className="tw-flex tw-w-full tw-cursor-pointer tw-select-none tw-items-center tw-rounded-lg tw-border-0 tw-bg-transparent tw-p-2 tw-text-left tw-transition-colors tw-duration-150 focus:tw-outline-none focus-visible:tw-bg-iron-800 focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-bg-iron-800"
+                            className="tw-flex tw-w-full tw-cursor-pointer tw-select-none tw-items-center tw-rounded-lg tw-border-0 tw-bg-transparent tw-p-2 tw-text-start tw-transition-colors tw-duration-150 focus:tw-outline-none focus-visible:tw-bg-iron-800 focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-bg-iron-800"
                           >
                             <span className="tw-relative tw-size-7 tw-flex-shrink-0 tw-overflow-hidden tw-rounded-full tw-bg-iron-800">
                               {imageUrl && (
@@ -141,7 +147,7 @@ export default function UserSettingsImgSelectMeme({
                                 />
                               )}
                             </span>
-                            <span className="tw-ml-2.5 tw-text-sm tw-font-medium tw-text-iron-100">
+                            <span className="tw-ms-2.5 tw-min-w-0 tw-text-sm tw-font-medium tw-text-iron-100 [overflow-wrap:anywhere]">
                               {`#${meme.id} ${meme.name ?? ""}`}
                             </span>
                           </button>

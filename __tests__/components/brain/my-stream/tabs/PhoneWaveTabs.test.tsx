@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import PhoneWaveTabs, {
   type PhoneWaveTab,
+  useResetWaveSectionsOpen,
   WaveSectionsOpenProvider,
 } from "@/components/brain/my-stream/tabs/PhoneWaveTabs";
 
@@ -277,6 +278,8 @@ describe("PhoneWaveTabs", () => {
     expect(screen.queryByRole("dialog", { name: "Wave sections" })).toBeNull();
   });
 
+  // Mutation check: deleting the `if (sharedOpen)` branch in PhoneWaveTabs
+  // makes this test fail on the `aria-expanded` assertion below.
   it("keeps a sheet held above the row closed after it disappears and returns", async () => {
     const props = { primaryKeys: PRIMARY_KEYS, activeKey: "chat" };
     const { rerender } = render(
@@ -295,6 +298,46 @@ describe("PhoneWaveTabs", () => {
     rerender(
       <WaveSectionsOpenProvider>
         <PhoneWaveTabs {...props} tabs={EXAMPLE_TABS} />
+      </WaveSectionsOpenProvider>
+    );
+    expect(screen.getByRole("button", { name: "More" })).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+    expect(screen.queryByRole("dialog", { name: "Wave sections" })).toBeNull();
+  });
+
+  it("resets shared sheet state when the caller stops rendering PhoneWaveTabs", async () => {
+    function ToggleRow({ hidden }: { readonly hidden: boolean }) {
+      useResetWaveSectionsOpen(hidden);
+      if (hidden) return null;
+      return (
+        <PhoneWaveTabs
+          tabs={EXAMPLE_TABS}
+          primaryKeys={PRIMARY_KEYS}
+          activeKey="chat"
+        />
+      );
+    }
+
+    const { rerender } = render(
+      <WaveSectionsOpenProvider>
+        <ToggleRow hidden={false} />
+      </WaveSectionsOpenProvider>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    await screen.findByRole("dialog", { name: "Wave sections" });
+
+    rerender(
+      <WaveSectionsOpenProvider>
+        <ToggleRow hidden={true} />
+      </WaveSectionsOpenProvider>
+    );
+    expect(screen.queryByRole("dialog", { name: "Wave sections" })).toBeNull();
+
+    rerender(
+      <WaveSectionsOpenProvider>
+        <ToggleRow hidden={false} />
       </WaveSectionsOpenProvider>
     );
     expect(screen.getByRole("button", { name: "More" })).toHaveAttribute(

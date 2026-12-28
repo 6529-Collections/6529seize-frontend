@@ -106,7 +106,9 @@ delegations for one collection scope.
 
 ## Failure and Recovery
 
-- If tables remain on `Fetching ...`, connect wallet and reload the same route.
+- When you reopen a collection, you can see the last results for the connected
+  wallet while the app checks for updates. If the first read fails, select
+  `Try Again` in the affected table.
 - If manager action clicks appear to do nothing, select one incoming
   `Delegation Managers` row first.
 - If `Batch Revoke` is disabled, select at least 2 outgoing rows.

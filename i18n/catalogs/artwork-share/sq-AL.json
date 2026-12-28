@@ -11,7 +11,7 @@
   "artworkShare.download": "Shkarko imazhin",
   "artworkShare.downloadError": "Imazhi nuk mund të shkarkohej. Provo përsëri.",
   "artworkShare.saveOrShare": "Ruaj ose shpërndaj imazhin",
-  "artworkShare.shareImage": "Shpërndaj imazhin",
+  "artworkShare.shareImage": "Ndaje imazhin",
   "artworkShare.shareError": "Shpërndarja e imazhit nuk është e disponueshme. Shkarko imazhin dhe ngarkoje në aplikacionin tënd.",
   "artworkShare.nativeShareError": "Imazhi nuk mund të shpërndahej. Provo përsëri.",
   "artworkShare.copyCaption": "Kopjo përshkrimin",
@@ -35,7 +35,7 @@
   "artworkShare.format.landscape": "Horizontal · 1,91:1",
   "artworkShare.ready": "Imazhi është gati për shpërndarje.",
   "saveToDevice.savedToGallery": "U ruajt në galerinë tënde.",
-  "saveToDevice.savedToDownloads": "U ruajt në Shkarkimet.",
-  "saveToDevice.failed": "Nuk mund të ruhej në telefonin tënd. Provo përsëri ose përdor Shpërndaj.",
+  "saveToDevice.savedToDownloads": "U ruajt te Shkarkimet.",
+  "saveToDevice.failed": "Nuk mund të ruhej në telefonin tënd. Provo përsëri ose përdor Ndaje.",
   "saveToDevice.denied": "Nuk mund të ruhej pa akses në ruajtje. Lejoje në cilësimet e telefonit tënd, pastaj provo përsëri."
 }

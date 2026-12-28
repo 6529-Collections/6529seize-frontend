@@ -89,7 +89,8 @@ export default function TDHHistoricBoostsPage() {
     () => new Set()
   );
 
-  useSetTitle("TDH Historic Boosts | Network");
+  const title = t(locale, "network.references.navigation.historicBoosts");
+  useSetTitle(`${title} | ${t(locale, "titleContext.routes.network")}`);
 
   const toggleRule = (ruleId: string) => {
     setExpandedRuleIds((current) => {

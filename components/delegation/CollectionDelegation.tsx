@@ -161,7 +161,7 @@ export default function CollectionDelegationComponent(props: Readonly<Props>) {
   }
 
   const reset = useEffectEvent((options?: { clearToast?: boolean }) => {
-    delegationReads.resetDelegationReads();
+    delegationReads.refetchDelegations();
 
     revocation.resetRevocationState();
     resetActionForms();

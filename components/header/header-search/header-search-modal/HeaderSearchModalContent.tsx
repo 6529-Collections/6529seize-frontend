@@ -257,7 +257,7 @@ function ScopedHeaderSearchModal({
     readSessionQuery(sessionQueryStorageKey)
   );
   const [debouncedValue, setDebouncedValue] = useState("");
-  const [selectedItemIndex, setSelectedItemIndex] = useState(0);
+  const [selectedItemKey, setSelectedItemKey] = useState<string | null>(null);
   const [recentSearches, setRecentSearches] = useState<string[]>(() =>
     readRecentSearches(recentQueriesStorageKey)
   );
@@ -278,7 +278,7 @@ function ScopedHeaderSearchModal({
   useDebounce(
     () => {
       setDebouncedValue(searchValue);
-      setSelectedItemIndex(0);
+      setSelectedItemKey(null);
       if (resultsPanelRef.current) resultsPanelRef.current.scrollTop = 0;
     },
     350,
@@ -607,8 +607,8 @@ function ScopedHeaderSearchModal({
                 locale={locale}
                 messagesLocale={messagesLocale}
                 inputRef={inputRef}
-                selectedItemIndex={selectedItemIndex}
-                setSelectedItemIndex={setSelectedItemIndex}
+                selectedItemKey={selectedItemKey}
+                setSelectedItemKey={setSelectedItemKey}
                 selectedCategory={selectedSearchCategory}
                 setSelectedCategory={setSelectedCategory}
                 resultsByCategory={resultsByCategory}

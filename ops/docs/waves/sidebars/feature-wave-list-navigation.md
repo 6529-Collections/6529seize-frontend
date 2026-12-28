@@ -10,8 +10,9 @@ Wave and DM rows in the left list control which thread is open.
   The list stays visible underneath. Back slides the conversation out to the right.
   Reduced Motion and browsers without snapshot support navigate directly.
   Navigation stays interactive during the transition.
-- Click the body of the active row to clear selection and return to section
-  home.
+- Selecting the same Wave again keeps it open, even while it loads. Your
+  current tab, reading position and draft stay in place.
+- Selecting the open direct message again returns you to Messages.
 - Opening a parent wave also expands its subwaves. Select the chevron before
   the wave picture to expand or collapse the list without leaving the open wave.
 - In the phone app, section headings, filters, and rows without subwave chevrons
@@ -226,8 +227,8 @@ on hover and show a dark hover surface; their resting header surface is transpar
 1. Open a waves or messages shell with the row list visible.
 2. Select an inactive row body to open that thread.
 3. The app updates the active highlight and URL together.
-4. Select the active row body again to clear selection and return to section
-   home.
+4. To see the latest Profile Wave posts on desktop, select the
+   `Profile Waves Feed` icon beside the `Waves` heading.
 5. In the native app, swiping right across wave or direct-message content also
    clears the active conversation and restores its corresponding list.
 6. Use browser back/forward to revisit row selections while keeping the list
@@ -250,7 +251,7 @@ on hover and show a dark hover surface; their resting header surface is transpar
 - `Worth Checking Out` avatars and their overlaid score shields open the wave
   on the first activation; hovering or focusing either visual shows score
   details.
-- Active-row re-click returns to `/waves` or `/messages`.
+- Selecting the open Wave again leaves its URL and browser history unchanged.
 - Native-app right swipe across conversation content returns from
   `/waves/{waveId}` to `/waves`, or `/messages/{waveId}` to `/messages`.
   A chat opened from Profile Waves Feed returns to that feed instead, restoring
@@ -262,9 +263,6 @@ on hover and show a dark hover surface; their resting header surface is transpar
   page.
 - Opening a subwave directly shows its root parent while children load, then
   expands the parent and reveals the selected subwave row.
-- On signed-out desktop web `/waves`, clearing the active row returns to
-  `/waves` and leaves the shell visible with a `Select a Wave` placeholder plus
-  a connect-wallet CTA in the thread pane.
 - Outside those shells, row click performs normal route navigation into the
   selected thread.
 
@@ -300,6 +298,13 @@ on hover and show a dark hover surface; their resting header surface is transpar
 
 ## Failure and Recovery
 
+- In Profile Waves Feed, placeholder cards appear while the first posts load.
+  Screen readers can announce the loading status. If a request for the first
+  posts stalls for 20 seconds and no feed is cached, the feed offers `Retry`.
+  `No profile posts yet` means the feed loaded and has no posts to show.
+- If you see `Couldn’t load profile posts`, select `Retry` to load the feed
+  again. Keyboard focus returns to `Latest From Profile Waves`. While a
+  request is in progress, you can’t start another retry.
 - If the selected thread no longer resolves, the app returns to section home
   (`/waves` or `/messages`).
 - While direct-linked subwave children are loading, the parent row remains the

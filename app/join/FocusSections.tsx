@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/join-6529";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";

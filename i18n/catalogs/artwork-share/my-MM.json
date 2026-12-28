@@ -1,7 +1,7 @@
 {
   "artworkShare.title": "အနုပညာလက်ရာကို မျှဝေပါ",
   "artworkShare.close": "အနုပညာလက်ရာ မျှဝေခြင်းကို ပိတ်ပါ",
-  "artworkShare.captionWithArtist": "{title}\n{artist} ရေးဆွဲသည် · {collection}\n{url}",
+  "artworkShare.captionWithArtist": "{title}\n{artist} ဖန်တီးသည် · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
   "artworkShare.previewAlt": "{title} အတွက် မျှဝေရန် ပုံ",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
@@ -36,6 +36,6 @@
   "artworkShare.ready": "ပုံကို မျှဝေရန် အသင့်ဖြစ်ပါပြီ။",
   "saveToDevice.savedToGallery": "သင့်ပြခန်းတွင် သိမ်းဆည်းပြီးပါပြီ။",
   "saveToDevice.savedToDownloads": "Downloads တွင် သိမ်းဆည်းပြီးပါပြီ။",
-  "saveToDevice.failed": "သင့်ဖုန်းတွင် မသိမ်းနိုင်ပါ။ ထပ်စမ်းကြည့်ပါ သို့မဟုတ် Share ကို အသုံးပြုပါ။",
+  "saveToDevice.failed": "သင့်ဖုန်းတွင် မသိမ်းနိုင်ပါ။ ထပ်စမ်းကြည့်ပါ သို့မဟုတ် “မျှဝေပါ” ကို အသုံးပြုပါ။",
   "saveToDevice.denied": "သိုလှောင်မှု ခွင့်ပြုချက်မရှိဘဲ မသိမ်းနိုင်ပါ။ သင့်ဖုန်း၏ ဆက်တင်များတွင် ခွင့်ပြုပြီးနောက် ထပ်စမ်းကြည့်ပါ။"
 }

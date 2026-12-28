@@ -2040,6 +2040,66 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     ).toBeFocused();
   });
 
+  for (const [locale, editLabel, aboutLabel, statementLabel] of [
+    ["ar", "تعديل الملف الشخصي", "نبذة", "النبذة"],
+    ["he-IL", "עריכת פרופיל", "אודות", "הצהרת אודות"],
+    ["fa-IR", "ویرایش پروفایل", "درباره", "بیانیه «درباره»"],
+    ["ur-PK", "پروفائل میں ترمیم کریں", "تعارف", "تعارفی بیان"],
+  ] as const) {
+    test.describe(`Profile editing in ${locale}`, () => {
+      test.use({ locale, reducedMotion: "reduce" });
+
+      test("keeps the owner menu aligned and usable with a keyboard in a narrow RTL window", async ({
+        page,
+        baseURL,
+        isMobile,
+      }) => {
+        test.skip(isMobile, "The narrow desktop window uses the field menu.");
+        await seedSession(page);
+        await installStatements(page, getSandboxApiOrigin(baseURL));
+        await installHostedWalletReads(page);
+        await finishHostedWalletInitialization(page, () =>
+          page.goto("/playwright")
+        );
+        const edit = page.getByRole("button", { name: editLabel, exact: true });
+        await expect(edit).toBeVisible({
+          timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+        });
+        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+        await page.setViewportSize({ width: 600, height: 850 });
+        await edit.press("Enter");
+        const about = page.getByRole("button", {
+          name: aboutLabel,
+          exact: true,
+        });
+        await expect(about).toBeVisible();
+        await expect(about).toHaveCSS("text-align", /^(start|right)$/);
+        const arrow = await about.evaluate((row) => {
+          const icon = row.lastElementChild;
+          if (!(icon instanceof SVGSVGElement))
+            throw new Error("Missing chevron");
+          const style = getComputedStyle(icon);
+          return {
+            mirrored:
+              style.transform !== "none" &&
+              new DOMMatrixReadOnly(style.transform).m11 < 0,
+            inset: Number.parseFloat(style.marginInlineEnd),
+          };
+        });
+        expect(arrow.mirrored).toBe(true);
+        expect(arrow.inset).toBeGreaterThan(0);
+        await about.press("Enter");
+        await expect(
+          page.getByRole("textbox", { name: statementLabel, exact: true })
+        ).toBeVisible();
+        await expectNoHorizontalOverflow(page);
+        await page.keyboard.press("Escape");
+        await expect(edit).toBeFocused();
+      });
+    });
+  }
+
   test("uses the existing field menu in narrow desktop windows", async ({
     page,
     isMobile,
@@ -2469,6 +2529,10 @@ test.describe("Profile editing @auth @medium @local-only", () => {
           scale: "css",
         });
         await search.fill("Fixture");
+        const noMatches = page.getByRole("status").filter({
+          hasText: "No results",
+        });
+        await expect(noMatches).toHaveCount(0);
         release?.();
         const meme = page.getByRole("button", {
           name: "#1 Fixture Meme",
@@ -2476,6 +2540,12 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         });
         await expect(meme).toBeVisible();
         await expect(search).toHaveValue("Fixture");
+        await search.fill("Missing fixture");
+        await expect(noMatches).toBeVisible();
+        await expect(search).toBeFocused();
+        await search.fill("Fixture");
+        await expect(noMatches).toHaveCount(0);
+        await expect(meme).toBeVisible();
         await meme.click();
         await expect(meme).toHaveCount(0);
         await expect(

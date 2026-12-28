@@ -61,7 +61,9 @@ const TimeWeightedToggle = memo(
               >
                 <span
                   className={`tw-pointer-events-none tw-inline-block tw-size-4 tw-transform tw-rounded-full tw-bg-iron-50 tw-shadow tw-ring-0 tw-transition tw-duration-200 tw-ease-in-out motion-reduce:tw-transition-none ${
-                    enabled ? "tw-translate-x-[18px]" : "tw-translate-x-0"
+                    enabled
+                      ? "tw-translate-x-[18px] rtl:-tw-translate-x-[18px]"
+                      : "tw-translate-x-0"
                   }`}
                 />
               </span>

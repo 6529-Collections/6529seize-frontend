@@ -339,6 +339,19 @@ describe("CreateWaveGroupSearchField", () => {
     );
   });
 
+  it("reserves inline space for the group label, search icon and clear action", () => {
+    renderSearchField({ selectedGroup: groups[0] });
+    const input = screen.getByRole("combobox", { name: "Search groups..." });
+    const label = screen.getByText("Search groups...", { selector: "label" });
+    const clear = screen.getByRole("button", { name: "Clear selected group" });
+
+    expect(input).toHaveClass("tw-ps-10", "tw-pe-10");
+    expect(input.parentElement?.querySelector("svg")).toHaveClass("tw-start-3");
+    expect(clear).toHaveClass("tw-end-2.5");
+    expect(label).toHaveClass("tw-start-1", "tw-ms-7", "rtl:tw-origin-right");
+    expect(label).not.toHaveClass("rtl:peer-focus:tw-translate-x-1/4");
+  });
+
   it("opens on focus, renders results, and selects with keyboard", async () => {
     const user = userEvent.setup();
     const { onSelect } = renderSearchField();

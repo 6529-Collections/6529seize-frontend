@@ -83,10 +83,14 @@ export default function BookmarksPage() {
       </div>
     );
   } else {
-    statusMessage = t(
-      locale,
-      query.isError ? errorMessageKey : "bookmarks.loaded"
-    );
+    if (query.isFetchingNextPage) {
+      statusMessage = t(locale, "bookmarks.loading");
+    } else {
+      statusMessage = t(
+        locale,
+        query.isError ? errorMessageKey : "bookmarks.loaded"
+      );
+    }
     content = (
       <div className="tw-space-y-5">
         {drops.map((drop) => (
@@ -107,6 +111,7 @@ export default function BookmarksPage() {
               type="button"
               className={buttonClass}
               disabled={query.isFetchingNextPage}
+              aria-busy={query.isFetchingNextPage}
               onClick={() => {
                 void query.fetchNextPage();
               }}
@@ -130,7 +135,7 @@ export default function BookmarksPage() {
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="tw-m-0 tw-text-2xl tw-font-semibold tw-text-iron-50"
+          className="tw-m-0 tw-rounded-lg tw-text-2xl tw-font-semibold tw-text-iron-50 focus:tw-outline focus:tw-outline-2 focus:tw-outline-offset-2 focus:tw-outline-primary-300"
         >
           {t(locale, "bookmarks.title")}
         </h1>

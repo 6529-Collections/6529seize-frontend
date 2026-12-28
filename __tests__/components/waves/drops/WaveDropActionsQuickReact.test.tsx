@@ -3,6 +3,7 @@ import WaveDropActionsQuickReact from "@/components/waves/drops/WaveDropActionsQ
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useDropReaction } from "@/hooks/drops/useDropReaction";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 jest.mock("@/hooks/drops/useDropReaction", () => ({
   useDropReaction: jest.fn(),
@@ -46,6 +47,37 @@ beforeEach(() => {
     react: jest.fn(async () => undefined),
   });
 });
+
+it.each([false, true])(
+  "reacts from the keyboard without submitting a parent form (mobile=%s)",
+  async (isMobile) => {
+    const user = userEvent.setup();
+    const react = jest.fn(async () => undefined);
+    const submit = jest.fn();
+    mockedUseDropReaction.mockReturnValue({
+      canReact: true,
+      hasReactionSession: true,
+      react,
+    });
+
+    render(
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <WaveDropActionsQuickReact drop={drop} isMobile={isMobile} />
+      </form>
+    );
+    const button = screen.getByRole("button", { name: /^React with / });
+    button.focus();
+    await user.keyboard(" ");
+    expect(react).toHaveBeenCalledTimes(1);
+    expect(react).toHaveBeenCalledWith(":+1:");
+    expect(submit).not.toHaveBeenCalled();
+  }
+);
 
 it("reports an enabled mobile quick reaction without waiting for the request", () => {
   const react = jest.fn(() => new Promise<void>(() => undefined));

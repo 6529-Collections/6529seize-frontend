@@ -42,6 +42,31 @@ beforeEach(() => {
   window.history.replaceState({}, "", "/");
 });
 
+it("aligns the disclosure to the reading direction and opens from the keyboard", async () => {
+  const user = userEvent.setup();
+  render(
+    <div dir="rtl">
+      <Panel />
+    </div>
+  );
+  const opener = screen.getByRole("button", { name: "Subscription History" });
+  expect(opener).toHaveClass("tw-text-start");
+  expect(opener.lastElementChild).toHaveClass(
+    "max-md:tw-ms-auto",
+    "rtl:-tw-scale-x-100"
+  );
+  expect(opener).toHaveAttribute("aria-expanded", "false");
+  opener.focus();
+  await user.keyboard("{Enter}");
+  const sheet = await screen.findByRole("dialog", {
+    name: "Subscription History",
+  });
+  expect(opener).toHaveAttribute("aria-expanded", "true");
+  expect(opener).toHaveAttribute("aria-controls", sheet.id);
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(opener).toHaveFocus());
+});
+
 it("opens a named sheet, retains its content on close, and restores focus", async () => {
   const user = userEvent.setup();
   render(<Panel />);

@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/world-time-zones";
 import type { ReactNode } from "react";
 
 import type { SupportedLocale } from "@/i18n/locales";

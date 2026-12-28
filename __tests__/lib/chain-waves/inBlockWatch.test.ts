@@ -416,6 +416,71 @@ describe("following writes a block took", () => {
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
+  it("keeps an already-final vote once without a move, poll or longer lifetime", async () => {
+    const watch = loadWatch();
+    const moves = jest.fn();
+    const stop = watch.subscribeInBlock(moves);
+    const keptKey = "6529.chainWaves.keptVotes.v1";
+    const now = Date.now();
+    const follow = () =>
+      watch.followInBlock(
+        TX,
+        "VoteSet",
+        now + 60_000,
+        { status: "final", height: 100 },
+        { wallet: "0xAaAA", scope: "drop-1", amount: 5 }
+      );
+    follow();
+    await tick();
+    follow();
+
+    expect(JSON.parse(localStorage.getItem(keptKey) ?? "[]")).toEqual([
+      {
+        txId: TX,
+        dropId: "drop-1",
+        amount: 5,
+        wallet: "0xaaaa",
+        seenAt: now,
+        until: now + 10 * 60 * 1000,
+      },
+    ]);
+    await expect(watch.inBlockOutcome(TX)).resolves.toBe("final");
+    expect(watch.followedInBlock()).toEqual([]);
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(localStorage.getItem(MOVES_KEY)).toBeNull();
+    expect(mockReadTx).not.toHaveBeenCalled();
+    expect(moves).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it("never keeps refusals, incomplete votes or other writes as final votes", () => {
+    const watch = loadWatch();
+    const about = { wallet: "0xaaaa", scope: "drop-1", amount: 5 };
+    const status = { status: "final", height: 100 } as const;
+    watch.followInBlock(
+      TX,
+      "VoteSet",
+      2_000,
+      { status: "failed", height: 100 },
+      about
+    );
+    watch.followInBlock(TX, "VoteSet", 2_000, { status: "final" }, about);
+    watch.followInBlock(TX, "VoteSet", 2_000, status, {
+      ...about,
+      wallet: null,
+    });
+    watch.followInBlock(TX, "VoteSet", 2_000, status, {
+      ...about,
+      amount: null,
+    });
+    watch.followInBlock(TX, "VoteSet", 2_000, status, {
+      ...about,
+      scope: null,
+    });
+    watch.followInBlock(TX, "SubmissionCreate", 2_000, status, about);
+    expect(localStorage.getItem("6529.chainWaves.keptVotes.v1")).toBeNull();
+  });
+
   it("keeps what the page says a write is about", () => {
     const watch = loadWatch();
     watch.followInBlock(

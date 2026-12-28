@@ -34,7 +34,6 @@ import {
 import emmaSnapshotsMessages from "@/i18n/messages/emmaSnapshots.en-US.json";
 import aboutMessages from "@/i18n/messages/about.en-US.json";
 import homeNewcomerMessages from "@/i18n/messages/homeNewcomer.en-US.json";
-import join6529Messages from "@/i18n/messages/join6529.en-US.json";
 import identityGettingStartedMessages from "@/i18n/messages/identityGettingStarted.en-US.json";
 import pageMetadataMessages from "@/i18n/messages/pageMetadata.en-US.json";
 import toolsMessages from "@/i18n/messages/tools.en-US.json";
@@ -42,7 +41,6 @@ import utcScheduleMessages from "@/i18n/messages/utcSchedule.en-US.json";
 import identityMoveMessages from "@/i18n/messages/identityMove.en-US.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.en-US.json";
 import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.en-US.json";
-import worldTimeZonesMessages from "@/i18n/messages/worldTimeZones.en-US.json";
 import wavesRightPanelMessages from "@/i18n/messages/wavesRightPanel.en-US.json";
 import wavesMoveMessages from "@/i18n/messages/wavesMove.en-US.json";
 import { QR_SCANNER_MESSAGES } from "@/i18n/messages/qr-scanner";
@@ -323,6 +321,7 @@ const REP_CATEGORY_MESSAGES = objectMessages("rep.categories", {
   "grant.errors.rateLimited": "Too many requests. Wait a moment before saving.",
   "grant.errors.unconfirmed":
     "We couldn’t confirm the save. Check your REP rating before trying again.",
+  "grant.errors.walletTitle": "Check your connected wallet",
   "grant.errors.connectWallet":
     "Connect a wallet linked to your profile, then try again. Your REP draft is still here.",
   "suggested.loading": "Loading active REP categories",
@@ -1376,7 +1375,7 @@ const USER_PROFILE_HEADER_MESSAGES = objectMessages("user.profileHeader", {
   "edit.upload": "Click to upload",
   "edit.uploadPictureFile": "Upload image",
   "edit.dragDrop": "or drag and drop",
-  "edit.coverFormats": "JPEG, JPG, PNG, GIF — max 2MB",
+  "edit.coverFormats": "JPEG, JPG, PNG, GIF, WebP — max 2MB",
   "edit.pictureFormats": "JPEG, JPG, PNG, GIF, WEBP",
   "edit.coverPreview": "Banner preview",
   "edit.picturePreview": "Profile image",
@@ -1540,6 +1539,7 @@ const WAVE_HEADER_MESSAGES = objectMessages("waves.header", {
   pictureEditLabel: "Edit wave picture",
   pictureEditSave: "Save",
   pictureEditTitle: "Update wave picture",
+  "postLabel.few": "Posts",
   "postLabel.inProgress": "Posting",
   "postLabel.one": "Post",
   "postLabel.other": "Posts",
@@ -3469,7 +3469,7 @@ export const EN_US_ROOT_MESSAGES = {
   "delegation.consolidation.instructions.guided":
     "Use guided setup: one transaction per wallet, in the safe order",
   "delegation.consolidation.instructions.publicLink":
-    "The link is public. Existing profile data may be combined.",
+    "Anyone can see that these wallets are linked. Existing profile data may be combined.",
   "drop.composer.image": "Image",
   "drop.composer.selectImage": "Select image",
   "drop.composer.removeImage": "Remove image",
@@ -3737,7 +3737,6 @@ export const EN_US_ROOT_MESSAGES = {
   ...DELEGATION_EXPIRY_MESSAGES,
   ...DELEGATION_REGISTER_MESSAGES,
   ...DELEGATION_SUMMARY_MESSAGES,
-  ...join6529Messages,
   ...identityGettingStartedMessages,
   "nextgen.brand": "NextGen",
   "nextgen.navigation.featured": "Featured",
@@ -4450,6 +4449,10 @@ export const EN_US_ROOT_MESSAGES = {
   "headerUserMenu.connectDevice": "Connect Device",
   "headerUserMenu.profiles": "Profiles",
   "headerUserMenu.addProfile": "Add profile",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch":
+    "This wallet isn't one of the active profile's wallets.",
   "appSidebar.openingAccountConnection": "Opening account connection",
   "appSidebar.copyAddress": "Copy wallet address",
   "appSidebar.addressCopied": "Address copied",
@@ -4525,8 +4528,8 @@ export const EN_US_ROOT_MESSAGES = {
   "home.mintSubscriptions.aboveEligibility":
     "Requested {requested} · Eligible {eligible}",
   "home.mintSubscriptions.subscriptionsCount.none": "No subscriptions",
-  "home.mintSubscriptions.subscriptionsCount.value":
-    "x{count} subscription{pluralSuffix}",
+  "home.mintSubscriptions.subscriptionsCount.one": "x{count} subscription",
+  "home.mintSubscriptions.subscriptionsCount.other": "x{count} subscriptions",
   "home.mintSubscriptions.subscriptionsLoading": "Loading subscription count",
   "home.mintSubscriptions.tooltip.connect":
     "Connect to set up subscription minting.",
@@ -4629,6 +4632,12 @@ export const EN_US_ROOT_MESSAGES = {
   "subscriptions.settings.oneDescription": "You will receive only one edition",
   "subscriptions.topUp.ios": "Top-up on 6529.io",
   "subscriptions.topUp.remaining": "Remaining {period} {number}",
+  "subscriptions.topUp.remainingEon": "Remaining Eon {number}",
+  "subscriptions.topUp.remainingEpoch": "Remaining Epoch {number}",
+  "subscriptions.topUp.remainingEra": "Remaining Era {number}",
+  "subscriptions.topUp.remainingPeriod": "Remaining Period {number}",
+  "subscriptions.topUp.remainingSeason": "Remaining SZN {number}",
+  "subscriptions.topUp.remainingYear": "Remaining Year {number}",
   "subscriptions.topUp.other": "Other",
   "subscriptions.topUp.countPlaceholder": "count",
   "subscriptions.topUp.customLabel": "Other card count",
@@ -5415,7 +5424,6 @@ export const EN_US_ROOT_MESSAGES = {
   ...identityMoveMessages,
   ...displayTimeZoneMessages,
   ...shareDropsImageMessages,
-  ...worldTimeZonesMessages,
   ...ABOUT_TECH_MESSAGES,
   ...REVIEWBOT_USAGE_MESSAGES,
   ...REMEMES_DETAIL_MESSAGES,

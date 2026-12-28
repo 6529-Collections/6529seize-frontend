@@ -1,6 +1,6 @@
 {
   "artworkShare.title": "કલાકૃતિ શેર કરો",
-  "artworkShare.close": "કલાકૃતિ શેરિંગ બંધ કરો",
+  "artworkShare.close": "કલાકૃતિ શેર કરવાની વિન્ડો બંધ કરો",
   "artworkShare.captionWithArtist": "{title}\n{artist} દ્વારા · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
   "artworkShare.previewAlt": "{title} માટે શેર કરવાની છબી",
@@ -36,6 +36,6 @@
   "artworkShare.ready": "છબી શેર કરવા તૈયાર છે.",
   "saveToDevice.savedToGallery": "તમારી ગૅલેરીમાં સાચવ્યું.",
   "saveToDevice.savedToDownloads": "ડાઉનલોડ્સમાં સાચવ્યું.",
-  "saveToDevice.failed": "તમારા ફોનમાં સાચવી શકાયું નથી. ફરી પ્રયાસ કરો, અથવા શેર વાપરો.",
+  "saveToDevice.failed": "તમારા ફોનમાં સાચવી શકાયું નથી. ફરી પ્રયાસ કરો, અથવા “શેર કરો” વાપરો.",
   "saveToDevice.denied": "સ્ટોરેજ ઍક્સેસ વિના સાચવી શકાયું નથી. તમારા ફોનની સેટિંગ્સમાં તેને મંજૂરી આપો, પછી ફરી પ્રયાસ કરો."
 }

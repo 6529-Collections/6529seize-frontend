@@ -1,7 +1,7 @@
 {
   "artworkShare.title": "కళాకృతిని షేర్ చేయండి",
   "artworkShare.close": "కళాకృతి షేరింగ్‌ను మూసివేయండి",
-  "artworkShare.captionWithArtist": "{title}\n{artist} ద్వారా · {collection}\n{url}",
+  "artworkShare.captionWithArtist": "{title}\n{artist} రచన · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
   "artworkShare.previewAlt": "{title} కోసం షేర్ చేయడానికి చిత్రం",
   "artworkShare.imageDetails": "PNG · {width} × {height}",

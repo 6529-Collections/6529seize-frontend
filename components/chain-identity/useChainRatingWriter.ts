@@ -13,6 +13,7 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { formatFake6529 } from "./chainAmount";
+import type { ChainRatingProgress } from "./chainRatingProgress";
 import { fetchChainRuleVersion } from "./chainRuleVersion";
 import {
   CHAIN_RATING_ALLOWANCE_KEY,
@@ -58,12 +59,29 @@ export async function refreshRatings(
 }
 
 /**
+ * A rating's progress toast. Its words load with the first rating, not with
+ * the page; when they can't load the rating goes ahead without them.
+ */
+async function ratingProgress(
+  locale: SupportedLocale
+): Promise<ChainRatingProgress | null> {
+  try {
+    const { startChainRatingProgress } = await import("./chainRatingProgress");
+    return startChainRatingProgress(locale);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Writes REP and NIC on the 6529 Network once identities have moved there
  * and this build has the chain flows on; null before that, so 6529.io's own
  * rating requests run. Signs with this browser's session key when the
  * identity has one and the fee is within its cap, else with the connected
- * wallet; above the cap a toast says the fee before the wallet asks. Each
- * write, done or not, refreshes what the forms show as left to give.
+ * wallet; above the cap a toast says the fee before the wallet asks. A toast
+ * follows each rating until a block holds it or it stops; the caller then
+ * says how it ended. Each write, done or not, refreshes what the forms show
+ * as left to give.
  * The wallet must be one of the signed-in identity's wallets, and a proxy
  * can't rate there (`useChainSigner`): nothing is read or signed otherwise.
  * The writer (ratingWriter.ts) loads with the first rating, so the pages
@@ -82,11 +100,14 @@ export function useChainRatingWriter(): ChainRatingWriter | null {
     }
     return async ({ matter, profile, category, amount }) => {
       const wallet = signer(config);
+      let progress: ChainRatingProgress | null = null;
       try {
-        const [ruleVersion, { writeChainRating }] = await Promise.all([
+        const [ruleVersion, { writeChainRating }, started] = await Promise.all([
           fetchChainRuleVersion(queryClient),
           import("@/lib/chain-identity/ratingWriter"),
+          ratingProgress(locale),
         ]);
+        progress = started;
         await writeChainRating(config, wallet, {
           ruleVersion,
           matter,
@@ -100,8 +121,10 @@ export function useChainRatingWriter(): ChainRatingWriter | null {
               }),
               type: "warning",
             }),
+          onStage: started?.stage,
         });
       } finally {
+        progress?.stop();
         void queryClient.invalidateQueries({
           queryKey: CHAIN_RATING_ALLOWANCE_KEY,
         });

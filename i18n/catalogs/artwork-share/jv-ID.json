@@ -3,7 +3,7 @@
   "artworkShare.close": "Tutup pambagèan karya seni",
   "artworkShare.captionWithArtist": "{title}\ndening {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
-  "artworkShare.previewAlt": "Gambar kanggo dibagèkaké {title}",
+  "artworkShare.previewAlt": "Gambar kanggo dibagèkaké: {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
   "artworkShare.preparing": "Nyiapaké gambar panjenengan…",
   "artworkShare.exportError": "Gambar ora bisa disiapaké. Panjenengan isih bisa mbagèkaké pranala utawa nyalin katrangan.",
@@ -36,6 +36,6 @@
   "artworkShare.ready": "Gambar wis siyap dibagèkaké.",
   "saveToDevice.savedToGallery": "Wis disimpen ing galeri panjenengan.",
   "saveToDevice.savedToDownloads": "Wis disimpen ing Downloads.",
-  "saveToDevice.failed": "Ora bisa nyimpen ing telpun panjenengan. Coba manèh, utawa gunakna Share.",
+  "saveToDevice.failed": "Ora bisa nyimpen ing telpun panjenengan. Coba manèh, utawa gunakna “Bagikake”.",
   "saveToDevice.denied": "Ora bisa nyimpen tanpa aksès panyimpenan. Idinké ing setèlan telpun panjenengan, banjur coba manèh."
 }

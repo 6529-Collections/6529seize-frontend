@@ -85,7 +85,7 @@
   "waves.sidebar.rightPanel.configuration.curations.unavailableGroup": "Unavailable group",
   "waves.sidebar.rightPanel.configuration.deleteChatHistory.button": "Delete all my messages from this wave",
   "waves.sidebar.rightPanel.configuration.deleteChatHistory.modalTitle": "Delete all your messages?",
-  "waves.sidebar.rightPanel.configuration.deleteChatHistory.modalMessage": "Your existing chat messages will be deleted from this wave, except the current pinned message you authored. Submission drops and messages sent after deletion starts are kept. This is irreversible. Keep this view open until deletion finishes.",
+  "waves.sidebar.rightPanel.configuration.deleteChatHistory.modalMessage": "Your existing chat messages will be deleted from this wave, except the current pinned message you authored. All your submission drops are kept. Chat messages sent after deletion starts are also kept. This is irreversible. Keep this view open until deletion finishes.",
   "waves.sidebar.rightPanel.configuration.deleteChatHistory.confirm": "Yes, delete my messages",
   "waves.sidebar.rightPanel.configuration.deleteChatHistory.cancel": "Cancel",
   "waves.sidebar.rightPanel.configuration.deleteChatHistory.success": "Your chat history was deleted from this wave.",

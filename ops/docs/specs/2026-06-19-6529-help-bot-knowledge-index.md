@@ -174,12 +174,16 @@ keyboard focus, and no
 repeated scroll on ordinary return or reload. Setup entered from Wave creation
 returns to that flow instead.
 
-The `navigation.language-preferences` record covers the Beta flag above the
-profile or Connect Wallet, the mobile menu, keyboard controls, the saved choice and automatic browser
-matching. It distinguishes the 12 menu choices from the five page overrides
-and explains why some text stays in English. The `navigation.sidebar` record
-covers keyboard access to `Skip to main content` on the web. Storm and voting
-records describe keyboard controls for published parts and the vote amount
+The `navigation.language-preferences` record covers the language picker above
+the profile or Connect Wallet, the mobile web menu, the native app drawer,
+dividers between writing
+systems, keyboard controls, the saved choice and automatic browser matching. It distinguishes the 76 languages
+and regional variants from the five page overrides. It also explains when
+the sidebar moves to the right and why some text stays in English.
+
+The `navigation.sidebar` record covers keyboard access to
+`Skip to main content` on the web. Storm and voting records describe
+keyboard controls for published parts and the vote amount
 and unit available to screen readers. The composer record covers focus after
 `Add title`. Block Finder and EMMA records explain keyboard selection,
 including how to inspect matching blocks and choose phase options.
@@ -351,6 +355,10 @@ its selected sort and threshold; the page link provides the same return on web.
 The Memes Quick Vote record describes its persistent top-left close below 768px,
 top-right close at wider widths, matching loading header and focus restoration.
 
+The `delegation.collection-management` record explains saved results and
+retrying a failed read. The `delegation.register-consolidation` record covers
+checking the original wallet after switching accounts during a transaction.
+
 The `delegation.wallet-checker` record covers linked-wallet reads with a
 six-counterparty cap, pair deduplication, relevant missing-reverse-link
 recommendations, waiting for the active-consolidation request, and partial
@@ -508,6 +516,10 @@ The native list keeps the `Create wave` plus button, `Search 6529` and `More`
 visible in the header. The `More` sheet contains `Profile Waves Feed` and
 `Share page`; page sharing uses the existing native share sheet. Both surfaces
 use the same feed icon and action names.
+
+The `waves.overview` record explains how to tell when Profile Waves Feed is
+loading, empty or unavailable. It covers the loading announcement, the
+`Retry` button and where keyboard focus returns after selecting it.
 
 ## Problem Statement
 

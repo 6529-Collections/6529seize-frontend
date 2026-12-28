@@ -32,6 +32,24 @@ describe("NextGenContractWriteStatus", () => {
     expect(screen.getByText("Transaction failed")).toHaveClass("tw-text-error");
   });
 
+  it.each(["shortMessage", "details", "message"])(
+    "sanitizes %s before displaying wallet feedback",
+    (field) => {
+      render(
+        <NextGenContractWriteStatus
+          isLoading={false}
+          error={{ [field]: "password diagnostic placeholder" }}
+        />
+      );
+      expect(
+        screen.getByText(t("en-US", "interface.feedback.error.authentication"))
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/diagnostic placeholder/)
+      ).not.toBeInTheDocument();
+    }
+  );
+
   it("translates receipt states without changing the transaction link", () => {
     const languages = jest.spyOn(globalThis.navigator, "languages", "get");
     try {

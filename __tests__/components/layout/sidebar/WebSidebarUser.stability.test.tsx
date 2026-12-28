@@ -163,9 +163,9 @@ it("updates signed-out and signed-in account names in the selected language", as
     setAccount(undefined, "disconnected");
     const { rerender } = render(accountUi(false));
     const connectWallet = screen.getByRole("button", {
-      name: "Conectar wallet",
+      name: "Conectar cartera",
     });
-    expect(connectWallet).toHaveTextContent("Conectar wallet");
+    expect(connectWallet).toHaveTextContent("Conectar cartera");
     setAccount("0xalice");
     rerender(accountUi());
     expect(

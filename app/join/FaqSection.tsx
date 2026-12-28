@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/join-6529";
 import type { SupportedLocale } from "@/i18n/locales";
 
 import { FaqAccordion, type FaqAccordionItem } from "./FaqAccordion";

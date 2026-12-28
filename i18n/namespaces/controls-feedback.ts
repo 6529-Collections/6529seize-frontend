@@ -22,6 +22,7 @@ export const CONTROLS_FEEDBACK_MESSAGES = registerSourceMessages({
   "controlsFeedback.group.testing": "Another group test is already running.",
   "controlsFeedback.profile.addresses": "All Addresses",
   "controlsFeedback.subscription.success": "Top Up Successful!",
+  "controlsFeedback.subscription.transactionError": "Error - {message}",
   "controlsFeedback.attachment.uploading": "Uploading...",
   "controlsFeedback.attachment.verifying": "Scanning...",
   "controlsFeedback.attachment.processing": "Finalizing...",

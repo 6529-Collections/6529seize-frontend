@@ -36,7 +36,7 @@ function CollectOrderPicker({
         >
           <span className="tw-min-w-0 tw-space-y-1">
             <span className="tw-block tw-text-sm tw-font-semibold tw-text-iron-100">
-              {marketAmount(order.total_wei, order.currency)}
+              {marketAmount(order.total_wei, order.currency, locale)}
             </span>
             <span className="tw-block tw-text-xs tw-text-iron-400">
               {t(locale, "collect.trade.orderQuantity", {

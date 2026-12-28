@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import Image from "next/image";
 import { useState } from "react";
@@ -29,6 +30,7 @@ export default function UserPageHeaderPfp({
    */
   readonly content?: ContentImageView;
 }) {
+  const locale = useBrowserLocale();
   const avatarSrc =
     profile.pfp && content?.kind !== "none"
       ? getScaledImageUri(profile.pfp, ImageScale.W_200_H_200)
@@ -36,9 +38,13 @@ export default function UserPageHeaderPfp({
   const [failedAvatarSrc, setFailedAvatarSrc] = useState<string | null>(null);
   const glassWrapperClass =
     "tw-relative tw-z-10 tw-inline-flex tw-flex-shrink-0 tw-p-0.5 tw-rounded-xl tw-bg-white/10 tw-backdrop-blur-md tw-ring-1 tw-ring-white/20 tw-shadow-2xl";
-  const alt = getUserProfileHeaderMessage("user.profileHeader.pfp.alt", {
-    name: profileLabel,
-  });
+  const alt = getUserProfileHeaderMessage(
+    locale,
+    "user.profileHeader.pfp.alt",
+    {
+      name: profileLabel,
+    }
+  );
 
   if (content?.kind === "shown") {
     return (
@@ -65,7 +71,10 @@ export default function UserPageHeaderPfp({
           }}
         >
           <p className="tw-m-0 tw-rounded tw-bg-black/60 tw-px-1 tw-text-xs tw-font-medium tw-leading-4 tw-text-iron-100">
-            {getUserProfileHeaderMessage("user.profileHeader.pfp.notShown")}
+            {getUserProfileHeaderMessage(
+              locale,
+              "user.profileHeader.pfp.notShown"
+            )}
           </p>
         </div>
       </div>

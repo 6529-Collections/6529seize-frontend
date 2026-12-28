@@ -62,6 +62,15 @@ const MEMES_MINT_PRICE_WEI = parseEther(MEMES_MINT_PRICE.toString());
 // Hash target of the notification and header top-up links.
 const TOP_UP_SECTION_ID = "profile-subscriptions-top-up";
 
+const REMAINING_MINT_KEYS = {
+  szn: "subscriptions.topUp.remainingSeason",
+  year: "subscriptions.topUp.remainingYear",
+  epoch: "subscriptions.topUp.remainingEpoch",
+  period: "subscriptions.topUp.remainingPeriod",
+  era: "subscriptions.topUp.remainingEra",
+  eon: "subscriptions.topUp.remainingEon",
+} as const;
+
 function getEthForCards(count: number): string {
   return formatEther(BigInt(Math.trunc(count)) * MEMES_MINT_PRICE_WEI);
 }
@@ -95,12 +104,15 @@ function isTopUpAmountConsistent(amountEth: string, count: number): boolean {
 }
 
 function getTopUpTransactionErrorMessage(
+  locale: MessageLocale,
   transactionError: Error | null | undefined
 ): string {
   const message = transactionError?.message
     .split("Request Arguments")[0]
     ?.trim();
-  return message ? `Error - ${message}` : "Transaction failed";
+  return message
+    ? t(locale, "controlsFeedback.subscription.transactionError", { message })
+    : t(locale, "interface.txFailed");
 }
 
 interface TopUpTransactionModalInput {
@@ -356,7 +368,7 @@ function SubscriptionTopUpForm({
     waitSendTransaction.isSuccess,
   ]);
 
-  const optionCounts: Readonly<Record<string, number>> = {
+  const optionCounts = {
     "1": 1,
     szn: remainingMintsForSeason,
     year: remainingMintsForYear,
@@ -436,10 +448,10 @@ function SubscriptionTopUpForm({
   }
 
   const sendTransactionErrorMessage = sendTransaction.error
-    ? getTopUpTransactionErrorMessage(sendTransaction.error)
+    ? getTopUpTransactionErrorMessage(locale, sendTransaction.error)
     : undefined;
   const receiptErrorMessage = waitSendTransaction.error
-    ? getTopUpTransactionErrorMessage(waitSendTransaction.error)
+    ? getTopUpTransactionErrorMessage(locale, waitSendTransaction.error)
     : undefined;
   const transactionModal = getTopUpTransactionModalState({
     locale,
@@ -503,19 +515,17 @@ function SubscriptionTopUpForm({
   };
 
   const printRemainingMints = (
-    count: number,
-    label: string,
-    value: number,
-    optionId: string
+    optionId: keyof typeof REMAINING_MINT_KEYS,
+    value: number
   ) => {
+    const count = optionCounts[optionId];
     if (count > 0) {
       return (
         <CardCountOption
           id={`subscription-top-up-${optionId}`}
           count={count}
           amountEth={getEthForCards(count)}
-          display={t(locale, "subscriptions.topUp.remaining", {
-            period: label,
+          display={t(locale, REMAINING_MINT_KEYS[optionId], {
             number: formatInteger(locale, value),
           })}
           selected={selectedOption === optionId}
@@ -548,9 +558,9 @@ function SubscriptionTopUpForm({
             setError("");
           }}
         />
-        {printRemainingMints(remainingMintsForSeason, "SZN", szn, "szn")}
-        {printRemainingMints(remainingMintsForYear, "Year", year, "year")}
-        {printRemainingMints(remainingMintsForEpoch, "Epoch", epoch, "epoch")}
+        {printRemainingMints("szn", szn)}
+        {printRemainingMints("year", year)}
+        {printRemainingMints("epoch", epoch)}
         <div className={getTopUpOptionClass(selectedOption === "other")}>
           <label
             htmlFor="subscription-top-up-other"
@@ -632,14 +642,9 @@ function SubscriptionTopUpForm({
       </button>
       <div id="subscription-top-up-deep-time" hidden={!showDeep}>
         <div className="tw-mt-2 tw-grid tw-grid-cols-1 tw-gap-2">
-          {printRemainingMints(
-            remainingMintsForPeriod,
-            "Period",
-            period,
-            "period"
-          )}
-          {printRemainingMints(remainingMintsForEra, "Era", era, "era")}
-          {printRemainingMints(remainingMintsForEon, "Eon", eon, "eon")}
+          {printRemainingMints("period", period)}
+          {printRemainingMints("era", era)}
+          {printRemainingMints("eon", eon)}
         </div>
       </div>
     </>

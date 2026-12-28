@@ -39,7 +39,7 @@
   "headerSearch.results.count.one": "{count} نتیجه",
   "headerSearch.results.count.other": "{count} نتیجه",
   "headerSearch.results.queryPrefix": "برای",
-  "headerSearch.results.panelLabel": "نتایج {category}",
+  "headerSearch.results.panelLabel": "نتایج: {category}",
   "headerSearch.results.status.one": "{count} نتیجه برای «{query}»",
   "headerSearch.results.status.other": "{count} نتیجه برای «{query}»",
   "headerSearch.recent.description": "از همان‌جا که رها کردید ادامه دهید.",

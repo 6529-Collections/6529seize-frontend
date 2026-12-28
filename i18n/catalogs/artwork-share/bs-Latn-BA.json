@@ -3,7 +3,7 @@
   "artworkShare.close": "Zatvori dijeljenje umjetničkog djela",
   "artworkShare.captionWithArtist": "{title}\nAutor: {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
-  "artworkShare.previewAlt": "Slika za dijeljenje za {title}",
+  "artworkShare.previewAlt": "Slika za dijeljenje: {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
   "artworkShare.preparing": "Priprema vaše slike…",
   "artworkShare.exportError": "Slika se nije mogla pripremiti. I dalje možete podijeliti link ili kopirati opis.",

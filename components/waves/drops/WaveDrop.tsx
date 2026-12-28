@@ -31,6 +31,7 @@ import {
   useWaveDropMobileMenu,
   withWaveDropMobileMenuProvider,
 } from "./WaveDropMobileMenuContext";
+import { useRestoreDropEditFocus } from "./useRestoreDropEditFocus";
 import { useWaveDropMobileMenuController } from "./useWaveDropMobileMenuController";
 import WaveDropRatings from "./WaveDropRatings";
 import WaveDropReactions from "./WaveDropReactions";
@@ -116,7 +117,8 @@ const WaveDropInner = ({
   const [boostAnimation, setBoostAnimation] =
     useState<BoostAnimationState | null>(null);
   const dropRef = useRef<HTMLDivElement>(null);
-  const { editingDropId, setEditingDropId } = useEditingDrop();
+  const { editingDropId, setEditingDropId, finishEditingDrop } =
+    useEditingDrop();
   const auth = useAuth();
   const hasReplySession = Boolean(canReplyFromSession(auth));
   const isEditing = editingDropId === drop.id;
@@ -129,7 +131,7 @@ const WaveDropInner = ({
     clearSuppression,
     handleClickCapture,
   } = useLongPressClickSuppression();
-  const dropUpdateMutation = useDropUpdateMutation();
+  const dropUpdateMutation = useDropUpdateMutation(drop.id);
   const isActiveDrop = activeDrop?.drop.id === drop.id;
   const isStorm = drop.parts.length > 1;
   const isDrop = drop.drop_type === ApiDropType.Participatory;
@@ -479,7 +481,7 @@ const WaveDropInner = ({
       _mentionedGroups?: ApiDropGroupMention[],
       mentionedWaves?: ApiMentionedWave[]
     ) => {
-      if (!hasReplySession) return;
+      if (!hasReplySession || dropUpdateMutation.isSaving) return;
       const updateRequest = buildDropUpdateRequest({
         drop,
         activePartIndex,
@@ -488,14 +490,11 @@ const WaveDropInner = ({
         mentionedWaves,
       });
 
-      // Optimistically close the editor
-      setEditingDropId(null);
-
-      // Execute the mutation
       dropUpdateMutation.mutate({
         dropId: drop.id,
         request: updateRequest,
         currentDrop: drop,
+        onSaved: finishEditingDrop,
       });
     },
     [
@@ -503,9 +502,11 @@ const WaveDropInner = ({
       drop,
       activePartIndex,
       dropUpdateMutation,
-      setEditingDropId,
+      finishEditingDrop,
     ]
   );
+
+  useRestoreDropEditFocus(dropRef, isEditing ? dropUpdateMutation.error : null);
 
   const handleEditCancel = useCallback(() => {
     setEditingDropId(null);
@@ -641,7 +642,7 @@ const WaveDropInner = ({
     onQuoteClick,
     setLongPressTriggered,
     isEditing,
-    isSaving: dropUpdateMutation.isPending,
+    isSaving: dropUpdateMutation.isSaving,
     handleEditSave,
     handleEditCancel,
     allowLongPress,

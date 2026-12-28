@@ -14,8 +14,11 @@ import {
 
 const HOUR_MS = 60 * 60 * 1000;
 
-export function getMemesSubmissionUrgency(endTime: number | null) {
-  const remaining = endTime === null ? 0 : endTime - Date.now();
+export function getMemesSubmissionUrgency(
+  endTime: number | null,
+  now: number = Date.now()
+) {
+  const remaining = endTime === null ? 0 : endTime - now;
   if (remaining <= 0) return null;
   if (remaining < HOUR_MS) return "under-hour";
   if (remaining < 6 * HOUR_MS) return "under-six-hours";

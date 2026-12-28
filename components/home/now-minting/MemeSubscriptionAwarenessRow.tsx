@@ -3,6 +3,7 @@
 import DotLoader from "@/components/dotLoader/DotLoader";
 import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { selectCountKey } from "@/i18n/count-key";
 import { formatNumber } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import {
@@ -168,18 +169,18 @@ function SubscriptionsCountText({
   const loadingText = t(locale, "home.mintSubscriptions.subscriptionsLoading");
 
   if (safeSubscriptionsCount !== undefined) {
-    return (
-      <>
-        {safeSubscriptionsCount === 0
-          ? t(locale, "home.mintSubscriptions.subscriptionsCount.none")
-          : t(locale, "home.mintSubscriptions.subscriptionsCount.value", {
-              count: formatNumber(locale, safeSubscriptionsCount, {
-                maximumFractionDigits: 0,
-              }),
-              pluralSuffix: safeSubscriptionsCount > 1 ? "s" : "",
-            })}
-      </>
-    );
+    if (safeSubscriptionsCount === 0) {
+      return t(locale, "home.mintSubscriptions.subscriptionsCount.none");
+    }
+    const countKey = selectCountKey(locale, safeSubscriptionsCount, {
+      one: "home.mintSubscriptions.subscriptionsCount.one",
+      other: "home.mintSubscriptions.subscriptionsCount.other",
+    });
+    return t(locale, countKey, {
+      count: formatNumber(locale, safeSubscriptionsCount, {
+        maximumFractionDigits: 0,
+      }),
+    });
   }
 
   if (loading) {

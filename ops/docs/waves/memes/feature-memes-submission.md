@@ -213,6 +213,10 @@ them happens today.
 
 ## Common Scenarios
 
+- With fewer than six hours left, the wide desktop submit button shows a
+  countdown. It updates every five minutes, then every minute in the final
+  hour. If your phone shows a clock beside `Submit`, it turns red in the
+  final hour. Focus the button with a screen reader to hear the deadline.
 - `I Agree & Continue` stays disabled until the agreement checkbox is checked.
 - Required fields in `Artwork` show visible `*` markers.
 - Filled text and select fields show success styling, including a green ring and

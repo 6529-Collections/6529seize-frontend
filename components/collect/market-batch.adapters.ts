@@ -31,11 +31,15 @@ export function marketBatchOperationView(
   operation: ApiMarketBatchOperation,
   locale: SupportedLocale
 ): CollectOrderView {
-  let amountLabel = marketAmount(operation.total_wei, operation.currency);
+  let amountLabel = marketAmount(
+    operation.total_wei,
+    operation.currency,
+    locale
+  );
   if (operation.state.toString() === "CONFIRMED") {
     const payment = operation.receipt?.payment;
     amountLabel = payment
-      ? marketAmount(payment.total_wei, payment.currency)
+      ? marketAmount(payment.total_wei, payment.currency, locale)
       : t(locale, "collect.receipt.notRecorded");
   }
   return {

@@ -3,6 +3,7 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
+import { isIdentityWallet } from "./identityWallets";
 import { ChainOperationError } from "./operation";
 import { shortWallet } from "./signers";
 
@@ -29,16 +30,6 @@ const refuse = (
     name,
     values
   );
-
-/**
- * The identity's wallets: its primary wallet and its listed wallets, the set
- * auth checks a signed-in wallet against (`isProfileForAddress`).
- */
-const walletsOf = (identity: ApiIdentity): string[] =>
-  [identity.primary_wallet, ...(identity.wallets ?? []).map((w) => w.wallet)]
-    .filter((wallet): wallet is string => typeof wallet === "string")
-    .map((wallet) => wallet.trim().toLowerCase())
-    .filter((wallet) => wallet !== "");
 
 /** The identity's handle, or what the site shows for one without a handle. */
 const nameOf = (identity: ApiIdentity): string => {
@@ -69,7 +60,7 @@ export function checkChainSigner(
       loadingIdentity ? "IDENTITY_LOADING" : "NOT_SIGNED_IN"
     );
   }
-  if (!walletsOf(identity).includes(wallet.toLowerCase())) {
+  if (!isIdentityWallet(identity, wallet)) {
     throw refuse(locale, "OTHER_IDENTITY_WALLET", {
       wallet: shortWallet(wallet),
       handle: nameOf(identity),

@@ -1,7 +1,7 @@
 {
   "artworkShare.title": "കലാസൃഷ്ടി പങ്കിടുക",
   "artworkShare.close": "കലാസൃഷ്ടി പങ്കിടൽ അടയ്ക്കുക",
-  "artworkShare.captionWithArtist": "{title}\n{artist} · {collection}\n{url}",
+  "artworkShare.captionWithArtist": "{title}\n{artist} രചിച്ചത് · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
   "artworkShare.previewAlt": "‘{title}’ പങ്കിടാനുള്ള ചിത്രം",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
@@ -36,6 +36,6 @@
   "artworkShare.ready": "ചിത്രം പങ്കിടാൻ തയ്യാറാണ്.",
   "saveToDevice.savedToGallery": "നിങ്ങളുടെ ഗാലറിയിലേക്ക് സേവ് ചെയ്തു.",
   "saveToDevice.savedToDownloads": "ഡൗൺലോഡ്സിലേക്ക് സേവ് ചെയ്തു.",
-  "saveToDevice.failed": "നിങ്ങളുടെ ഫോണിൽ സേവ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ പങ്കിടുക ഉപയോഗിക്കുക.",
+  "saveToDevice.failed": "നിങ്ങളുടെ ഫോണിൽ സേവ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ “പങ്കിടുക” ഉപയോഗിക്കുക.",
   "saveToDevice.denied": "സ്റ്റോറേജ് ആക്സസ് ഇല്ലാതെ സേവ് ചെയ്യാനായില്ല. നിങ്ങളുടെ ഫോണിന്റെ സെറ്റിംഗ്സിൽ അത് അനുവദിക്കുക, ശേഷം വീണ്ടും ശ്രമിക്കുക."
 }

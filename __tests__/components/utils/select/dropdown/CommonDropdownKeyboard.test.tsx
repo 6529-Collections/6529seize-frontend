@@ -114,6 +114,20 @@ it.each([
   expect(trigger).toHaveAttribute("aria-expanded", "false");
 });
 
+it.each([
+  { shift: false, name: "After" },
+  { shift: true, name: "Before" },
+])("tabs to $name from a pointer-opened trigger", async ({ shift, name }) => {
+  const { user, trigger, setSelected } = setup();
+  await user.click(trigger);
+  expect(trigger).toHaveFocus();
+  expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await user.tab({ shift });
+  expect(screen.getByRole("button", { name })).toHaveFocus();
+  expect(trigger).toHaveAttribute("aria-expanded", "false");
+  expect(setSelected).not.toHaveBeenCalled();
+});
+
 it("does not move focus on pointer open or reclaim it on click away", async () => {
   const { user, trigger } = setup();
   await user.click(trigger);

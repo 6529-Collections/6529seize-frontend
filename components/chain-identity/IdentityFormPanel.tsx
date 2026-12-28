@@ -19,7 +19,7 @@ const FIELD_BASE =
   "tw-block tw-w-full tw-rounded-lg tw-border-0 tw-bg-white/[0.04] tw-shadow-none tw-ring-1 tw-ring-inset tw-ring-white/[0.07] [font-family:inherit] tw-text-base sm:tw-text-sm tw-text-iron-100 tw-transition-colors tw-duration-150 placeholder:tw-text-iron-500 hover:tw-ring-white/[0.14] contrast-more:tw-ring-iron-500 contrast-more:hover:tw-ring-iron-400 contrast-more:focus:tw-ring-primary-400 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 focus-visible:tw-bg-black/40 disabled:tw-cursor-not-allowed disabled:tw-opacity-50";
 
 export const INPUT = `${FIELD_BASE} tw-h-11 tw-px-3.5 tw-py-0`;
-export const SELECT = `${FIELD_BASE} tw-relative tw-h-11 tw-cursor-pointer tw-pl-3.5 tw-pr-10 tw-py-0 tw-text-left`;
+export const SELECT = `${FIELD_BASE} tw-relative tw-h-11 tw-cursor-pointer tw-ps-3.5 tw-pe-10 tw-py-0 tw-text-start`;
 export const TEXTAREA = `${FIELD_BASE} tw-min-h-24 tw-resize-y tw-px-3.5 tw-py-3 tw-leading-6`;
 
 export default function IdentityFormPanel({

@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import type { Hex } from "viem";
 import ChainIdentitySession from "@/components/chain-identity/ChainIdentitySession";
 import { canHoldSessionKey } from "@/lib/chain-identity/sessionKey";
-import { chainGateway } from "@/lib/chain-identity/gateway";
+import { chainGateway, ChainGatewayError } from "@/lib/chain-identity/gateway";
 import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
 import {
   dropPendingSessionKey,
@@ -40,7 +40,7 @@ jest.mock("@/lib/chain-identity/operation", () => ({
   submitAndAwait: jest.fn(),
 }));
 jest.mock("@/lib/chain-identity/signers", () => ({
-  walletSigner: () => ({ keyType: 1, sign: async () => "0x5151" }),
+  walletSigner: () => ({ keyType: 1, sign: mockSign }),
 }));
 jest.mock("@/lib/chain-identity/session", () => ({
   ...jest.requireActual("@/lib/chain-identity/session"),
@@ -60,6 +60,7 @@ jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
   subscribeInBlock: jest.fn(() => () => undefined),
 }));
 
+const mockSign = jest.fn(async () => "0x5151");
 const PRINCIPAL: Hex = `0x${"aa".repeat(32)}`;
 const WALLET: Hex = `0x${"11".repeat(20)}`;
 const KEY_ID: Hex = `0x${"01".repeat(32)}`;
@@ -272,6 +273,53 @@ describe("ChainIdentitySession on the profile Control tab", () => {
     ).toBeEnabled();
     expect(submitAndAwait).not.toHaveBeenCalled();
   });
+
+  it.each(["draft", "submission"] as const)(
+    "keeps the browser key off after SIGNER_THRESHOLD during %s and asks again before retrying",
+    async (stage) => {
+      const refusal = new ChainGatewayError(
+        422,
+        "inadmissible",
+        "0x0212 SIGNER_THRESHOLD, detail 0"
+      );
+      if (stage === "draft") {
+        jest.mocked(draftOperation).mockRejectedValueOnce(refusal);
+      } else {
+        jest.mocked(submitAndAwait).mockRejectedValueOnce(refusal);
+      }
+
+      const onChanged = renderSession(null, true);
+      await enableKey();
+      const sign = { name: "Sign with wallet" };
+      if (stage === "submission") {
+        const confirm = await screen.findByRole("button", sign);
+        expect(mockSign).not.toHaveBeenCalled();
+        fireEvent.click(confirm);
+      }
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent(/^Nothing changed\./);
+      expect(alert).toHaveTextContent(
+        "The wallets that signed don't meet the signing rules for this. Its reason code is SIGNER_THRESHOLD."
+      );
+      expect(alert).not.toHaveTextContent(/reload the page/i);
+      expect(alert).not.toHaveTextContent(/detail 0|fee was still charged/);
+      expect(screen.queryByRole("button", sign)).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Turn off" })).toBeNull();
+      expect(keepPendingSessionKey).not.toHaveBeenCalled();
+      expect(promotePendingSessionKey).not.toHaveBeenCalled();
+      expect(writeOutcome).not.toHaveBeenCalled();
+      expect(onChanged).not.toHaveBeenCalled();
+
+      await enableKey();
+      expect(await screen.findByRole("button", sign)).toBeEnabled();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(planSession).toHaveBeenCalledTimes(2);
+      const attempts = stage === "draft" ? 0 : 1;
+      expect(mockSign).toHaveBeenCalledTimes(attempts);
+      expect(submitAndAwait).toHaveBeenCalledTimes(attempts);
+    }
+  );
 
   it("shows the expiry and the existing Turn off action with a key", async () => {
     renderSession(storedKey, true);

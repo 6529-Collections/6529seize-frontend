@@ -49,6 +49,8 @@ export const COMPOSER_RICH_TEXT_NODES = [
 export function ComposerEditor({
   initialConfig,
   placeholder,
+  ariaLabel = placeholder,
+  inlineEdit = false,
   onEditorState,
   transformers,
   inputProps,
@@ -58,6 +60,8 @@ export function ComposerEditor({
 }: {
   readonly initialConfig: InitialConfigType;
   readonly placeholder: string;
+  readonly ariaLabel?: string;
+  readonly inlineEdit?: boolean;
   readonly onEditorState: (state: EditorState) => void;
   readonly transformers: Transformer[];
   readonly inputProps?:
@@ -76,7 +80,7 @@ export function ComposerEditor({
               <ContentEditable
                 spellCheck
                 autoCorrect="on"
-                ariaLabel={placeholder}
+                ariaLabel={ariaLabel}
                 style={{ touchAction: "manipulation" }}
                 className={`editor-input-one-liner tw-form-input ${COMPOSER_INPUT_CLASS_NAME} tw-font-normal tw-caret-primary-400 tw-scrollbar-thin tw-scrollbar-track-iron-900 tw-scrollbar-thumb-iron-600`}
                 {...inputProps}
@@ -85,7 +89,9 @@ export function ComposerEditor({
             </div>
           }
           placeholder={
-            <span className="tw-pointer-events-none tw-absolute tw-left-[13px] tw-top-[9px] tw-block tw-max-w-[calc(100%-3.5rem)] tw-truncate tw-text-sm tw-leading-6 tw-text-iron-500">
+            <span
+              className={`tw-pointer-events-none tw-absolute tw-left-[13px] tw-top-[9px] tw-block tw-max-w-[calc(100%-3.5rem)] tw-truncate tw-text-sm tw-leading-6 ${inlineEdit ? "tw-text-iron-400" : "tw-text-iron-500"}`}
+            >
               {placeholder}
             </span>
           }
@@ -101,9 +107,10 @@ export function ComposerEditor({
         <ListPlugin />
         <PlainTextPastePlugin />
         <MarkdownShortcutPlugin transformers={transformers} />
-        <TabIndentationPlugin />
+        {/* Inline editors must let Tab reach the Save and Cancel buttons. */}
+        {!inlineEdit && <TabIndentationPlugin />}
         <LinkPlugin {...(validateUrl ? { validateUrl } : {})} />
-        <EmojiPlugin />
+        <EmojiPlugin preserveSpacing={inlineEdit} />
         {children}
       </div>
     </LexicalComposer>

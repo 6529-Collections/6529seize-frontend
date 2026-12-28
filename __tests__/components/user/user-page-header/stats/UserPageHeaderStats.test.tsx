@@ -1,5 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, waitFor } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
+import { act, render, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import React from "react";
 import UserPageHeaderStats from "@/components/user/user-page-header/stats/UserPageHeaderStats";
@@ -126,6 +128,32 @@ describe("UserPageHeaderStats", () => {
       />
     );
     expect(statsRowProps.tdhDay).toBe(expected);
+  });
+
+  it("passes the selected language to counts and dates together", async () => {
+    await loadLocaleMessages("fr-FR");
+    renderStats(
+      <UserPageHeaderStats
+        profile={
+          {
+            id: "profile-1",
+            wallets: [{ wallet: "0xa1" }],
+          } as React.ComponentProps<typeof UserPageHeaderStats>["profile"]
+        }
+        handleOrWallet="Bob"
+        followersCount={42}
+      />
+    );
+    try {
+      act(() => setLanguagePreference("fr-FR"));
+      expect(statsRowProps.locale).toBe("fr-FR");
+      expect(statsRowProps.tdhDayNames).toEqual(weekdayDateNames("fr-FR"));
+      await waitFor(() =>
+        expect(statsRowProps.raters).toEqual({ rep: 497, nic: 141 })
+      );
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("passes correct props to UserStatsRow and UserPageFollowersModal", async () => {

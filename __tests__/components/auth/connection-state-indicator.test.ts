@@ -8,13 +8,13 @@ describe("getConnectionProfileIndicator", () => {
       true,
       false,
       "authorized_only",
-      "Cuenta autorizada (monedero sin conectar)",
+      "Cuenta autorizada (cartera sin conectar)",
     ],
     [
       true,
       true,
       "authorized_connected",
-      "Cuenta autorizada y monedero conectado",
+      "Cuenta autorizada y cartera conectada",
     ],
   ] as const)(
     "translates the title without changing the connection state (%s, %s)",

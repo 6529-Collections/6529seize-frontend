@@ -155,6 +155,10 @@ it("saves the chosen classification and statement type with their network keys",
   fireEvent.click(await screen.findByRole("menuitem", { name: "Pseudonym" }));
   expect(classification).toHaveTextContent("Pseudonym");
   const type = screen.getByRole("button", { name: "Statement type X" });
+  for (const picker of [classification, type]) {
+    expect(picker).toHaveClass("tw-text-start", "tw-ps-3.5", "tw-pe-10");
+    expect(picker.querySelector("svg")).toHaveClass("tw-end-3.5");
+  }
   fireEvent.click(type);
   fireEvent.click(await screen.findByRole("menuitem", { name: "GitHub" }));
   fireEvent.change(screen.getByLabelText("Account or link"), {
@@ -558,6 +562,118 @@ it("does not sign or store an invalid website", async () => {
   expect(prepareProfileReplace).not.toHaveBeenCalled();
 });
 
+function renderWith(fields: Record<string, string>) {
+  (readCurrentProfile as jest.Mock).mockResolvedValue({
+    doc: {
+      principal: identity.principalId,
+      version: 3,
+      prev: "0x",
+      fields: new Map(Object.entries(fields)),
+    },
+    unreadable: false,
+  });
+  (prepareProfileReplace as jest.Mock).mockImplementation(
+    () => new Promise(() => undefined)
+  );
+  renderProfile();
+}
+
+it.each([false, true])(
+  "keeps text editable without image uploads and respects document pinning (%s)",
+  async (documents) => {
+    jest
+      .mocked(profileCapabilities)
+      .mockResolvedValueOnce({ images: false, documents });
+    renderWith({ bio: "Original bio" });
+    const about = await screen.findByDisplayValue("Original bio");
+    expect(
+      screen.getByText(/Network image uploads are unavailable/)
+    ).toBeVisible();
+    expect(screen.queryByLabelText("Identity picture")).toBeNull();
+    expect(screen.queryByLabelText("Banner image")).toBeNull();
+    expect(screen.getByLabelText("Banner color 1")).toBeEnabled();
+    const pin = screen.queryByRole("checkbox", { name: /Also pin/ });
+    if (documents) {
+      expect(pin).toBeEnabled();
+      expect(pin).not.toBeChecked();
+    } else {
+      expect(pin).not.toBeInTheDocument();
+    }
+
+    fireEvent.change(about, { target: { value: "Revised bio" } });
+    expect(screen.getByRole("button", { name: "Save details" })).toBeEnabled();
+    expect(pinImage).not.toHaveBeenCalled();
+    expect(prepareProfileReplace).not.toHaveBeenCalled();
+    expect(submitAndAwait).not.toHaveBeenCalled();
+  }
+);
+
+const REFUSED_FIELDS = {
+  website: "example.org",
+  avatar: "https://example.com/a.png",
+  banner1: "red",
+  banner2: "blue",
+};
+
+it("saves another edit over refused values it didn't touch", async () => {
+  renderWith(REFUSED_FIELDS);
+  const website = await screen.findByLabelText("Website");
+  await waitFor(() => expect(website).toHaveValue("example.org"));
+  fireEvent.change(screen.getByLabelText("About"), { target: { value: "gm" } });
+  expect(website).toBeValid();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(await savedBanner()).toEqual({ ...REFUSED_FIELDS, bio: "gm" });
+});
+
+it("saves a refused website emptied, and lets it be typed back unchanged", async () => {
+  renderWith({ website: "example.org" });
+  const website = await screen.findByLabelText("Website");
+  await waitFor(() => expect(website).toHaveValue("example.org"));
+  const save = screen.getByRole("button", { name: "Save details" });
+  fireEvent.change(website, { target: { value: "https:evil.com" } });
+  expect(website).toBeInvalid();
+  expect(save).toBeDisabled();
+  fireEvent.change(website, { target: { value: "example.org" } });
+  expect(website).toBeValid();
+  expect(save).toBeDisabled();
+  fireEvent.change(website, { target: { value: " " } });
+  expect(website).toBeValid();
+  expect(await savedBanner()).toEqual({ website: "" });
+});
+
+it.each([
+  ["Identity picture", "Upload picture to IPFS"],
+  ["Banner image", "Upload banner to IPFS"],
+])("shows a refused value for %s and keeps save off", async (label, upload) => {
+  renderWith({});
+  const input = await screen.findByLabelText(label);
+  await waitFor(() => expect(input).toBeEnabled());
+  jest.mocked(pinImage).mockResolvedValueOnce("https://example.com/a.png");
+  if (label === "Banner image") {
+    fireEvent.click(screen.getByRole("tab", { name: "Image" }));
+  }
+  fireEvent.change(input, { target: { files: [new File([], "a.png")] } });
+  fireEvent.click(await screen.findByRole("button", { name: upload }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "6529 could not verify the upload"
+  );
+  expect(input).toBeInvalid();
+  expect(input).toHaveAccessibleDescription(
+    /6529 could not verify the upload.*Choose a PNG/
+  );
+  expect(screen.queryByText(/Image stored\./)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
+  expect(prepareProfileReplace).not.toHaveBeenCalled();
+  const remove =
+    label === "Banner image"
+      ? "Remove network banner"
+      : "Remove network picture";
+  fireEvent.click(screen.getByRole("button", { name: remove }));
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(input).toBeValid();
+  expect(input).toHaveAccessibleDescription(/Choose a PNG/);
+});
+
 it("locks both image selectors and saving throughout an upload", async () => {
   (readCurrentProfile as jest.Mock).mockResolvedValue({
     doc: null,
@@ -587,7 +703,7 @@ it("locks both image selectors and saving throughout an upload", async () => {
   expect(banner).toBeDisabled();
   expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
   await act(async () => {
-    finish("cid");
+    finish(bannerCid);
     await upload;
   });
   expect(avatar).toBeDisabled();

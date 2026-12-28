@@ -66,6 +66,9 @@ const UnifiedWavesList: React.FC<UnifiedWavesListProps> = ({
     isFetching ||
     isAuthResolving(connectionState, fetchingProfile) ||
     (collection === "pinned" && isPinnedWavesLoading);
+  const initialLoading =
+    !isSearching && collectionFetching && waves.length === 0;
+  const loadingMore = !isSearching && isFetchingNextPage;
   const [following] = useShowFollowingWaves();
   const isJoinedFilterActive =
     following && !!connectedProfile?.handle && !activeProfileProxy;
@@ -156,6 +159,7 @@ const UnifiedWavesList: React.FC<UnifiedWavesListProps> = ({
           <UnifiedWavesListWaves
             ref={listRef}
             isLoading={collectionFetching || isFetchingNextPage}
+            announceListLoading={initialLoading || loadingMore}
             waves={waves}
             onHover={onHover}
             scrollContainerRef={scrollContainerRef}
@@ -163,10 +167,8 @@ const UnifiedWavesList: React.FC<UnifiedWavesListProps> = ({
 
           {/* Loading indicator and intersection trigger */}
           <UnifiedWavesListLoader
-            isFetching={
-              !isSearching && collectionFetching && waves.length === 0
-            }
-            isFetchingNextPage={!isSearching && isFetchingNextPage}
+            isFetching={initialLoading}
+            isFetchingNextPage={loadingMore}
           />
 
           {/* Empty state */}

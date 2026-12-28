@@ -49,7 +49,7 @@ export const ES_ES_DROP_METADATA_MESSAGES = {
   "waves.metadata.description": "Añade detalles que se incluirán en tu drop.",
   "waves.metadata.fieldName": "Nombre del campo",
   "waves.metadata.value": "Valor",
-  "waves.metadata.key": "Clave",
+  "waves.metadata.key": "Nombre",
   "waves.metadata.number": "Número",
   "waves.metadata.add": "Añadir campo",
   "waves.metadata.remove": "Eliminar el campo {number}",

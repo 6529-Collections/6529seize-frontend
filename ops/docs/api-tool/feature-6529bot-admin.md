@@ -5,7 +5,7 @@ Parent: [API Tool Index](README.md)
 ## Overview
 
 `/tools/6529bot/admin` is a private operator dashboard for the central
-`6529reviewbot` GitHub App.
+6529bot GitHub App. Its source is in [6529-reviewbot](https://github.com/6529-Collections/6529-reviewbot).
 
 The route renders on the server. It uses the existing `6529.io` wallet auth
 cookie to verify the connected operator, then calls the bot backend with

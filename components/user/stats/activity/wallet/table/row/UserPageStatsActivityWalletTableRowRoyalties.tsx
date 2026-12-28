@@ -1,6 +1,7 @@
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import { formatNumber } from "@/i18n/format";
 import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
+import { textDirection } from "@/i18n/direction";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { useId } from "react";
 import { Tooltip } from "react-tooltip";
@@ -91,10 +92,16 @@ export default function UserPageStatsActivityWalletTableRowRoyalties({
             <img
               src="/pepe-smile.png"
               className="tw-h-4 tw-w-4 tw-flex-shrink-0 tw-object-contain"
-              alt="pepe-smile"
+              alt=""
             />
           </button>
-          <Tooltip id={tooltipId} place="left" style={TOOLTIP_STYLES}>
+          <Tooltip
+            id={tooltipId}
+            place={textDirection(locale) === "rtl" ? "right" : "left"}
+            className="tw-text-start"
+            globalCloseEvents={{ escape: true }}
+            style={TOOLTIP_STYLES}
+          >
             {getContent()}
           </Tooltip>
         </>
@@ -112,10 +119,16 @@ export default function UserPageStatsActivityWalletTableRowRoyalties({
             <img
               src="/pepe-xglasses.png"
               className="tw-h-4 tw-w-4 tw-flex-shrink-0 tw-object-contain"
-              alt="pepe-xglasses"
+              alt=""
             />
           </button>
-          <Tooltip id={tooltipId} place="left" style={TOOLTIP_STYLES}>
+          <Tooltip
+            id={tooltipId}
+            place={textDirection(locale) === "rtl" ? "right" : "left"}
+            className="tw-text-start"
+            globalCloseEvents={{ escape: true }}
+            style={TOOLTIP_STYLES}
+          >
             {getContent()}
           </Tooltip>
         </>

@@ -29,7 +29,7 @@ describe("NFTImageBalanceBadge", () => {
       expect(screen.getByText("×3")).toHaveClass("tw-text-primary-300/90");
 
       rerender(<NFTImageBalanceBadge state="unseized" height={300} />);
-      expect(screen.getByText("Manquants")).toBeInTheDocument();
+      expect(screen.getByText("Pas dans la collection")).toBeInTheDocument();
       rerender(<NFTImageBalanceBadge state="error" height={300} inline />);
       expect(screen.getByText("indisponible")).toBeInTheDocument();
     } finally {

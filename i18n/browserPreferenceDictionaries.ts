@@ -12,6 +12,8 @@ import type * as CsCZDictionary from "@/i18n/messages/cs-CZ";
 import type * as DaDKDictionary from "@/i18n/messages/da-DK";
 import type * as ElGRDictionary from "@/i18n/messages/el-GR";
 import type * as GlESDictionary from "@/i18n/messages/gl-ES";
+import type * as EuESDictionary from "@/i18n/messages/eu-ES";
+import type * as LtLTDictionary from "@/i18n/messages/lt-LT";
 import type * as HiINDictionary from "@/i18n/messages/hi-IN";
 import type * as JaJPDictionary from "@/i18n/messages/ja-JP";
 import type * as KaGEDictionary from "@/i18n/messages/ka-GE";
@@ -67,6 +69,9 @@ import type * as SqALDictionary from "@/i18n/messages/sq-AL";
 import type * as TaINDictionary from "@/i18n/messages/ta-IN";
 import type * as ZuZADictionary from "@/i18n/messages/zu-ZA";
 import type * as FaIRDictionary from "@/i18n/messages/fa-IR";
+import type * as ArDictionary from "@/i18n/messages/ar";
+import type * as HeILDictionary from "@/i18n/messages/he-IL";
+import type * as UrPKDictionary from "@/i18n/messages/ur-PK";
 import type * as ZhHansDictionary from "@/i18n/messages/zh-Hans";
 import type * as ZhHantDictionary from "@/i18n/messages/zh-Hant";
 
@@ -139,6 +144,14 @@ export const preferenceDictionaries: Record<
   get "gl-ES"() {
     return (require("@/i18n/messages/gl-ES") as typeof GlESDictionary)
       .GL_ES_MESSAGES;
+  },
+  get "eu-ES"() {
+    return (require("@/i18n/messages/eu-ES") as typeof EuESDictionary)
+      .EU_ES_MESSAGES;
+  },
+  get "lt-LT"() {
+    return (require("@/i18n/messages/lt-LT") as typeof LtLTDictionary)
+      .LT_LT_MESSAGES;
   },
   get "hi-IN"() {
     return (require("@/i18n/messages/hi-IN") as typeof HiINDictionary)
@@ -339,5 +352,16 @@ export const preferenceDictionaries: Record<
   get "fa-IR"() {
     return (require("@/i18n/messages/fa-IR") as typeof FaIRDictionary)
       .FA_IR_MESSAGES;
+  },
+  get ar() {
+    return (require("@/i18n/messages/ar") as typeof ArDictionary).AR_MESSAGES;
+  },
+  get "he-IL"() {
+    return (require("@/i18n/messages/he-IL") as typeof HeILDictionary)
+      .HE_IL_MESSAGES;
+  },
+  get "ur-PK"() {
+    return (require("@/i18n/messages/ur-PK") as typeof UrPKDictionary)
+      .UR_PK_MESSAGES;
   },
 };

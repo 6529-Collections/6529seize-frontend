@@ -1,6 +1,6 @@
 {
   "artworkShare.title": "শিল্পকৰ্ম শ্বেয়াৰ কৰক",
-  "artworkShare.close": "শিল্পকৰ্ম শ্বেয়াৰ কৰা বন্ধ কৰক",
+  "artworkShare.close": "শিল্পকৰ্ম শ্বেয়াৰ কৰাৰ উইণ্ডো বন্ধ কৰক",
   "artworkShare.captionWithArtist": "{title}\n{artist}ৰ দ্বাৰা · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
   "artworkShare.previewAlt": "{title}ৰ বাবে শ্বেয়াৰৰ ছবি",
@@ -14,7 +14,7 @@
   "artworkShare.shareImage": "ছবি শ্বেয়াৰ কৰক",
   "artworkShare.shareError": "ছবি শ্বেয়াৰ কৰা উপলব্ধ নহয়। ছবিখন ডাউনলোড কৰি আপোনাৰ এপত আপলোড কৰক।",
   "artworkShare.nativeShareError": "ছবিখন শ্বেয়াৰ কৰিব পৰা নগ'ল। অনুগ্ৰহ কৰি পুনৰ চেষ্টা কৰক।",
-  "artworkShare.copyCaption": "কেপশ্যন কপি কৰক",
+  "artworkShare.copyCaption": "কেপশ্বন কপি কৰক",
   "artworkShare.copyLink": "লিংক কপি কৰক",
   "artworkShare.artworkLink": "শিল্পকৰ্মৰ লিংক",
   "artworkShare.copy": "কপি কৰক",
@@ -36,6 +36,6 @@
   "artworkShare.ready": "ছবি শ্বেয়াৰ কৰিবলৈ সাজু।",
   "saveToDevice.savedToGallery": "আপোনাৰ গেলেৰীত সংৰক্ষণ কৰা হ'ল।",
   "saveToDevice.savedToDownloads": "Downloads ত সংৰক্ষণ কৰা হ'ল।",
-  "saveToDevice.failed": "আপোনাৰ ফোনত সংৰক্ষণ কৰিব পৰা নগ'ল। পুনৰ চেষ্টা কৰক, অথবা শ্বেয়াৰ (Share) ব্যৱহাৰ কৰক।",
+  "saveToDevice.failed": "আপোনাৰ ফোনত সংৰক্ষণ কৰিব পৰা নগ'ল। পুনৰ চেষ্টা কৰক, অথবা “শ্বেয়াৰ কৰক” ব্যৱহাৰ কৰক।",
   "saveToDevice.denied": "ষ্ট'ৰেজৰ অনুমতি অবিহনে সংৰক্ষণ কৰিব পৰা নগ'ল। আপোনাৰ ফোনৰ ছেটিংছত অনুমতি দি পুনৰ চেষ্টা কৰক।"
 }

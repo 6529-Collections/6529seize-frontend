@@ -28,7 +28,7 @@
   "delegationForms.manager.register": "Address registering the sub-delegation",
   "delegationForms.next": "Next:",
   "delegationForms.notFound": "404 | PAGE NOT FOUND",
-  "delegationForms.original.tooltip": "Original Delegator of Sub Delegation - The address the delegation will be registered for",
+  "delegationForms.original.tooltip": "Your connected wallet manages the wallet shown here. You register changes on behalf of that wallet.",
   "delegationForms.previous": "Previous:",
   "delegationForms.primary.asManager": "Assign Primary Address as Delegation Manager",
   "delegationForms.primary.execute": "Address executing the Primary Address assignment",

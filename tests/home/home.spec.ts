@@ -2901,7 +2901,19 @@ test.describe("Sidebar language preference", () => {
     await englishTrigger.focus();
     await page.keyboard.press("Enter");
     await expect(automatic).toBeVisible();
-    await expect(choices.getByRole("option")).toHaveCount(72);
+    await expect(choices.getByRole("option")).toHaveCount(77);
+    const rtlLanguages = [
+      ["العربية", "ar", "اللغة العربية تجريبي", "عن 6529"],
+      ["עברית", "he-IL", "שפה עברית בטא", "אודות 6529"],
+      ["اردو", "ur-PK", "زبان اردو آزمائشی", "6529 کے بارے میں"],
+    ] as const;
+    for (const [name, locale] of rtlLanguages) {
+      const option = choices.getByRole("option", { name, exact: true });
+      await expect(option).toHaveAttribute("lang", locale);
+      await expect(
+        choices.getByRole("option", { name, exact: true }).locator("bdi")
+      ).toHaveAttribute("dir", "rtl");
+    }
     await expect(
       choices.getByRole("option", { name: "हिन्दी", exact: true })
     ).toHaveAttribute("lang", "hi-IN");
@@ -2914,6 +2926,33 @@ test.describe("Sidebar language preference", () => {
     await expect(options.nth(9)).toHaveAccessibleName("Cymraeg");
     await expect(options.nth(13)).toHaveAccessibleName("English (UK)");
     await expect(options.nth(14)).toHaveAccessibleName("English (US)");
+    await expect(options.nth(16)).toHaveAccessibleName("Euskara");
+    await expect(options.nth(26)).toHaveAccessibleName("Lietuvių");
+    const greek = choices.getByRole("option", {
+      name: "Ελληνικά",
+      exact: true,
+    });
+    const divider = await greek.evaluate((row) => {
+      const rule = row.querySelector("[data-language-divider]");
+      if (!rule) throw new Error("Expected a divider before Greek");
+      const bounds = rule.getBoundingClientRect();
+      const previous = row.previousElementSibling;
+      if (!previous) throw new Error("Expected a language before Greek");
+      return {
+        height: bounds.height,
+        width: bounds.width,
+        color: getComputedStyle(rule).backgroundColor,
+        hidden: rule.getAttribute("aria-hidden"),
+        gap:
+          row.getBoundingClientRect().top -
+          previous.getBoundingClientRect().bottom,
+      };
+    });
+    expect(divider.hidden).toBe("true");
+    expect(divider.height).toBe(1);
+    expect(divider.width).toBeGreaterThan(0);
+    expect(divider.color).not.toBe("rgba(0, 0, 0, 0)");
+    expect(divider.gap).toBeGreaterThan(1);
     await page.keyboard.press("End");
     await expect(options.last()).toHaveAccessibleName("繁體中文");
     await expect(options.last()).toBeInViewport({ ratio: 1 });
@@ -2938,6 +2977,26 @@ test.describe("Sidebar language preference", () => {
     );
 
     await englishTrigger.click();
+    for (const [name, locale, title, label] of [
+      ["Euskara", "eu-ES", "6529ri buruz", "Hizkuntza Euskara Beta"],
+      ["Lietuvių", "lt-LT", "Apie 6529", "Kalba Lietuvių Beta"],
+    ] as const) {
+      const choice = choices.getByRole("option", { name, exact: true });
+      await expect(choice).toHaveAttribute("lang", locale);
+      await expect(
+        choices.getByRole("option", { name, exact: true }).locator("svg use")
+      ).toHaveAttribute("href", "/language-flags.svg#" + locale);
+      await choice.click();
+      const trigger = page.getByRole("button", { name: label, exact: true });
+      await expect(trigger).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(
+        page.getByRole("heading", { level: 1, name: title })
+      ).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await trigger.click();
+      await expect(choice).toHaveAttribute("aria-selected", "true");
+    }
     // Uzbek moved into the Latin alphabet. Reach it by keyboard typeahead.
     await page.keyboard.press("o");
     await expect(uzbek).toBeInViewport({ ratio: 1 });
@@ -2955,7 +3014,7 @@ test.describe("Sidebar language preference", () => {
     await expect(choices).toHaveAttribute("dir", "ltr");
     await expect(choices).toHaveAttribute("lang", "uz-Latn-UZ");
     await expect(uzbek).toHaveAttribute("aria-selected", "true");
-    await expect(options.nth(29)).toHaveAccessibleName("Oʻzbekcha");
+    await expect(options.nth(31)).toHaveAccessibleName("Oʻzbekcha");
 
     const persian = choices.getByRole("option", { name: "فارسی", exact: true });
     await expect(persian).toHaveAttribute("lang", "fa-IR");
@@ -3014,6 +3073,25 @@ test.describe("Sidebar language preference", () => {
     await expect(choices).toHaveAttribute("dir", "rtl");
     await expect(choices).toHaveAttribute("lang", "fa-IR");
     await expect(persian).toHaveAttribute("aria-selected", "true");
+
+    // A new dictionary must render even when the direction stays the same.
+    for (const [name, locale, label, title] of rtlLanguages) {
+      const option = choices.getByRole("option", { name, exact: true });
+      await option.click();
+      const trigger = page.getByRole("button", { name: label, exact: true });
+      await expect(trigger).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+      await expect(trigger).toHaveAttribute("dir", "rtl");
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+      await expect(
+        page.getByRole("heading", { level: 1, name: title, exact: true })
+      ).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await trigger.click();
+      await expect(choices).toHaveAttribute("dir", "rtl");
+      await expect(choices).toHaveAttribute("lang", locale);
+      await expect(option).toHaveAttribute("aria-selected", "true");
+    }
     await expect(
       choices
         .getByRole("option", { name: "Français", exact: true })

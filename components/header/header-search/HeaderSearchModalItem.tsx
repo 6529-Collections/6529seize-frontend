@@ -325,7 +325,9 @@ export default function HeaderSearchModalItem({
 
   return (
     <div
-      onMouseEnter={() => onHover(true)}
+      onPointerMove={(event) => {
+        if (event.pointerType !== "touch") onHover(true);
+      }}
       className={`${
         isSelected
           ? "tw-bg-iron-800 tw-ring-2 tw-ring-inset tw-ring-primary-400"

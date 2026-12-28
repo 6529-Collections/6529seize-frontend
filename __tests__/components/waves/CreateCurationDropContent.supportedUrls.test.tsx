@@ -276,6 +276,7 @@ describe("CreateCurationDropContent supported URLs", () => {
           const checkbox = screen.getByRole("checkbox", {
             name: t(locale, "competitions.terms"),
           });
+          const defaultButtonName = locale === "es-ES" ? "Enviar Drop" : "Drop";
           const submitButton = screen.getByRole("button", {
             name:
               variant === "leaderboard"
@@ -283,7 +284,7 @@ describe("CreateCurationDropContent supported URLs", () => {
                     locale,
                     "waves.composition.curatedSubmission.submitToCuration"
                   )
-                : "Drop",
+                : defaultButtonName,
           });
           const requiredMessage = t(locale, "competitions.termsRequired");
           expect(requiredMessage.trim()).not.toBe("");

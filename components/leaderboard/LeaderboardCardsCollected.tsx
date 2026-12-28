@@ -18,6 +18,7 @@ import {
   formatPercentageFromCounts,
   LeaderboardCardsCollectedSort,
   useFetchLeaderboard,
+  useLeaderboardPage,
 } from "./leaderboard_helpers";
 import { LeaderboardCollector } from "./LeaderboardCollector";
 import LeaderboardFooter from "./LeaderboardDownload";
@@ -71,7 +72,7 @@ export default function LeaderboardCardsCollectedComponent(
   props: Readonly<Props>
 ) {
   const locale = useBrowserLocale();
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useLeaderboardPage(props);
   const [sort, setSort] = useState<{
     sort: LeaderboardCardsCollectedSort;
     sort_direction: SortDirection;

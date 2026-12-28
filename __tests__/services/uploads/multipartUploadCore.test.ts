@@ -192,6 +192,7 @@ describe("start request purpose", () => {
         purpose: "decision_entry",
       },
       errorMode: "structured",
+      signal: expect.any(AbortSignal),
     });
   });
 
@@ -203,6 +204,7 @@ describe("start request purpose", () => {
         endpoint: endpoints.start,
         body: { file_name: "IMG_0001.jpg", content_type: "image/jpeg" },
         errorMode: "structured",
+        signal: expect.any(AbortSignal),
       });
     }
   );
@@ -305,6 +307,7 @@ describe("multipartUploadCore MIME helpers", () => {
         parts: [{ part_no: 1, etag: "part-etag" }],
       },
       errorMode: "structured",
+      signal: expect.any(AbortSignal),
     });
     expect(onCompleting).toHaveBeenCalledTimes(1);
     expect(commonApiFetchMock).not.toHaveBeenCalled();
@@ -365,6 +368,7 @@ describe("multipartUploadCore MIME helpers", () => {
     expect(commonApiFetchMock).toHaveBeenCalledTimes(2);
     expect(commonApiFetchMock).toHaveBeenNthCalledWith(1, {
       endpoint: "drop-media/uploads/media%20upload%2F1",
+      signal: expect.any(AbortSignal),
     });
   });
 });
