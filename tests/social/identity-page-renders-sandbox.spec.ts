@@ -726,6 +726,12 @@ for (const width of WIDTHS) {
         }
         if (scenario.name === "northlight-own") {
           const main = page.getByRole("main");
+          await expect(
+            main.getByRole("button", { name: "Edit your details", exact: true })
+          ).toBeVisible();
+          await expect(
+            page.getByRole("main").locator("[data-profile-edit-trigger]")
+          ).toHaveCount(0);
           const details = page
             .getByRole("main")
             .locator("[data-header-details]");
@@ -793,8 +799,18 @@ for (const width of WIDTHS) {
               .locator("[data-profile-avatar]")
               .boundingBox(),
           ]);
-          expect(status!.x).toBeGreaterThan(avatar!.x + avatar!.width);
-          expect(status!.y).toBeLessThan(avatar!.y + avatar!.height);
+          if (width.viewport.width < 640) {
+            expect(status!.x).toBeCloseTo(avatar!.x, 1);
+            expect(status!.y - row!.y - row!.height).toBeGreaterThanOrEqual(12);
+            expect(
+              level!.y - status!.y - status!.height
+            ).toBeGreaterThanOrEqual(12);
+          } else {
+            expect(
+              status!.x - avatar!.x - avatar!.width
+            ).toBeGreaterThanOrEqual(12);
+            expect(status!.y).toBeLessThan(avatar!.y + avatar!.height);
+          }
           expect(status!.x + status!.width).toBeLessThanOrEqual(
             width.viewport.width - 16
           );
