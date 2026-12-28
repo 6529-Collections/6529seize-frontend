@@ -93,8 +93,8 @@ The profile header appears on profile routes under `/{user}` and shows:
    - Where site editing is still open, sign in directly to your profile with a
      handle. Select **Edit** beside **Preferences** on desktop or **Edit profile**
      in the banner on smaller screens.
-   - **Subscriptions** appears to the right of your profile picture when
-     available.
+   - Look for **Subscriptions** below your profile links and above your level.
+     At 640 pixels and wider, it sits to the right of your profile picture.
    - **Preferences** opens privacy, direct message, and notification settings.
      At 640 pixels and wider, it shares the row with **Subscriptions**.
      On narrower screens, the **Preferences** icon sits at the top right of
@@ -165,9 +165,9 @@ also offers a direct shortcut to add or edit an optional About statement.
 - In the app, the standard app header stays above the banner, retaining Search,
   Share page, and the usual Back or account-menu control. There is no separate
   profile Back overlay.
-- On the web and Android, your **Subscriptions** button sits beside your
-  profile picture. On phones and tablets, the status or action appears below
-  the title. The iOS app hides the button and the Subscriptions tab.
+- On the web and Android, your **Subscriptions** button shows your status
+  or next action beside the title. The iOS app hides the button and the
+  Subscriptions tab.
   **Covered** means your subscription is funded. Select
   anywhere on the button, including the checkmark, to go to the subscription
   overview. It shows the last funded Meme and its date when available.

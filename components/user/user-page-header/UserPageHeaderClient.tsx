@@ -131,19 +131,20 @@ function ProfileHeaderActionColumn({
 
   let visibilityClass = isApp ? "tw-hidden" : "tw-hidden lg:tw-flex";
   if (followHandle) visibilityClass = "tw-flex";
-  if (canManageProfilePreferences) visibilityClass = "tw-flex tw-w-full";
+  if (canManageProfilePreferences)
+    visibilityClass = "tw-contents sm:tw-flex sm:tw-w-full";
   return (
     <div
       className={`tw-col-start-2 tw-row-start-1 tw-min-w-0 tw-flex-col tw-items-end tw-gap-4 tw-justify-self-end ${isApp ? "" : "lg:tw-self-end"} ${visibilityClass}`}
     >
       <div
-        className={`tw-flex tw-w-full tw-max-w-full tw-flex-wrap tw-items-center tw-gap-2 ${canManageProfilePreferences ? "tw-justify-end" : "md:tw-w-auto md:tw-justify-end"}`}
+        className={`tw-flex tw-w-full tw-max-w-full tw-flex-wrap tw-items-center tw-gap-2 ${canManageProfilePreferences ? "tw-justify-end max-sm:tw-contents sm:max-lg:tw-flex-nowrap" : "md:tw-w-auto md:tw-justify-end"}`}
       >
         {canManageProfilePreferences && (
           <UserPageHeaderSubscriptionStatus profile={profile} layout="button" />
         )}
         {canManageProfilePreferences ? (
-          <div className="tw-hidden tw-min-w-0 tw-flex-wrap tw-items-center tw-justify-end tw-gap-2 sm:tw-flex">
+          <div className="tw-hidden tw-min-w-0 tw-flex-wrap tw-items-center tw-justify-end tw-gap-2 sm:tw-flex sm:max-lg:tw-shrink-0">
             {!isApp && editProfileButton !== null && (
               <div className="tw-hidden lg:tw-contents">
                 {editProfileButton}

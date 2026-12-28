@@ -38,7 +38,6 @@ import {
 import clsx from "clsx";
 import Link from "next/link";
 import { useId, type ComponentType, type SVGProps } from "react";
-import styles from "./UserPageHeaderSubscriptionStatus.module.css";
 import ProfileHeaderTooltipContent from "./ProfileHeaderTooltipContent";
 import {
   USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
@@ -73,50 +72,11 @@ const SUBSCRIPTIONS_TITLE_KEY = "subscriptions.coverage.header.title";
 type SubscriptionStatusLayout = "card" | "button";
 
 const BUTTON_SIZE =
-  "tw-min-h-9 tw-w-max tw-min-w-[min(100%,12.5rem)] tw-max-w-full tw-rounded-lg tw-px-2 tw-py-1 tw-text-xs tw-font-semibold max-lg:tw-min-h-11 lg:tw-px-3 [@media(any-pointer:coarse)]:tw-min-h-11";
-const BUTTON_SPACE_CLASS = `${BUTTON_SIZE} tw-inline-flex tw-items-center tw-gap-x-1.5 tw-border tw-border-solid tw-border-transparent`;
+  "tw-min-h-9 tw-min-w-0 tw-max-w-full tw-rounded-lg tw-px-2 tw-py-1 tw-text-xs tw-font-semibold max-sm:tw-col-span-full max-sm:tw-row-start-3 max-sm:tw-justify-self-start max-lg:tw-min-h-11 lg:tw-px-3 [@media(any-pointer:coarse)]:tw-min-h-11";
+const BUTTON_SPACE_CLASS = `${BUTTON_SIZE} tw-w-[12.5rem] tw-border tw-border-solid tw-border-transparent`;
 
 function topUpLabel(status: string, action: string) {
   return `${status}\u00a0· ${action}`;
-}
-
-function ButtonText({
-  locale,
-  label,
-  tone,
-}: Readonly<{
-  locale: SupportedLocale;
-  label?: string;
-  tone?: SubscriptionCoverageTone;
-}>) {
-  const topUp = getSubscriptionCoverageActionLabel(locale, "top_up", true);
-  return (
-    <span className={styles["text"]}>
-      <span>{t(locale, SUBSCRIPTIONS_TITLE_KEY)}</span>
-      <span
-        data-required={topUpLabel(
-          t(locale, "subscriptions.coverage.status.actionRequired"),
-          topUp
-        )}
-        data-low={topUpLabel(
-          t(locale, "subscriptions.coverage.status.runningLow"),
-          topUp
-        )}
-        className={styles["status"]}
-      >
-        <span className={tone && BUTTON_TONE[tone]}>{label}</span>
-      </span>
-    </span>
-  );
-}
-
-function ButtonPlaceholder({ locale }: Readonly<{ locale: SupportedLocale }>) {
-  return (
-    <span aria-hidden="true" className={styles["placeholder"]}>
-      <span className="tw-size-4 tw-shrink-0" />
-      <ButtonText locale={locale} />
-    </span>
-  );
 }
 
 function SubscriptionStatusIcon({
@@ -154,9 +114,7 @@ function SubscriptionLoading({
           BUTTON_SPACE_CLASS,
           "tw-bg-iron-900 motion-safe:tw-animate-pulse"
         )}
-      >
-        <ButtonPlaceholder locale={locale} />
-      </div>
+      />
     );
   }
   return (
@@ -176,8 +134,7 @@ function SubscriptionLoading({
 // Reserve the loading footprint during hydration without showing purchasing UI.
 function SubscriptionSpace({
   layout,
-  locale,
-}: Readonly<{ layout: SubscriptionStatusLayout; locale: SupportedLocale }>) {
+}: Readonly<{ layout: SubscriptionStatusLayout }>) {
   return (
     <div
       aria-hidden="true"
@@ -187,9 +144,7 @@ function SubscriptionSpace({
         layout === "card" && "tw-min-h-14 tw-w-full sm:tw-w-[22rem]",
         "!tw-border-transparent"
       )}
-    >
-      {layout === "button" && <ButtonPlaceholder locale={locale} />}
-    </div>
+    />
   );
 }
 
@@ -344,14 +299,27 @@ function SubscriptionButton({
         className={clsx(
           USER_PAGE_HEADER_SURFACE_CLASS,
           USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
-          BUTTON_SIZE
+          BUTTON_SIZE,
+          "tw-w-max !tw-shrink"
         )}
       >
         <Icon
           className={clsx("tw-size-4 tw-shrink-0", BUTTON_TONE[tone])}
           aria-hidden="true"
         />
-        <ButtonText locale={locale} label={label} tone={tone} />
+        <span className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-3 tw-whitespace-normal tw-text-start [overflow-wrap:anywhere]">
+          <span className="tw-max-w-[12em] tw-shrink-0">
+            {t(locale, SUBSCRIPTIONS_TITLE_KEY)}
+          </span>
+          <span
+            className={clsx(
+              "tw-relative tw-min-w-0 tw-text-balance before:tw-absolute before:tw-inset-y-0.5 before:-tw-start-1.5 before:tw-w-px before:tw-bg-iron-600 before:tw-content-['']",
+              BUTTON_TONE[tone]
+            )}
+          >
+            {label}
+          </span>
+        </span>
       </ButtonLink>
       {!touch && (
         <ProfileHeaderTooltipContent id={id} openOnClick={false}>
@@ -393,7 +361,7 @@ export default function UserPageHeaderSubscriptionStatus({
 
   if (hideNftPurchasing) {
     return reservesNftPurchasingSpace ? (
-      <SubscriptionSpace layout={layout} locale={locale} />
+      <SubscriptionSpace layout={layout} />
     ) : null;
   }
 

@@ -359,20 +359,30 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     for (const width of [320, 639, 640]) {
       await page.setViewportSize({ width, height: 850 });
       await expect(preferences).toBeVisible();
-      const [picture, button, settings] = await Promise.all([
+      const [picture, button, settings, title, action] = await Promise.all([
         avatar.boundingBox(),
         shortcut.boundingBox(),
         preferences.boundingBox(),
+        shortcut.getByText("Subscriptions", { exact: true }).boundingBox(),
+        shortcut
+          .getByText("Running low · Top up", { exact: true })
+          .boundingBox(),
       ]);
-      if (!picture || !button || !settings) {
+      if (!picture || !button || !settings || !title || !action) {
         throw new Error("Missing owner header controls");
       }
-      expect(button.x - picture.x - picture.width).toBeGreaterThanOrEqual(12);
+      expect(action.x - title.x - title.width).toBeCloseTo(12, 1);
+      expect(action.y).toBeCloseTo(title.y, 1);
       expect(button.height).toBeGreaterThanOrEqual(44);
       expect(button.x + button.width).toBeLessThanOrEqual(width - 16);
       if (width < 640) {
-        expect(settings.y + settings.height).toBeLessThan(button.y);
+        expect(settings.y + settings.height).toBeLessThan(picture.y);
+        expect(button.x).toBeCloseTo(picture.x, 1);
+        expect(button.y - picture.y - picture.height).toBeGreaterThanOrEqual(
+          12
+        );
       } else {
+        expect(button.x - picture.x - picture.width).toBeGreaterThanOrEqual(12);
         expect(settings.x - button.x - button.width).toBeCloseTo(8, 1);
         expect(settings.y + settings.height / 2).toBeCloseTo(
           button.y + button.height / 2,

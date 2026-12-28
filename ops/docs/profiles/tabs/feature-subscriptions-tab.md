@@ -59,7 +59,7 @@ On the web and Android, the tab appears after the page loads.
 - Open `/{user}/subscriptions` directly.
 - Open a profile and choose the `Subscriptions` tab.
 - On your own profile, the [Subscriptions button](../navigation/feature-header-summary.md#common-tasks)
-  beside your picture opens the overview when you see **Covered**. Select
+  opens the overview when you see **Covered**. Select
   **Plan a top up**, **Running low · Top up** or **Action required · Top up**
   to open **Top up**. The icon and text open the same section.
   Below 1024px, select **Minting settings** on the Subscriptions page to
