@@ -3,7 +3,7 @@
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import {
   createContext,
-  Fragment,
+  type ReactElement,
   type ReactNode,
   useContext,
   useEffect,
@@ -122,17 +122,12 @@ export default function IdentityFormSelect({
     if (page) page.show(null);
     else close();
   };
-  const items = options.map((option, index) => (
-    <Fragment key={option.value}>
-      {option.category && option.category !== options[index - 1]?.category && (
-        <li
-          role="presentation"
-          className="tw-px-3 tw-pb-1 tw-pt-3 tw-text-[11px] tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-400"
-        >
-          {option.category}
-        </li>
-      )}
+  const groups = new Map<string | undefined, ReactElement[]>();
+  for (const [index, option] of options.entries()) {
+    const entries = groups.get(option.category) ?? [];
+    entries.push(
       <CommonDropdownItem
+        key={option.value}
         leadingIcon={option.icon}
         item={{ value: option.value, label: option.label, key: option.value }}
         itemIdx={index}
@@ -143,8 +138,30 @@ export default function IdentityFormSelect({
         setSelected={choose}
         onKeyDown={standaloneSheet ? undefined : onItemKeyDown}
       />
-    </Fragment>
-  ));
+    );
+    groups.set(option.category, entries);
+  }
+  const items = Array.from(groups).flatMap(([category, entries]) =>
+    category ? (
+      <li key={category} role="none">
+        <div
+          aria-hidden="true"
+          className="tw-px-3 tw-pb-1 tw-pt-3 tw-text-[11px] tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-400"
+        >
+          {category}
+        </div>
+        <ul
+          role="group"
+          aria-label={category}
+          className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-0.5 tw-p-0"
+        >
+          {entries}
+        </ul>
+      </li>
+    ) : (
+      entries
+    )
+  );
 
   return (
     <div className="tw-min-w-0">
@@ -176,7 +193,10 @@ export default function IdentityFormSelect({
           aria-hidden="true"
           className={`tw-absolute tw-end-3.5 tw-top-1/2 tw-size-4 -tw-translate-y-1/2 tw-text-iron-400 tw-transition-transform motion-reduce:tw-transition-none ${isOpen ? "tw-rotate-180" : ""}`}
         />
-        <span id={`${id}-value`} className="tw-flex tw-items-center tw-gap-2">
+        <span
+          id={`${id}-value`}
+          className="tw-flex tw-min-w-0 tw-items-center tw-gap-2"
+        >
           {selected?.icon}
           <span className="tw-truncate">{selected?.label}</span>
         </span>

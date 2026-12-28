@@ -49,7 +49,7 @@ export function websitePlatform(value: string): string | undefined {
   return SOCIAL_HOSTS.get(host);
 }
 
-export function statementPlatform(statement: StatementFields): string {
+function statementPlatform(statement: StatementFields): string {
   if (
     statement.statement_group === STATEMENT_GROUP.CONTACT &&
     statement.statement_type === (STATEMENT_TYPE.WEBSITE as string)

@@ -92,29 +92,34 @@ describe("GuidanceButton", () => {
     const header = <ExampleGuidance />;
     const container = document.createElement("div");
     container.innerHTML = renderToString(header);
-    document.body.appendChild(container);
     const serverButton = within(container).getByRole("button", {
       name: "More information",
     });
     expect(serverButton).toBeDisabled();
-    render(header, { container, hydrate: true });
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "More information" })
-      ).toBeEnabled()
-    );
-    const user = userEvent.setup();
-    const button = screen.getByRole("button", {
-      name: "More information",
-    });
+    document.body.appendChild(container);
+    const hydrated = render(header, { container, hydrate: true });
+    try {
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "More information" })
+        ).toBeEnabled()
+      );
+      const user = userEvent.setup();
+      const button = screen.getByRole("button", {
+        name: "More information",
+      });
 
-    for (let cycle = 0; cycle < 3; cycle += 1) {
-      await user.click(button);
-      const tooltip = screen.getByRole("tooltip");
-      expect(tooltip).toBeVisible();
-      expect(button).toHaveAttribute("aria-describedby", tooltip.id);
-      await user.keyboard("{Escape}");
-      await expectGuidanceDismissed(button);
+      for (let cycle = 0; cycle < 3; cycle += 1) {
+        await user.click(button);
+        const tooltip = screen.getByRole("tooltip");
+        expect(tooltip).toBeVisible();
+        expect(button).toHaveAttribute("aria-describedby", tooltip.id);
+        await user.keyboard("{Escape}");
+        await expectGuidanceDismissed(button);
+      }
+    } finally {
+      hydrated.unmount();
+      container.remove();
     }
   });
 
@@ -231,19 +236,24 @@ describe("GuidanceButton", () => {
   });
 
   it("keeps focused guidance open after the pointer leaves and closes on blur", async () => {
-    const user = userEvent.setup();
-    render(<ExampleGuidance />);
-    const button = screen.getByRole("button", {
-      name: "More information",
-    });
-    await user.click(button);
-    await user.unhover(button);
-    expect(button).toHaveFocus();
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    expect(button).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("tooltip")).toBeVisible();
-    await user.tab();
-    await expectGuidanceDismissed(button);
+    jest.useFakeTimers();
+    try {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      render(<ExampleGuidance />);
+      const button = screen.getByRole("button", {
+        name: "More information",
+      });
+      await user.click(button);
+      await user.unhover(button);
+      expect(button).toHaveFocus();
+      await act(async () => jest.advanceTimersByTime(200));
+      expect(button).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByRole("tooltip")).toBeVisible();
+      await user.tab();
+      await expectGuidanceDismissed(button);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("positions the portal inside a narrow viewport and flips below a high trigger", () => {

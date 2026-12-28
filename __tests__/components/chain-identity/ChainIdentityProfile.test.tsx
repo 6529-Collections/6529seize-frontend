@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { requestDrip } from "@/lib/chain-identity/drip";
 import { submitAndAwait } from "@/lib/chain-identity/operation";
@@ -160,7 +161,10 @@ it("saves the chosen classification and statement type with their network keys",
     expect(picker.querySelector("svg")).toHaveClass("tw-end-3.5");
   }
   fireEvent.click(type);
-  fireEvent.click(await screen.findByRole("menuitem", { name: "GitHub" }));
+  const social = await screen.findByRole("group", {
+    name: "Social media accounts",
+  });
+  fireEvent.click(within(social).getByRole("menuitem", { name: "GitHub" }));
   fireEvent.change(screen.getByLabelText("Account or link"), {
     target: { value: "tester" },
   });
