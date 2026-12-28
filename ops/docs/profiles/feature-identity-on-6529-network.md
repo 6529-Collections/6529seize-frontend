@@ -172,9 +172,10 @@ your draft.
 A holder-signed document supplies the About, website, picture and banner in
 the profile header. Imported snapshots only fill gaps in site details. A
 blocked image is hidden. If the document cannot be read or verified, the
-page uses site details. The Identity tab shows the signed classification
-and statements separately from site statements. These are claims by the
-holder. Signing does not verify control of another account.
+page uses site details. The Identity tab keeps signed statements separate
+from site statements. If the holder has no signed statements, the tab shows
+the signed classification only when it differs from the profile header.
+Signing does not verify control of another account.
 
 ### Saving from the site builder
 
