@@ -10,17 +10,18 @@ import type { ApiWave } from "@/generated/models/ApiWave";
  */
 export const withDescriptionReactionCounts = (wave: ApiWave): ApiWave => {
   const descriptionDrop = wave.description_drop as
-    | ApiWave["description_drop"]
+    | Partial<ApiWave["description_drop"]>
     | undefined;
-  if (!descriptionDrop?.reactions?.length) {
+  const reactions = descriptionDrop?.reactions;
+  if (reactions === undefined || reactions.length === 0) {
     return wave;
   }
 
   return {
     ...wave,
     description_drop: {
-      ...descriptionDrop,
-      reactions: descriptionDrop.reactions.map((reaction) => ({
+      ...wave.description_drop,
+      reactions: reactions.map((reaction) => ({
         ...reaction,
         count: getReactionCount(reaction),
         profiles: [],
