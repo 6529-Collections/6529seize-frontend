@@ -7032,6 +7032,7 @@
   "dropForge.feedback.researchPhase": "Research ને એરડ્રોપ",
   "dropForge.feedback.resolveENS": "ENS નામનું વોલેટ સરનામું મેળવી શકાયું નથી",
   "dropForge.feedback.resolvePayment": "ચુકવણી માટેના ENS નામનું વોલેટ સરનામું મેળવી શકાયું નથી.",
+  "dropForge.feedback.scheduleUnavailable": "મિન્ટનું સમયપત્રક ઉપલબ્ધ નથી",
   "dropForge.feedback.scheduled": "{date} માટે નિર્ધારિત",
   "dropForge.feedback.statusAirdropResearch": "Research ને એરડ્રોપ",
   "dropForge.feedback.statusAirdropResearchHint": "મિન્ટ ફેઝ પૂર્ણ થયા છે. હવે Research ને એરડ્રોપ કરવાનું બાકી છે",

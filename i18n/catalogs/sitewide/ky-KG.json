@@ -7032,6 +7032,7 @@
   "dropForge.feedback.researchPhase": "Research'ке airdrop",
   "dropForge.feedback.resolveENS": "ENS атын аныктоо мүмкүн болбоду",
   "dropForge.feedback.resolvePayment": "Төлөм дарегинин ENS атын аныктоо мүмкүн болбоду.",
+  "dropForge.feedback.scheduleUnavailable": "Минт графиги жеткиликсиз",
   "dropForge.feedback.scheduled": "{date} күнү үчүн пландалган",
   "dropForge.feedback.statusAirdropResearch": "Research'ке airdrop",
   "dropForge.feedback.statusAirdropResearchHint": "Mint фазалары бүттү. Кийинкиси — Research'ке airdrop",

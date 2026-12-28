@@ -7032,6 +7032,7 @@
   "dropForge.feedback.researchPhase": "Airdrop a Research",
   "dropForge.feedback.resolveENS": "No s'ha pogut resoldre el nom ENS",
   "dropForge.feedback.resolvePayment": "No s'ha pogut resoldre l'ENS de l'adreça de pagament.",
+  "dropForge.feedback.scheduleUnavailable": "El calendari d’encunyació no està disponible",
   "dropForge.feedback.scheduled": "Programat per a {date}",
   "dropForge.feedback.statusAirdropResearch": "Airdrop a Research",
   "dropForge.feedback.statusAirdropResearchHint": "Les fases de mint han acabat. El següent és l'airdrop a Research",

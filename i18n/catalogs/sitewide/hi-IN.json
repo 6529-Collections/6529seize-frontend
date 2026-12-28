@@ -7032,6 +7032,7 @@
   "dropForge.feedback.researchPhase": "Research को एयरड्रॉप",
   "dropForge.feedback.resolveENS": "ENS नाम से जुड़ा वॉलेट पता नहीं मिला",
   "dropForge.feedback.resolvePayment": "भुगतान के ENS नाम से जुड़ा वॉलेट पता नहीं मिला।",
+  "dropForge.feedback.scheduleUnavailable": "मिंट का शेड्यूल उपलब्ध नहीं है",
   "dropForge.feedback.scheduled": "{date} के लिए निर्धारित",
   "dropForge.feedback.statusAirdropResearch": "Research को एयरड्रॉप",
   "dropForge.feedback.statusAirdropResearchHint": "मिंट चरण पूरे हो चुके हैं। अगला कदम Research एयरड्रॉप है",

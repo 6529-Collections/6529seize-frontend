@@ -7032,6 +7032,7 @@
   "dropForge.feedback.researchPhase": "Ikerketaren airdropa",
   "dropForge.feedback.resolveENS": "Ezin izan da ENS izena ebatzi",
   "dropForge.feedback.resolvePayment": "Ezin izan da ordainketa-helbidearen ENSa ebatzi.",
+  "dropForge.feedback.scheduleUnavailable": "Jaulkipenaren egutegia ez dago erabilgarri",
   "dropForge.feedback.scheduled": "Programatutako data: {date}",
   "dropForge.feedback.statusAirdropResearch": "Ikerketaren airdropa",
   "dropForge.feedback.statusAirdropResearchHint": "Jaulkipen-faseak osatuta daude. Hurrengoa ikerketaren airdropa da",

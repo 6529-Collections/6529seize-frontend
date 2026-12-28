@@ -7032,6 +7032,7 @@
   "dropForge.feedback.researchPhase": "Airdrop pre Research",
   "dropForge.feedback.resolveENS": "K názvu ENS sa nepodarilo nájsť adresu",
   "dropForge.feedback.resolvePayment": "K názvu ENS pre platbu sa nepodarilo nájsť adresu.",
+  "dropForge.feedback.scheduleUnavailable": "Harmonogram razenia nie je k dispozícii",
   "dropForge.feedback.scheduled": "Naplánované: {date}",
   "dropForge.feedback.statusAirdropResearch": "Airdrop pre Research",
   "dropForge.feedback.statusAirdropResearchHint": "Fázy razenia sú dokončené. Ďalší je airdrop pre Research",
