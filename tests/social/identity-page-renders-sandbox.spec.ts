@@ -1591,6 +1591,116 @@ for (const width of WIDTHS) {
   });
 }
 
+test("ID statements omit a matching signed classification when there are no signed statements", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const { checkPage } = await monitorProfilePage(page, "profile-document");
+  await routeIdentityPageApi(page, baseURL);
+  await routeIdentityPageGateway(page, [], "profile-document");
+  await hideNextDevOverlay(context);
+  await seedSignedOut(context);
+  await page.goto(`/${north.handle}`, { timeout: 180_000 });
+  await settle(page);
+  await expect(
+    page.getByRole("main").locator("a[data-header-website]:visible")
+  ).toHaveAttribute("href", IDENTITY_PAGE_DOCUMENT.website);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    if (width < 1024) {
+      await page.getByRole("button", { name: "ID Statements" }).click();
+    }
+    await expect(
+      page.getByText("Pseudonym", { exact: true }).filter({ visible: true })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Copy Discord" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Open Website" })
+    ).toHaveAttribute("href", SITE_VALUES.website);
+    await expect(
+      page.getByRole("heading", { name: "Signed on the 6529 Network" })
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Signed network details" })
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Earlier statements from 6529.io" })
+    ).toHaveCount(0);
+  }
+  checkPage();
+});
+
+test("ID statement labels stay above their values as the card changes width", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const { checkPage } = await monitorProfilePage(
+    page,
+    "profile-with-statements"
+  );
+  await routeIdentityPageApi(page, baseURL);
+  await routeIdentityPageGateway(page, [], "profile-with-statements");
+  await hideNextDevOverlay(context);
+  await seedSignedOut(context);
+  await page.goto(`/${north.handle}`, { timeout: 180_000 });
+  await settle(page);
+
+  const website = page
+    .getByRole("link", { name: "Open Website", exact: true })
+    .filter({ hasText: /northlight\.example$/ });
+  const label = website.getByText("Website", { exact: true });
+  const value = website.getByText("northlight.example", { exact: true });
+  const title = page.getByRole("heading", {
+    name: "Signed on the 6529 Network",
+  });
+  const info = page.getByRole("button", { name: "Signed network details" });
+  const classification = page
+    .getByRole("paragraph")
+    .filter({ hasText: "Classification · Pseudonym" });
+  const notice =
+    "The holder signed these details. Signing does not verify ownership of a linked account.";
+  for (const width of [1440, 768, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    if (width < 1024) {
+      await page.getByRole("button", { name: "ID Statements" }).click();
+    }
+    await expect(classification).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Copy Discord" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Earlier statements from 6529.io" })
+    ).toBeVisible();
+    const titleBox = await title.boundingBox();
+    const classificationBox = await classification.boundingBox();
+    expect(classificationBox!.x).toBeCloseTo(titleBox!.x, 0);
+    expect(classificationBox!.y).toBeGreaterThanOrEqual(
+      titleBox!.y + titleBox!.height
+    );
+    await expect(page.getByText(notice)).toHaveCount(0);
+    await info.click();
+    await expect(page.getByRole("tooltip")).toHaveText(notice);
+    await expect(info).toHaveAccessibleDescription(notice);
+    await page.keyboard.press("Escape");
+    await expect(page.getByText(notice)).toHaveCount(0);
+    await expect(label).toHaveCSS("font-size", "12px");
+    await expect(label).toHaveCSS("color", "rgb(147, 147, 159)");
+    await expect(value).toHaveCSS("font-size", "14px");
+    const labelBox = await label.boundingBox();
+    const valueBox = await value.boundingBox();
+    expect(labelBox).not.toBeNull();
+    expect(valueBox).not.toBeNull();
+    expect(labelBox!.x).toBeCloseTo(valueBox!.x, 0);
+    expect(labelBox!.y + labelBox!.height).toBeLessThanOrEqual(valueBox!.y);
+    await expectNoHorizontalOverflow(page);
+  }
+  checkPage();
+});
+
 test.describe("at 320", () => {
   test.use({
     viewport: { width: 320, height: 720 },
