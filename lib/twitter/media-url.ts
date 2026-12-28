@@ -10,6 +10,14 @@ export function getGifVideoUrl(posterUrl: string): string | undefined {
   return id ? `https://video.twimg.com/tweet_video/${id}.mp4` : undefined;
 }
 
+export function getSmallGifPosterUrl(posterUrl?: string): string | undefined {
+  if (!posterUrl || posterUrl.endsWith("&name=small")) return undefined;
+  const id = GIF_THUMBNAIL.exec(posterUrl)?.[1];
+  return id
+    ? `https://pbs.twimg.com/tweet_video_thumb/${id}?format=webp&name=small`
+    : undefined;
+}
+
 export const isImageUrl = (value: string): boolean => {
   try {
     const url = new URL(value);

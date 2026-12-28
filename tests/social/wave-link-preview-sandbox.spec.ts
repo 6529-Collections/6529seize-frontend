@@ -139,7 +139,9 @@ test.describe("Embedded wave preview sandbox @auth @local-only", () => {
   }) => {
     const url = "https://x.com/artist/status/42";
     const videoUrl = "https://video.twimg.com/tweet_video/fixture.mp4";
-    const posterUrl = "https://pbs.twimg.com/tweet_video_thumb/fixture.png";
+    const thumb = "https://pbs.twimg.com/tweet_video_thumb/fixture12345678";
+    const posterUrl = `${thumb}?format=webp&name=large`;
+    const smallPoster = `${thumb}?format=webp&name=small`;
     const preview = {
       tweetId: "42",
       url,
@@ -154,12 +156,14 @@ test.describe("Embedded wave preview sandbox @auth @local-only", () => {
     await page.route("**/api/twitter/preview", (route) =>
       route.fulfill({ json: { results: { [url]: preview }, errors: {} } })
     );
-    await page.route(posterUrl, (route) =>
-      route.fulfill({
+    const posterRequests: string[] = [];
+    await page.route(`${thumb}*`, (route) => {
+      posterRequests.push(route.request().url());
+      return route.fulfill({
         contentType: "image/svg+xml",
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="96"><rect width="64" height="96" fill="gray"/></svg>',
-      })
-    );
+      });
+    });
     await page.route(videoUrl, (route) =>
       route.fulfill({
         path: "tests/media/fixtures/portrait.mp4",
@@ -173,7 +177,9 @@ test.describe("Embedded wave preview sandbox @auth @local-only", () => {
       .getByTestId("twitter-post-preview");
     const video = card.getByTestId("twitter-gif");
     await card.scrollIntoViewIfNeeded();
-    await expect(card.getByRole("img", { name: preview.text })).toBeVisible();
+    const poster = card.getByRole("img", { name: preview.text });
+    await expect(poster).toBeVisible();
+    await expect(poster).toHaveJSProperty("naturalWidth", 64);
     await expect(video).toHaveJSProperty("paused", true);
     const frame = await video.boundingBox();
     const mediaLink = card.getByRole("link", { name: preview.text });
@@ -211,6 +217,7 @@ test.describe("Embedded wave preview sandbox @auth @local-only", () => {
     await expect(pause).toBeFocused();
     await page.keyboard.press("Space");
     await expect(video).toHaveJSProperty("paused", true);
+    expect(posterRequests).toEqual([smallPoster]);
     await expectNoHorizontalOverflow(page);
     await expectNoUnsafeSandboxMutations(baseURL);
   });
