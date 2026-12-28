@@ -20,6 +20,7 @@ import { parseTweetUrl } from "@/lib/twitter/url";
 import { useTwitterPreview } from "@/hooks/useTwitterPreview";
 import { TwitterPreviewArticle } from "./twitter-preview/TwitterPreviewArticle";
 import {
+  TweetGif,
   TweetMediaGridVideo,
   TweetVideo,
 } from "./twitter-preview/TwitterPreviewVideo";
@@ -479,6 +480,9 @@ function TweetImage({
   readonly href: string;
   readonly imageUrl: string;
 }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <TweetMediaLink mediaLink={href} />;
+
   return (
     <Link
       href={href}
@@ -490,6 +494,7 @@ function TweetImage({
       {/* Twitter media URLs are raw embed assets; keep <img> and reserve the frame to avoid late height changes. */}
       <img
         src={imageUrl}
+        onError={() => setFailed(true)}
         alt={alt}
         className="tw-h-full tw-w-full tw-object-contain"
         loading="lazy"
@@ -533,6 +538,25 @@ function TweetMedia({
   }
 
   if (preview.mediaVideoUrl) {
+    if (preview.media?.[0]?.isAnimatedGif) {
+      return (
+        <TweetGif
+          key={preview.mediaVideoUrl}
+          alt={preview.text ?? authorName}
+          videoUrl={preview.mediaVideoUrl}
+        >
+          {preview.mediaPosterUrl ? (
+            <TweetImage
+              alt={preview.text ?? authorName}
+              href={href}
+              imageUrl={preview.mediaPosterUrl}
+            />
+          ) : (
+            <TweetMediaLink mediaLink={href} />
+          )}
+        </TweetGif>
+      );
+    }
     return (
       <TweetVideo
         captionsUrl={preview.mediaCaptionsUrl}
@@ -547,6 +571,7 @@ function TweetMedia({
   if (preview.mediaImageUrl) {
     return (
       <TweetImage
+        key={preview.mediaImageUrl}
         alt={preview.text ?? authorName}
         href={href}
         imageUrl={preview.mediaImageUrl}

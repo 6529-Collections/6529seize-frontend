@@ -3,6 +3,7 @@
 import { formatNumber, formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { usePageVisible } from "@/hooks/usePageVisibility";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-link-previews";
 import {
@@ -18,12 +19,18 @@ import {
   useRef,
   useState,
   type MouseEvent,
+  type ReactNode,
   type SyntheticEvent,
 } from "react";
 import type HlsType from "hls.js";
 
 import SeizeVideoPlayer from "@/components/drops/view/item/content/media/SeizeVideoPlayer";
-import type { SeizeVideoTemplate } from "@/components/drops/view/item/content/media/SeizeVideoPlayer.config";
+import { GiphyPlaybackToggle } from "@/components/drops/view/item/content/media/GiphyVideoPreview";
+import {
+  type SeizeVideoTemplate,
+  useElementInView,
+  usePrefersReducedMotion,
+} from "@/components/drops/view/item/content/media/SeizeVideoPlayer.config";
 import type {
   TweetPreviewMedia,
   TweetPreviewVideoVariant,
@@ -654,6 +661,83 @@ function TwitterVideoPlayer({
           setIsMenuOpen(false);
         }}
       />
+    </div>
+  );
+}
+
+export function TweetGif({
+  alt,
+  children,
+  videoUrl,
+}: {
+  readonly alt: string;
+  readonly children: ReactNode;
+  readonly videoUrl: string;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const userPaused = useRef(false);
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null);
+  const [state, setState] = useState<
+    "poster" | "playing" | "paused" | "failed"
+  >("poster");
+  const reducedMotion = usePrefersReducedMotion();
+  const inView = useElementInView(frame);
+  const visible = usePageVisible() && inView;
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (!visible || reducedMotion) {
+      video.pause();
+    } else if (!userPaused.current) {
+      // Autoplay may be blocked. Keep the poster and Play available.
+      void video.play().catch(() => undefined);
+    }
+  }, [visible, reducedMotion]);
+
+  const failed = state === "failed";
+  return (
+    <div
+      ref={setFrame}
+      className={
+        failed
+          ? undefined
+          : "tw-relative tw-aspect-video tw-min-h-40 tw-overflow-hidden tw-rounded-lg"
+      }
+    >
+      {/* Keep the same linked image if the video fails before the first frame. */}
+      {(state === "poster" || failed) && children}
+      {!failed && (
+        <>
+          <video
+            ref={videoRef}
+            src={videoUrl}
+            aria-label={alt}
+            muted
+            loop
+            playsInline
+            disablePictureInPicture
+            preload="none"
+            className={`!tw-pointer-events-none tw-absolute tw-inset-0 tw-h-full tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-black tw-object-contain ${state === "poster" ? "tw-opacity-0" : ""}`}
+            onPlaying={() => {
+              userPaused.current = false;
+              setState("playing");
+            }}
+            onPause={() => {
+              if (visible && !reducedMotion) userPaused.current = true;
+              setState((current) =>
+                current === "playing" ? "paused" : current
+              );
+            }}
+            onError={() => setState("failed")}
+          />
+          <GiphyPlaybackToggle
+            videoRef={videoRef}
+            playing={state === "playing"}
+            autoHide={false}
+          />
+        </>
+      )}
     </div>
   );
 }

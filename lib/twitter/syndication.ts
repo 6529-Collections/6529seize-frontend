@@ -1,5 +1,5 @@
 import { parseSyndicationArticle } from "./article";
-import { isImageUrl, isTwitterMediaUrl } from "./media-url";
+import { getGifVideoUrl, isImageUrl, isTwitterMediaUrl } from "./media-url";
 import type {
   TweetPreview,
   TweetPreviewMedia,
@@ -182,57 +182,6 @@ const excerptTweetText = (text: string | undefined): string | undefined => {
       ? candidate.slice(0, wordBoundaryIndex)
       : candidate;
   return `${trimTrailingPreviewPunctuation(excerpt)}...`;
-};
-
-const findFirstImageInArray = (
-  values: readonly unknown[]
-): string | undefined => {
-  for (const entry of values) {
-    const imageUrl = findFirstImageUrl(entry);
-    if (imageUrl) {
-      return imageUrl;
-    }
-  }
-  return undefined;
-};
-
-const findFirstImageInRecord = (
-  record: Record<string, unknown>
-): string | undefined => {
-  const directImageUrl = findFirstImageInArray(
-    ["url", "media_url_https", "media_url", "src"].map((key) => record[key])
-  );
-  return directImageUrl ?? findFirstImageInArray(Object.values(record));
-};
-
-export const findFirstImageUrl = (value: unknown): string | undefined => {
-  if (typeof value === "string") {
-    return isImageUrl(value) ? value : undefined;
-  }
-
-  if (Array.isArray(value)) {
-    return findFirstImageInArray(value);
-  }
-
-  if (typeof value !== "object" || value === null) {
-    return undefined;
-  }
-
-  const record = value as Record<string, unknown>;
-  return findFirstImageInRecord(record);
-};
-
-const findMediaImageUrl = (
-  record: Record<string, unknown>
-): string | undefined => {
-  for (const key of ["photos", "mediaDetails"]) {
-    const imageUrl = findFirstImageUrl(record[key]);
-    if (imageUrl) {
-      return imageUrl;
-    }
-  }
-
-  return undefined;
 };
 
 const isMp4VideoVariant = (
@@ -497,28 +446,7 @@ const findVideoResult = (
   record: Record<string, unknown>
 ): TweetVideoResult | undefined => {
   const video = readRecord(record["video"]);
-  const videoResult = createVideoResult(readArray(video?.["variants"]), "src");
-  if (videoResult) {
-    return videoResult;
-  }
-
-  const mediaDetails = readArray(record["mediaDetails"]);
-  for (const mediaDetail of mediaDetails) {
-    const videoInfo = readRecord(readRecord(mediaDetail)?.["video_info"]);
-    const result = createVideoResult(readArray(videoInfo?.["variants"]), "url");
-    if (result) {
-      return result;
-    }
-  }
-
-  return undefined;
-};
-
-const findVideoPosterUrl = (
-  record: Record<string, unknown>
-): string | undefined => {
-  const videoPoster = readString(readRecord(record["video"])?.["poster"]);
-  return videoPoster ?? findMediaImageUrl(record);
+  return createVideoResult(readArray(video?.["variants"]), "src");
 };
 
 const getMediaIdentity = (media: TweetPreviewMedia): string | undefined =>
@@ -547,17 +475,27 @@ const createImageMedia = (
 
 const createVideoMedia = (
   videoResult: TweetVideoResult | undefined,
-  posterUrl: string | undefined
+  posterUrl: string | undefined,
+  animatedGif = false
 ): TweetPreviewMedia | undefined => {
+  const gifUrl = posterUrl && getGifVideoUrl(posterUrl);
   if (!videoResult) {
-    return undefined;
+    return gifUrl && posterUrl
+      ? { type: "video", videoUrl: gifUrl, posterUrl, isAnimatedGif: true }
+      : undefined;
   }
 
   const media: MutableTweetPreviewMedia = {
     type: "video",
     videoUrl: videoResult.videoUrl,
   };
-  if (posterUrl && isTwitterMediaUrl(posterUrl)) {
+  if (
+    !videoResult.videoHlsUrl &&
+    (animatedGif || videoResult.videoUrl === gifUrl)
+  ) {
+    media.isAnimatedGif = true;
+  }
+  if (posterUrl && isImageUrl(posterUrl) && isTwitterMediaUrl(posterUrl)) {
     media.posterUrl = posterUrl;
   }
   if (videoResult.videoHlsUrl) {
@@ -576,10 +514,11 @@ const readMediaDetailImageUrl = (
   readString(mediaDetail["media_url_https"]) ??
   readString(mediaDetail["media_url"]) ??
   readString(mediaDetail["url"]) ??
-  findFirstImageUrl(mediaDetail);
+  readString(mediaDetail["src"]);
 
 const readMediaDetail = (
-  mediaDetail: Record<string, unknown>
+  mediaDetail: Record<string, unknown>,
+  primaryVideo?: TweetVideoResult
 ): TweetPreviewMedia | undefined => {
   const videoInfo = readRecord(mediaDetail["video_info"]);
   const videoResult = createVideoResult(
@@ -588,7 +527,13 @@ const readMediaDetail = (
   );
   const imageUrl = readMediaDetailImageUrl(mediaDetail);
   const imageMedia = createImageMedia(imageUrl);
-  return createVideoMedia(videoResult, imageMedia?.imageUrl) ?? imageMedia;
+  return (
+    createVideoMedia(
+      videoResult ?? primaryVideo,
+      imageMedia?.imageUrl,
+      mediaDetail["type"] === "animated_gif"
+    ) ?? imageMedia
+  );
 };
 
 const findMediaItems = (
@@ -597,10 +542,17 @@ const findMediaItems = (
   const mediaItems: TweetPreviewMedia[] = [];
   const mediaDetails = readArray(record["mediaDetails"]);
 
+  const primaryVideo = findVideoResult(record);
   for (const mediaDetail of mediaDetails) {
     const mediaDetailRecord = readRecord(mediaDetail);
     if (mediaDetailRecord) {
-      pushUniqueMedia(mediaItems, readMediaDetail(mediaDetailRecord));
+      pushUniqueMedia(
+        mediaItems,
+        readMediaDetail(
+          mediaDetailRecord,
+          mediaDetails.length === 1 ? primaryVideo : undefined
+        )
+      );
     }
   }
 
@@ -616,9 +568,13 @@ const findMediaItems = (
     );
   }
 
+  const posterUrl = readString(readRecord(record["video"])?.["poster"]);
   pushUniqueMedia(
     mediaItems,
-    createVideoMedia(findVideoResult(record), findVideoPosterUrl(record))
+    createVideoMedia(
+      primaryVideo,
+      posterUrl ?? (primaryVideo ? mediaItems[0]?.imageUrl : undefined)
+    )
   );
 
   return mediaItems;
@@ -725,7 +681,15 @@ function buildSyndicationPreview(
       mediaLink
     )
   );
-  setPreviewValue(preview, "mediaLink", mediaLink);
+  const missingAttachment =
+    mediaItems.length === 0 &&
+    (readArray(entities["media"]).length > 0 ||
+      readArray(record["mediaDetails"]).length > 0);
+  setPreviewValue(
+    preview,
+    "mediaLink",
+    mediaLink ?? (missingAttachment ? href : undefined)
+  );
   setPreviewValue(
     preview,
     "media",

@@ -65,6 +65,9 @@ Links that do not match these rules stay regular links.
 ## Common Scenarios
 
 - Multiple supported Twitter/X links in one drop each render their own tweet card.
+- GIFs play silently on a loop while the card is in view. Use `Pause animation`
+  or `Play animation` in the lower left. If you prefer reduced motion or your
+  browser blocks autoplay, select `Play animation` to start the GIF.
 - X Article posts render as article cards. Commentary added to the post remains
   visible above the article, while X's article redirect URL is hidden.
 - If previews are hidden for a drop, Twitter/X links stay plain until previews are
@@ -88,6 +91,8 @@ Links that do not match these rules stay regular links.
 
 ## Failure and Recovery
 
+- If the GIF fails to load, the card shows its still image. If the image also
+  fails, select `Media on X` to open the post.
 - If oEmbed metadata is unavailable, users still see a native fallback card with
   the original URL and `Open on X`.
 - If local Twitter preview card rendering throws in markdown-rendered cards, the

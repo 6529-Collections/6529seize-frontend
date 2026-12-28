@@ -54,7 +54,6 @@ const createOEmbedFallbackResponses = () => [
       html: '<blockquote><p>Post text</p><a href="https://twitter.com/Mayudropsphotos/status/1">May 21, 2026</a></blockquote>',
     }),
   },
-  { ok: false, status: 404 },
 ];
 
 const createPageResponse = (
@@ -647,6 +646,133 @@ describe("fetchTweetPreview", () => {
     expect(Array.from(preview.text ?? "").length).toBeLessThanOrEqual(263);
   });
 
+  it.each([
+    ["2136459483366957280", "HaY5mUnbQAAkzjY"],
+    ["2135755273709187236", "HaO5TWlaIAA2ad4"],
+  ])(
+    "resolves the GIF on %s after a syndication denial",
+    async (tweetId, mediaId) => {
+      const url = `https://x.com/artist/status/${tweetId}`;
+      const fetchImpl = mockFetchSequence([
+        { ok: false, status: 403 },
+        {
+          ok: true,
+          json: async () => ({
+            html: `<blockquote><p>Post <a href="https://t.co/attachment">pic.twitter.com/attachment</a></p><a href="${url}">December</a></blockquote>`,
+          }),
+        },
+      ]);
+      const posterUrl = `https://pbs.twimg.com/tweet_video_thumb/${mediaId}?format=webp&name=large`;
+      const videoUrl = `https://video.twimg.com/tweet_video/${mediaId}.mp4`;
+      mockFetchPublicUrl.mockResolvedValueOnce(
+        createPageResponse(`
+      <link rel="preload" href="${posterUrl.replace("&", "&amp;")}" as="image">
+      <meta property="og:url" content="${url}">
+      <meta content="https://jf.x.com/images/media-preview/${tweetId}" property="og:image">`)
+      );
+
+      const preview = await fetchTweetPreview(url, { fetchImpl });
+      expect(preview).toMatchObject({
+        tweetId,
+        text: "Post",
+        mediaLink: "https://t.co/attachment",
+        mediaVideoUrl: videoUrl,
+        mediaPosterUrl: posterUrl,
+        media: [{ type: "video", isAnimatedGif: true, videoUrl, posterUrl }],
+      });
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+      expect(mockFetchPublicUrl).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it("fills missing media without replacing partial syndication text or using a quote's image", async () => {
+    const fetchImpl = mockFetchSequence([
+      {
+        ok: true,
+        json: async () => ({
+          __typename: "Tweet",
+          text: "Original text",
+          favorite_count: 7,
+          entities: { media: [{ url: "https://t.co/media" }] },
+          quoted_tweet: {
+            photos: [{ url: "https://pbs.twimg.com/media/quoted.jpg" }],
+          },
+        }),
+      },
+    ]);
+    mockFetchPublicUrl.mockResolvedValueOnce(
+      createPageResponse(`
+      <meta property="og:image" content="https://jf.x.com/images/media-preview/333">
+      <link rel="preload" as="image" href="https://pbs.twimg.com/tweet_video_thumb/HaY5mUnbQAAkzjY?format=webp&amp;name=large">`)
+    );
+    const preview = await fetchTweetPreview("https://x.com/artist/status/333", {
+      fetchImpl,
+    });
+    expect(preview).toMatchObject({
+      text: "Original text",
+      favoriteCount: 7,
+      mediaVideoUrl: "https://video.twimg.com/tweet_video/HaY5mUnbQAAkzjY.mp4",
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(mockFetchPublicUrl).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the explicit syndication GIF variant ahead of any inferred URL", async () => {
+    const videoUrl = "https://video.twimg.com/tweet_video/original.mp4?tag=1";
+    const posterUrl =
+      "https://pbs.twimg.com/tweet_video_thumb/HaO5TWlaIAA2ad4.jpg";
+    const fetchImpl = mockFetchSequence([
+      {
+        ok: true,
+        json: async () => ({
+          __typename: "Tweet",
+          mediaDetails: [
+            {
+              type: "animated_gif",
+              media_url_https: posterUrl,
+              video_info: {
+                variants: [{ url: videoUrl, content_type: "video/mp4" }],
+              },
+            },
+          ],
+        }),
+      },
+    ]);
+    const preview = await fetchTweetPreview("https://x.com/artist/status/334", {
+      fetchImpl,
+    });
+    expect(preview.media).toEqual([
+      { type: "video", isAnimatedGif: true, videoUrl, posterUrl },
+    ]);
+    expect(mockFetchPublicUrl).not.toHaveBeenCalled();
+  });
+
+  it("uses a single syndication GIF thumbnail without making a page request", async () => {
+    const posterUrl =
+      "https://pbs.twimg.com/tweet_video_thumb/HaO5TWlaIAA2ad4.jpg";
+    const fetchImpl = mockFetchSequence([
+      {
+        ok: true,
+        json: async () => ({
+          __typename: "Tweet",
+          mediaDetails: [{ type: "animated_gif", media_url_https: posterUrl }],
+        }),
+      },
+    ]);
+    const preview = await fetchTweetPreview("https://x.com/artist/status/335", {
+      fetchImpl,
+    });
+    expect(preview.media).toEqual([
+      {
+        type: "video",
+        isAnimatedGif: true,
+        videoUrl: "https://video.twimg.com/tweet_video/HaO5TWlaIAA2ad4.mp4",
+        posterUrl,
+      },
+    ]);
+    expect(mockFetchPublicUrl).not.toHaveBeenCalled();
+  });
+
   it("reads the tweet page image metadata when syndication has no media", async () => {
     const fetchImpl = mockFetchSequence(createOEmbedFallbackResponses());
     mockFetchPublicUrl.mockResolvedValueOnce(
@@ -660,7 +786,7 @@ describe("fetchTweetPreview", () => {
       { fetchImpl }
     );
 
-    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(mockFetchPublicUrl).toHaveBeenCalledWith(
       "https://x.com/Mayudropsphotos/status/2057513333985554410",
       expect.anything(),
@@ -688,7 +814,7 @@ describe("fetchTweetPreview", () => {
       { fetchImpl }
     );
 
-    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(preview.text).toBe("Post text");
     expect(preview.mediaImageUrl).toBeUndefined();
   });
