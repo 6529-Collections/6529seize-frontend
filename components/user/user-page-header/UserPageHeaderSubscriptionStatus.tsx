@@ -77,22 +77,26 @@ const SUBSCRIPTIONS_TITLE_KEY = "subscriptions.coverage.header.title";
 type SubscriptionStatusLayout = "card" | "button";
 
 const BUTTON_SIZE =
-  "tw-min-h-9 tw-min-w-0 tw-max-w-full tw-rounded-lg tw-px-2 tw-py-1 tw-text-xs tw-font-semibold tw-col-start-1 tw-row-start-1 max-lg:tw-min-h-11 lg:tw-px-3 [@media(any-pointer:coarse)]:tw-min-h-11";
+  "tw-min-h-9 tw-min-w-0 tw-max-w-full tw-rounded-lg tw-px-2 tw-py-1 tw-text-xs tw-font-semibold tw-col-start-1 tw-row-start-1 max-lg:tw-min-h-11 lg:tw-px-3 lg:tw-py-px [@media(any-pointer:coarse)]:tw-min-h-11";
 const BUTTON_SPACE_CLASS = `${BUTTON_SIZE} tw-w-[12.5rem] tw-border tw-border-solid tw-border-transparent`;
 
 const BUTTON_TEXT =
   "tw-min-w-0 tw-whitespace-normal tw-text-start [overflow-wrap:anywhere]";
 const COVERAGE_STATES = Object.values(ApiSubscriptionCoverageStatus);
 
+function isUrgentTopUp(status: ApiSubscriptionCoverageStatus) {
+  return (
+    status === ApiSubscriptionCoverageStatus.RunningLow ||
+    status === ApiSubscriptionCoverageStatus.ActionRequired
+  );
+}
+
 function buttonLabel(
   locale: SupportedLocale,
   status: ApiSubscriptionCoverageStatus
 ) {
   const { action, label } = getSubscriptionCoveragePresentation(locale, status);
-  if (
-    action === "manage" ||
-    status === ApiSubscriptionCoverageStatus.EarlyWarning
-  ) {
+  if (action === "manage" || (action === "top_up" && !isUrgentTopUp(status))) {
     return label;
   }
   const next = getSubscriptionCoverageActionLabel(locale, action, true);
@@ -110,12 +114,12 @@ function SubscriptionButtonSlot({
 }>) {
   const title = t(locale, SUBSCRIPTIONS_TITLE_KEY);
   return (
-    <div className="tw-grid tw-min-w-0 tw-grid-cols-1 tw-justify-items-start max-sm:tw-col-span-full max-sm:tw-row-start-3 sm:tw-justify-items-end lg:tw-contents">
+    <div className="tw-grid tw-min-w-0 tw-grid-cols-1 tw-justify-items-start max-sm:tw-col-span-full max-sm:tw-row-start-3 sm:tw-justify-items-end">
       <div
         aria-hidden="true"
         className={clsx(
           BUTTON_SIZE,
-          "tw-invisible tw-flex tw-gap-x-1.5 tw-border tw-border-solid tw-border-transparent lg:tw-hidden"
+          "tw-invisible tw-flex tw-gap-x-1.5 tw-border tw-border-solid tw-border-transparent"
         )}
       >
         <span className="tw-size-4 tw-shrink-0" />
@@ -455,9 +459,6 @@ export default function UserPageHeaderSubscriptionStatus({
       ? "#profile-subscriptions-overview"
       : getSubscriptionCoverageAnchor(presentation.action);
   const href = `${profileHref}${anchor}`;
-  const isUrgentTopUp =
-    status === ApiSubscriptionCoverageStatus.RunningLow ||
-    status === ApiSubscriptionCoverageStatus.ActionRequired;
   const throughKey = isSubscriptionCoverageFundedToForecastEnd(coverage)
     ? "subscriptions.coverage.header.atLeastThrough"
     : "subscriptions.coverage.header.through";
@@ -477,7 +478,7 @@ export default function UserPageHeaderSubscriptionStatus({
   const presentationProps = {
     actionLabel,
     href,
-    isUrgentTopUp,
+    isUrgentTopUp: isUrgentTopUp(status),
     locale,
     secondaryLine,
     tone: presentation.tone,

@@ -138,13 +138,13 @@ function ProfileHeaderActionColumn({
       className={`tw-col-start-2 tw-row-start-1 tw-min-w-0 tw-flex-col tw-items-end tw-gap-4 tw-justify-self-end ${isApp ? "" : "lg:tw-self-end"} ${visibilityClass}`}
     >
       <div
-        className={`tw-flex tw-w-full tw-max-w-full tw-flex-wrap tw-items-center tw-gap-2 ${canManageProfilePreferences ? "tw-justify-end max-sm:tw-contents sm:max-lg:tw-flex-nowrap" : "md:tw-w-auto md:tw-justify-end"}`}
+        className={`tw-flex tw-w-full tw-max-w-full tw-items-center tw-gap-2 ${canManageProfilePreferences ? "tw-justify-end max-sm:tw-contents" : "tw-flex-wrap md:tw-w-auto md:tw-justify-end"}`}
       >
         {canManageProfilePreferences && (
           <UserPageHeaderSubscriptionStatus profile={profile} layout="button" />
         )}
         {canManageProfilePreferences ? (
-          <div className="tw-hidden tw-min-w-0 tw-flex-wrap tw-items-center tw-justify-end tw-gap-2 sm:tw-flex sm:max-lg:tw-shrink-0">
+          <div className="tw-hidden tw-shrink-0 tw-items-center tw-gap-2 sm:tw-flex">
             {!isApp && editProfileButton !== null && (
               <div className="tw-hidden lg:tw-contents">
                 {editProfileButton}

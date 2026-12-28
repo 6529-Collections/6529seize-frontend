@@ -387,6 +387,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
         throw new Error("Missing owner header controls");
       }
       expect(action - title).toBeCloseTo(12, 1);
+      // Allow fractional pixels above the compact target, never below the touch minimum.
       expect(button.height).toBeGreaterThanOrEqual(44);
       expect(button.height).toBeCloseTo(44, 0);
       expect(button.x + button.width).toBeLessThanOrEqual(width - 16);
@@ -420,60 +421,83 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     await expect(heading).toBeFocused();
   });
 
-  test("reserves the height of the Armenian warning before coverage arrives", async ({
-    page,
-    context,
-  }, testInfo) => {
-    testInfo.skip(
-      !testInfo.project.name.startsWith("web-"),
-      "This checks narrow web layouts with and without the desktop sidebar."
-    );
-    await hideNextDevOverlay(context);
-    await setSubscriptionViewer(page, true);
-    await installSubscriptionFixtures(page);
-    await page.addInitScript(() => {
-      localStorage.setItem("6529-language-preference", "hy-AM");
-    });
-    const coverage = Promise.withResolvers<void>();
-    await page.route(
-      "**/subscriptions/consolidation/coverage/**",
-      async (route) => {
-        await coverage.promise;
-        await route.fulfill({ json: subscriptionCoverageFixture() });
-      }
-    );
-    await page.setViewportSize({ width: 320, height: 850 });
-    const header = page
-      .getByRole("main")
-      .locator('section[aria-labelledby="profile-heading"]');
-    const loading = header.getByRole("status", {
-      name: "Բաժանորդագրության ծածկույթը բեռնվում է",
-    });
-    let reservedHeight: number;
-    try {
-      await page.goto("/playwright", {
-        waitUntil: "domcontentloaded",
-        timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+  for (const width of [320, 1024]) {
+    test(`reserves space for the Armenian warning at ${width} px`, async ({
+      page,
+      context,
+    }, testInfo) => {
+      testInfo.skip(
+        !testInfo.project.name.startsWith("web-"),
+        "This checks phone and desktop web layouts with a published Website."
+      );
+      await hideNextDevOverlay(context);
+      await setSubscriptionViewer(page, true);
+      await installSubscriptionFixtures(page);
+      await page.addInitScript(() => {
+        localStorage.setItem("6529-language-preference", "hy-AM");
       });
-      await expect(loading).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
-      reservedHeight = await loading.evaluate(
+      const coverage = Promise.withResolvers<void>();
+      await page.route(
+        "**/subscriptions/consolidation/coverage/**",
+        async (route) => {
+          await coverage.promise;
+          await route.fulfill({ json: subscriptionCoverageFixture() });
+        }
+      );
+      await page.setViewportSize({ width, height: 850 });
+      const header = page
+        .getByRole("main")
+        .locator('section[aria-labelledby="profile-heading"]');
+      const loading = header.getByRole("status", {
+        name: "Բաժանորդագրության ծածկույթը բեռնվում է",
+      });
+      const website = header.getByRole("link", {
+        name: "Բացել playwright կայքը",
+      });
+      let reservedHeight: number;
+      let siteTop: number | undefined;
+      try {
+        await page.goto("/playwright", {
+          waitUntil: "domcontentloaded",
+          timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+        });
+        await expect(loading).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        reservedHeight = await loading.evaluate(
+          (el) => el.getBoundingClientRect().height
+        );
+        if (width >= 1024) {
+          await expect(website).toBeVisible();
+          siteTop = await website.evaluate(
+            (el) => el.getBoundingClientRect().top
+          );
+        }
+      } finally {
+        coverage.resolve();
+      }
+      const shortcut = header.getByRole("link", {
+        name: "Բաժանորդագրություններ Պահանջվում է գործողություն · Համալրել",
+      });
+      await expect(shortcut).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+      const height = await shortcut.evaluate(
         (el) => el.getBoundingClientRect().height
       );
-    } finally {
-      coverage.resolve();
-    }
-    const shortcut = header.getByRole("link", {
-      name: "Բաժանորդագրություններ Պահանջվում է գործողություն · Համալրել",
+      const mouseDesktop =
+        width >= 1024 && testInfo.project.name.startsWith("web-desktop-");
+      expect(height).toBeGreaterThanOrEqual(mouseDesktop ? 36 : 44);
+      expect(height).toBeCloseTo(reservedHeight, 1);
+      if (siteTop !== undefined) {
+        const site = await website.boundingBox();
+        const button = await shortcut.boundingBox();
+        expect(site!.y).toBeCloseTo(siteTop, 1);
+        expect(site!.y + site!.height / 2).toBeCloseTo(
+          button!.y + height / 2,
+          1
+        );
+      }
+      await expectNoHorizontalOverflow(page);
     });
-    await expect(shortcut).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
-    const height = await shortcut.evaluate(
-      (el) => el.getBoundingClientRect().height
-    );
-    expect(height).toBeGreaterThanOrEqual(44);
-    expect(height).toBeCloseTo(reservedHeight, 1);
-    await expectNoHorizontalOverflow(page);
-  });
+  }
 
   test("keeps the active Subscriptions tab and top-up options in French after reloading", async ({
     page,

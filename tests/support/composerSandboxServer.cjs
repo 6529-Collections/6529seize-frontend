@@ -2931,6 +2931,18 @@ const mockApiExactReadRoutes = new Map([
   ["/api/feed", () => []],
 ]);
 
+if (isSubscriptionsSandbox) {
+  // Keep the published Website action alongside the owner's other controls.
+  const homepage = require("../../ops/workstreams/profile-native-cms-roadmap/phase-1/fixtures/valid/minimal-profile-homepage.package.json");
+  const site = JSON.parse(
+    JSON.stringify(homepage).replaceAll("punk6529", SANDBOX_HANDLE)
+  );
+  mockApiExactReadRoutes.set(
+    `/api/profile-cms/${SANDBOX_HANDLE}/primary`,
+    () => site
+  );
+}
+
 if (isTransactionsSandbox) {
   // A visitor's Proxy tab must resolve to the same recipient on SSR and in the browser.
   const recipient = "proxyguest";
@@ -3837,6 +3849,12 @@ function buildPublicRuntime() {
           NEXT_PUBLIC_WAVES_SWITCH_ON_AT: "2026-01-02T00:00:00Z",
           NEXT_PUBLIC_IDENTITY_FREEZE_AT: "2026-11-29T00:00:00Z",
           NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: "2026-11-30T02:00:00Z",
+        }
+      : {}),
+    ...(isSubscriptionsSandbox
+      ? {
+          PROFILE_CMS_RUNTIME_ENABLED: "true",
+          PROFILE_CMS_RUNTIME_FIXTURE_PRIMARY: "true",
         }
       : {}),
     ...(isIdentityPageSandbox || isSubscriptionsSandbox
