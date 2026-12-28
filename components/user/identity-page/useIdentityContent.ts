@@ -39,7 +39,7 @@ export {
 export function useIdentityContent(
   profile: ApiIdentity,
   initial: IdentityContent | null = null
-): DocumentRead {
+): DocumentRead & { readonly isResolved: boolean } {
   const ready = useHasHydrated();
   const identity = useChainIdentityOf(profile);
   const chainIdentity: ChainIdentityRead | null = ready
@@ -69,7 +69,13 @@ export function useIdentityContent(
     ready ? (content?.picture ?? null) : null,
     ready ? (content?.bannerImage ?? null) : null
   );
-  return { content, ...images };
+  const isResolved =
+    ready &&
+    (!identity.isEnabled || identity.isSuccess) &&
+    (!read.isEnabled ||
+      profileRecord?.docCid === "0x" ||
+      (read.isSuccess && read.data !== null));
+  return { content, ...images, isResolved };
 }
 
 export function useHeaderContent(

@@ -94,6 +94,7 @@ export default function UserPageIdentityStatements({
     hasNetworkStatements,
     matches,
     site,
+    isReady,
     isLoading,
     isError,
     isFetching,
@@ -116,6 +117,17 @@ export default function UserPageIdentityStatements({
       <div className="tw-mt-4 tw-grid tw-min-w-0 tw-grid-cols-1 tw-gap-5 tw-pb-6 lg:tw-pb-8">
         {showNetwork && (
           <NetworkDetails network={network} classification={classification} />
+        )}
+        {isReady && !hasNetworkStatements && !hasSite && (
+          <p
+            lang={getMessageLocale(
+              locale,
+              "user.profile.identity.statements.empty"
+            )}
+            className="tw-m-0 tw-text-meta/5 tw-font-normal tw-italic tw-text-iron-500"
+          >
+            {t(locale, "user.profile.identity.statements.empty")}
+          </p>
         )}
         {hasSite && (
           <section

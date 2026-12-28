@@ -94,14 +94,49 @@ beforeEach(() => {
     isLoading: false,
     isError: false,
   });
-  mockIdentity.mockReturnValue({ content });
+  mockIdentity.mockReturnValue({ content, isResolved: true });
+});
+
+it("shows one muted empty message only after both sources resolve without statements", () => {
+  const empty = "No ID statements yet.";
+  mockQuery.mockReturnValue({ data: [] });
+  mockIdentity.mockReturnValue({ content: null, isResolved: false });
+  const result = render(<UserPageIdentityStatements profile={profile} />);
+  expect(screen.queryByText(empty)).toBeNull();
+
+  mockIdentity.mockReturnValue({
+    content: { classification: ApiProfileClassification.Pseudonym },
+    isResolved: true,
+  });
+  result.rerender(<UserPageIdentityStatements profile={profile} />);
+  expect(screen.getByText(empty)).toHaveClass("tw-italic", "tw-text-iron-500");
+  expect(screen.queryByText("Signed on the 6529 Network")).toBeNull();
+  expect(screen.queryByText("Earlier statements from 6529.io")).toBeNull();
+
+  mockIdentity.mockReturnValue({ content, isResolved: true });
+  result.rerender(<UserPageIdentityStatements profile={profile} />);
+  expect(screen.queryByText(empty)).toBeNull();
+  expect(screen.getByRole("button", { name: "Copy Discord" })).toBeVisible();
+});
+
+it("keeps the empty message out of loading and error states", () => {
+  mockIdentity.mockReturnValue({ content: null, isResolved: true });
+  mockQuery.mockReturnValue({ isLoading: true });
+  const result = render(<UserPageIdentityStatements profile={profile} />);
+  expect(screen.queryByText("No ID statements yet.")).toBeNull();
+  mockQuery.mockReturnValue({ isError: true });
+  result.rerender(<UserPageIdentityStatements profile={profile} />);
+  expect(screen.getByRole("alert")).toBeVisible();
+  expect(screen.queryByText("No ID statements yet.")).toBeNull();
 });
 
 it("shows site statements directly when only the header classification is signed", () => {
   mockIdentity.mockReturnValue({
     content: { classification: ApiProfileClassification.Pseudonym },
+    isResolved: true,
   });
   render(<UserPageIdentityStatements profile={profile} />);
+  expect(screen.queryByText("No ID statements yet.")).toBeNull();
   expect(screen.queryByText("Signed on the 6529 Network")).toBeNull();
   expect(screen.queryByText("Earlier statements from 6529.io")).toBeNull();
   expect(screen.queryByText("Classification · Pseudonym")).toBeNull();

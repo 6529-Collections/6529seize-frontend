@@ -35,6 +35,7 @@
   "user.profile.identity.statements.consolidatedAddresses": "Consolidated addresses",
   "user.profile.identity.statements.help": "About identity statements",
   "user.profile.identity.statements.loading": "Loading ID statements",
+  "user.profile.identity.statements.empty": "No ID statements yet.",
   "user.profile.identity.statements.loadError": "ID statements couldn’t be loaded.",
   "user.profile.identity.statements.retry": "Try again",
   "user.profile.identity.statements.add": "Add",

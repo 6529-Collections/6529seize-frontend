@@ -154,8 +154,8 @@ URLs, and contact details are not rewritten by mobile keyboards.
   at common phone heights, keeps its close action in the sheet header, and
   supports swipe-down dismissal without a decorative drag-handle stripe.
   Tablet and desktop use a centered modal.
-- Empty statement groups are omitted after loading without showing a separate
-  overall placeholder.
+- Empty groups stay hidden. If neither the 6529 Network nor 6529.io has any
+  statements, the card shows `No ID statements yet.`
 
 ## Common Scenarios
 

@@ -97,7 +97,9 @@ afterEach(() => jest.clearAllMocks());
 describe("useIdentityContent", () => {
   it("gives the document, and reads no image it doesn't name", async () => {
     const { result } = render();
+    expect(result.current.isResolved).toBe(false);
     await waitFor(() => expect(result.current.content).toEqual(SIGNED));
+    expect(result.current.isResolved).toBe(true);
     expect(result.current.picture).toBeNull();
     expect(result.current.bannerImage).toBeNull();
     expect(readIdentityContent).toHaveBeenCalledWith(
@@ -112,7 +114,10 @@ describe("useIdentityContent", () => {
     jest.mocked(useChainIdentityOf).mockReturnValue({
       data: { ...IDENTITY, profile: null },
     } as unknown as ReturnType<typeof useChainIdentityOf>);
-    expect(render(SIGNED).result.current).toEqual(NOTHING);
+    expect(render(SIGNED).result.current).toEqual({
+      ...NOTHING,
+      isResolved: true,
+    });
     expect(readIdentityContent).not.toHaveBeenCalled();
   });
 
@@ -132,7 +137,7 @@ describe("useIdentityContent", () => {
     const alone = render();
     await waitFor(() => expect(readIdentityContent).toHaveBeenCalledTimes(2));
     expect(fromServer.result.current.content).toEqual(SIGNED);
-    expect(alone.result.current).toEqual(NOTHING);
+    expect(alone.result.current).toEqual({ ...NOTHING, isResolved: false });
   });
 
   it("shows a checked picture from a blob URL, and a blocked banner as blocked", async () => {

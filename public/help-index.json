@@ -7570,7 +7570,7 @@
         "NFT Accounts includes Ninfa and Other. Other asks for a display name such as AOTM and a secure HTTPS URL, then shows the display name with the destination hostname.",
         "New NFT account links must use HTTPS, cannot contain URL credentials, reject duplicate normalized URLs, and are limited to 20 per profile; Ninfa links must use ninfa.io or a ninfa.io subdomain.",
         "Statement rows can expose Open, Copy, Delete, and Set Primary actions depending on statement type, ownership, and wallet state.",
-        "If statements fail to load, the page keeps consolidated addresses visible and shows a Retry action; empty statement groups are omitted without an overall placeholder."
+        "If neither the 6529 Network nor 6529.io has any statements, the card shows “No ID statements yet.” Empty groups stay hidden. If 6529.io statements fail to load, select Try again."
       ],
       "canonical_path": "/{user}",
       "related_paths": [
