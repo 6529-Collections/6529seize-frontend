@@ -1,10 +1,12 @@
 import { SCALABLE_IMAGE_PREFIXES } from "@/helpers/image-resize-cdn";
 
 const KEY = "6529:discover:main-stage:v1";
-const MAX_AGE_MS = 15 * 60 * 1000;
+export const MAIN_STAGE_PREVIEW_MAX_AGE_MS = 15 * 60 * 1000;
 const MAX_LENGTH = 4096;
 
 export type MainStagePreview = {
+  readonly wave: string;
+  readonly expiresAt: number;
   readonly src: string;
   readonly title: string | null;
   readonly artist: string | null;
@@ -33,34 +35,24 @@ export function readMainStagePreview(waveId: string): MainStagePreview | null {
       wave !== waveId ||
       typeof expiresAt !== "number" ||
       expiresAt <= now ||
-      expiresAt > now + MAX_AGE_MS ||
+      expiresAt > now + MAIN_STAGE_PREVIEW_MAX_AGE_MS ||
       typeof src !== "string" ||
       !isPublicImage(src) ||
       !(title === null || typeof title === "string") ||
       !(artist === null || typeof artist === "string")
     )
       return null;
-    return { src, title, artist };
+    return { wave, expiresAt, src, title, artist };
   } catch {
     return null;
   }
 }
 
-export function saveMainStagePreview(
-  entry:
-    | (MainStagePreview & { wave: string; nextDecisionTime: number | null })
-    | null
-): void {
+export function saveMainStagePreview(entry: MainStagePreview | null): void {
   try {
-    if (entry && isPublicImage(entry.src)) {
-      const { nextDecisionTime, ...preview } = entry;
-      const now = Date.now();
-      const expiresAt = Math.min(
-        now + MAX_AGE_MS,
-        nextDecisionTime ?? Infinity
-      );
-      const raw = JSON.stringify({ ...preview, expiresAt });
-      if (expiresAt > now && raw.length <= MAX_LENGTH) {
+    if (entry && entry.expiresAt > Date.now() && isPublicImage(entry.src)) {
+      const raw = JSON.stringify(entry);
+      if (raw.length <= MAX_LENGTH) {
         globalThis.sessionStorage.setItem(KEY, raw);
         return;
       }

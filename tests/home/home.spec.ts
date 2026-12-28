@@ -23,6 +23,8 @@ import { installSectionTrackingFixture } from "../support/sectionTrackingFixture
 import { installReadonlyMutationGuard } from "../support/readonlyMutationGuard";
 import { RESPONSE_TIMEOUT_MS } from "../support/routeReadiness";
 import { isolateHomeArtworkDocuments } from "../support/homeArtworkIsolation";
+import { installLocalCountryCheck } from "../support/localCountryCheck";
+import { routeAppKitHostedReads } from "../support/appKitHostedReads";
 import {
   comingUpLeaderboard,
   comingUpLeaderboardPattern,
@@ -1032,8 +1034,13 @@ test("Discover controls fade offscreen options and hide the scrollbar @smoke @me
 
 test("Discover keeps winning artwork on desktop refresh without requesting a winner @smoke @medium @large", async ({
   page,
+  baseURL,
 }) => {
+  await installLocalCountryCheck(page, baseURL);
+  await routeAppKitHostedReads(page);
   await installComingUpFixture(page);
+  const start = Date.now();
+  await page.clock.setFixedTime(new Date(start));
   const wave = {
     ...comingUpWave,
     is_private: false,
@@ -1109,6 +1116,7 @@ test("Discover keeps winning artwork on desktop refresh without requesting a win
   await page.setViewportSize({ width: 390, height: 900 });
   await expect(preview).toHaveAccessibleDescription(drop.title);
   expect([waveRequests, decisions]).toEqual([1, 1]);
+  await page.clock.setFixedTime(new Date(start + 10 * 60_000));
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(desktopLink).toBeVisible();
   await expect(preview).toHaveAccessibleDescription(drop.title);
@@ -1123,6 +1131,15 @@ test("Discover keeps winning artwork on desktop refresh without requesting a win
   await expect(preview).toHaveAccessibleDescription(drop.title);
   await preview.click();
   await expect(dialog.getByText("coming-up-artist")).toBeVisible();
+  expect([waveRequests, decisions]).toEqual([1, 1]);
+
+  await page.clock.setFixedTime(new Date(start + 15 * 60_000));
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await waitForRouteReady(page, { readySelector: '[role="tabpanel"]' });
+  await expect(
+    panel.getByRole("img", { name: /Coming Up fixture/ })
+  ).toBeVisible();
+  await expect(preview).not.toBeAttached();
   expect([waveRequests, decisions]).toEqual([1, 1]);
 });
 

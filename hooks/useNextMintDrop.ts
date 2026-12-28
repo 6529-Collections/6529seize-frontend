@@ -16,7 +16,7 @@ type NextMintDropState = {
   readonly isFetching: boolean;
   readonly isLoading: boolean;
   readonly isError: boolean;
-  readonly hasLoadedDecisions: boolean;
+  readonly decisionsUpdatedAt: number | null;
   readonly isFetchedAfterMount: boolean;
 };
 
@@ -35,6 +35,7 @@ export const useNextMintDrop = ({
 
   const {
     decisionPoints,
+    dataUpdatedAt,
     isFetching,
     isLoading,
     isError,
@@ -75,7 +76,7 @@ export const useNextMintDrop = ({
     isSettingsLoaded: isLoaded,
     isFetching: isFetching || (!isLoaded && !!waveId),
     isLoading: (!isLoaded && !loadError) || (!!waveId && isLoading),
-    hasLoadedDecisions,
+    decisionsUpdatedAt: hasLoadedDecisions ? dataUpdatedAt : null,
     // The homepage uses a fresh query scope and waits for a successful response.
     isFetchedAfterMount:
       winnerRequestScope === undefined

@@ -4,6 +4,7 @@ import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrappe
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { SCALABLE_IMAGE_PREFIXES } from "@/helpers/image-resize-cdn";
 import { getDropPreviewImageUrl } from "@/helpers/waves/drop.helpers";
+import { useLatestTimeBoundary } from "@/hooks/useLatestTimeBoundary";
 import { useNextMintDrop } from "@/hooks/useNextMintDrop";
 import type { ApiDropV2View } from "@/services/api/drop-v2-view.types";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -12,8 +13,18 @@ import { useSeizeSettings } from "@/contexts/SeizeSettingsContext";
 import type { SidebarWave } from "@/types/waves.types";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
-import { useEffect, useState, useId, type ReactNode } from "react";
 import {
+  memo,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useId,
+  type ReactNode,
+} from "react";
+import {
+  MAIN_STAGE_PREVIEW_MAX_AGE_MS,
   readMainStagePreview,
   saveMainStagePreview,
   type MainStagePreview,
@@ -65,6 +76,28 @@ function getWinnerSrc(nextMint: ApiDropV2View | null) {
   return getScaledImageUri(url, ImageScale.AUTOx600);
 }
 
+// The image and schedule can finish in either order. Only persist a loaded
+// image, and keep schedule updates out of the image's render path.
+function usePreviewCache(entry: MainStagePreview | null, discard: boolean) {
+  const pending = useRef<MainStagePreview | null>(null);
+  const loadedSrc = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    pending.current = entry;
+    if (discard) {
+      saveMainStagePreview(null);
+    } else if (entry?.src === loadedSrc.current) {
+      saveMainStagePreview(entry);
+    }
+  }, [entry, discard]);
+
+  return useCallback((src: string | null) => {
+    loadedSrc.current = src;
+    if (!src) saveMainStagePreview(null);
+    else if (pending.current?.src === src)
+      saveMainStagePreview(pending.current);
+  }, []);
+}
+
 function NextMintArtwork({ wave, fallback, cacheOnly }: ArtworkProps) {
   const {
     nextMint,
@@ -72,38 +105,58 @@ function NextMintArtwork({ wave, fallback, cacheOnly }: ArtworkProps) {
     waveId,
     isError,
     isLoading,
-    hasLoadedDecisions,
+    decisionsUpdatedAt,
     nextDecisionTime,
   } = useNextMintDrop({ enabled: !cacheOnly });
   const isPublic = wave.isPrivate === false && wave.isDirectMessage === false;
-  const canRestore = cacheOnly && isPublic && !hasLoadedDecisions && !nextMint;
+  const canRestore = cacheOnly && isPublic && decisionsUpdatedAt === null;
   const [saved] = useState(() =>
     canRestore ? readMainStagePreview(wave.id) : null
   );
-  const src = getWinnerSrc(nextMint);
+  const restored = canRestore ? saved : null;
+  const src = getWinnerSrc(nextMint) ?? restored?.src;
+  const title = restored ? restored.title : nextMintTitle;
+  const artist =
+    src && nextMint
+      ? (nextMint.author.handle ?? null)
+      : (restored?.artist ?? null);
+  const expiresAt = Math.min(
+    nextDecisionTime ?? Infinity,
+    decisionsUpdatedAt === null
+      ? (restored?.expiresAt ?? Infinity)
+      : decisionsUpdatedAt + MAIN_STAGE_PREVIEW_MAX_AGE_MS
+  );
+  const deadline = cacheOnly ? expiresAt : (nextDecisionTime ?? Infinity);
+  const boundaries = useMemo(
+    () => (src && Number.isFinite(deadline) ? [deadline] : []),
+    [src, deadline]
+  );
+  const expired = useLatestTimeBoundary(boundaries) === deadline;
   const unavailable =
-    isError || waveId !== wave.id || (hasLoadedDecisions && !src);
-  useEffect(() => {
-    if (unavailable || !isPublic) saveMainStagePreview(null);
-  }, [unavailable, isPublic]);
+    isError ||
+    waveId !== wave.id ||
+    expired ||
+    (decisionsUpdatedAt !== null && !src);
+  const discard = unavailable || !isPublic;
+  const shouldSave = !discard && expiresAt !== restored?.expiresAt;
+  const entry = useMemo(
+    () =>
+      shouldSave && src
+        ? { wave: wave.id, expiresAt, src, title, artist }
+        : null,
+    [shouldSave, wave.id, expiresAt, src, title, artist]
+  );
+  const onImageResult = usePreviewCache(entry, discard);
 
   if (isLoading) return null;
-  if (unavailable) return fallback;
-  let preview = canRestore ? saved : null;
-  if (src && nextMint) {
-    preview = {
-      src,
-      title: nextMintTitle,
-      artist: nextMint.author.handle ?? null,
-    };
-  }
-  if (!preview) return fallback;
+  if (unavailable || !src) return fallback;
   return (
-    <WinnerImage
-      key={preview.src}
-      preview={preview}
-      publicWaveId={src && isPublic ? wave.id : null}
-      nextDecisionTime={nextDecisionTime}
+    <MemoizedWinnerImage
+      key={src}
+      src={src}
+      title={title}
+      artist={artist}
+      onImageResult={onImageResult}
       sizes={
         cacheOnly
           ? "(min-width: 1280px) 380px, (min-width: 768px) 50vw, 100vw"
@@ -115,23 +168,26 @@ function NextMintArtwork({ wave, fallback, cacheOnly }: ArtworkProps) {
   );
 }
 
+const MemoizedWinnerImage = memo(WinnerImage);
+
 function WinnerImage({
-  preview,
-  publicWaveId,
-  nextDecisionTime,
+  src,
+  title: rawTitle,
+  artist: handle,
+  onImageResult,
   sizes,
   cover,
   fallback,
 }: {
-  readonly preview: MainStagePreview;
-  readonly publicWaveId: string | null;
-  readonly nextDecisionTime: number | null;
+  readonly src: string;
+  readonly title: string | null;
+  readonly artist: string | null;
+  readonly onImageResult: (src: string | null) => void;
   readonly sizes: string;
   readonly cover: string | null;
   readonly fallback: ReactNode;
 }) {
   const locale = useBrowserLocale();
-  const { src, title: rawTitle, artist: handle } = preview;
   const title = rawTitle?.trim()
     ? rawTitle
     : t(locale, "home.nextMint.untitled");
@@ -152,17 +208,11 @@ function WinnerImage({
         sizes={sizes}
         className="tw-object-cover"
         onLoad={() => {
-          if (publicWaveId) {
-            saveMainStagePreview({
-              ...preview,
-              wave: publicWaveId,
-              nextDecisionTime,
-            });
-          }
+          onImageResult(src);
           setStatus("ready");
         }}
         onError={() => {
-          saveMainStagePreview(null);
+          onImageResult(null);
           setStatus("failed");
         }}
       />

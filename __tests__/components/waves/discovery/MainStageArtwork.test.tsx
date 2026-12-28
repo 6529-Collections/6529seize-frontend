@@ -1,10 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ImgHTMLAttributes, ReactNode } from "react";
 import { MainStageArtwork } from "@/components/waves/discovery/MainStageArtwork";
 import { PROD_MEDIA_ORIGIN } from "@/lib/media/first-party-media";
 
 const mockNextMint = jest.fn();
 const mockSettings = jest.fn();
+const mockImageRender = jest.fn();
 jest.mock("@/hooks/useNextMintDrop", () => ({
   useNextMintDrop: (options: unknown) => mockNextMint(options),
 }));
@@ -19,16 +20,19 @@ jest.mock("next/image", () => ({
     alt,
     onLoad,
     onError,
-  }: ImgHTMLAttributes<HTMLImageElement>) => (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      className={className}
-      alt={alt ?? ""}
-      src={src}
-      onLoad={onLoad}
-      onError={onError}
-    />
-  ),
+  }: ImgHTMLAttributes<HTMLImageElement>) => {
+    mockImageRender(src);
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        className={className}
+        alt={alt ?? ""}
+        src={src}
+        onLoad={onLoad}
+        onError={onError}
+      />
+    );
+  },
 }));
 jest.mock("@/components/mobile-wrapper-dialog/MobileWrapperDialog", () => ({
   __esModule: true,
@@ -58,7 +62,7 @@ const cover = <span>Wave cover</span>;
 const settings = { isLoaded: true, seizeSettings: { memes_wave_id: main.id } };
 const winner = {
   waveId: main.id,
-  hasLoadedDecisions: true,
+  decisionsUpdatedAt: Date.now(),
   nextDecisionTime: null,
   nextMintTitle: "Original artwork",
   nextMint: {
@@ -75,11 +79,14 @@ const winner = {
 
 beforeEach(() => {
   sessionStorage.clear();
+  mockImageRender.mockClear();
+  winner.decisionsUpdatedAt = Date.now();
   mockNextMint.mockReset().mockReturnValue(winner);
   mockSettings.mockReset().mockReturnValue(settings);
 });
 
 afterEach(() => {
+  jest.useRealTimers();
   jest.restoreAllMocks();
   sessionStorage.clear();
 });
@@ -90,12 +97,65 @@ function showWinner(wave = main) {
   view.unmount();
   mockNextMint.mockReturnValue({
     waveId: main.id,
-    hasLoadedDecisions: false,
+    decisionsUpdatedAt: null,
     nextMint: null,
   });
 }
 
 const grid = <MainStageArtwork wave={main} fallback={cover} cacheOnly />;
+
+it("shortens the saved lifetime when the schedule arrives after the image without rendering it again", () => {
+  const now = winner.decisionsUpdatedAt;
+  const clock = jest.spyOn(Date, "now").mockReturnValue(now);
+  const artwork = () => <MainStageArtwork wave={main} fallback={cover} />;
+  const view = render(artwork());
+  fireEvent.load(screen.getByRole("presentation"));
+  mockImageRender.mockClear();
+  mockNextMint.mockReturnValue({
+    ...winner,
+    nextMint: { ...winner.nextMint },
+    nextDecisionTime: now + 30_000,
+  });
+  view.rerender(artwork());
+  expect(mockImageRender).not.toHaveBeenCalled();
+  view.unmount();
+  mockNextMint.mockReturnValue({ waveId: main.id, decisionsUpdatedAt: null });
+  clock.mockReturnValue(now + 29_999);
+  const restored = render(grid);
+  expect(screen.getByRole("presentation")).toBeInTheDocument();
+  restored.unmount();
+  clock.mockReturnValue(now + 30_000);
+  render(grid);
+  expect(screen.getByText("Wave cover")).toBeInTheDocument();
+});
+
+it("does not renew the lifetime of an in-memory winner on tab changes", () => {
+  const now = winner.decisionsUpdatedAt;
+  const clock = jest.spyOn(Date, "now").mockReturnValue(now + 14 * 60_000);
+  const view = render(grid);
+  fireEvent.load(screen.getByRole("presentation"));
+  view.unmount();
+  clock.mockReturnValue(now + 15 * 60_000);
+  const expired = render(grid);
+  expect(screen.getByText("Wave cover")).toBeInTheDocument();
+  expired.unmount();
+  mockNextMint.mockReturnValue({ waveId: main.id, decisionsUpdatedAt: null });
+  render(grid);
+  expect(screen.getByText("Wave cover")).toBeInTheDocument();
+});
+
+it("expires restored artwork while the tab stays open", () => {
+  jest.useFakeTimers({ now: winner.decisionsUpdatedAt });
+  mockNextMint.mockReturnValue({
+    ...winner,
+    nextDecisionTime: winner.decisionsUpdatedAt + 30_000,
+  });
+  showWinner();
+  render(grid);
+  fireEvent.load(screen.getByRole("presentation"));
+  act(() => jest.advanceTimersByTime(30_000));
+  expect(screen.getByText("Wave cover")).toBeInTheDocument();
+});
 
 it("restores a loaded public winner and credits on desktop without fetching", () => {
   showWinner();
