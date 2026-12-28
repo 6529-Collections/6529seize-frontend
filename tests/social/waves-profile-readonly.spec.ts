@@ -54,6 +54,8 @@ const PROFILE_FEED_DESCRIPTION =
 const APP_SECTIONS_LABEL =
   englishMessages["wave.navigation.appSections"] ?? "App sections";
 const PROFILE_FEED_TITLE = "Latest From Profile Waves";
+const WAVE_DETAIL_PATH =
+  /^\/waves\/(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|0x[0-9a-f]{64})$/i;
 const EMPTY_COMPETITION_ACTIVITY =
   englishMessages["competitions.emptyResource"] ?? "Nothing to show yet.";
 const WAVES_MOVE_ENTRIES_PAUSED = new RegExp(
@@ -2164,18 +2166,23 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     // URL once mounted, sometimes within 100 ms of the navigation. Sampling
     // the address bar can miss that, so observe the committed navigation,
     // armed before Enter is pressed.
+    let openedWavePath = "";
     await Promise.all([
       page.waitForURL(
-        (url) =>
-          /^\/waves\/[0-9a-f-]{36}$/i.test(url.pathname) &&
-          url.searchParams.get("serialNo") === targetSerialNo,
+        (url) => {
+          if (
+            !WAVE_DETAIL_PATH.test(url.pathname) ||
+            url.searchParams.get("serialNo") !== targetSerialNo
+          ) {
+            return false;
+          }
+          openedWavePath = url.pathname;
+          return true;
+        },
         { waitUntil: "commit", timeout: 20_000 }
       ),
       page.keyboard.press("Enter"),
     ]);
-    // The cleanup keeps the pathname, so the current URL names the same wave.
-    const openedWavePath = new URL(page.url()).pathname;
-    expect(openedWavePath).toMatch(/^\/waves\/[0-9a-f-]{36}$/i);
     // Next syncs that removal into its router in a transition. A Back press
     // before the transition commits lets the router write the wave URL over
     // the feed entry, so let the wave consume the target and go idle first.

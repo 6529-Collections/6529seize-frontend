@@ -10,6 +10,7 @@ import {
 import { gotoReady, gotoReadyWithApiResponse } from "../support/routeReadiness";
 import { isMobileSurfaceProject } from "../support/surfaceSimulation";
 import { installReadonlyMutationGuard } from "../support/readonlyMutationGuard";
+import { expectUrlState } from "../support/urlState";
 
 const SETTLE_TIMEOUT_MS = 45000;
 const NEXTGEN_TOKEN_ID = "10000000315";
@@ -448,28 +449,52 @@ test.describe("NextGen and collections read-only coverage @surface @medium @larg
   test("The Memes browse page keeps public cards reachable", async ({
     page,
   }, testInfo) => {
-    await gotoReady(page, "/the-memes");
-
-    await expect(page).toHaveTitle("The Memes | Collections");
-    await expectCollectionTitle(page, testInfo.project.name, "The Memes");
-    await expect(
-      page.getByRole("region", { name: "Meme sorting" })
-    ).toBeVisible();
+    const seasonsEndpoint = /\/new_memes_seasons(?:\?|$)/;
+    const { promise: releaseSeasons, resolve } = Promise.withResolvers<void>();
+    await page.route(seasonsEndpoint, async (route) => {
+      await releaseSeasons;
+      await route.fallback();
+    });
+    const sorting = page.getByRole("region", { name: "Meme sorting" });
+    const fields = sorting.getByRole("button", { name: /^Sort by / });
+    const age = sorting.getByRole("button", { name: "Sort by Age" });
+    const volume = sorting.getByRole("button", { name: /^Volume:/ });
+    let historyLength: number;
+    try {
+      await Promise.all([
+        page.waitForRequest(seasonsEndpoint),
+        gotoReady(page, "/the-memes"),
+      ]);
+      await expect(page).toHaveTitle("The Memes | Collections");
+      await expectCollectionTitle(page, testInfo.project.name, "The Memes");
+      await expect(sorting).toBeVisible();
+      await page.setViewportSize({ width: 320, height: 740 });
+      await expect(age).toHaveAttribute("aria-pressed", "true");
+      await age.focus();
+      await expect(age).toBeFocused();
+      expect(new URL(page.url()).searchParams.has("sort")).toBe(false);
+      historyLength = await page.evaluate(() => globalThis.history.length);
+    } finally {
+      resolve();
+    }
+    await expectUrlState(
+      page,
+      (url) =>
+        url.searchParams.get("sort") === "age" &&
+        url.searchParams.get("sort_dir") === "asc"
+    );
     await expectCardsOrEmpty(
       page,
       page.getByRole("link", { name: /^View .+, card #\d+/ }),
       "Expected The Memes to settle with cards or an empty state"
     );
+    expect(await page.evaluate(() => globalThis.history.length)).toBe(
+      historyLength
+    );
+    await expect(age).toBeFocused();
 
     // A partially visible Volume trigger can receive focus without the browser
     // scrolling it fully into view. Traverse the strip without changing sort.
-    await page.setViewportSize({ width: 320, height: 740 });
-    const sorting = page.getByRole("region", { name: "Meme sorting" });
-    const fields = sorting.getByRole("button", { name: /^Sort by / });
-    const age = sorting.getByRole("button", { name: "Sort by Age" });
-    const volume = sorting.getByRole("button", { name: /^Volume:/ });
-    await expect(age).toHaveAttribute("aria-pressed", "true");
-    await age.focus();
     await expect(age).toBeInViewport({ ratio: 1 });
     const sortTop = () => age.evaluate((el) => el.getBoundingClientRect().top);
     const top = await sortTop();
