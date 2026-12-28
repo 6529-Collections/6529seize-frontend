@@ -21,13 +21,15 @@ type NextMintDropState = {
 
 export const useNextMintDrop = ({
   winnerRequestScope,
+  enabled = true,
 }: {
+  readonly enabled?: boolean;
   readonly winnerRequestScope?: string | undefined;
 } = {}): NextMintDropState => {
   const { seizeSettings, isLoaded, loadError } = useSeizeSettings();
   const waveId = seizeSettings.memes_wave_id;
   const { wave } = useWaveById(waveId, {
-    enabled: !!waveId,
+    enabled: enabled && !!waveId,
   });
 
   const {
@@ -39,7 +41,7 @@ export const useNextMintDrop = ({
     hasLoadedDecisions,
   } = useWaveDecisions({
     waveId: waveId ?? "",
-    enabled: !!waveId,
+    enabled: enabled && !!waveId,
     pageSize: 1,
     requestScope: winnerRequestScope,
   });
