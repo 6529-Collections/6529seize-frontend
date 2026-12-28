@@ -189,8 +189,8 @@ URLs, and contact details are not rewritten by mobile keyboards.
 
 - Statement sections show skeleton loaders while data is loading.
 - If 6529.io cannot load its statements, the card keeps any signed statements
-  visible. If the network read fails and there are no site entries, the card
-  shows a network error. Select `Try again` to retry the failed read.
+  visible. If the network read fails, the card labels any available 6529.io
+  entries. Select `Try again` to retry the failed source or both if both failed.
 - Save and delete require auth confirmation before the API request.
 - Save success: success toast, sheet or dialog closes and returns to the group
   choices for its next opening.

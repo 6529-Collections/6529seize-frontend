@@ -155,13 +155,38 @@ it("offers a network retry instead of a blank card when the site has no statemen
 
   mockQuery.mockReturnValue({ data: ordinary });
   result.rerender(<UserPageIdentityStatements profile={profile} />);
-  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Couldn't read the 6529 Network."
+  );
+  expect(screen.getByText("Earlier statements from 6529.io")).toBeVisible();
   expect(screen.getByRole("button", { name: "Copy Threads" })).toBeVisible();
 
   mockQuery.mockReturnValue({ data: [] });
   mockIdentity.mockReturnValue({ content: null, isResolved: true });
   result.rerender(<UserPageIdentityStatements profile={profile} />);
+  expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.getByText("No ID statements yet.")).toBeVisible();
+});
+
+it("retries both failed sources with a single action", () => {
+  const retryNetwork = jest.fn();
+  const retrySite = jest.fn();
+  mockQuery.mockReturnValue({
+    isError: true,
+    isFetching: false,
+    refetch: retrySite,
+  });
+  mockIdentity.mockReturnValue({
+    content: null,
+    isResolved: false,
+    readFailure: { retry: retryNetwork, isFetching: false },
+  });
+  render(<UserPageIdentityStatements profile={profile} />);
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(screen.queryByText("No ID statements yet.")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(retrySite).toHaveBeenCalledTimes(1);
+  expect(retryNetwork).toHaveBeenCalledTimes(1);
 });
 
 it("shows site statements directly when only the header classification is signed", () => {

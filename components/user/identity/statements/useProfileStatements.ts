@@ -33,7 +33,7 @@ export function useProfileStatements(profile: ApiIdentity) {
   );
   return {
     ...sources,
-    networkFailure: statements === undefined ? undefined : readFailure,
+    networkFailure: hasHydrated ? readFailure : undefined,
     isReady: isResolved && statements !== undefined,
     isLoading: hasHydrated ? isLoading : Boolean(user),
     isError: hasHydrated && isError,

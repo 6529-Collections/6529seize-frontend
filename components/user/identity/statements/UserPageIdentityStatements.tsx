@@ -109,6 +109,9 @@ export default function UserPageIdentityStatements({
     isLoading || group.length > 0;
   const hasDistinct = Object.values(site).some((group) => group.length > 0);
   const hasSite = isLoading || isError || matches.length > 0 || hasDistinct;
+  const showNetworkError =
+    !!networkFailure && !isError && !hasNetworkStatements;
+  const labelSite = showNetwork || (showNetworkError && hasDistinct);
 
   return (
     <div className="tw-min-w-0 tw-px-4 tw-pt-4 sm:tw-px-6 lg:tw-border-x-0 lg:tw-border-b-0 lg:tw-border-t lg:tw-border-solid lg:tw-border-white/10 lg:tw-pt-6">
@@ -120,7 +123,7 @@ export default function UserPageIdentityStatements({
         {showNetwork && (
           <NetworkDetails network={network} classification={classification} />
         )}
-        {networkFailure && !hasNetworkStatements && !hasSite && (
+        {showNetworkError && (
           <div
             role="alert"
             className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-text-sm tw-text-iron-400"
@@ -150,12 +153,12 @@ export default function UserPageIdentityStatements({
         {hasSite && (
           <section
             className={
-              showNetwork
+              labelSite
                 ? "tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-5"
                 : undefined
             }
           >
-            {showNetwork && (
+            {labelSite && (
               <h4 className="tw-m-0 tw-mb-2 tw-text-base tw-font-semibold tw-text-iron-100">
                 {t(locale, "user.profile.identity.statements.savedOnSite")}
               </h4>
@@ -172,9 +175,12 @@ export default function UserPageIdentityStatements({
                   <Button
                     variant="secondary"
                     size="sm"
-                    loading={isFetching}
+                    loading={isFetching || !!networkFailure?.isFetching}
                     className="tw-mt-3"
-                    onClick={() => void refetch()}
+                    onClick={() => {
+                      void refetch();
+                      void networkFailure?.retry();
+                    }}
                   >
                     {t(locale, "user.profile.identity.statements.retry")}
                   </Button>
