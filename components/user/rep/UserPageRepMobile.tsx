@@ -4,22 +4,16 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
 import { AuthContext } from "@/components/auth/Auth";
-import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import type { ActivityLogParams } from "@/components/profile-activity/ProfileActivityLogs";
-import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
-import type { CicStatement } from "@/entities/IProfile";
+import { useProfileStatements } from "../identity/statements/useProfileStatements";
 import type { ApiRepOverview } from "@/generated/models/ApiRepOverview";
 import type { ApiRepCategory } from "@/generated/models/ApiRepCategory";
 import type { ApiCicOverview } from "@/generated/models/ApiCicOverview";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { STATEMENT_GROUP } from "@/helpers/Types";
-import { commonApiFetch } from "@/services/api/common-api";
 import { RateMatter } from "@/types/enums";
-import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { useParams } from "next/navigation";
 import { useContext, useMemo, useState } from "react";
 import UserPageIdentityHeaderCICRate, {
   useCICRateFormEarlyPreload,
@@ -35,13 +29,6 @@ import MobileRepTabContent from "./MobileRepTabContent";
 import { useNicRatingsOverview } from "./useNicRatingsOverview";
 import MobileNicTabContent from "./MobileNicTabContent";
 import MobileStatementsTabContent from "./MobileStatementsTabContent";
-
-const IDENTITY_STATEMENT_GROUPS = new Set<STATEMENT_GROUP>([
-  STATEMENT_GROUP.CONTACT,
-  STATEMENT_GROUP.SOCIAL_MEDIA_ACCOUNT,
-  STATEMENT_GROUP.NFT_ACCOUNTS,
-  STATEMENT_GROUP.SOCIAL_MEDIA_VERIFICATION_POST,
-]);
 
 export default function UserPageRepMobile({
   profile,
@@ -75,8 +62,6 @@ export default function UserPageRepMobile({
   readonly onOpenGlobalCategory: (category: string) => void;
 }) {
   const locale = useBrowserLocale();
-  const params = useParams();
-  const user = params["user"]?.toString().toLowerCase() ?? null;
   const { connectedProfile, activeProfileProxy } = useContext(AuthContext);
   const { address } = useSeizeConnectContext();
 
@@ -116,32 +101,7 @@ export default function UserPageRepMobile({
       (w) => w.wallet.toLowerCase() === address?.toLowerCase()
     );
 
-  const hasHydrated = useHasHydrated();
-  const { data: cachedStatements } = useQuery<CicStatement[]>({
-    queryKey: [QueryKey.PROFILE_CIC_STATEMENTS, user],
-    queryFn: async () => {
-      if (!user) {
-        return [];
-      }
-      return await commonApiFetch<CicStatement[]>({
-        endpoint: `profiles/${user}/cic/statements`,
-      });
-    },
-    enabled: !!user,
-  });
-
-  // Another profile section may warm this cache before our streamed HTML
-  // hydrates. Keep the server's empty snapshot until this component commits.
-  const statements = hasHydrated ? cachedStatements : undefined;
-  const identityStatementCount = useMemo(() => {
-    if (!statements) {
-      return null;
-    }
-    const visibleStatementCount = statements.filter((statement) =>
-      IDENTITY_STATEMENT_GROUPS.has(statement.statement_group)
-    ).length;
-    return (profile.wallets?.length ?? 0) + visibleStatementCount;
-  }, [profile.wallets, statements]);
+  const { count: identityStatementCount } = useProfileStatements(profile);
 
   return (
     <div>

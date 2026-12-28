@@ -1,57 +1,61 @@
-import { useIdentityContent } from "@/components/user/identity-page/useIdentityContent";
+import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import { profileClassificationLabel } from "@/components/user/utils/profile/profileClassificationLabel";
-import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
+import "@/i18n/namespaces/profile-identity-statements";
+import type { IdentityContent } from "@/lib/identity-content/profileContent";
+import type { NetworkGroups } from "./utils/statement-sources";
+import { StatementRow } from "./utils/UserPageIdentityStatementsStatement";
+
+const categories = ["socialMediaAccounts", "nftAccounts", "contacts"] as const;
 
 export default function NetworkDetails({
-  profile,
+  network,
+  classification,
 }: {
-  readonly profile: ApiIdentity;
+  readonly network: NetworkGroups;
+  readonly classification: IdentityContent["classification"];
 }) {
   const locale = useBrowserLocale();
-  const { content } = useIdentityContent(profile);
-  if (
-    !content ||
-    content.imported ||
-    (content.classification === undefined &&
-      (content.statements?.length ?? 0) === 0)
-  )
-    return null;
   return (
-    <section className="tw-mb-5 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-p-4">
-      <h3 className="tw-mb-1 tw-text-base tw-font-semibold">
-        {t(locale, "identityPage.networkDetails")}
-      </h3>
-      <p className="tw-mb-3 tw-text-sm tw-text-iron-300">
+    <section>
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-4 tw-gap-y-1">
+        <h4 className="tw-m-0 tw-flex tw-items-center tw-gap-2 tw-text-base tw-font-semibold tw-text-iron-100">
+          <PencilSquareIcon
+            aria-hidden="true"
+            className="tw-size-4 tw-shrink-0 tw-text-iron-400"
+          />
+          {t(locale, "user.profile.identity.statements.signedOnNetwork")}
+        </h4>
+        {classification !== undefined && (
+          <span className="tw-text-xs tw-text-iron-400">
+            {t(locale, "identityPage.networkClassification")} ·{" "}
+            {profileClassificationLabel(locale, classification)}
+          </span>
+        )}
+      </div>
+      <p className="tw-m-0 tw-mt-1.5 tw-text-xs tw-leading-5 tw-text-iron-400">
         {t(locale, "identityPage.networkNotice")}
       </p>
-      <dl className="tw-mb-0 tw-grid tw-gap-3 tw-text-sm [overflow-wrap:anywhere]">
-        {content.classification !== undefined && (
-          <div>
-            <dt className="tw-text-iron-300">
-              {t(locale, "identityPage.networkClassification")}
-            </dt>
-            <dd className="tw-m-0">
-              {profileClassificationLabel(locale, content.classification)}
-            </dd>
-          </div>
-        )}
-        {content.statements?.map((item) => (
-          <div key={item.key}>
-            <dt className="tw-text-iron-300">{item.label}</dt>
-            <dd className="tw-m-0 tw-whitespace-pre-wrap">
-              <bdi>{item.value}</bdi>
-              {item.comment && (
-                <div className="tw-text-iron-300">
-                  <bdi>{item.comment}</bdi>
-                </div>
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {categories.map(
+        (category) =>
+          network[category].length > 0 && (
+            <div className="tw-mt-5" key={category}>
+              <h5 className="tw-m-0 tw-text-[11px]/4 tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-400">
+                {t(
+                  locale,
+                  `user.profile.identity.statements.${category === "contacts" ? "contact" : category}`
+                )}
+              </h5>
+              <ul className="tw-m-0 tw-mt-1 tw-list-none tw-p-0">
+                {network[category].map((item) => (
+                  <StatementRow key={item.id} statement={item} signed />
+                ))}
+              </ul>
+            </div>
+          )
+      )}
     </section>
   );
 }

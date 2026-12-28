@@ -157,6 +157,7 @@ describe("UserPageIdentityAddStatementsHeader", () => {
     );
     const tooltip = await screen.findByRole("tooltip");
     expect(within(tooltip).getAllByRole("listitem")).toHaveLength(4);
+    expect(tooltip).toHaveTextContent("Each list updates separately.");
     expect(tooltip).toHaveTextContent("All statements are optional.");
     expect(tooltip).toHaveTextContent(
       "All statements are fully and permanently public."

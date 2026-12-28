@@ -175,6 +175,56 @@ it("saves the chosen classification and statement type with their network keys",
   expect(fields.get("statement.SOCIAL_MEDIA_ACCOUNT.GITHUB.0")).toBe("tester");
 });
 
+it.each([
+  [
+    "Instagram",
+    "https://www.instagram.com/tester",
+    "SOCIAL_MEDIA_ACCOUNT.INSTAGRAM",
+  ],
+  ["Substack", "https://tester.substack.com/", "SOCIAL_MEDIA_ACCOUNT.SUBSTACK"],
+  ["Threads", "https://www.threads.net/@tester", "CONTACT.WEBSITE"],
+  ["OpenSea", "https://opensea.io/tester", "NFT_ACCOUNTS.OPENSEA"],
+])(
+  "adds %s only to the network draft and keeps the existing review step",
+  async (name, url, path) => {
+    (readCurrentProfile as jest.Mock).mockResolvedValue({
+      doc: {
+        principal: identity.principalId,
+        version: 3,
+        prev: "0x",
+        fields: new Map([[`statement.${path}.0`, "prior"]]),
+      },
+      unreadable: false,
+    });
+    (prepareProfileReplace as jest.Mock).mockImplementation(
+      () => new Promise(() => undefined)
+    );
+    renderProfile();
+    const type = screen.getByRole("button", { name: "Statement type X" });
+    await waitFor(() => expect(type).toBeEnabled());
+    fireEvent.click(type);
+    fireEvent.click(await screen.findByRole("menuitem", { name }));
+    fireEvent.change(screen.getByLabelText("Account or link"), {
+      target: { value: url },
+    });
+    fireEvent.change(screen.getByLabelText("Comment (optional)"), {
+      target: { value: "Portfolio" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add to draft" }));
+    expect(prepareProfileReplace).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Save details" }));
+    await waitFor(() => expect(prepareProfileReplace).toHaveBeenCalledTimes(1));
+    const fields = (prepareProfileReplace as jest.Mock).mock.calls[0][1] as Map<
+      string,
+      string
+    >;
+    expect(fields.get(`statement.${path}.0`)).toBe("prior");
+    expect(fields.get(`statement.${path}.1`)).toBe(url);
+    expect(fields.get(`statement.${path}.1.comment`)).toBe("Portfolio");
+    expect(submitAndAwait).not.toHaveBeenCalled();
+  }
+);
+
 const bannerCid = contentCidOf(new Uint8Array([42])).text;
 
 function renderBanner(banner1: string, banner2?: string) {

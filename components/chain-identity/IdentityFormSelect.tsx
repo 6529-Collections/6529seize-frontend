@@ -3,6 +3,8 @@
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import {
   createContext,
+  Fragment,
+  type ReactNode,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -18,6 +20,8 @@ import { LABEL, SELECT } from "./IdentityFormPanel";
 interface Option {
   readonly value: string;
   readonly label: string;
+  readonly category?: string;
+  readonly icon?: ReactNode;
 }
 
 export interface IdentityPicker {
@@ -119,17 +123,27 @@ export default function IdentityFormSelect({
     else close();
   };
   const items = options.map((option, index) => (
-    <CommonDropdownItem
-      key={option.value}
-      item={{ ...option, key: option.value }}
-      itemIdx={index}
-      totalItems={options.length}
-      activeItem={selected?.value ?? value}
-      ariaCurrent={option === selected || undefined}
-      isMobile={standaloneSheet || !!page}
-      setSelected={choose}
-      onKeyDown={standaloneSheet ? undefined : onItemKeyDown}
-    />
+    <Fragment key={option.value}>
+      {option.category && option.category !== options[index - 1]?.category && (
+        <li
+          role="presentation"
+          className="tw-px-3 tw-pb-1 tw-pt-3 tw-text-[11px] tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-400"
+        >
+          {option.category}
+        </li>
+      )}
+      <CommonDropdownItem
+        leadingIcon={option.icon}
+        item={{ value: option.value, label: option.label, key: option.value }}
+        itemIdx={index}
+        totalItems={options.length}
+        activeItem={selected?.value ?? value}
+        ariaCurrent={option === selected || undefined}
+        isMobile={standaloneSheet || !!page}
+        setSelected={choose}
+        onKeyDown={standaloneSheet ? undefined : onItemKeyDown}
+      />
+    </Fragment>
   ));
 
   return (
@@ -158,13 +172,14 @@ export default function IdentityFormSelect({
           onTriggerKeyDown(event);
         }}
       >
-        <span id={`${id}-value`} className="tw-block tw-truncate">
-          {selected?.label}
-        </span>
         <ChevronDownIcon
           aria-hidden="true"
           className={`tw-absolute tw-end-3.5 tw-top-1/2 tw-size-4 -tw-translate-y-1/2 tw-text-iron-400 tw-transition-transform motion-reduce:tw-transition-none ${isOpen ? "tw-rotate-180" : ""}`}
         />
+        <span id={`${id}-value`} className="tw-flex tw-items-center tw-gap-2">
+          {selected?.icon}
+          <span className="tw-truncate">{selected?.label}</span>
+        </span>
       </button>
       {page ? (
         isOpen &&
