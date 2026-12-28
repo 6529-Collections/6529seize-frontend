@@ -498,7 +498,6 @@
     "__tests__/components/waves/drops/DropItemChat.test.tsx": 1,
     "__tests__/components/waves/drops/DropMobileMenuHandler.test.tsx": 14,
     "__tests__/components/waves/drops/DropNotFound.test.tsx": 1,
-    "__tests__/components/waves/drops/EditDropLexical.test.tsx": 10,
     "__tests__/components/waves/drops/LightDrop.test.tsx": 1,
     "__tests__/components/waves/drops/OngoingParticipationDrop.test.tsx": 9,
     "__tests__/components/waves/drops/participation/DefaultParticipationDrop.test.tsx": 3,
