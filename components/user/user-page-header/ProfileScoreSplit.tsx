@@ -109,7 +109,7 @@ export default function ProfileScoreSplit({
     return (
       <div className="tw-mt-[13px] tw-text-[13px] tw-leading-[21px] tw-text-iron-400">
         {bar}
-        {(split || detailed) && (
+        {(split !== null || detailed) && (
           <div
             className={
               detailed

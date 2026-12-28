@@ -127,6 +127,7 @@ function ProfileHeaderActionColumn({
     return null;
   }
 
+  const compactOffset = canManageProfilePreferences ? "-tw-me-[13px]" : "";
   const desktopAlignment = canManageProfilePreferences
     ? "tw-w-full tw-justify-end"
     : "tw-flex-wrap tw-justify-end";
@@ -134,8 +135,8 @@ function ProfileHeaderActionColumn({
     <div
       className={
         compact
-          ? `tw-ms-auto tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-justify-end tw-gap-x-2 tw-gap-y-1 ${canManageProfilePreferences ? "-tw-me-[13px]" : ""}`
-          : `tw-col-start-2 tw-row-start-1 tw-flex tw-min-w-0 tw-items-center tw-gap-2 tw-self-end tw-justify-self-end ${desktopAlignment}`
+          ? `tw-ms-auto tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-justify-end tw-gap-x-2 tw-gap-y-1 ${compactOffset}`
+          : `tw-col-start-2 tw-row-start-1 tw-flex tw-min-w-0 tw-items-center tw-gap-2 tw-place-self-end ${desktopAlignment}`
       }
     >
       {canManageProfilePreferences && (
