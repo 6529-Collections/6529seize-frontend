@@ -4,12 +4,51 @@ import {
   getToastErrorDetails,
   normalizeToastText,
 } from "@/helpers/toast.helpers";
+import { t } from "@/i18n/messages";
 
 describe("toast.helpers", () => {
   it("normalizes sentence casing and punctuation", () => {
     expect(normalizeToastText("Saved")).toBe("Saved.");
     expect(normalizeToastText("Saved!")).toBe("Saved.");
     expect(normalizeToastText("  Saved   now  ")).toBe("Saved now.");
+  });
+
+  it("keeps localized sentence endings and localizes an empty fallback", () => {
+    expect(normalizeToastText("保存しました。", "ja-JP")).toBe(
+      "保存しました。"
+    );
+    expect(normalizeToastText("完成！", "zh-Hans")).toBe("完成！");
+    expect(normalizeToastText("   ", "fr-FR")).toBe(
+      t("fr-FR", "interface.feedback.update")
+    );
+    expect(normalizeToastText("")).toBe("Update.");
+  });
+
+  it("localizes the headline and leaves the provider detail intact", () => {
+    expect(
+      getFriendlyToastContent({
+        message: "Failed to save profile: backend unavailable",
+        type: "error",
+        locale: "de-DE",
+      })
+    ).toEqual({
+      title: t("de-DE", "interface.feedback.actionFailed", {
+        action: "save profile",
+      }),
+      description: t("de-DE", "common.pleaseTryAgain"),
+      details: "backend unavailable.",
+    });
+  });
+
+  it("keeps wave refusals ahead of network error handling in other languages", () => {
+    expect(
+      getFriendlyToastContent({
+        message:
+          "This wave moved to the 6529 Network, so this change is made there now, not through this route.",
+        type: "error",
+        locale: "fr-FR",
+      })
+    ).toEqual({ title: t("fr-FR", "wavesMove.onChainRefused") });
   });
 
   it("uses longer auto-close timing for errors", () => {

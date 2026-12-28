@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-results-panel";
 import type { CommonSelectItem } from "@/components/utils/select/CommonSelect";
@@ -29,115 +30,90 @@ interface WaveleaderboardSortProps {
 
 type WaveleaderboardSortMode = "tabs" | "dropdown";
 
-const WAVE_LEADERBOARD_SORT_ITEMS: readonly CommonSelectItem<WaveDropsLeaderboardSort>[] =
-  [
-    {
-      key: WaveDropsLeaderboardSort.RANK,
-      label: "Current Vote",
-      value: WaveDropsLeaderboardSort.RANK,
-    },
-    {
-      key: WaveDropsLeaderboardSort.RATING_PREDICTION,
-      label: "Projected Vote",
-      value: WaveDropsLeaderboardSort.RATING_PREDICTION,
-    },
-    {
-      key: WaveDropsLeaderboardSort.TREND,
-      label: "Hot",
-      value: WaveDropsLeaderboardSort.TREND,
-    },
-    {
-      key: WaveDropsLeaderboardSort.CREATED_AT,
-      label: "Newest",
-      value: WaveDropsLeaderboardSort.CREATED_AT,
-    },
+type SortItem = CommonSelectItem<WaveDropsLeaderboardSort>;
+
+const sortItem = (
+  value: WaveDropsLeaderboardSort,
+  label: string
+): SortItem => ({ key: value, value, label });
+
+const buildSortItems = ({
+  locale,
+  isApproveWave,
+  isCurationWave,
+  includeTimedSort,
+}: {
+  readonly locale: MessageLocale;
+  readonly isApproveWave: boolean;
+  readonly isCurationWave: boolean;
+  readonly includeTimedSort: boolean;
+}): readonly SortItem[] => {
+  const items = [
+    sortItem(
+      WaveDropsLeaderboardSort.RANK,
+      isApproveWave
+        ? t(locale, "waves.resultsPanel.leaderboard.closestToApproval")
+        : t(locale, "waves.resultsPanel.leaderboard.currentVote")
+    ),
   ];
 
-const WAVE_LEADERBOARD_APPROVE_SORT_ITEMS: readonly CommonSelectItem<WaveDropsLeaderboardSort>[] =
-  [
-    {
-      key: WaveDropsLeaderboardSort.RANK,
-      label: "Closest to approval",
-      value: WaveDropsLeaderboardSort.RANK,
-    },
-    {
-      key: WaveDropsLeaderboardSort.REALTIME_VOTE,
-      label: "Votes Given Now",
-      value: WaveDropsLeaderboardSort.REALTIME_VOTE,
-    },
-    {
-      key: WaveDropsLeaderboardSort.TREND,
-      label: "Hot",
-      value: WaveDropsLeaderboardSort.TREND,
-    },
-    {
-      key: WaveDropsLeaderboardSort.CREATED_AT,
-      label: "Newest",
-      value: WaveDropsLeaderboardSort.CREATED_AT,
-    },
-  ];
+  if (includeTimedSort) {
+    items.push(
+      isApproveWave
+        ? sortItem(
+            WaveDropsLeaderboardSort.REALTIME_VOTE,
+            t(locale, "waves.resultsPanel.leaderboard.votesGivenNow")
+          )
+        : sortItem(
+            WaveDropsLeaderboardSort.RATING_PREDICTION,
+            t(locale, "waves.resultsPanel.leaderboard.projectedVote")
+          )
+    );
+  }
 
-const WAVE_LEADERBOARD_CURATION_SORT_ITEMS: readonly CommonSelectItem<WaveDropsLeaderboardSort>[] =
-  [
-    ...WAVE_LEADERBOARD_SORT_ITEMS,
-    {
-      key: WaveDropsLeaderboardSort.PRICE,
-      label: "Price",
-      value: WaveDropsLeaderboardSort.PRICE,
-    },
-  ];
-
-const WAVE_LEADERBOARD_APPROVE_CURATION_SORT_ITEMS: readonly CommonSelectItem<WaveDropsLeaderboardSort>[] =
-  [
-    ...WAVE_LEADERBOARD_APPROVE_SORT_ITEMS,
-    {
-      key: WaveDropsLeaderboardSort.PRICE,
-      label: "Price",
-      value: WaveDropsLeaderboardSort.PRICE,
-    },
-  ];
+  items.push(
+    sortItem(
+      WaveDropsLeaderboardSort.TREND,
+      t(locale, "waves.discovery.sort.hot")
+    ),
+    sortItem(
+      WaveDropsLeaderboardSort.CREATED_AT,
+      t(locale, "waves.discovery.sort.newest")
+    )
+  );
+  if (isCurationWave) {
+    items.push(
+      sortItem(
+        WaveDropsLeaderboardSort.PRICE,
+        t(locale, "marketDepth.table.price")
+      )
+    );
+  }
+  return items;
+};
 
 const hasWaveLeaderboardTimeLock = (
   timeLockMs: unknown
 ): timeLockMs is number =>
   typeof timeLockMs === "number" && Number.isFinite(timeLockMs);
 
-const removeRatingPredictionSort = (
-  items: readonly CommonSelectItem<WaveDropsLeaderboardSort>[]
-): readonly CommonSelectItem<WaveDropsLeaderboardSort>[] =>
-  items.filter(
-    (item) =>
-      item.value !== WaveDropsLeaderboardSort.RATING_PREDICTION &&
-      item.value !== WaveDropsLeaderboardSort.REALTIME_VOTE
-  );
-
 export const getWaveLeaderboardSortItems = ({
   isApproveWave,
   isCurationWave,
   timeLockMs,
+  locale = DEFAULT_LOCALE,
 }: {
   readonly isApproveWave: boolean;
   readonly isCurationWave: boolean;
   readonly timeLockMs: unknown;
-}): readonly CommonSelectItem<WaveDropsLeaderboardSort>[] => {
-  let items: readonly CommonSelectItem<WaveDropsLeaderboardSort>[];
-
-  if (isCurationWave) {
-    items = isApproveWave
-      ? WAVE_LEADERBOARD_APPROVE_CURATION_SORT_ITEMS
-      : WAVE_LEADERBOARD_CURATION_SORT_ITEMS;
-  } else if (isApproveWave) {
-    items = WAVE_LEADERBOARD_APPROVE_SORT_ITEMS;
-  } else {
-    items = WAVE_LEADERBOARD_SORT_ITEMS;
-  }
-
-  if (hasWaveLeaderboardTimeLock(timeLockMs)) {
-    return items;
-  }
-
-  return removeRatingPredictionSort(items);
-};
+  readonly locale?: MessageLocale;
+}): readonly SortItem[] =>
+  buildSortItems({
+    locale,
+    isApproveWave,
+    isCurationWave,
+    includeTimedSort: hasWaveLeaderboardTimeLock(timeLockMs),
+  });
 
 export const normalizeWaveLeaderboardSort = ({
   isApproveWave,
@@ -180,10 +156,18 @@ export const WaveleaderboardSort: React.FC<WaveleaderboardSortProps> = ({
   onSortChange,
   mode = "dropdown",
   isMainStage = false,
-  items = WAVE_LEADERBOARD_SORT_ITEMS,
+  items: providedItems,
   telemetryScope,
 }) => {
   const locale = useBrowserLocale();
+  const items =
+    providedItems ??
+    buildSortItems({
+      locale,
+      isApproveWave: false,
+      isCurationWave: false,
+      includeTimedSort: true,
+    });
   const placement =
     mode === "tabs" ? "leaderboard_tabs" : "leaderboard_dropdown";
   const { ref: featureUsageRef, activate } = useWaveFeatureUsage(

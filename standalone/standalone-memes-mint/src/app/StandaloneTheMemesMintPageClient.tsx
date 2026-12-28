@@ -2,6 +2,9 @@
 
 import TheMemesMint from "@/components/the-memes/TheMemesMint";
 import { useNowMinting } from "@/hooks/useNowMinting";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/art-browse";
 import styles from "@/styles/Home.module.css";
 
 const MINT_STATUS_CARD_CLASS =
@@ -42,7 +45,7 @@ function MintStatusCard({
   );
 }
 
-function LoadingState() {
+function LoadingState({ label }: { readonly label: string }) {
   return (
     <div
       role="status"
@@ -60,7 +63,7 @@ function LoadingState() {
       >
         <img
           src="/6529.svg"
-          alt="Loading"
+          alt={label}
           className="tw-block tw-h-44 tw-max-h-none tw-w-44 tw-max-w-none"
         />
       </div>
@@ -69,6 +72,7 @@ function LoadingState() {
 }
 
 export default function StandaloneTheMemesMintPageClient() {
+  const locale = useBrowserLocale();
   const { nft, isFetching, isLoading, isFetched, error } = useNowMinting();
   let content = null;
 
@@ -78,12 +82,12 @@ export default function StandaloneTheMemesMintPageClient() {
     content = (
       <div className="tailwind-scope tw-flex tw-min-h-screen tw-items-center tw-justify-center tw-bg-[#111111] tw-px-6 tw-py-12">
         <MintStatusCard
-          title="Something went wrong"
+          title={t(locale, "artBrowse.standaloneMintError")}
           alert
           detail={
             error instanceof Error
               ? error.message
-              : "Error fetching mint information"
+              : t(locale, "artBrowse.mintInfoFetchError")
           }
         />
       </div>
@@ -91,15 +95,15 @@ export default function StandaloneTheMemesMintPageClient() {
   } else if (isLoading || isFetching) {
     content = (
       <div className="tailwind-scope tw-flex tw-min-h-screen tw-items-center tw-justify-center tw-bg-[#111111] tw-px-6 tw-py-12">
-        <LoadingState />
+        <LoadingState label={t(locale, "artBrowse.standaloneMintLoading")} />
       </div>
     );
   } else if (isFetched) {
     content = (
       <div className="tailwind-scope tw-flex tw-min-h-screen tw-items-center tw-justify-center tw-bg-[#111111] tw-px-6 tw-py-12">
         <MintStatusCard
-          title="No mint information found"
-          detail="We could not load the current mint. Try again later."
+          title={t(locale, "artBrowse.noMintInfoFound")}
+          detail={t(locale, "artBrowse.standaloneMintEmptyDetail")}
         />
       </div>
     );

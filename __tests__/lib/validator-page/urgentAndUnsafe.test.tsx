@@ -19,6 +19,8 @@ const mockPresign = jest.fn(
   async (key: string) => `https://bucket.example/${key}`
 );
 
+jest.mock("@/contexts/TitleContext", () => ({ useSetTitle: jest.fn() }));
+
 jest.mock("@/lib/validator-page/releasesBucket", () => ({
   FEED_OBJECT_KEY: "feed/releases.json",
   FEED_SIGNATURE_OBJECT_KEY: "feed/releases.json.sig",

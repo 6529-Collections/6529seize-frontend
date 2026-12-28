@@ -71,7 +71,7 @@ export type MigratedWordPressArticleContent = {
   readonly author: MigratedWordPressArticleLink;
   readonly publishedAt: string;
   readonly modifiedAt: string;
-  readonly readingTime?: string;
+  readonly readingTimeMinutes?: number;
   readonly heroImage?: MigratedWordPressArticleMedia;
   readonly blocks: readonly MigratedWordPressArticleBlock[];
 };

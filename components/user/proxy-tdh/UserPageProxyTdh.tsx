@@ -1,7 +1,8 @@
 "use client";
 
+import { HEADING, INTRO } from "@/components/user/proxy/proxyStyles";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/authContext";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
@@ -111,32 +112,38 @@ export default function UserPageProxyTdh({
       </>
     );
 
-  return (
-    <div className="tw-space-y-6" data-testid="proxy-tdh-tab">
-      <section aria-labelledby="proxy-tdh-heading">
-        <h2
-          id="proxy-tdh-heading"
-          className="tw-m-0 tw-text-xl tw-font-semibold tw-text-iron-100"
-        >
+  const renderHeader = (trigger?: ReactNode) => (
+    <section aria-labelledby="proxy-tdh-heading">
+      <div className="tw-flex tw-min-h-9 tw-flex-wrap tw-items-center tw-justify-between tw-gap-4">
+        <h2 id="proxy-tdh-heading" className={HEADING}>
           {t(locale, "proxyTdh.tab.heading")}
         </h2>
-        <p className="tw-mb-0 tw-mt-1.5 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
-          {t(locale, "proxyTdh.tab.intro")}
-        </p>
-      </section>
+        {trigger}
+      </div>
+      <p className={INTRO}>{t(locale, "proxyTdh.tab.intro")}</p>
+
       {lists.isPending && (
-        <p className="tw-m-0 tw-text-sm tw-text-iron-400" role="status">
+        <p
+          className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400"
+          role="status"
+        >
           {t(locale, "proxyTdh.tab.loading")}
         </p>
       )}
       {lists.isError && lists.error instanceof PtdhTooManyError && (
-        <p role="alert" className="tw-m-0 tw-text-sm tw-text-iron-300">
+        <p
+          role="alert"
+          className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400"
+        >
           {t(locale, "proxyTdh.tab.tooMany")}
         </p>
       )}
       {lists.isError && !(lists.error instanceof PtdhTooManyError) && (
         <div>
-          <p role="alert" className="tw-m-0 tw-text-sm tw-text-iron-300">
+          <p
+            role="alert"
+            className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400"
+          >
             {t(locale, "proxyTdh.tab.readError")}
           </p>
           <div className="tw-mt-3">
@@ -151,12 +158,17 @@ export default function UserPageProxyTdh({
         </div>
       )}
       {lists.data?.principalId === null && (
-        <p className="tw-m-0 tw-text-sm tw-text-iron-400">
+        <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400">
           {isOwn
             ? t(locale, "proxyTdh.tab.youNoIdentity")
             : t(locale, "proxyTdh.tab.theyNoIdentity", { name })}
         </p>
       )}
+    </section>
+  );
+  return (
+    <div className="tw-space-y-8" data-testid="proxy-tdh-tab">
+      {ownWrites === null && renderHeader()}
       {!isOwn && signer && profile.handle && principalId && (
         <ProxyTdhGrantEntry
           key={[profile.handle, principalId, signer].join(":")}
@@ -171,6 +183,7 @@ export default function UserPageProxyTdh({
             principalId={ownWrites}
             wallet={signer}
             lists={listed}
+            renderHeader={renderHeader}
           >
             {renderLists}
           </ProxyTdhOwnWrites>

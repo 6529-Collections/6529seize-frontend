@@ -20,6 +20,9 @@ Send button for submission.
   action tray below the input for Upload, GIF, Poll, Storm, and Metadata when
   available. The tray collapses after an action is selected, on the next edit,
   or when focus leaves the composer row.
+- In ordinary wave chat, selecting a GIF posts it immediately with attached
+  files and any saved Storm parts, including their mentions and NFT references.
+  Text you have not sent or saved as a part stays in the editor.
 - On mobile and in the app, the GIF picker uses the same bottom-sheet handle and
   swipe-down dismissal as the emoji picker.
 - Poll and Storm are mutually exclusive on narrow composer rows. While a Poll

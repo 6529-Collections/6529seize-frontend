@@ -34,7 +34,6 @@ import {
 import emmaSnapshotsMessages from "@/i18n/messages/emmaSnapshots.en-US.json";
 import aboutMessages from "@/i18n/messages/about.en-US.json";
 import homeNewcomerMessages from "@/i18n/messages/homeNewcomer.en-US.json";
-import join6529Messages from "@/i18n/messages/join6529.en-US.json";
 import identityGettingStartedMessages from "@/i18n/messages/identityGettingStarted.en-US.json";
 import pageMetadataMessages from "@/i18n/messages/pageMetadata.en-US.json";
 import toolsMessages from "@/i18n/messages/tools.en-US.json";
@@ -42,7 +41,6 @@ import utcScheduleMessages from "@/i18n/messages/utcSchedule.en-US.json";
 import identityMoveMessages from "@/i18n/messages/identityMove.en-US.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.en-US.json";
 import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.en-US.json";
-import worldTimeZonesMessages from "@/i18n/messages/worldTimeZones.en-US.json";
 import wavesRightPanelMessages from "@/i18n/messages/wavesRightPanel.en-US.json";
 import wavesMoveMessages from "@/i18n/messages/wavesMove.en-US.json";
 import { QR_SCANNER_MESSAGES } from "@/i18n/messages/qr-scanner";
@@ -324,6 +322,7 @@ const REP_CATEGORY_MESSAGES = objectMessages("rep.categories", {
   "grant.errors.rateLimited": "Too many requests. Wait a moment before saving.",
   "grant.errors.unconfirmed":
     "We couldn’t confirm the save. Check your REP rating before trying again.",
+  "grant.errors.walletTitle": "Check your connected wallet",
   "grant.errors.connectWallet":
     "Connect a wallet linked to your profile, then try again. Your REP draft is still here.",
   "suggested.loading": "Loading active REP categories",
@@ -372,12 +371,16 @@ const REP_CATEGORY_MESSAGES = objectMessages("rep.categories", {
 
 const USER_PROFILE_REP_MESSAGES = objectMessages("user.profile.rep", {
   "contributors.raters.one": "{count} rater",
+  "contributors.raters.few": "{count} raters",
   "contributors.raters.other": "{count} raters",
   "contributors.receivers.one": "{count} receiver",
+  "contributors.receivers.few": "{count} receivers",
   "contributors.receivers.other": "{count} receivers",
   "contributors.viewRaters.one": "View {count} rater",
+  "contributors.viewRaters.few": "View {count} raters",
   "contributors.viewRaters.other": "View {count} raters",
   "contributors.viewReceivers.one": "View {count} receiver",
+  "contributors.viewReceivers.few": "View {count} receivers",
   "contributors.viewReceivers.other": "View {count} receivers",
   "nic.yourRating": "Your rating: {value}",
   "nic.rateAction": "Rate NIC",
@@ -538,6 +541,7 @@ const TITLE_CONTEXT_MESSAGES = objectMessages("titleContext", {
 const WAVE_NAVIGATION_MESSAGES = objectMessages("wave.navigation", {
   chat: "Chat",
   "unreadMessages.one": "{count} unread message",
+  "unreadMessages.few": "{count} unread messages",
   "unreadMessages.other": "{count} unread messages",
   sales: "Sales",
   myStream: "My Stream",
@@ -738,10 +742,14 @@ const DROP_REACTION_MESSAGES = objectMessages("drops.reactions", {
     "You are reacting too quickly. Try again in a moment.",
   "rateLimit.retryAfter.seconds.one":
     "You are reacting too quickly. Try again in {count} second.",
+  "rateLimit.retryAfter.seconds.few":
+    "You are reacting too quickly. Try again in {count} seconds.",
   "rateLimit.retryAfter.seconds.other":
     "You are reacting too quickly. Try again in {count} seconds.",
   "rateLimit.retryAfter.minutes.one":
     "You are reacting too quickly. Try again in {count} minute.",
+  "rateLimit.retryAfter.minutes.few":
+    "You are reacting too quickly. Try again in {count} minutes.",
   "rateLimit.retryAfter.minutes.other":
     "You are reacting too quickly. Try again in {count} minutes.",
 } as const);
@@ -831,6 +839,7 @@ const WAVE_LEADERBOARD_MESSAGES = objectMessages("waves.leaderboard", {
 const WAVE_VOTE_DETAILS_MESSAGES = objectMessages("waves.voteDetails", {
   title: "Votes",
   "trigger.one": "View voters and vote log for {count} voter",
+  "trigger.few": "View voters and vote log for {count} voters",
   "trigger.other": "View voters and vote log for {count} voters",
   "trigger.unavailable":
     "View vote history; historical voter count unavailable",
@@ -1066,8 +1075,10 @@ const WAVE_MY_VOTES_MESSAGES = objectMessages("waves.myVotes", {
   "selected.one": "{count} selected",
   "selected.other": "{count} selected",
   "resetSelected.one": "Reset {count} vote",
+  "resetSelected.few": "Reset {count} votes",
   "resetSelected.other": "Reset {count} votes",
   "resetTitle.one": "Reset {count} vote?",
+  "resetTitle.few": "Reset {count} votes?",
   "resetTitle.other": "Reset {count} votes?",
   "resetMessage.one":
     "This will set your vote to 0 on the selected submission.",
@@ -1237,140 +1248,6 @@ const USER_PROFILE_IDENTITY_MOBILE_TABS_MESSAGES = objectMessages(
   } as const
 );
 
-const USER_PROFILE_IDENTITY_STATEMENT_MESSAGES = objectMessages(
-  "user.profile.identity.statements.add",
-  {
-    triggerLabel: "Add",
-    dialogTitle: "Add identity statement",
-    contactDialogTitle: "Add contact",
-    nftDialogTitle: "Add NFT account",
-    socialDialogTitle: "Add social media account",
-    verificationDialogTitle: "Add verification post",
-    desktopTitle: "Add Statements About Your Identity",
-    mobileDescription: "Choose a type to add to your public profile.",
-    privacyNotice: "Statements are optional and fully and permanently public.",
-    desktopDescription:
-      "6529 users can make statements asserting their identity (eponymous, pseudonymous or organizational).",
-    socialTitle: "Social Media Accounts",
-    socialDescription: "Your handle on social media platforms.",
-    nftTitle: "NFT Accounts",
-    nftDescription: "Your handle on NFT platforms.",
-    contactTitle: "Contact",
-    contactDescription: "Your handle on messaging platforms.",
-    verificationTitle: "Social Media Verification Posts",
-    verificationDescription: "Your posts verifying your profile here.",
-    aboutStatements: "About identity statements",
-    caveatOptional: "All statements are optional.",
-    caveatPublic: "All statements are fully and permanently public.",
-    caveatNoVerification:
-      "6529 does not connect to social media accounts or verify posts.",
-    caveatCommunityRates: "The community will rate the accuracy of statements.",
-  } as const
-);
-
-const USER_PROFILE_IDENTITY_STATEMENTS_MESSAGES = objectMessages(
-  "user.profile.identity.statements",
-  {
-    heading: "{name} ID Statements",
-    walletHeading: "{name} Wallet",
-    description: "Public identity links and consolidated wallet addresses.",
-    consolidatedAddresses: "Consolidated addresses",
-    help: "About identity statements",
-    loading: "Loading ID statements",
-    loadError: "ID statements couldn’t be loaded.",
-    retry: "Try again",
-    add: "Add",
-    walletChecker: "Wallet Checker",
-    addWallet: "Add another wallet",
-    addWalletDescription:
-      "Link another wallet you control. Your NFTs stay in their wallets.",
-    walletCount: "{count} of {limit} addresses",
-    walletLimitReached:
-      "This consolidation has the maximum of {limit} wallets.",
-    delegationCenter: "Safe Collecting",
-    primary: "Primary",
-    setPrimary: "Set primary",
-    settingPrimary: "Setting primary",
-    expandAddress: "Show wallet details",
-    collapseAddress: "Hide wallet details",
-    fullAddress: "Full address",
-    ensName: "ENS name",
-    copyAddress: "Copy address",
-    copyFullAddress: "Copy full address",
-    copyEnsName: "Copy ENS name",
-    addressCopied: "Address copied",
-    ensCopied: "ENS name copied",
-    openEtherscan: "Open on Etherscan",
-    openOpenSea: "Open on OpenSea",
-    openOpenSeaAccount: "Open in OpenSea",
-    etherscan: "Etherscan",
-    openSea: "OpenSea",
-    confirmWallet: "Confirm in your wallet…",
-    waitingConfirmation: "Waiting for confirmation…",
-    primaryConfirmed:
-      "Confirmed. Check back in a few minutes to see the change.",
-    viewTransaction: "View transaction",
-    primarySuccess: "Primary address set.",
-    primaryErrorTitle: "Couldn’t set the primary address.",
-    primaryErrorDescription: PLEASE_TRY_AGAIN,
-    openStatement: "Open",
-    copyStatement: "Copy",
-    deleteStatement: "Delete",
-    copied: "Copied!",
-    socialMediaAccounts: "Social media accounts",
-    socialAccountsDisclaimer:
-      "Social accounts are self-declared. 6529 does not connect to social media accounts or verify account ownership or posts.",
-    nftAccounts: "NFT accounts",
-    contact: "Contact",
-    verificationPosts: "Social media verification posts",
-    noSocialMediaAccounts: "No social media accounts added yet.",
-    noNftAccounts: "No NFT accounts added yet.",
-    noContact: "No contact details added yet.",
-    noVerificationPosts: "No verification posts added yet.",
-    addTitle: "Add an ID statement",
-    addDescription:
-      "Choose what you want to add. Statements are optional and fully and permanently public.",
-    addSocialTitle: "Social media account",
-    addSocialDescription: "Share your profile on a social platform.",
-    addNftTitle: "NFT account",
-    addNftDescription: "Share your profile on an NFT platform.",
-    addContactTitle: "Contact",
-    addContactDescription: "Share a messaging or contact detail.",
-    addVerificationTitle: "Verification post",
-    addVerificationDescription: "Link to a post that verifies this profile.",
-    addSocialDialogTitle: "Add social media account",
-    addNftDialogTitle: "Add NFT account",
-    addContactDialogTitle: "Add contact",
-    addVerificationDialogTitle: "Add verification post",
-    backToTypes: "Back to statement types",
-    selectPlatform: "Choose a platform",
-    otherPlatform: "Other",
-    customLinkLabel: "Display name",
-    customLinkLabelPlaceholder: "For example, AOTM",
-    customLinkLabelRequired: "Enter a display name that is not only spaces.",
-    customLinkUrl: "Art link URL",
-    customLinkUrlPlaceholder: "https://example.art/artist",
-    customLinkHint:
-      "Use a secure HTTPS link. The display name and link will be public.",
-    externalArtLink: "External art link",
-    save: "Save",
-    cancel: "Cancel",
-    optional: "All statements are optional.",
-    permanentlyPublic: "All statements are fully and permanently public.",
-    noVerification:
-      "6529 does not connect to social media accounts or verify posts.",
-    communityRates: "The community will rate statement accuracy.",
-    addSuccess: "ID statement added.",
-    addErrorTitle: "Couldn’t add this ID statement.",
-    addErrorDescription: "Check the link or statement details and try again.",
-    deleteTitle: "Delete statement?",
-    deleteDescription:
-      "This removes the statement from the profile. You can’t undo this action.",
-    deleteSuccess: "ID statement deleted.",
-    deleteErrorTitle: "Couldn’t delete this ID statement.",
-  } as const
-);
-
 const MENTION_SHORTCUT_COMPOSER_MESSAGES = objectMessages(
   "waves.composer.mentionShortcuts",
   {
@@ -1499,7 +1376,7 @@ const USER_PROFILE_HEADER_MESSAGES = objectMessages("user.profileHeader", {
   "edit.upload": "Click to upload",
   "edit.uploadPictureFile": "Upload image",
   "edit.dragDrop": "or drag and drop",
-  "edit.coverFormats": "JPEG, JPG, PNG, GIF — max 2MB",
+  "edit.coverFormats": "JPEG, JPG, PNG, GIF, WebP — max 2MB",
   "edit.pictureFormats": "JPEG, JPG, PNG, GIF, WEBP",
   "edit.coverPreview": "Banner preview",
   "edit.picturePreview": "Profile image",
@@ -1663,6 +1540,7 @@ const WAVE_HEADER_MESSAGES = objectMessages("waves.header", {
   pictureEditLabel: "Edit wave picture",
   pictureEditSave: "Save",
   pictureEditTitle: "Update wave picture",
+  "postLabel.few": "Posts",
   "postLabel.inProgress": "Posting",
   "postLabel.one": "Post",
   "postLabel.other": "Posts",
@@ -1996,6 +1874,7 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
   "inlineIdentities.creatorExcludedWarning":
     "Warning: You are not included in this group. If it controls who can view the wave, you may not be able to access the wave after creating it.",
   "members.currentCount.one": "{count} user",
+  "members.currentCount.few": "{count} users",
   "members.currentCount.other": "{count} users",
   "members.countLoading": "Checking current audience…",
   "members.countUnavailable": "Current audience unavailable",
@@ -2557,6 +2436,7 @@ const WAVE_STORM_COMPOSER_MESSAGES = objectMessages("waves.stormComposer", {
   closeDraft: "Close",
   privateDraftHint: "Only you can see this until you post it.",
   partsCountOne: "{count} part",
+  partsCountFew: "{count} parts",
   partsCountOther: "{count} parts",
   discard: "Discard",
   discardConfirmation: "Discard every saved part and the part you are writing?",
@@ -2735,9 +2615,11 @@ const WAVE_DROPS_SEARCH_MODAL_MESSAGES = objectMessages(
     "result.unavailable": "Message by {author} cannot be opened",
     "result.unchecked": "Unchecked task",
     "results.count.one": "{count} result",
+    "results.count.few": "{count} results",
     "results.count.other": "{count} results",
     "results.queryPrefix": "for",
     "results.status.one": '{count} result for "{query}"',
+    "results.status.few": '{count} results for "{query}"',
     "results.status.other": '{count} results for "{query}"',
     searchAll: "Search all 6529",
     "filters.after": "After",
@@ -2858,6 +2740,7 @@ const WAVE_REP_MODAL_MESSAGES = objectMessages("waves.rep.modal", {
 const WAVE_REP_DETAILS_MESSAGES = objectMessages("waves.rep.details", {
   "summary.title": "Wave REP",
   "summary.contributors.one": "{count} contributor",
+  "summary.contributors.few": "{count} contributors",
   "summary.contributors.other": "{count} contributors",
   "summary.total": "Total",
   "summary.yourRep": "Your REP",
@@ -3411,7 +3294,14 @@ const TOKEN_NUMBER_MESSAGE = "Token #{tokenId}";
  * both into the complete dictionary.
  */
 export const EN_US_ROOT_MESSAGES = {
+  "user.profile.identity.statements.copied": "Copied!",
   ...interfaceControlsMessages,
+  "languageNotice.title": "Translations are in beta",
+  "languageNotice.warning":
+    "There may be translation errors. Before signing, voting or sending funds, check the details in English.",
+  "languageNotice.english": "Switch to English (US)",
+  "waves.tabs.scrollLeft": "Scroll wave sections left",
+  "waves.tabs.scrollRight": "Scroll wave sections right",
   "customSnapshot.addWallets.title": "Add wallets",
   "customSnapshot.addWallets.capacity":
     "Each custom snapshot supports up to {limit} wallets. Larger lists are split automatically.",
@@ -3445,6 +3335,7 @@ export const EN_US_ROOT_MESSAGES = {
   "mappingTools.dropFile": "Drag and drop your file here, or click to upload",
   "mappingTools.uploadCsvFile": "Upload CSV file",
   "mappingTools.uploadFile": "Upload File",
+  "navigation.serviceStatus": "Status",
   "navigation.sidebar.closeOverlay": "Close menu overlay",
   "navigation.sidebar.desktop": "Desktop navigation",
   "navigation.sidebar.primary": "Primary sidebar",
@@ -3480,6 +3371,7 @@ export const EN_US_ROOT_MESSAGES = {
   "waves.unableToLoad": "Unable to load your waves",
   "waves.waveDetails": "Wave details for {name}",
   "waves.openDrop": "Open drop",
+  "waves.openNumberedDrop": "Open Drop #{number}",
   "common.copyTokenSelection": "Copy token selection",
   "common.processing": "Processing",
   "common.nextStep": "Next",
@@ -3578,7 +3470,7 @@ export const EN_US_ROOT_MESSAGES = {
   "delegation.consolidation.instructions.guided":
     "Use guided setup: one transaction per wallet, in the safe order",
   "delegation.consolidation.instructions.publicLink":
-    "The link is public. Existing profile data may be combined.",
+    "Anyone can see that these wallets are linked. Existing profile data may be combined.",
   "drop.composer.image": "Image",
   "drop.composer.selectImage": "Select image",
   "drop.composer.removeImage": "Remove image",
@@ -3847,7 +3739,6 @@ export const EN_US_ROOT_MESSAGES = {
   ...DELEGATION_EXPIRY_MESSAGES,
   ...DELEGATION_REGISTER_MESSAGES,
   ...DELEGATION_SUMMARY_MESSAGES,
-  ...join6529Messages,
   ...identityGettingStartedMessages,
   "nextgen.brand": "NextGen",
   "nextgen.navigation.featured": "Featured",
@@ -4348,8 +4239,12 @@ export const EN_US_ROOT_MESSAGES = {
     "The profile comes from 6529 profile data. It is not part of the transaction: check the address itself.",
   "browserConnector.tx.transfer.contract":
     "This address is a contract. If it cannot handle NFTs, they can be lost. Send only if you know this contract accepts them.",
+  "browserConnector.tx.transfer.codeChecking":
+    "Checking whether this address is a contract. Send only if you know this address can receive these NFTs.",
   "browserConnector.tx.transfer.codeUnavailable":
     "It could not be checked whether this address is a contract.",
+  "browserConnector.tx.transfer.codeCheckFailed":
+    "We couldn’t check whether this address is a contract. You could lose your NFTs. Send only if you know this address can receive them.",
   "browserConnector.tx.transfer.confirm":
     "I checked that this is the right recipient. Transfers cannot be undone.",
   "browserConnector.tx.sender.checking":
@@ -4360,6 +4255,10 @@ export const EN_US_ROOT_MESSAGES = {
     "This wallet is neither a publisher nor the owner of this registry, so the transaction would fail. Start again from 6529 Desktop with an authorized wallet.",
   "browserConnector.tx.sender.unavailable":
     "It could not be checked whether this wallet may publish. You can check again or send it anyway.",
+  "browserConnector.tx.sender.checkUnavailable":
+    "We couldn’t check whether this wallet may publish. You can check again.",
+  "browserConnector.tx.sender.confirmUnavailable":
+    "I want to continue without checking this wallet’s permission to publish.",
   "browserConnector.tx.provenance.none": "None",
   "browserConnector.tx.provenance.digest": "Hash",
   "browserConnector.tx.provenance.digestValue": "{algorithm} {digest}",
@@ -4420,12 +4319,17 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.tx.check.details": "Details",
   "browserConnector.tx.check.again": "Check again",
   "browserConnector.tx.check.sendAnyway": "Send anyway",
+  "browserConnector.tx.check.cannotSimulate":
+    "This transaction could not be checked right now.",
+  "browserConnector.tx.check.withoutSimulation": "Continue without simulation",
   "browserConnector.tx.price.checking": "Checking the current price…",
   "browserConnector.tx.price.ok": "The amount matches the current price.",
   "browserConnector.tx.price.mismatch":
     "The amount does not match the current price. Start again from 6529 Desktop.",
   "browserConnector.tx.price.unavailable":
     "The current price could not be read. Check that the amount is right before you send.",
+  "browserConnector.tx.price.confirmUnavailable":
+    "I want to continue without checking the current mint price.",
   "browserConnector.tx.tooLate":
     "Less than a minute is left for this request. Start again from 6529 Desktop.",
   "browserConnector.tx.safety":
@@ -4551,6 +4455,10 @@ export const EN_US_ROOT_MESSAGES = {
   "headerUserMenu.connectDevice": "Connect Device",
   "headerUserMenu.profiles": "Profiles",
   "headerUserMenu.addProfile": "Add profile",
+  "headerUserMenu.connectedWallet": "Connected wallet: {wallet}",
+  "headerUserMenu.noConnectedWallet": "No wallet connected",
+  "headerUserMenu.connectedWalletMismatch":
+    "This wallet isn't one of the active profile's wallets.",
   "appSidebar.openingAccountConnection": "Opening account connection",
   "appSidebar.copyAddress": "Copy wallet address",
   "appSidebar.addressCopied": "Address copied",
@@ -4600,6 +4508,7 @@ export const EN_US_ROOT_MESSAGES = {
   "home.boostedDrop.boostDrop": "Boost drop by {author}",
   "home.boostedDrop.boosted": "Boosted",
   "home.boostedDrop.boostCount.one": "{count} boost",
+  "home.boostedDrop.boostCount.few": "{count} boosts",
   "home.boostedDrop.boostCount.many": "{count} boosts",
   "home.boostedDrop.compactAuthor": "by {author}",
   "home.boostedDrop.internalLinkSource": "{source} link",
@@ -4622,9 +4531,11 @@ export const EN_US_ROOT_MESSAGES = {
   "home.mintSubscriptions.action.setUp": "Set up",
   "home.mintSubscriptions.subscribeLabel": "Subscribe",
   "home.mintSubscriptions.subscribedLabel": "Subscribed",
+  "home.mintSubscriptions.aboveEligibility":
+    "Requested {requested} · Eligible {eligible}",
   "home.mintSubscriptions.subscriptionsCount.none": "No subscriptions",
-  "home.mintSubscriptions.subscriptionsCount.value":
-    "x{count} subscription{pluralSuffix}",
+  "home.mintSubscriptions.subscriptionsCount.one": "x{count} subscription",
+  "home.mintSubscriptions.subscriptionsCount.other": "x{count} subscriptions",
   "home.mintSubscriptions.subscriptionsLoading": "Loading subscription count",
   "home.mintSubscriptions.tooltip.connect":
     "Connect to set up subscription minting.",
@@ -4632,6 +4543,8 @@ export const EN_US_ROOT_MESSAGES = {
     "Subscription minting is closed for this drop.",
   "home.mintSubscriptions.tooltip.manage.one":
     "You are subscribed for x{count} copy of this drop.",
+  "home.mintSubscriptions.tooltip.manage.few":
+    "You are subscribed for x{count} copies of this drop.",
   "home.mintSubscriptions.tooltip.manage.many":
     "You are subscribed for x{count} copies of this drop.",
   "home.mintSubscriptions.tooltip.manageFallback":
@@ -4661,6 +4574,13 @@ export const EN_US_ROOT_MESSAGES = {
     "{phase} · {airdrop}x Airdrop · {allowlist}x Allowlist",
   "subscriptions.page.refreshError":
     "Some subscription data could not be refreshed. Previously loaded data may be out of date.",
+  "subscriptions.upcoming.changeError": "Could not change token subscription.",
+  "subscriptions.upcoming.countError": "Could not update subscription count.",
+  "subscriptions.upcoming.countLabel": "Subscription Count: x{count}",
+  "subscriptions.upcoming.countUpdatedDetail": "{title} #{token}: {count}.",
+  "subscriptions.upcoming.subscribeSuccess": "Subscribed.",
+  "subscriptions.upcoming.tokenTitle": "{title} #{token}",
+  "subscriptions.upcoming.unsubscribeSuccess": "Unsubscribed.",
   "subscriptions.upcoming.subscribed": "Subscribed",
   "subscriptions.upcoming.notSubscribed": "Not subscribed",
   "subscriptions.upcoming.quantity":
@@ -4718,6 +4638,12 @@ export const EN_US_ROOT_MESSAGES = {
   "subscriptions.settings.oneDescription": "You will receive only one edition",
   "subscriptions.topUp.ios": "Top-up on 6529.io",
   "subscriptions.topUp.remaining": "Remaining {period} {number}",
+  "subscriptions.topUp.remainingEon": "Remaining Eon {number}",
+  "subscriptions.topUp.remainingEpoch": "Remaining Epoch {number}",
+  "subscriptions.topUp.remainingEra": "Remaining Era {number}",
+  "subscriptions.topUp.remainingPeriod": "Remaining Period {number}",
+  "subscriptions.topUp.remainingSeason": "Remaining SZN {number}",
+  "subscriptions.topUp.remainingYear": "Remaining Year {number}",
   "subscriptions.topUp.other": "Other",
   "subscriptions.topUp.countPlaceholder": "count",
   "subscriptions.topUp.customLabel": "Other card count",
@@ -4769,6 +4695,8 @@ export const EN_US_ROOT_MESSAGES = {
     "{funded} of {total} editions funded",
   "subscriptions.coverage.summary.partialDeadline.one":
     "Top up by {deadline} to receive the remaining {count} edition of The Memes #{token}.",
+  "subscriptions.coverage.summary.partialDeadline.few":
+    "Top up by {deadline} to receive the remaining {count} editions of The Memes #{token}.",
   "subscriptions.coverage.summary.partialDeadline.many":
     "Top up by {deadline} to receive the remaining {count} editions of The Memes #{token}.",
   "subscriptions.coverage.summary.deadlinePassed": "Deadline passed",
@@ -4875,6 +4803,8 @@ export const EN_US_ROOT_MESSAGES = {
   "subscriptions.topUp.minimum": "Minimum for next drop",
   "subscriptions.topUp.coversDrops.one":
     "Funds {count} intended drop through The Memes #{token}",
+  "subscriptions.topUp.coversDrops.few":
+    "Funds {count} intended drops through The Memes #{token}",
   "subscriptions.topUp.coversDrops.many":
     "Funds {count} intended drops through The Memes #{token}",
   "subscriptions.topUp.chooseAmount": "Choose a top-up amount",
@@ -4930,6 +4860,9 @@ export const EN_US_ROOT_MESSAGES = {
   "home.comingUp.subtitle": "Next in queue and current vote leaders.",
   "home.comingUp.viewAll": "View all",
   "home.comingUp.loading": "Loading upcoming artwork…",
+  "home.nowMinting.countdown.startsIn": "{phase} Starts In",
+  "home.nowMinting.countdown.endsIn": "{phase} Ends In",
+  "home.nowMinting.stats.soldOut": "Sold Out",
   "home.nowMinting.stats.unavailable": "Unavailable",
   "home.nowMinting.stats.edition": "Edition",
   "home.nowMinting.stats.status": "Status",
@@ -5008,6 +4941,7 @@ export const EN_US_ROOT_MESSAGES = {
   "theMemes.mint.phaseEligibility.unavailable": "Eligibility unavailable",
   "theMemes.mint.phaseEligibility.none": "No eligible spots",
   "theMemes.mint.phaseEligibility.allowlist.one": "{allowlist} eligible spot",
+  "theMemes.mint.phaseEligibility.allowlist.few": "{allowlist} eligible spots",
   "theMemes.mint.phaseEligibility.allowlist.many": "{allowlist} eligible spots",
   "theMemes.mint.phaseEligibility.airdrop":
     "{airdrop}x Airdrop · nothing to mint",
@@ -5413,8 +5347,6 @@ export const EN_US_ROOT_MESSAGES = {
   "drops.validatorBadge.label": "Validator on record since {date}",
   ...USER_PROFILE_TABS_MESSAGES,
   ...USER_PROFILE_IDENTITY_MOBILE_TABS_MESSAGES,
-  ...USER_PROFILE_IDENTITY_STATEMENT_MESSAGES,
-  ...USER_PROFILE_IDENTITY_STATEMENTS_MESSAGES,
   ...MENTION_SHORTCUT_COMPOSER_MESSAGES,
   "waves.composer.mentions.level": "Level {level}",
   "waves.composer.mentions.profileAlt": "Profile for {handle}",
@@ -5498,7 +5430,6 @@ export const EN_US_ROOT_MESSAGES = {
   ...identityMoveMessages,
   ...displayTimeZoneMessages,
   ...shareDropsImageMessages,
-  ...worldTimeZonesMessages,
   ...ABOUT_TECH_MESSAGES,
   ...REVIEWBOT_USAGE_MESSAGES,
   ...REMEMES_DETAIL_MESSAGES,
@@ -5533,6 +5464,7 @@ export const EN_US_ROOT_MESSAGES = {
   "navigation.nfts.activity": "NFT Activity",
   "navigation.nfts.memesCalendar": "Memes Calendar",
   ...EULA_MESSAGES,
+  "access.pageTitle": "Access Page",
   "access.codeInput.label": "Team Login",
   "access.codeInput.placeholder": "Enter password",
   "access.denied": "Access Denied!",
@@ -5631,6 +5563,7 @@ export const EN_US_ROOT_MESSAGES = {
   "waves.discovery.votingEnds": "Voting ends {date}",
   "waves.discovery.nextDecision": "Next result {date}",
   "waves.discovery.activeSubmissions.one": "{count} active submission",
+  "waves.discovery.activeSubmissions.few": "{count} active submissions",
   "waves.discovery.activeSubmissions.other": "{count} active submissions",
   "waves.discovery.emptyVotes": "No active TDH votes right now.",
   "waves.discovery.emptyRecommendations": "No recommendations right now.",

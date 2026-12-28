@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import WaveDropCurationsDialog from "@/components/waves/drops/WaveDropCurationsDialog";
 
 let mockMovedToChain = false;
+let mockCurations: { id: string; authenticated_user_can_curate: boolean }[] =
+  [];
 jest.mock("@/hooks/useWavesMovePhase", () => ({
   useWaveMovedToChain: () => mockMovedToChain,
 }));
@@ -11,7 +13,7 @@ jest.mock("@/components/auth/Auth", () => ({
 }));
 jest.mock("@/hooks/drops/useDropCurations", () => ({
   useDropCurations: () => ({
-    data: [],
+    data: mockCurations,
     isLoading: false,
     isError: false,
     refetch: jest.fn(),
@@ -56,12 +58,26 @@ const renderDialog = () =>
 describe("WaveDropCurationsDialog after the switch-on", () => {
   afterEach(() => {
     mockMovedToChain = false;
+    mockCurations = [];
   });
 
   it("says curations stay on 6529.io, in a wave that moved", () => {
     mockMovedToChain = true;
     renderDialog();
     expect(screen.getByText(LINE)).toBeInTheDocument();
+  });
+
+  it("distinguishes an empty Wave from hidden curations", () => {
+    const first = renderDialog();
+    expect(
+      screen.getByRole("heading", { name: "No curations yet" })
+    ).toBeVisible();
+    first.unmount();
+    mockCurations = [{ id: "hidden", authenticated_user_can_curate: false }];
+    renderDialog();
+    expect(
+      screen.getByRole("heading", { name: "No curations you can manage" })
+    ).toBeVisible();
   });
 
   it("says nothing of the kind anywhere else", () => {

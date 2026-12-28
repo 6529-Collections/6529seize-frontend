@@ -1,6 +1,6 @@
 {
   "network.tdhConsolidation.pageTitle": "Wallets konsolidieren | Netzwerk",
-  "network.tdhConsolidation.metadataDescription": "Fasse bis zu vier eigene Wallets auf 6529 zu einem Sammler zusammen: Dein TDH wird addiert, Sets zählen über Wallets hinweg und dein Tresor kann kalt bleiben. Folge den geführten Signaturschritten.",
+  "network.tdhConsolidation.metadataDescription": "Fasse bis zu vier eigene Wallets auf 6529 zu einem Sammler zusammen: Dein TDH wird addiert, Sets zählen über Wallets hinweg und deine Tresor-Wallet kann offline bleiben. Folge den geführten Signaturschritten.",
   "network.tdhConsolidation.title": "Wallets konsolidieren",
   "network.tdhConsolidation.lead": "Die meisten Sammler nutzen mehrere Wallets: einen kalten Tresor, eine Wallet zum Handeln und eine Hot-Wallet zur Anmeldung. Die Konsolidierung zeigt 6529, dass sie alle dir gehören und als ein Sammler zählen sollen.",
   "network.tdhConsolidation.nothingMoves": "Nichts wird verschoben. Deine NFTs bleiben in ihren bisherigen Wallets.",
@@ -35,7 +35,7 @@
   "network.tdhConsolidation.wallets.vault": "Enthält deine NFTs und verbindet sich nie mit etwas, nicht einmal mit dieser Website. Idealerweise ein SAFE oder eine Hardware-Wallet.",
   "network.tdhConsolidation.wallets.transaction": "Kauft, verkauft und tauscht auf bekannten Marktplätzen. Kann auch die Vorgänge deines Tresors übernehmen, damit dieser nie signieren muss.",
   "network.tdhConsolidation.wallets.social": "Deine Hot-Wallet. Sie meldet sich bei 6529 an, stimmt ab, veröffentlicht Beiträge, mintet und bezahlt Abonnements, ohne NFTs zu enthalten.",
-  "network.tdhConsolidation.wallets.old": "Optional. Eine kompromittierte oder offengelegte Adresse, die du nicht mehr nutzt. Durch die Konsolidierung zählt ihr TDH weiter.",
+  "network.tdhConsolidation.wallets.old": "Optional. Eine alte Adresse, die du als unsicher einstufst oder die öffentlich bekannt ist und die du nicht mehr nutzt. Durch die Konsolidierung zählt ihr TDH weiter.",
   "network.tdhConsolidation.wallets.more": "Die vollständige Anleitung zum sicheren Sammeln lesen",
   "network.tdhConsolidation.steps.title": "So richtest du es ein",
   "network.tdhConsolidation.steps.description": "Die geführte Einrichtung zeigt, welche Wallet als Nächstes signiert. Jede Wallet kann ihre eigenen Verbindungen mit einer Transaktion bestätigen; Verwalter benötigen eine Transaktion pro Verbindung.",

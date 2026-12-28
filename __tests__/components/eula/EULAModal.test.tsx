@@ -40,6 +40,22 @@ function scrollAgreementToBottom() {
 }
 
 describe("EULAModal", () => {
+  it("keeps the legal body in English when the portal switches languages", () => {
+    jest.spyOn(navigator, "languages", "get").mockReturnValue(["fr-FR"]);
+    render(<EULAModal />);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveAttribute("lang", "fr-FR");
+    expect(dialog.querySelector("ol")).toHaveAttribute("lang", "en-US");
+    expect(dialog.querySelector("summary")).toHaveAttribute("lang", "fr-FR");
+    expect(dialog.querySelector("details > div")).toHaveAttribute(
+      "lang",
+      "en-US"
+    );
+    expect(dialog).toHaveTextContent(
+      "Abbreviations Make Documents More Readable"
+    );
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockConsentContext = {

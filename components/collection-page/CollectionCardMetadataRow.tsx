@@ -29,7 +29,7 @@ export default function CollectionCardMetadataRow({
   const rowClassName =
     align === "center"
       ? "tw-mt-3 tw-flex tw-w-full tw-min-w-0 tw-flex-wrap tw-items-center tw-justify-center tw-gap-x-2 tw-gap-y-1"
-      : "tw-mt-3 tw-flex tw-w-full tw-min-w-0 tw-items-center tw-justify-between tw-gap-x-2 tw-gap-y-1";
+      : "tw-mt-3 tw-flex tw-w-full tw-min-w-0 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-2 tw-gap-y-1";
   const metadataClassName =
     align === "center"
       ? "tw-flex tw-min-w-0 tw-items-center tw-justify-center"
@@ -38,7 +38,7 @@ export default function CollectionCardMetadataRow({
   return (
     <div className={`${rowClassName} ${className}`.trim()}>
       {ownership?.show && (
-        <div className="tw-flex tw-shrink-0 tw-items-center">
+        <div className="tw-flex tw-min-w-0 tw-max-w-full tw-shrink-0 tw-items-center">
           <NFTImageBalance
             contract={ownership.contract}
             tokenId={ownership.tokenId}

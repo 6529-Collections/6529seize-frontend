@@ -1,3 +1,5 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { withoutLocaleDictionary } from "@/__tests__/utils/withoutLocaleDictionary";
 import { t } from "@/i18n/messages";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import UserPageIdentityStatementsConsolidatedAddresses from "@/components/user/identity/statements/consolidated-addresses/UserPageIdentityStatementsConsolidatedAddresses";
@@ -102,7 +104,8 @@ describe("UserPageIdentityStatementsConsolidatedAddresses", () => {
       expect(
         screen.getByRole("heading", {
           name: t(locale, "user.profile.identity.statements.walletHeading", {
-            name: "alice's",
+            name:
+              locale === "en-US" || locale === "en-GB" ? "alice's" : "alice",
           }),
         })
       ).toBeInTheDocument();
@@ -117,6 +120,40 @@ describe("UserPageIdentityStatementsConsolidatedAddresses", () => {
     } finally {
       languages.mockRestore();
     }
+  });
+
+  it("uses a standalone wallet title without a handle and honors an explicit title", () => {
+    const renderWallet = (heading?: string) => (
+      <RouteLanguageContext.Provider value="fr-FR">
+        <UserPageIdentityStatementsConsolidatedAddresses
+          profile={{ ...profile, handle: null }}
+          heading={heading}
+        />
+      </RouteLanguageContext.Provider>
+    );
+    const { rerender } = render(renderWallet());
+    expect(
+      screen.getByRole("heading", { name: "Portefeuille" })
+    ).toBeInTheDocument();
+    rerender(renderWallet("Adresse principale"));
+    expect(
+      screen.getByRole("heading", { name: "Adresse principale" })
+    ).toBeInTheDocument();
+  });
+
+  it("uses the English wallet possessive when a translation is unavailable", async () => {
+    await withoutLocaleDictionary(() => {
+      render(
+        <RouteLanguageContext.Provider value="fr-FR">
+          <UserPageIdentityStatementsConsolidatedAddresses
+            profile={{ ...profile, handle: "James" }}
+          />
+        </RouteLanguageContext.Provider>
+      );
+      expect(
+        screen.getByRole("heading", { name: "James' Wallet" })
+      ).toBeInTheDocument();
+    });
   });
 
   it("does not flash a bare count before limits load, and keeps the viewed count current", () => {

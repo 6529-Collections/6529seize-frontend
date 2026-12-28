@@ -1,7 +1,9 @@
 import { DropCardOpenButton } from "@/components/waves/drops/DropCardOpenButton";
 import WaveDropActionsOpen from "@/components/waves/drops/WaveDropActionsOpen";
 import type { ApiWaveDecisionWinner } from "@/generated/models/ApiWaveDecisionWinner";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatNumber } from "@/i18n/format";
+import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
+import "@/i18n/namespaces/wave-feedback";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { convertApiDropToExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
@@ -51,8 +53,12 @@ export const DefaultWaveWinnersDrop: React.FC<DefaultWaveWinnersDropProps> = ({
   const userVote = userContextRating;
   const isUserVoteNegative = userVote < 0;
   const isQuorumCompact = contentPresentation === "quorumCompact";
+  const type = winner.drop.wave.voting_credit_type;
   const creditType =
-    WAVE_VOTING_LABELS[winner.drop.wave.voting_credit_type] || "votes";
+    type === ApiWaveCreditType.CardSetTdh
+      ? t(locale, "waveFeedback.voting.cardSetTdh")
+      : WAVE_VOTING_LABELS[type] ||
+        t(locale, "memes.waveFooter.uncastPower.votesVisible");
 
   return (
     <div
@@ -141,20 +147,24 @@ export const DefaultWaveWinnersDrop: React.FC<DefaultWaveWinnersDropProps> = ({
 
             {/* User's vote */}
             {hasUserVoted && (
-              <div className="tw-flex tw-items-center tw-gap-x-1.5">
-                <div className="tw-flex tw-items-baseline tw-gap-x-1">
+              <div
+                lang={locale}
+                className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-1.5"
+              >
+                <div className="tw-[overflow-wrap:anywhere] tw-flex tw-min-w-0 tw-flex-wrap tw-items-baseline tw-gap-x-1">
                   <span className="tw-text-sm tw-font-normal tw-text-iron-400">
                     {t(locale, "waves.myVotes.yourVotes")}:
                   </span>
                   <span
                     className={`tw-text-sm tw-font-semibold ${
                       isUserVoteNegative
-                        ? "tw-text-rose-500"
-                        : "tw-text-emerald-500"
+                        ? "tw-text-rose-400"
+                        : "tw-text-emerald-400"
                     }`}
                   >
-                    {isUserVoteNegative && "-"}
-                    {formatNumberWithCommas(Math.abs(userVote))}{" "}
+                    {formatNumber(locale, userVote, {
+                      maximumFractionDigits: 20,
+                    })}{" "}
                     <span className="tw-font-normal tw-text-iron-400">
                       {creditType}
                     </span>

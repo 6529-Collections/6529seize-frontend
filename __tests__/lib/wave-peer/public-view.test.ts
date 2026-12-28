@@ -7,7 +7,8 @@ import {
 } from "@/lib/wave-peer/public-account";
 import { publicEnv } from "@/config/env";
 import { PUBLIC_PRODUCTION_API_BASE } from "@/services/api/api-endpoints";
-import { bindPeerView } from "@/lib/wave-peer/public-head";
+import { bindPeerView, createPeerVerifier } from "@/lib/wave-peer/public-head";
+import { peerLogin } from "@/lib/wave-peer/public-identity";
 import {
   installedPeerWave,
   peerDigest,
@@ -29,6 +30,8 @@ import {
   type SitePins,
 } from "@/lib/wave-peer/site-verifier";
 import { clock, postingProfile, route } from "./public-fixture";
+
+jest.mock("@/lib/wave-peer/public-identity", () => ({ peerLogin: jest.fn() }));
 
 const epochId = route.networkId;
 const waveUuid = route.legacyId;
@@ -151,6 +154,7 @@ async function setup(
   return {
     account,
     verifier,
+    host,
     pins,
     session,
     lose() {
@@ -230,6 +234,90 @@ it.each(["viewerCommitment", "challenge", "policyHash"] as const)(
     verifier.close();
   }
 );
+
+async function checkRead(request: PeerAccount["request"]) {
+  const { account, verifier, pins, session, host } = await setup();
+  verifier.close();
+  const installation = {
+    pins,
+    route: account.route,
+    ownLinkPrincipal: peerDigest,
+  };
+  jest.mocked(peerLogin).mockReturnValueOnce({
+    engine: host.engine,
+    port: {
+      clock: host.clock,
+      watch: host.watch,
+      arm: host.arm,
+      close: jest.fn(),
+    },
+    start: host.sessionStart,
+    session,
+    until: account.until,
+    installation,
+    tag: "test",
+    close: jest.fn(),
+  });
+  const peer = createPeerVerifier({ ...account, request }, installation);
+  if (!peer) throw new Error("Missing viewer");
+  const lost = jest.fn();
+  peer.watch(lost);
+  expect(await peer.observe(signal())).toBeNull();
+  expect(lost).toHaveBeenCalledTimes(1);
+  return peer.failure;
+}
+
+it.each([401, 403, 409, 503])(
+  "only suggests signing in for access denied by the account checkpoint (%i)",
+  async (status) => {
+    const request = jest.fn().mockRejectedValue({ status });
+    expect(await checkRead(request)).toBe(
+      status === 401 || status === 403 ? "accessDenied" : null
+    );
+    expect(request).toHaveBeenCalledTimes(1);
+  }
+);
+
+it("keeps the sign-in hint off a relay denial", async () => {
+  const request = jest
+    .fn()
+    .mockResolvedValue({ ticket: peerDigest("one read") });
+  const relay = jest
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response(null, { status: 403 }));
+  try {
+    expect(await checkRead(request)).toBeNull();
+    expect(relay).toHaveBeenCalledTimes(1);
+  } finally {
+    relay.mockRestore();
+  }
+});
+
+it.each([-250, 250])(
+  "rejects a verified response %i ms outside the observation and reports the clock mismatch",
+  async (offset) => {
+    const { verifier, openCount } = await setup((head) => ({
+      ...head,
+      issuedAtMs: head.issuedAtMs + offset,
+    }));
+    expect(verifier.clockMismatch).toBe(false);
+    expect(await verifier.observe(signal())).toBeNull();
+    expect(verifier.clockMismatch).toBe(true);
+    expect(verifier.current()).toBeNull();
+    expect(openCount()).toBe(0);
+  }
+);
+
+it("does not report clock errors for another viewer's response", async () => {
+  const { verifier } = await setup((head) => ({
+    ...head,
+    issuedAtMs: head.issuedAtMs - 250,
+    viewerCommitment: peerDigest("another viewer"),
+  }));
+  expect(await verifier.observe(signal())).toBeNull();
+  expect(verifier.clockMismatch).toBe(false);
+  expect(verifier.current()).toBeNull();
+});
 
 it("retires the old observation on renewal and refuses a repeated revision", async () => {
   const { advance, verifier, next } = await setup();

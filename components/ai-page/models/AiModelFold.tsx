@@ -10,9 +10,11 @@ import { useId, useState, type ReactNode } from "react";
 export default function AiModelFold({
   show,
   hide,
+  modelName,
   className,
   children,
 }: {
+  readonly modelName: string;
   readonly show: string;
   readonly hide: string;
   /** Classes for the folded part, which shows from 640 px. */
@@ -28,12 +30,13 @@ export default function AiModelFold({
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
-        className="tw-inline-flex tw-min-h-11 tw-items-center tw-gap-1.5 tw-justify-self-start tw-rounded-md tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-font-medium tw-text-primary-300 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 sm:tw-hidden"
+        className="tw-inline-flex tw-min-h-11 tw-items-center tw-gap-1.5 tw-justify-self-start tw-rounded-md tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-font-medium tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 sm:tw-hidden"
       >
         {open ? hide : show}
+        <span className="tw-sr-only"> {modelName}</span>
         <ChevronDownIcon
           aria-hidden="true"
-          className={`tw-size-4 tw-transition-transform ${open ? "tw-rotate-180" : ""}`}
+          className={`tw-size-4 tw-transition-transform motion-reduce:tw-transition-none ${open ? "tw-rotate-180" : ""}`}
         />
       </button>
       <div id={id} className={`${className} ${open ? "" : "max-sm:tw-hidden"}`}>

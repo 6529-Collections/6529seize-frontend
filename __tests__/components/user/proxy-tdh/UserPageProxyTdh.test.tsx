@@ -316,13 +316,30 @@ describe("UserPageProxyTdh", () => {
     }
   );
 
-  it("underlines a party's link, so color isn't its only mark", async () => {
+  it("shows a pending ratings-only grant as active", async () => {
+    read.mockResolvedValue(
+      lists({
+        gave: [
+          grant({
+            status: "pending",
+            scope: { ...scope({ nic: true }), nic: true, allDecisions: false },
+          }),
+        ],
+      })
+    );
+    renderTab();
+    const status = await screen.findByTestId("proxy-tdh-status");
+    expect(status).toHaveTextContent("Active");
+    expect(status).toHaveClass("tw-text-emerald-400");
+  });
+
+  it("distinguishes the party link by weight without an underline", async () => {
     read.mockResolvedValue(lists({ gave: [grant({})] }));
     renderTab();
     const gave = await screen.findByTestId("proxy-tdh-gave");
     const link = within(gave).getByRole("link", { name: "bob" });
-    expect(link).toHaveClass("tw-underline");
-    expect(link).not.toHaveClass("tw-no-underline");
+    expect(link).toHaveClass("tw-font-medium", "tw-no-underline");
+    expect(link).not.toHaveClass("tw-underline");
   });
 
   it("names a holder wallet and a grantor with no handle", async () => {

@@ -35,9 +35,9 @@ function probeApiAccess(code: string | null, signal: AbortSignal) {
 }
 
 export default function AccessPage() {
-  useSetTitle("Access Page");
   useNativeKeyboard();
   const locale = useBrowserLocale();
+  useSetTitle(t(locale, "access.pageTitle"));
   const [image, setImage] = useState<string>();
   const [errorKey, setErrorKey] = useState<
     "access.denied" | "access.verifyFailed" | null
@@ -127,7 +127,7 @@ export default function AccessPage() {
   }
 
   return (
-    <main className={accessStyles["page"]}>
+    <div className={accessStyles["page"]}>
       {image ? (
         <div className={accessStyles["artwork"]}>
           <LoginImage image={image} alt="" />
@@ -188,7 +188,7 @@ export default function AccessPage() {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

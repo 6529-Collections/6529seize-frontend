@@ -1,3 +1,4 @@
+import * as browserLocale from "@/hooks/useBrowserLocale";
 import { render, screen } from "@testing-library/react";
 import { ArtistPreviewModalHeader } from "@/components/waves/drops/ArtistPreviewModalHeader";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
@@ -20,6 +21,34 @@ const renderHeader = (pfp: string | null) =>
   );
 
 describe("ArtistPreviewModalHeader", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("selects the title, count and artist fallback in the gallery language", () => {
+    jest.spyOn(browserLocale, "useBrowserLocale").mockReturnValue("de-DE");
+    const props = {
+      onClose: jest.fn(),
+      user: { handle: null, pfp: null } as ApiProfileMin,
+      submissionCount: 1,
+      trophyCount: 12456,
+    };
+    const { rerender } = render(
+      <ArtistPreviewModalHeader {...props} currentContentType="active" />
+    );
+    expect(
+      screen.getByText("Unbekannter Künstler – Einreichungen")
+    ).toBeInTheDocument();
+    expect(screen.getByText("1 Kunstwerk")).toBeInTheDocument();
+    rerender(
+      <ArtistPreviewModalHeader {...props} currentContentType="winners" />
+    );
+    expect(
+      screen.getByText("Unbekannter Künstler – für The Memes geprägte Werke")
+    ).toBeInTheDocument();
+    expect(screen.getByText("12.456 Kunstwerke")).toBeInTheDocument();
+  });
+
   it("requests the AUTOx50 derivative of a CDN profile picture", () => {
     renderHeader(CDN_AVATAR_URL);
     expect(getRequestedImageSrc(screen.getByAltText("Profile"))).toContain(

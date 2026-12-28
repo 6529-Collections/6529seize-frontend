@@ -1,6 +1,7 @@
 import "@/i18n/namespaces/nextgen-gallery";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
+import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { NextGenCollection } from "@/entities/INextgen";
@@ -41,10 +42,16 @@ export default function NextGenCollectionPreview(props: Readonly<Props>) {
           {props.collection.name}
         </h2>
         <p className="tw-mb-0 tw-mt-1 tw-text-xs tw-text-iron-300 sm:tw-text-sm">
-          by{" "}
-          <strong className="tw-font-semibold tw-text-iron-100">
-            {props.collection.artist}
-          </strong>
+          {tRich<ReactNode>(locale, "nextgenGallery.collection.byArtist", {
+            artist: (
+              <strong
+                key="artist"
+                className="tw-font-semibold tw-text-iron-100"
+              >
+                {props.collection.artist}
+              </strong>
+            ),
+          })}
         </p>
         <div className="tw-mt-2 tw-text-xs tw-text-iron-400 sm:tw-text-sm">
           <NextGenMintCounts collection={props.collection} />

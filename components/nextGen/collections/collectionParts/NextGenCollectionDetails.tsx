@@ -245,11 +245,7 @@ function NextGenCollectionDetailsAbout() {
                 <li>
                   {t(locale, "nextgenGallery.details.dataPointsMatchPixels")}
                 </li>
-                <li>
-                  This makes it computationally expensive to render. Pebbles
-                  does not use p5.js or other processing libraries to improve
-                  rendering performance, particularly at large sizes.
-                </li>
+                <li>{t(locale, "nextgenGallery.collection.renderCost")}</li>
               </ul>
             </div>
           </div>
@@ -273,13 +269,7 @@ function NextGenCollectionDetailsAbout() {
               )}
             </li>
             <li>{t(locale, "nextgenGallery.details.highResolutionRenders")}</li>
-            <li>
-              Though NextGen can serve collection renders 100% on-chain, the
-              switch to on-chain rendering for the Pebbles Collection will be
-              delayed until GPU improvements allow for reasonable real-time
-              rendering times. This does not impact other NextGen collections
-              which can go fully on-chain independently.
-            </li>
+            <li>{t(locale, "nextgenGallery.collection.onChainDelay")}</li>
           </ul>
         </section>
 

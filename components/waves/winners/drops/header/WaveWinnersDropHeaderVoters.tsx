@@ -1,6 +1,6 @@
 import type { ApiWaveDecisionWinner } from "@/generated/models/ApiWaveDecisionWinner";
 import ParticipationDropVoteDetailsTrigger from "@/components/waves/drops/participation/ratings/ParticipationDropVoteDetailsTrigger";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import WaveWinnersDropHeaderVoter from "./WaveWinnersDropHeaderVoter";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -50,7 +50,7 @@ export default function WaveWinnersDropHeaderVoters({
               {t(locale, "waves.myVotes.yourVotes")}:{" "}
             </span>
             <span className={`tw-font-medium ${userVoteClass}`}>
-              {formatNumberWithCommas(userVote)}{" "}
+              {formatVoteNumber(locale, userVote)}{" "}
               {WAVE_VOTING_LABELS[winner.drop.wave.voting_credit_type]}
             </span>
           </span>

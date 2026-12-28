@@ -1,11 +1,11 @@
-# Memes Additional Information Fields
+# Additional information for The Memes
 
 ## Overview
 
-The `Additional Information` step captures payout/distribution metadata and
-creator context for a memes submission.
+Use `Additional Information` to choose who receives the payment and airdrops,
+add supporting media, and tell collectors about yourself and your artwork.
 
-After submit, the same metadata is shown on the memes single-drop view.
+After you submit the artwork, open its drop to review these details.
 
 If the connected profile has a primary wallet, the form pre-fills:
 
@@ -36,66 +36,62 @@ If the connected profile has a primary wallet, the form pre-fills:
 Review the `Additional Action` summary first. Use `Back` to edit the checkbox
 or plan in `Artwork`; see [Additional Action](feature-memes-submission.md#additional-action).
 
-1. Review/edit `Airdrop Distribution`.
-2. Review/edit `Payment`, optionally enabling `Designated Payee`.
+1. Review or edit `Airdrop Distribution`.
+2. Review or edit `Payment`, optionally enabling `Designated Payee`.
 3. Add optional `Allowlist Configuration` batches.
 4. Add optional media and required text under `Supplemental Media & Commentary`.
 5. Continue to `Preview` and submit.
-6. Open the resulting drop to verify rendered technical/detail sections.
+6. Open the drop and check `Technical details` and your artist commentary.
 
 ## Common Scenarios
 
-- Required fields show visible `*` markers where applicable, including
-  `Payment Address`, `Designated Payee Name`, `Contract Address`, `Preview`,
-  `About the Artist`, and `Artwork Commentary`.
-- Airdrop totals must equal `20` before `Preview`/`Submit Artwork` is enabled.
-- Adding an airdrop row pre-fills its count with remaining allocation.
-- The last airdrop row cannot be removed.
-- Address inputs accept ENS input, but submission requires resolved strict `0x`
-  addresses.
-- Payment and airdrop address inputs show the address that will be used in
-  full, checksummed (`Address used: 0x...`). In a pasted `name - 0x...`
-  value, an ENS name is resolved again and the pasted address is ignored; any
-  other label leaves the field without an address.
+- Look for the `*` beside fields such as `Payment Address`, `Contract Address`,
+  `Preview`, `About the Artist` and `Artwork Commentary`.
+- Allocate exactly `20` airdrops before you preview or submit the artwork.
+- **Add Address** moves focus to the new address field and fills in the
+  remaining count. Removing a row moves focus to the next address or, at
+  the end of the list, to the previous address. You must keep at least one row.
+- Enter a wallet address or ENS name for payments and airdrops. Check the
+  full checksummed address beside `Address used: 0x...` before you continue.
+  If you paste `name - 0x...`, the form ignores the pasted address and looks
+  up the ENS name again. Any other label leaves the field without an address.
 - Enabling `Designated Payee` relabels the address input to
   `Designated Payee Address *`.
-- Allowlist batches can be added/removed.
-- Every allowlist batch requires a strict `0x` contract address;
-  `Token IDs` is optional.
+- You can add or remove allowlist batches.
+- Each batch needs a valid `0x` contract address. You can leave `Token IDs` blank.
 - Token IDs support values like `1`, `1,2,3`, and `10-20`.
 - `About the Artist` and `Artwork Commentary` are required.
 - `About the Artist` auto-loads profile bio when available.
-- `Supporting Media` accepts image/video uploads, up to `4` files.
+- `Supporting Media` accepts up to `4` images or videos.
 - `Preview` upload is required for `Video`, `HTML`, and `GLB` submissions
   (`image/*`, including GIF).
-- `Promo Video` upload is optional and appears for `HTML`/`GLB` submissions.
-- Near-limit metadata counters appear once a stored value reaches
-  `4500/5000` characters.
-- Counters can surface for `Airdrop Distribution`, `Payment`,
+- `Promo Video` upload is optional and appears for `HTML` and `GLB` submissions.
+- Once a stored value reaches `4500` of `5000` characters, a counter appears.
+  Look for it under `Airdrop Distribution`, `Payment`,
   `Allowlist Configuration`, `Supporting Media`, `About the Artist`, and
   `Artwork Commentary`.
 
 ## Validation and Gating
 
-- `Preview` and `Submit Artwork` stay disabled until all required checks pass.
+- Finish uploads and pass the checks below to use `Preview` and `Submit Artwork`.
 - Airdrop checks:
   - each count must be a non-negative integer
   - total must equal `20`
   - any `count > 0` row must have a valid strict address
   - any valid address row must have `count > 0`
-  - malformed/unresolved addresses block progress
+  - fix invalid addresses and ENS names that fail to resolve
 - Payment checks:
   - payment address is required
   - payment address must resolve to a strict `0x` address
 - Allowlist checks:
   - each batch contract must be a strict `0x` address
-  - token ID text must match supported list/range formats
+  - token ID text must match a supported list or range format
 - Required text checks:
   - `About the Artist` and `Artwork Commentary` must contain text beyond spaces,
     tabs, or blank lines
-  - leading and trailing whitespace is removed before signing and submitting;
-    this includes non-breaking spaces, tabs, and blank lines; spaces and
-    paragraph breaks within the text are preserved
+  - the form removes spaces, non-breaking spaces, tabs and blank lines at
+    either end before you sign and submit. It keeps spaces and paragraph
+    breaks within the text
 - Metadata size checks:
   - each stored metadata value must stay at or below `5000` characters
   - text counters and limits use the value after removing leading and trailing
@@ -103,12 +99,14 @@ or plan in `Artwork`; see [Additional Action](feature-memes-submission.md#additi
   - `About the Artist` and `Artwork Commentary` show inline over-limit errors
   - any over-limit metadata value blocks `Preview` and `Submit Artwork`
 - Media checks:
-  - required `Preview` upload must exist for `Video`/`HTML`/`GLB`
+  - upload a `Preview` image for `Video`, `HTML` and `GLB` submissions
 
 ## Edge Cases
 
-- `Designated Payee Name *` shows an inline required error when blank.
-- Current submit gating does not block on an empty designated payee name.
+- If you select `Designated Payee`, the form marks `Designated Payee Name`
+  with an asterisk and shows an error if you leave it blank. The blank name
+  alone does not prevent you from choosing `Preview` or `Submit Artwork`.
+  You still need a valid `Designated Payee Address`.
 - Invalid token ranges like reversed ranges (`20-10`) block progress.
 - If profile bio is unavailable, `About the Artist` starts empty.
 
@@ -118,7 +116,7 @@ or plan in `Artwork`; see [Additional Action](feature-memes-submission.md#additi
   - payment address
   - valid airdrop entries (`count > 0`)
   - allowlist batches with contract address
-- `Technical details` includes copy actions for payment/airdrop/allowlist
+- `Technical details` includes copy actions for payment, airdrop and allowlist
   addresses.
 - `Preview Image`, `Promo Video`, `Additional Media`, `About the Artist`, and
   `Artwork Commentary` each render only when data exists.
@@ -142,25 +140,25 @@ or plan in `Artwork`; see [Additional Action](feature-memes-submission.md#additi
 
 ## Failure and Recovery
 
-- Missing required fields keep `Preview` and `Submit Artwork` disabled.
-- If a metadata counter goes over limit, shorten the affected text or remove
-  extra airdrop, allowlist, or media data until the section drops back under
-  `5000`.
-- Failed supplemental uploads can be removed and retried.
-- Submission/signing/API errors keep modal state open so users can retry.
+- If `Preview` and `Submit Artwork` are unavailable, check the airdrop total,
+  addresses, token IDs, artist bio, commentary and preview image. Wait for
+  any uploads to finish.
+- If a counter exceeds `5000`, shorten the text or remove extra airdrop,
+  allowlist or media data until the count reaches `5000` or less.
+- Remove any failed uploads and try uploading the files again.
+- If signing or submission fails, the form stays open so you can try again.
 - If an over-limit payload still reaches submission, the app shows an error
   toast naming the offending metadata sections and does not continue.
-- If stored `additional_media` JSON is malformed, preview/promo/media sections
-  do not render.
+- If stored `additional_media` JSON is malformed, the drop does not show the
+  preview image, promo video or supporting media.
 - `About the Artist` and `Artwork Commentary` can still render because they are
   stored as separate metadata keys.
 
 ## Limitations / Notes
 
-- Prefilled payment/airdrop values remain editable.
-- ENS input is accepted in payment/airdrop fields, but unresolved ENS names are
-  treated as invalid.
-- Allowlist contract input does not perform ENS resolution.
+- You can edit the payment and airdrop values the form fills in for you.
+- Only payment and airdrop fields look up ENS names. Enter a contract
+  address for each allowlist batch.
 - For `Airdrop Distribution`, `Payment`, `Allowlist Configuration`, and
   `Supporting Media`, the counter reflects that section's stored metadata value
   rather than a single visible text field.

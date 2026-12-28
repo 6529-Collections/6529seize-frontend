@@ -115,6 +115,8 @@ export const ZERO_ADDRESS = `0x${"00".repeat(20)}`;
 export interface NetworkGrant {
   readonly ops: readonly number[];
   readonly expiresAtMs: bigint;
+  readonly repBudget: bigint;
+  readonly nicBudget: bigint;
   readonly feeBudget: bigint;
   readonly feeAsset: Hex;
 }

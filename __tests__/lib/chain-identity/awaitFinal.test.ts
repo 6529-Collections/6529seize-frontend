@@ -68,13 +68,15 @@ it("never calls an unanswered change unsent: it says to check first", async () =
   const draft = ratingDraft();
   gateway["submit"]!.mockRejectedValue(blip());
   gateway["getTx"]!.mockResolvedValue(null);
-  const outcome = settle(submitAndAwait(draft, [SIG])).catch(
-    (error: unknown) => error
-  );
+  const submitted = jest.fn();
+  const outcome = settle(
+    submitAndAwait(draft, [SIG], undefined, "final", submitted)
+  ).catch((error: unknown) => error);
   await expect(outcome).resolves.toMatchObject({
     reason: "timeout",
     resultName: "UNCONFIRMED",
   });
+  expect(submitted.mock.calls).toEqual([[false]]);
   // About half a minute of looking, not the full wait.
   expect(gateway["getTx"]).toHaveBeenCalledTimes(10);
 });
@@ -84,9 +86,11 @@ it("passes a refusal at submit straight through", async () => {
   gateway["submit"]!.mockRejectedValue(
     new ChainGatewayError(422, "inadmissible", "0x2103 HANDLE_TAKEN, detail 1")
   );
-  await expect(submitAndAwait(draft, [SIG])).rejects.toMatchObject({
-    status: 422,
-  });
+  const submitted = jest.fn();
+  await expect(
+    submitAndAwait(draft, [SIG], undefined, "final", submitted)
+  ).rejects.toMatchObject({ status: 422 });
+  expect(submitted.mock.calls).toEqual([[false]]);
   expect(gateway["getTx"]).not.toHaveBeenCalled();
 });
 
@@ -100,8 +104,10 @@ it("waits the full time for a submit the gateway took, even with its body cut of
     getTx.mockResolvedValueOnce(null);
   }
   getTx.mockResolvedValue({ status: "final", height: 12 });
-  await expect(settle(submitAndAwait(draft, [SIG]))).resolves.toMatchObject({
-    status: "final",
-  });
+  const submitted = jest.fn();
+  await expect(
+    settle(submitAndAwait(draft, [SIG], undefined, "final", submitted))
+  ).resolves.toMatchObject({ status: "final" });
+  expect(submitted.mock.calls).toEqual([[true]]);
   expect(getTx).toHaveBeenCalledTimes(12);
 });

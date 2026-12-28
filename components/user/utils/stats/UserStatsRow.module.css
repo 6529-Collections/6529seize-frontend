@@ -57,10 +57,23 @@
 }
 
 .header {
-  @apply tw-grid tw-grid-cols-2 tw-items-baseline tw-gap-x-3 tw-gap-y-4 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-4;
+  @apply tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-3 tw-gap-y-4 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-4;
 }
 
-.header > * {
+/* Wrap TDH/NIC and Rep/Followers as pairs, using the full text to size each. */
+.pair {
+  @apply tw-grid tw-min-w-0 tw-grid-cols-2 tw-items-baseline;
+  column-gap: inherit;
+  flex: 1 1 max-content;
+}
+
+/* The private Following count loads later. Keep it off the paired rows. */
+.pair + button {
+  @apply tw-basis-full;
+}
+
+.header > *,
+.pair > * {
   @apply tw-min-w-0 tw-text-left tw-no-underline;
   overflow-wrap: anywhere;
 }
@@ -81,11 +94,33 @@
   @apply desktop-hover:hover:tw-underline;
 }
 
-@container (min-width: 48rem) {
+@container (width < 30rem) {
   .header {
+    @apply tw-gap-x-2;
+  }
+  .header .value {
+    @apply tw-text-sm;
+  }
+  .header .label {
+    @apply tw-text-xs;
+  }
+}
+
+@container (min-width: 48rem) {
+  .pair {
+    @apply tw-contents;
+  }
+  .header {
+    @apply tw-grid;
     grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   }
-  .header > * + * {
+  /* Keep Rep at the header midpoint even when Following appears. */
+  [data-profile-stats="split"] .header {
+    @apply lg:tw-grid-cols-[25%_25%_repeat(auto-fit,minmax(8rem,1fr))] lg:tw-gap-x-0;
+  }
+  .header > * + *,
+  .pair > * + *,
+  .pair + .pair > :first-child {
     @apply tw-border-y-0 tw-border-l tw-border-r-0 tw-border-solid tw-border-iron-800 tw-pl-4;
   }
 }

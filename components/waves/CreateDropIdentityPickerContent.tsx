@@ -3,6 +3,8 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-composition";
+import "@/i18n/namespaces/wave-interactions";
+import type { MessageLocale } from "@/i18n/locales";
 import IdentitySearch, {
   IdentitySearchSize,
 } from "@/components/utils/input/identity/IdentitySearch";
@@ -19,15 +21,16 @@ interface CreateDropIdentityPickerContentProps {
 }
 
 const getHelperText = (
+  locale: MessageLocale,
   mode: ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted
 ) => {
   switch (mode) {
     case ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted.OnlyOthers:
-      return "Search for someone else to nominate.";
+      return t(locale, "waves.interactions.identity.searchOthers");
     case ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted.Everyone:
-      return "Search for the identity you want to nominate.";
+      return t(locale, "waves.interactions.identity.searchAnyone");
     case ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted.OnlyMyself:
-      return "Your identity will be used automatically.";
+      return t(locale, "waves.interactions.identity.automatic");
   }
 };
 
@@ -51,7 +54,7 @@ export default function CreateDropIdentityPickerContent({
   return (
     <>
       <p className="tw-mb-6 tw-text-sm tw-font-normal tw-text-iron-400">
-        {getHelperText(mode)}
+        {getHelperText(locale, mode)}
       </p>
 
       <IdentitySearch

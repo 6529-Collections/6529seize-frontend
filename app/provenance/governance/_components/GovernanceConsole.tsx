@@ -1,10 +1,11 @@
 "use client";
 
 import "@/i18n/namespaces/provenance-governance";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useEffect, useMemo, useState } from "react";
 import type { Address, PublicClient } from "viem";
 import type { Action } from "@/lib/provenance-core/actions";
-import { describeAction } from "@/lib/provenance-core/actions";
 import {
   makeClient,
   pinnedRpcUrl,
@@ -23,6 +24,7 @@ import { errorText } from "@/lib/provenance-governance/checks";
 import { isTestChain, presetFor } from "@/lib/provenance-site/networks";
 import CallForm from "./CallForm";
 import ChainStatePanel from "./ChainStatePanel";
+import DraftCallSummary from "./DraftCallSummary";
 import ProfileRegistrations from "./ProfileRegistrations";
 import SafeTxList from "./SafeTxList";
 import {
@@ -145,17 +147,18 @@ function RequestedOption({
   checked: boolean;
   onPick: (p: RegistryPin) => void;
 }) {
+  const locale = useBrowserLocale();
   if (state.status === "none") return null;
   if (state.status === "loading")
     return (
       <p className="tw-m-0 tw-text-sm tw-text-iron-400">
-        {tr("provenance.governance.registry.requestedLoading")}
+        {t(locale, "provenance.governance.registry.requestedLoading")}
       </p>
     );
   if (state.status === "unsupported")
     return (
       <p role="alert" className={ERROR_TEXT}>
-        {tr("provenance.governance.registry.unsupported", {
+        {t(locale, "provenance.governance.registry.unsupported", {
           chainId: requested.chainId,
         })}
       </p>
@@ -163,7 +166,7 @@ function RequestedOption({
   if (state.status === "error")
     return (
       <p role="alert" className={ERROR_TEXT}>
-        {tr("provenance.governance.registry.requestedError", {
+        {t(locale, "provenance.governance.registry.requestedError", {
           address: requested.registry,
           chainId: requested.chainId,
           reason: state.reason,
@@ -183,17 +186,17 @@ function RequestedOption({
         />
         <span className="tw-flex tw-min-w-0 tw-flex-col">
           <span className="tw-text-sm tw-font-medium tw-text-iron-50">
-            {pin.name}
+            {t(locale, "provenance.governance.registry.requested")}
           </span>
           <span className={MONO}>{pin.registry}</span>
           <span className="tw-text-xs tw-text-iron-300">
-            {tr("provenance.governance.registry.requestedDetail", {
+            {t(locale, "provenance.governance.registry.requestedDetail", {
               chainId: pin.chainId,
               safe: pin.safe,
             })}
           </span>
           <span className="tw-text-xs tw-text-iron-400">
-            {tr("provenance.governance.registry.endpoint", {
+            {t(locale, "provenance.governance.registry.endpoint", {
               host: new URL(state.rpcUrl).host,
             })}
           </span>
@@ -203,7 +206,7 @@ function RequestedOption({
         role="note"
         className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-yellow-500/40 tw-bg-yellow-500/10 tw-p-3 tw-text-sm tw-text-yellow-100"
       >
-        {tr("provenance.governance.registry.requestedCaution")}
+        {t(locale, "provenance.governance.registry.requestedCaution")}
       </p>
     </div>
   );
@@ -220,10 +223,11 @@ function RegistryPicker({
   requested: RequestedRegistry | null;
   requestedState: Requested;
 }) {
+  const locale = useBrowserLocale();
   return (
     <fieldset className={`${CARD} tw-m-0 tw-flex tw-flex-col tw-gap-3`}>
       <legend className="tw-px-1 tw-text-sm tw-font-semibold tw-text-iron-100">
-        {tr("provenance.governance.registry.legend")}
+        {t(locale, "provenance.governance.registry.legend")}
       </legend>
       {requested === null ? null : (
         <RequestedOption
@@ -257,7 +261,7 @@ function RegistryPicker({
             </span>
             {isTestChain(p.chainId) ? (
               <span className="tw-text-xs tw-text-iron-300">
-                {tr("provenance.governance.registry.testPin", {
+                {t(locale, "provenance.governance.registry.testPin", {
                   network: presetFor(p.chainId)?.name ?? String(p.chainId),
                 })}
               </span>
@@ -277,10 +281,11 @@ function CallList({
   calls: Action[];
   onRemove: (index: number) => void;
 }) {
+  const locale = useBrowserLocale();
   if (calls.length === 0)
     return (
       <p className="tw-m-0 tw-text-sm tw-text-iron-400">
-        {tr("provenance.governance.calls.empty")}
+        {t(locale, "provenance.governance.calls.empty")}
       </p>
     );
   return (
@@ -288,11 +293,11 @@ function CallList({
       {calls.map((a, i) => (
         <li key={`${a.kind}-${i}`} className="tw-text-sm tw-text-iron-100">
           <span className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-            <span className="tw-break-all">{describeAction(a)}</span>
+            <DraftCallSummary action={a} locale={locale} />
             <button
               type="button"
               className={BUTTON}
-              aria-label={tr("provenance.governance.calls.remove", {
+              aria-label={t(locale, "provenance.governance.calls.remove", {
                 index: i + 1,
               })}
               onClick={() => onRemove(i)}
@@ -311,6 +316,7 @@ export default function GovernanceConsole({
 }: {
   requested?: RequestedRegistry | null;
 }) {
+  const locale = useBrowserLocale();
   const requestedState = useRequested(requested);
   const [picked, setPicked] = useState<RegistryPin>(
     (requested === null ? undefined : pinnedMatch(requested)) ?? DEFAULT_PIN!
@@ -369,19 +375,19 @@ export default function GovernanceConsole({
     <div className="tw-mx-auto tw-flex tw-w-full tw-max-w-4xl tw-flex-col tw-gap-6 tw-px-4 tw-py-8 sm:tw-px-6">
       <header className="tw-flex tw-flex-col tw-gap-2">
         <p className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400">
-          {tr("provenance.governance.eyebrow")}
+          {t(locale, "provenance.governance.eyebrow")}
         </p>
         <h1 className="tw-m-0 tw-text-2xl tw-font-semibold tw-text-iron-50 sm:tw-text-3xl">
-          {tr("provenance.governance.heading")}
+          {t(locale, "provenance.governance.heading")}
         </h1>
         <p className="tw-m-0 tw-max-w-3xl tw-text-sm tw-text-iron-300">
-          {tr("provenance.governance.intro")}
+          {t(locale, "provenance.governance.intro")}
         </p>
         <p
           role="note"
           className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-yellow-500/40 tw-bg-yellow-500/10 tw-p-3 tw-text-sm tw-text-yellow-100"
         >
-          {tr("provenance.governance.notice")}
+          {t(locale, "provenance.governance.notice")}
         </p>
       </header>
 
@@ -423,7 +429,7 @@ export default function GovernanceConsole({
           id="calls-heading"
           className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-50"
         >
-          {tr("provenance.governance.calls.heading")}
+          {t(locale, "provenance.governance.calls.heading")}
         </h2>
         <CallList
           calls={calls}
@@ -435,7 +441,7 @@ export default function GovernanceConsole({
         <div className="tw-flex tw-flex-wrap tw-items-end tw-gap-3">
           <div className="tw-flex tw-w-40 tw-flex-col tw-gap-1">
             <label htmlFor="safe-nonce" className={LABEL}>
-              {tr("provenance.governance.build.nonce")}
+              {t(locale, "provenance.governance.build.nonce")}
             </label>
             <input
               id="safe-nonce"
@@ -455,15 +461,17 @@ export default function GovernanceConsole({
             disabled={calls.length === 0}
             onClick={build}
           >
-            {tr("provenance.governance.build.button")}
+            {t(locale, "provenance.governance.build.button")}
           </button>
         </div>
         <p id="safe-nonce-hint" className={`${HINT} tw-m-0`}>
-          {tr("provenance.governance.build.nonceHint")}
+          {t(locale, "provenance.governance.build.nonceHint")}
         </p>
         {buildError === undefined ? null : (
           <p role="alert" className={ERROR_TEXT}>
-            {tr("provenance.governance.build.error", { reason: buildError })}
+            {t(locale, "provenance.governance.build.error", {
+              reason: buildError,
+            })}
           </p>
         )}
       </section>

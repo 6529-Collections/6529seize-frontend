@@ -727,8 +727,8 @@ describe("HeaderUserMenuDropdown", () => {
   });
 
   it.each([
-    [false, "Conectar monedero"],
-    [true, "Desconectar monedero"],
+    [false, "Conectar cartera"],
+    [true, "Desconectar cartera"],
   ] as const)(
     "matches the wallet action name to its translated label (connected: %s)",
     async (isConnected, label) => {
@@ -738,6 +738,7 @@ describe("HeaderUserMenuDropdown", () => {
         renderDropdown({
           address: "0xabc",
           isConnected,
+          profile: { ...profileBase, pfp: CDN_AVATAR_URL },
           chains: [
             { id: 1, name: "Ethereum" },
             { id: 137, name: "Polygon" },
@@ -745,6 +746,10 @@ describe("HeaderUserMenuDropdown", () => {
           nextChainName: "Polygon",
         });
         const wallet = screen.getByRole("button", { name: label });
+        expect(screen.getByAltText("Avatar de alice")).toHaveAttribute(
+          "lang",
+          "es-ES"
+        );
         expect(wallet).toHaveTextContent(label);
         expect(wallet).toHaveAttribute("aria-label", label);
         if (isConnected) {
@@ -927,9 +932,9 @@ describe("HeaderUserMenuDropdown", () => {
       "No se pudo añadir la cuenta conectada. Inténtalo de nuevo.",
     ],
     [
-      "Desconectar monedero",
+      "Desconectar cartera",
       "seizeDisconnect",
-      "No se pudo desconectar el monedero. Inténtalo de nuevo.",
+      "No se pudo desconectar la cartera. Inténtalo de nuevo.",
     ],
     [
       "Actualizar autenticación",

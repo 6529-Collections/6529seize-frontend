@@ -21,7 +21,7 @@ export default function BuidlPage() {
   useSetTitle("BUIDL");
 
   return (
-    <main className={clsx(styles["main"], CONTENT_PAGE_MAIN_CLASS)}>
+    <div className={clsx(styles["main"], CONTENT_PAGE_MAIN_CLASS)}>
       <Container fluid className="tw-px-5 tw-py-16 sm:tw-px-6 lg:tw-px-8">
         <Row className="tw-min-h-[calc(100vh-8rem)] tw-items-center">
           <Col className="tw-text-center">
@@ -31,7 +31,7 @@ export default function BuidlPage() {
                 src="/SummerGlasses.svg"
                 width={100}
                 height={100}
-                alt="SummerGlasses"
+                alt=""
               />
               <div className="tw-mt-6">
                 <h1 className={ABOUT_DOCUMENTATION_PAGE_TITLE_CLASS_NAME}>
@@ -45,6 +45,6 @@ export default function BuidlPage() {
           </Col>
         </Row>
       </Container>
-    </main>
+    </div>
   );
 }

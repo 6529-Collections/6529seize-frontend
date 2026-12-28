@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/distribution-plan-actions";
 import type { AllowlistDescription } from "@/components/allowlist-tool/allowlist-tool.types";
 import { AuthContext } from "@/components/auth/Auth";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
@@ -47,14 +48,14 @@ import "@/i18n/namespaces/drop-forge";
 import "@/i18n/namespaces/emma";
 import { isSubscriptionsAdmin } from "./ReviewDistributionPlanTableSubscription.utils";
 
-function getErrorMessage(error: unknown): string {
+function getErrorMessage(error: unknown, locale: SupportedLocale): string {
   if (typeof error === "string") {
     return error;
   }
   if (error instanceof Error) {
     return error.message;
   }
-  return "Couldn't complete this request. Please try again.";
+  return t(locale, "distributionPlanActions.requestError");
 }
 
 function getPreparationStatus(
@@ -288,11 +289,11 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
 
     setToast({
       type: "error",
-      title: "Couldn't download the airdrops CSV.",
-      description: "Please try again.",
+      title: t(locale, "distributionPlanActions.downloadAirdropsError"),
+      description: t(locale, "common.pleaseTryAgain"),
       details: airdropsDownloadError.errorMessage,
     });
-  }, [airdropsDownloadError, setToast]);
+  }, [locale, airdropsDownloadError, setToast]);
 
   const closeTokenEditor = () => {
     setTokenEditState((current) => (current === "open" ? "closing" : current));
@@ -401,7 +402,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       setGithubUploadResult(response);
       if (response.success) void refreshOverview(contract, tokenId);
     } catch (error: unknown) {
-      setGithubUploadError(getErrorMessage(error));
+      setGithubUploadError(getErrorMessage(error, locale));
     } finally {
       setIsUploadingToGithub(false);
     }
@@ -458,14 +459,14 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
         if (photosViewerRequestIdRef.current !== requestId) {
           return;
         }
-        setViewedPhotosError(getErrorMessage(error));
+        setViewedPhotosError(getErrorMessage(error, locale));
       } finally {
         if (photosViewerRequestIdRef.current === requestId) {
           setViewingPhotos(false);
         }
       }
     },
-    [openPhotosDialog]
+    [locale, openPhotosDialog]
   );
 
   const handleCloseViewPhotos = () => {
@@ -488,6 +489,10 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       phase: DistributionAirdropsPhase,
       csvContent: string
     ): Promise<boolean> => {
+      const uploadError =
+        phase === "artist"
+          ? t(locale, "distributionPlanActions.artistUploadError")
+          : t(locale, "distributionPlanActions.teamUploadError");
       setUploadingAirdropsPhase(phase);
       try {
         const response = await commonApiPost<
@@ -503,7 +508,10 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
         if (response.success) {
           setToast({
             type: "success",
-            title: `${phase} airdrops uploaded.`,
+            title:
+              phase === "artist"
+                ? t(locale, "distributionPlanActions.artistUploaded")
+                : t(locale, "distributionPlanActions.teamUploaded"),
             description: response.message,
           });
           await refreshOverview(contract, tokenId);
@@ -512,15 +520,15 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
 
         setToast({
           type: "error",
-          title: `Couldn't upload ${phase} airdrops.`,
-          description: "Please check the CSV and try again.",
+          title: uploadError,
+          description: t(locale, "distributionPlanActions.checkCsv"),
           details: response.error,
         });
       } catch (error: unknown) {
         setToast({
           type: "error",
-          title: `Couldn't upload ${phase} airdrops.`,
-          description: "Please check the CSV and try again.",
+          title: uploadError,
+          description: t(locale, "distributionPlanActions.checkCsv"),
           details: getToastErrorDetails(error),
         });
       } finally {
@@ -529,7 +537,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
 
       return false;
     },
-    [refreshOverview, setToast]
+    [locale, refreshOverview, setToast]
   );
 
   // Runs a download or, in apps that save to the device, a share.
@@ -588,14 +596,14 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
         if (airdropsViewerRequestIdRef.current !== requestId) {
           return;
         }
-        setViewedAirdropsError(getErrorMessage(error));
+        setViewedAirdropsError(getErrorMessage(error, locale));
       } finally {
         if (airdropsViewerRequestIdRef.current === requestId) {
           setViewingAirdropsPhase(null);
         }
       }
     },
-    [openAirdropViewer]
+    [locale, openAirdropViewer]
   );
 
   const handleCloseViewAirdrops = () => {

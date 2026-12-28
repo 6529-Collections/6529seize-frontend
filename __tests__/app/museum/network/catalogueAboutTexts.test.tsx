@@ -1,4 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import AboutTextPage, {
   generateMetadata,
 } from "@/app/museum/network/about/[slug]/page";
@@ -173,7 +175,10 @@ describe("About texts", () => {
     expect(
       howTheMuseumWorks({ aboutTexts: [], policies: [] }).map((group) => [
         group.key,
-        group.links.map((link) => [link.label, link.href]),
+        group.links.map((link) => [
+          render(link.label).container.textContent,
+          link.href,
+        ]),
       ])
     ).toEqual([["questions", [["All questions", "/museum/network/faq"]]]]);
   });
@@ -691,6 +696,48 @@ describe("About page from the About statement", () => {
     ).toBeNull();
   });
 
+  it("dates the statement and links to the current registry note before the original lead", async () => {
+    await loadLocaleMessages("de-DE");
+    ready([...aboutTexts, statement()]);
+    render(await MuseumAboutPage());
+    const header = within(screen.getByRole("banner"));
+    const date = header.getByRole("time");
+    expect(date).toBeVisible();
+    expect(date).toHaveAttribute("datetime", "2026-11-29T14:00:00Z");
+    expect(date).toHaveTextContent("29 November 2026");
+    const note = header.getByText(
+      /keeps its catalogue in a registry on Ethereum/u
+    );
+    expect(note).toBeVisible();
+    expect(
+      note.compareDocumentPosition(
+        header.getByText("Opening words of the statement.")
+      ) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    try {
+      act(() => saveLanguagePreference("de-DE"));
+      expect(date).toHaveTextContent("29. November 2026");
+      expect(
+        header.getByRole("link", { name: "Fragen zum Museum" })
+      ).toHaveAttribute("href", "/museum/network/faq");
+      expect(note).toHaveTextContent("in einem Register auf Ethereum");
+      expect(header.getByText("Opening words of the statement.")).toBeVisible();
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
+  });
+
+  it("keeps an undated statement without inventing a publication date", async () => {
+    const source = statement();
+    ready([
+      ...aboutTexts,
+      { ...source, text: { ...source.text, published: null } },
+    ]);
+    render(await MuseumAboutPage());
+    expect(within(screen.getByRole("banner")).queryByRole("time")).toBeNull();
+    expect(screen.getByText(/From the About statement/u)).toBeVisible();
+  });
+
   it("names the statement, its date and its record before the rule", async () => {
     ready([...aboutTexts, statement()]);
     render(await MuseumAboutPage());
@@ -741,6 +788,33 @@ describe("About page from the About statement", () => {
       "/museum/network/about/standards",
       "/museum/network/faq",
     ]);
+  });
+
+  it("switches generated link labels without translating the original statement or text titles", async () => {
+    await loadLocaleMessages("fr-FR");
+    ready([...aboutTexts, statement()]);
+    render(await MuseumAboutPage());
+    const section = sectionOf("How the Museum works");
+    try {
+      act(() => saveLanguagePreference("fr-FR"));
+      expect(section).toHaveTextContent("Statement words on standards.");
+      expect(
+        within(section)
+          .getByText("Statement words on standards.")
+          .closest("[lang]")
+      ).toHaveAttribute("lang", "en-US");
+      expect(
+        within(section).getByRole("link", { name: "The Open Museum" })
+      ).toBeVisible();
+      expect(
+        within(section).getByRole("link", { name: "Toutes les normes" })
+      ).toHaveAttribute("href", "/museum/network/about/standards");
+      expect(
+        within(section).getByRole("link", { name: "Toutes les questions" })
+      ).toHaveAttribute("href", "/museum/network/faq");
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
   });
 
   // The section on custody under either heading the statement has used:

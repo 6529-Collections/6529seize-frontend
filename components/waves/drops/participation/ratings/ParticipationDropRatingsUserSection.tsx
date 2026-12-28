@@ -1,5 +1,5 @@
 import type { ApiDrop } from "@/generated/models/ApiDrop";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -32,7 +32,7 @@ export default function ParticipationDropRatingsUserSection({
         </span>
         <span className={`tw-font-medium ${userValueClass}`}>
           {userRating < 0 && "-"}
-          {formatNumberWithCommas(Math.abs(userRating))}{" "}
+          {formatVoteNumber(locale, Math.abs(userRating))}{" "}
           {WAVE_VOTING_LABELS[drop.wave.voting_credit_type]}
         </span>
       </span>

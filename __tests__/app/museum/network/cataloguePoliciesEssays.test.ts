@@ -1,7 +1,12 @@
+import { act, render } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
+import { museumDay } from "@/components/museum/catalogue/museumText";
 import { collectionToday } from "@/app/museum/network/about/aboutFigures";
 import {
   essayDescription,
   essayExcerpt,
+  essayPublicationDay,
   essayPublishedOn,
   sortEssays,
 } from "@/app/museum/network/essays/essayList";
@@ -64,24 +69,31 @@ const decisions = [
 
 describe("policy facts", () => {
   it("names and dates the adoption from the adopting decision", () => {
-    expect(policyAdoption(policy(), decisions)).toEqual({
-      decision: {
-        label: "Policy adoption: Collecting policy",
-        href: "/museum/network/decisions/12",
-      },
-      date: "2026-10-02",
-    });
+    const adoption = policyAdoption(policy(), decisions);
+    expect(adoption?.date).toBe("2026-10-02");
+    expect(adoption?.decision.href).toBe("/museum/network/decisions/12");
+    expect(render(adoption?.decision.label).container.textContent).toBe(
+      "Policy adoption: Collecting policy"
+    );
   });
 
-  it("keeps the kind before a decision's own title, so a policy is never adopted by its own name", () => {
+  it("keeps the localized kind before a decision's own title", async () => {
+    await loadLocaleMessages("fr-FR");
     const own = decisions.map((item) => ({
       ...item,
       title: "Collecting policy",
       ownTitle: true,
     }));
-    expect(policyAdoption(policy(), own)?.decision.label).toBe(
-      "Policy adoption: Collecting policy"
-    );
+    const { container } = render(policyAdoption(policy(), own)?.decision.label);
+    expect(container.textContent).toBe("Policy adoption: Collecting policy");
+    try {
+      act(() => saveLanguagePreference("fr-FR"));
+      expect(container.textContent).toBe(
+        "Adoption de politique : Collecting policy"
+      );
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
   });
 
   it("keeps the link's label and no date when the catalogue lacks the decision", () => {
@@ -136,7 +148,8 @@ describe("essays", () => {
     );
   });
 
-  it("prints the essay's own publication date over its record's date", () => {
+  it("prints the essay's own publication date over its record's date", async () => {
+    await loadLocaleMessages("de-DE");
     const own = essay(
       "Dated",
       "2026-08-15",
@@ -150,6 +163,16 @@ describe("essays", () => {
       ].join("\n")
     );
     expect(essayPublishedOn(own)).toBe("4 August 2026");
+    const { container } = render(museumDay(essayPublicationDay(own)));
+    const description = essayDescription(own);
+    expect(container.textContent).toBe("4 August 2026");
+    try {
+      act(() => saveLanguagePreference("de-DE"));
+      expect(container.textContent).toBe("4. August 2026");
+      expect(essayDescription(own)).toBe(description);
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
     expect(essayPublishedOn(essay("Plain", "2026-08-15"))).toBe(
       "15 August 2026"
     );

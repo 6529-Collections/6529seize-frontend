@@ -1,6 +1,8 @@
 "use client";
 
 import "@/i18n/namespaces/provenance-governance";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useId, useState } from "react";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import type { Action } from "@/lib/provenance-core/actions";
@@ -12,7 +14,7 @@ import {
   type GovernanceDraft,
   type GovernanceKind,
 } from "@/lib/provenance-governance/forms";
-import { BUTTON, CARD, HINT, INPUT, LABEL, tr } from "./ui";
+import { BUTTON, CARD, HINT, INPUT, LABEL } from "./ui";
 
 const KIND_LABEL: Record<GovernanceKind, MessageKey> = {
   registerCanonicalization:
@@ -96,12 +98,13 @@ type FieldsProps = {
 };
 
 function RegistrationFields({ id, d, set, err }: FieldsProps) {
+  const locale = useBrowserLocale();
   return (
     <>
       <Field
         id={`${id}-literal`}
-        label={tr("provenance.governance.form.literal")}
-        hint={tr("provenance.governance.form.literalHint")}
+        label={t(locale, "provenance.governance.form.literal")}
+        hint={t(locale, "provenance.governance.form.literalHint")}
         value={d.literal}
         onChange={(literal) => set({ literal })}
         error={err("literal")}
@@ -109,7 +112,7 @@ function RegistrationFields({ id, d, set, err }: FieldsProps) {
       {d.kind === "registerCanonicalization" ? (
         <Field
           id={`${id}-cid`}
-          label={tr("provenance.governance.form.specCid")}
+          label={t(locale, "provenance.governance.form.specCid")}
           value={d.cid}
           onChange={(cid) => set({ cid })}
           error={err("cid")}
@@ -119,7 +122,7 @@ function RegistrationFields({ id, d, set, err }: FieldsProps) {
         <>
           <Field
             id={`${id}-digest`}
-            label={tr("provenance.governance.form.digest")}
+            label={t(locale, "provenance.governance.form.digest")}
             value={d.digest}
             onChange={(digest) => set({ digest })}
             error={err("digest")}
@@ -127,7 +130,7 @@ function RegistrationFields({ id, d, set, err }: FieldsProps) {
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-2">
             <div className="tw-flex tw-flex-col tw-gap-1">
               <label htmlFor={`${id}-alg`} className={LABEL}>
-                {tr("provenance.governance.form.algorithm")}
+                {t(locale, "provenance.governance.form.algorithm")}
               </label>
               <select
                 id={`${id}-alg`}
@@ -138,16 +141,16 @@ function RegistrationFields({ id, d, set, err }: FieldsProps) {
                 }
               >
                 <option value="1">
-                  {tr("provenance.governance.form.algorithm.1")}
+                  {t(locale, "provenance.governance.form.algorithm.1")}
                 </option>
                 <option value="2">
-                  {tr("provenance.governance.form.algorithm.2")}
+                  {t(locale, "provenance.governance.form.algorithm.2")}
                 </option>
               </select>
             </div>
             <Field
               id={`${id}-canon`}
-              label={tr("provenance.governance.form.canonicalization")}
+              label={t(locale, "provenance.governance.form.canonicalization")}
               value={d.canonicalization}
               onChange={(canonicalization) => set({ canonicalization })}
               error={err("canonicalization")}
@@ -155,8 +158,8 @@ function RegistrationFields({ id, d, set, err }: FieldsProps) {
           </div>
           <Field
             id={`${id}-cid`}
-            label={tr("provenance.governance.form.cid")}
-            hint={tr("provenance.governance.form.schemaHint")}
+            label={t(locale, "provenance.governance.form.cid")}
+            hint={t(locale, "provenance.governance.form.schemaHint")}
             value={d.cid}
             onChange={(cid) => set({ cid })}
             error={err("cid")}
@@ -168,13 +171,14 @@ function RegistrationFields({ id, d, set, err }: FieldsProps) {
 }
 
 function AddressFields({ id, d, set, err }: FieldsProps) {
+  const locale = useBrowserLocale();
   const label = ADDRESS_LABEL[d.kind];
   if (label === undefined) return null;
   return (
     <>
       <Field
         id={`${id}-address`}
-        label={tr(label)}
+        label={t(locale, label)}
         value={d.address}
         onChange={(address) => set({ address })}
         error={err("address")}
@@ -182,7 +186,7 @@ function AddressFields({ id, d, set, err }: FieldsProps) {
       {d.kind === "setPublisher" ? (
         <fieldset className="tw-m-0 tw-flex tw-flex-wrap tw-gap-4 tw-border-0 tw-p-0">
           <legend className="tw-sr-only">
-            {tr("provenance.governance.kind.setPublisher")}
+            {t(locale, "provenance.governance.kind.setPublisher")}
           </legend>
           <label className="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-text-iron-100">
             <input
@@ -191,7 +195,7 @@ function AddressFields({ id, d, set, err }: FieldsProps) {
               checked={d.authorized}
               onChange={() => set({ authorized: true })}
             />
-            {tr("provenance.governance.form.authorize")}
+            {t(locale, "provenance.governance.form.authorize")}
           </label>
           <label className="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-text-iron-100">
             <input
@@ -200,7 +204,7 @@ function AddressFields({ id, d, set, err }: FieldsProps) {
               checked={!d.authorized}
               onChange={() => set({ authorized: false })}
             />
-            {tr("provenance.governance.form.revoke")}
+            {t(locale, "provenance.governance.form.revoke")}
           </label>
         </fieldset>
       ) : null}
@@ -209,6 +213,7 @@ function AddressFields({ id, d, set, err }: FieldsProps) {
 }
 
 function DeletionFields({ id, d, set, err }: FieldsProps) {
+  const locale = useBrowserLocale();
   const subjectId = subjectIdOf(d.subject);
   const versionLabel =
     d.kind === "deleteVersion"
@@ -218,11 +223,13 @@ function DeletionFields({ id, d, set, err }: FieldsProps) {
     <>
       <Field
         id={`${id}-subject`}
-        label={tr("provenance.governance.form.subject")}
+        label={t(locale, "provenance.governance.form.subject")}
         hint={
           subjectId === undefined
             ? undefined
-            : tr("provenance.governance.form.subjectId", { id: subjectId })
+            : t(locale, "provenance.governance.form.subjectId", {
+                id: subjectId,
+              })
         }
         value={d.subject}
         onChange={(subject) => set({ subject })}
@@ -232,7 +239,7 @@ function DeletionFields({ id, d, set, err }: FieldsProps) {
         <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-2">
           <Field
             id={`${id}-from`}
-            label={tr(versionLabel)}
+            label={t(locale, versionLabel)}
             value={d.fromVersion}
             onChange={(fromVersion) => set({ fromVersion })}
             error={err("fromVersion")}
@@ -241,7 +248,7 @@ function DeletionFields({ id, d, set, err }: FieldsProps) {
           {d.kind === "deleteVersions" ? (
             <Field
               id={`${id}-to`}
-              label={tr("provenance.governance.form.toVersion")}
+              label={t(locale, "provenance.governance.form.toVersion")}
               value={d.toVersion}
               onChange={(toVersion) => set({ toVersion })}
               error={err("toVersion")}
@@ -252,7 +259,7 @@ function DeletionFields({ id, d, set, err }: FieldsProps) {
       )}
       <Field
         id={`${id}-reason`}
-        label={tr("provenance.governance.form.reason")}
+        label={t(locale, "provenance.governance.form.reason")}
         value={d.reason}
         onChange={(reason) => set({ reason })}
         error={err("reason")}
@@ -273,6 +280,7 @@ const DELETIONS = new Set<GovernanceKind>([
 ]);
 
 export default function CallForm({ onAdd }: { onAdd: (a: Action) => void }) {
+  const locale = useBrowserLocale();
   const id = useId();
   const [d, setD] = useState<GovernanceDraft>(emptyDraft("registerRecordType"));
   const [problem, setProblem] = useState<{
@@ -300,7 +308,7 @@ export default function CallForm({ onAdd }: { onAdd: (a: Action) => void }) {
         } else {
           setProblem({
             field: r.field,
-            text: tr(r.key, { detail: r.detail ?? "" }),
+            text: t(locale, r.key, { detail: r.detail ?? "" }),
           });
         }
       }}
@@ -309,11 +317,11 @@ export default function CallForm({ onAdd }: { onAdd: (a: Action) => void }) {
         id={`${id}-heading`}
         className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-50"
       >
-        {tr("provenance.governance.form.heading")}
+        {t(locale, "provenance.governance.form.heading")}
       </h2>
       <div className="tw-flex tw-flex-col tw-gap-1">
         <label htmlFor={`${id}-kind`} className={LABEL}>
-          {tr("provenance.governance.form.kind")}
+          {t(locale, "provenance.governance.form.kind")}
         </label>
         <select
           id={`${id}-kind`}
@@ -329,7 +337,7 @@ export default function CallForm({ onAdd }: { onAdd: (a: Action) => void }) {
         >
           {GOVERNANCE_KINDS.map((kind) => (
             <option key={kind} value={kind}>
-              {tr(KIND_LABEL[kind])}
+              {t(locale, KIND_LABEL[kind])}
             </option>
           ))}
         </select>
@@ -339,7 +347,7 @@ export default function CallForm({ onAdd }: { onAdd: (a: Action) => void }) {
       {DELETIONS.has(d.kind) ? <DeletionFields {...fields} /> : null}
       <div>
         <button type="submit" className={BUTTON}>
-          {tr("provenance.governance.form.add")}
+          {t(locale, "provenance.governance.form.add")}
         </button>
       </div>
     </form>

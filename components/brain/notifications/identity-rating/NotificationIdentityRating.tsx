@@ -32,6 +32,7 @@ function NotificationRatingInlinePart({
   readonly value: number | null | undefined;
   readonly separator?: "bullet" | "arrow";
 }) {
+  const locale = useBrowserLocale();
   if (!isNotificationNumber(value)) {
     return null;
   }
@@ -53,7 +54,7 @@ function NotificationRatingInlinePart({
           value
         )}`}
       >
-        {formatSignedNotificationNumber(value)}
+        {formatSignedNotificationNumber(locale, value)}
       </span>
     </span>
   );

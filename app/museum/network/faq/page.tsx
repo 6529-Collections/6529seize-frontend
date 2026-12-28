@@ -1,3 +1,7 @@
+import {
+  museumInteger,
+  museumText,
+} from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -5,7 +9,7 @@ import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { TextContents } from "@/components/museum/catalogue/TextContents";
-import { formatInteger } from "@/i18n/format";
+
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
@@ -42,13 +46,13 @@ function Paragraph({
 }: Readonly<{ block: Extract<FaqBlock, { kind: "text" }> }>) {
   const links = block.links;
   if (links === undefined) {
-    return <p className={PROSE}>{t(locale, block.text)}</p>;
+    return <p className={PROSE}>{museumText(block.text)}</p>;
   }
   const params: Record<string, ReactNode> = {};
   for (const [name, link] of Object.entries(links)) {
     params[name] = (
       <Link key={name} href={link.href} prefetch={false} className={TEXT_LINK}>
-        {t(locale, link.label)}
+        {museumText(link.label)}
       </Link>
     );
   }
@@ -68,7 +72,7 @@ function Block({ block }: Readonly<{ block: FaqBlock }>) {
         <ul className={LIST}>
           {block.items.map((item) => (
             <li key={item} className={ITEM}>
-              {t(locale, item)}
+              {museumText(item)}
             </li>
           ))}
         </ul>
@@ -79,9 +83,9 @@ function Block({ block }: Readonly<{ block: FaqBlock }>) {
           {block.items.map((item) => (
             <li key={item.term} className={ITEM}>
               <strong className="tw-font-semibold tw-text-iron-100">
-                {t(locale, item.term)}
+                {museumText(item.term)}
               </strong>{" "}
-              {t(locale, item.body)}
+              {museumText(item.body)}
             </li>
           ))}
         </ul>
@@ -105,7 +109,7 @@ function Question({ question }: Readonly<{ question: FaqQuestion }>) {
   return (
     <div className="tw-mt-10 first:tw-mt-0">
       <h3 id={question.id} className={QUESTION}>
-        {t(locale, question.question)}
+        {museumText(question.question)}
       </h3>
       <div className="tw-space-y-4">
         {question.blocks.map((block) => (
@@ -127,7 +131,7 @@ function AddressLine({ address }: Readonly<{ address: FaqAddress }>) {
           : TEXT_LINK
       }
     >
-      {address.value}
+      {address.code ? address.value : museumInteger(Number(address.value))}
     </a>
   );
   return (
@@ -143,14 +147,14 @@ function AddressLine({ address }: Readonly<{ address: FaqAddress }>) {
  * registry: its facts are those of release 1.
  */
 export default function MuseumFaqPage() {
-  const title = t(locale, "museum.catalogue.faq.title");
-  const addresses = faqAddresses((block) => formatInteger(locale, block));
-  const addressesHeading = t(locale, "museum.catalogue.faq.addresses.heading");
+  const title = museumText("museum.catalogue.faq.title");
+  const addresses = faqAddresses(String);
+  const addressesHeading = museumText("museum.catalogue.faq.addresses.heading");
   // The page is long: a contents list of its sections, in their own words.
   const contents = [
     ...FAQ_SECTIONS.map((section) => ({
       id: section.id,
-      label: t(locale, section.heading),
+      label: museumText(section.heading),
     })),
     { id: "addresses", label: addressesHeading },
   ];
@@ -159,10 +163,10 @@ export default function MuseumFaqPage() {
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
-          { label: title, href: museumRoutes.faq },
+          { labelKey: "museum.catalogue.faq.title", href: museumRoutes.faq },
         ]}
       />
       <ReadingHeader title={title} />
@@ -171,7 +175,7 @@ export default function MuseumFaqPage() {
         <ReadingSection
           key={section.id}
           id={section.id}
-          heading={t(locale, section.heading)}
+          heading={museumText(section.heading)}
         >
           {section.questions.map((question) => (
             <Question key={question.id} question={question} />

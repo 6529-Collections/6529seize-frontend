@@ -1,6 +1,6 @@
 import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
 import type { ApiWaveLog } from "@/generated/models/ApiWaveLog";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import Link from "next/link";
 import Image from "next/image";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
@@ -154,7 +154,7 @@ export const WaveLeaderboardRightSidebarActivityLog: React.FC<
             </span>
           ) : (
             <span className="tw-break-all tw-text-xs tw-tabular-nums tw-text-iron-400 md:tw-text-sm">
-              {formatNumberWithCommas(oldVote)} →
+              {formatVoteNumber(locale, oldVote)} →
             </span>
           )}
           <span
@@ -164,7 +164,7 @@ export const WaveLeaderboardRightSidebarActivityLog: React.FC<
                 : "tw-bg-red/10 tw-text-red"
             }`}
           >
-            {formatNumberWithCommas(newVote)} {WAVE_VOTING_LABELS[creditType]}
+            {formatVoteNumber(locale, newVote)} {WAVE_VOTING_LABELS[creditType]}
           </span>
           {log.contents["reason"] === "CREDIT_OVERSPENT" && (
             <SystemAdjustmentPill />

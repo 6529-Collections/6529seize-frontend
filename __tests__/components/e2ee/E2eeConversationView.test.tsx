@@ -604,7 +604,12 @@ describe("E2eeConversationView", () => {
       expect(
         screen.getAllByRole("button", { name: "Message actions" })
       ).toHaveLength(1);
-      expect(screen.getByRole("button", { name: /🔥/ })).toBeDisabled();
+      const reaction = screen.getByRole("button", { name: /🔥/ });
+      expect(reaction).toHaveAttribute("aria-disabled", "true");
+      act(() => reaction.focus());
+      expect(reaction).toHaveFocus();
+      fireEvent.click(reaction);
+      expect(engine.react).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole("button", { name: "Message actions" }));
       await screen.findByRole("menuitem", {
         name: "Report illegal or severe harm",

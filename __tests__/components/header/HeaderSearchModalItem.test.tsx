@@ -142,6 +142,8 @@ describe("HeaderSearchModalItem", () => {
     const { onClose, onHover } = renderComponent(profile, "ali", false);
     const link = screen.getByTestId("link");
     fireEvent.mouseEnter(link.parentElement!);
+    expect(onHover).not.toHaveBeenCalled();
+    fireEvent.pointerMove(link.parentElement!, { pointerType: "mouse" });
     expect(onHover).toHaveBeenCalledWith(true);
     expect(link).toHaveAttribute("href", "/profile-route");
     expect(screen.getByText("ali").tagName).toBe("MARK");

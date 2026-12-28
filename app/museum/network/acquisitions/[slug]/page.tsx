@@ -1,3 +1,14 @@
+import {
+  SelectedWorks,
+  Amount,
+  PaymentCount,
+} from "../_components/AcquisitionWords";
+import {
+  museumDay,
+  museumDecision,
+  museumText,
+  museumInteger,
+} from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -6,13 +17,13 @@ import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { decisionLinkName } from "@/components/museum/catalogue/decisionName";
 import { JsonLd } from "@/components/museum/catalogue/JsonLd";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
+import { AcquisitionLabel } from "@/components/museum/catalogue/PathLine";
 import { RecordProof } from "@/components/museum/catalogue/RecordProof";
 import { SignedStatement } from "@/components/museum/catalogue/SignedStatement";
 import { StandardsSection } from "@/components/museum/catalogue/standards/StandardsSection";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { WorkCard } from "@/components/museum/catalogue/WorkCard";
-import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
@@ -37,7 +48,6 @@ import {
   CatalogueUnavailable,
   type Fact,
   FactList,
-  formatRecordDate,
   LinkList,
   PageHeader,
   Section,
@@ -49,7 +59,7 @@ import {
   type TextLinkResolver,
 } from "../../_reading/textLinks";
 import { RichMessage } from "../../_reading/ReadingParts";
-import { recordLineLabel } from "../../works/_lib/workFacts";
+import { recordLabel } from "../../works/_components/WorkParts";
 import {
   acquisitionDescription,
   acquisitionJsonLd,
@@ -61,8 +71,8 @@ import {
   hasFunding,
   PATH_KEYS,
   paymentsOf,
-  selectedWorksNote,
-  sourceLabel,
+  selectedCount,
+  SOURCE_KEYS,
   STEP_KEYS,
   stepGroupCount,
   type StepGroup,
@@ -119,48 +129,53 @@ function headlineFacts(acquisition: CatalogueAcquisition): Fact[] {
   const facts: Fact[] = [];
   if (acquisition.accessionNumber !== null) {
     facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.accessionNumber"),
+      label: museumText("museum.catalogue.acquisitions.accessionNumber"),
       value: (
         <span className="tw-tabular-nums">{acquisition.accessionNumber}</span>
       ),
     });
   }
-  const selectedNote = selectedWorksNote(locale, acquisition);
+  const selected = selectedCount(acquisition);
+  const selectedNote =
+    selected === 0 ? null : <SelectedWorks count={selected} />;
   if (acquisition.status !== null) {
     facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.status"),
+      label: museumText("museum.catalogue.acquisitions.status"),
       value: <StatusLabel status={acquisition.status} />,
     });
   } else if (selectedNote !== null) {
     facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.status"),
+      label: museumText("museum.catalogue.acquisitions.status"),
       value: selectedNote,
     });
   }
   if (acquisition.path !== null) {
     facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.method"),
-      value: t(locale, PATH_KEYS[acquisition.path]),
+      label: museumText("museum.catalogue.acquisitions.method"),
+      value: <AcquisitionLabel labelKey={PATH_KEYS[acquisition.path]} />,
     });
   }
   if (acquisition.source !== null) {
     facts.push({
-      label: sourceLabel(locale, acquisition.path),
+      label: museumText(
+        acquisition.path === null
+          ? "museum.catalogue.acquisitions.source.other"
+          : SOURCE_KEYS[acquisition.path]
+      ),
       value: <Links links={[acquisition.source]} />,
     });
   }
   if (acquisition.entry !== null) {
     // The day the Museum received the works, or the decision's day.
     facts.push({
-      label: t(
-        locale,
+      label: museumText(
         acquisition.entry.kind === "entered"
           ? "museum.catalogue.acquisitions.entered"
           : "museum.catalogue.acquisitions.decided"
       ),
       value: (
         <time dateTime={acquisition.entry.date}>
-          {formatRecordDate(acquisition.entry.date)}
+          {museumDay(acquisition.entry.date) ?? acquisition.entry.date}
         </time>
       ),
     });
@@ -168,21 +183,19 @@ function headlineFacts(acquisition: CatalogueAcquisition): Fact[] {
     // The date is the accession's, else the last step's, and says which.
     const step = datedStep(acquisition.steps);
     facts.push({
-      label: t(
-        locale,
+      label: museumText(
         step === null ? "museum.catalogue.acquisitions.date" : STEP_KEYS[step]
       ),
       value: (
         <time dateTime={acquisition.date}>
-          {formatRecordDate(acquisition.date)}
+          {museumDay(acquisition.date) ?? acquisition.date}
         </time>
       ),
     });
   }
   if (acquisition.artists.length > 0) {
     facts.push({
-      label: t(
-        locale,
+      label: museumText(
         acquisition.artists.length === 1
           ? "museum.catalogue.acquisitions.artistsOne"
           : "museum.catalogue.acquisitions.artists"
@@ -194,11 +207,14 @@ function headlineFacts(acquisition: CatalogueAcquisition): Fact[] {
 }
 
 /** An amount of ether in full, so the funding rows add up as shown. */
-function ethExact(wei: string | null): string | null {
-  const amount = formatEthExact(locale, wei);
+function exactAmount(wei: string | null) {
+  return formatEthExact(locale, wei) === null ? null : <Amount wei={wei} />;
+}
+function ethExact(wei: string | null) {
+  const amount = exactAmount(wei);
   return amount === null
     ? null
-    : t(locale, "museum.catalogue.acquisitions.eth", { amount });
+    : museumText("museum.catalogue.acquisitions.eth", { amount });
 }
 
 /**
@@ -208,25 +224,24 @@ function ethExact(wei: string | null): string | null {
  */
 function paidFact(acquisition: CatalogueAcquisition, priceWei: string): Fact {
   const payments = paymentsOf(acquisition.steps);
-  const amount = formatEthExact(locale, priceWei);
-  const each = formatEthExact(locale, payments.eachWei);
+  const amount = exactAmount(priceWei);
+  const each = exactAmount(payments.eachWei);
   let value = ethExact(priceWei);
   if (amount !== null && payments.count > 1) {
     value =
       each === null
-        ? t(locale, "museum.catalogue.acquisitions.paidInPaymentsMixed", {
+        ? museumText("museum.catalogue.acquisitions.paidInPaymentsMixed", {
             amount,
-            count: formatInteger(locale, payments.count),
+            count: museumInteger(payments.count),
           })
-        : t(locale, "museum.catalogue.acquisitions.paidInPayments", {
+        : museumText("museum.catalogue.acquisitions.paidInPayments", {
             amount,
-            count: formatInteger(locale, payments.count),
+            count: museumInteger(payments.count),
             each,
           });
   }
   return {
-    label: t(
-      locale,
+    label: museumText(
       acquisition.path === "openCall"
         ? "museum.catalogue.acquisitions.paidToArtists"
         : "museum.catalogue.acquisitions.price"
@@ -262,7 +277,7 @@ function FunderList({ funders }: Readonly<{ funders: readonly Funder[] }>) {
               {funder.label}
             </CatalogueAnchor>
           );
-        const amount = formatEthExact(locale, funder.amountWei);
+        const amount = exactAmount(funder.amountWei);
         return (
           <Fragment key={`${funder.href ?? ""}:${funder.label}`}>
             {index === 0 ? null : ", "}
@@ -291,28 +306,28 @@ function fundingFacts(
   const facts: Fact[] = [];
   if (funding.contributors !== null) {
     facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.contributors"),
-      value: formatInteger(locale, funding.contributors),
+      label: museumText("museum.catalogue.acquisitions.contributors"),
+      value: museumInteger(funding.contributors),
     });
   }
   // The Meme Card's proceeds paid into the Museum Safe.
   const proceeds = ethExact(funding.totalWei);
   if (proceeds !== null) {
     facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.memeCardProceeds"),
+      label: museumText("museum.catalogue.acquisitions.memeCardProceeds"),
       value: <span className="tw-tabular-nums">{proceeds}</span>,
     });
   }
   if (funding.funders.length > 0) {
     facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.funders"),
+      label: museumText("museum.catalogue.acquisitions.funders"),
       value: <FunderList funders={funding.funders} />,
     });
   }
   const total = ethExact(fundingTotalWei(funding));
   if (total !== null) {
     facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.fundingTotal"),
+      label: museumText("museum.catalogue.acquisitions.fundingTotal"),
       value: <span className="tw-tabular-nums">{total}</span>,
     });
   }
@@ -322,13 +337,13 @@ function fundingFacts(
   const unpaid = unpaidWorks(acquisition);
   if (unpaid.length > 0) {
     facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.notPaid"),
+      label: museumText("museum.catalogue.acquisitions.notPaid"),
       value: <WorkLinks works={unpaid} />,
     });
   }
   if (funding.memeCard !== null) {
     facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.memeCardVote"),
+      label: museumText("museum.catalogue.acquisitions.memeCardVote"),
       value: <Links links={[funding.memeCard]} />,
     });
   }
@@ -341,15 +356,24 @@ function StepRow({
   unpaid,
 }: Readonly<{ group: StepGroup; unpaid: readonly CatalogueWork[] }>) {
   const links = groupLinks(group);
-  const count = stepGroupCount(locale, group);
+  const count =
+    stepGroupCount(locale, group) === null ? null : (
+      <PaymentCount
+        step={group.step}
+        size={group.steps.length}
+        payments={group.step === "paid" ? paymentsOf(group.steps) : null}
+      />
+    );
   return (
     <li className="tw-grid tw-gap-x-6 tw-gap-y-1 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-4 sm:tw-grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)]">
       <span className="tw-text-base tw-font-semibold tw-text-iron-50">
-        {t(locale, STEP_KEYS[group.step])}
+        {museumText(STEP_KEYS[group.step])}
       </span>
       <span className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1 tw-text-sm tw-leading-6 tw-text-iron-200">
         {group.date === null ? null : (
-          <time dateTime={group.date}>{formatRecordDate(group.date)}</time>
+          <time dateTime={group.date}>
+            {museumDay(group.date) ?? group.date}
+          </time>
         )}
         {count === null ? null : <span>{count}</span>}
         {links.length === 0 ? null : (
@@ -381,7 +405,7 @@ function Steps({
   return (
     <Section
       id="steps"
-      title={t(locale, "museum.catalogue.acquisitions.steps")}
+      title={museumText("museum.catalogue.acquisitions.steps")}
     >
       <ol className="tw-m-0 tw-max-w-3xl tw-list-none tw-space-y-0 tw-p-0">
         {groups.map((group, index) => (
@@ -398,15 +422,13 @@ function Steps({
 }
 
 /** "Deed of gift" over a single deed, by its instrument; "Signed statements" otherwise. */
-function statementsTitle(
-  statements: readonly CatalogueSignedStatement[]
-): string {
+function statementsTitle(statements: readonly CatalogueSignedStatement[]) {
   return statements.length === 1 &&
     statements.every(
       (statement) => statement.instrument === DEED_OF_GIFT_INSTRUMENT
     )
-    ? t(locale, "museum.catalogue.acquisitions.deedOfGift")
-    : t(locale, "museum.catalogue.acquisitions.signedStatements");
+    ? museumText("museum.catalogue.acquisitions.deedOfGift")
+    : museumText("museum.catalogue.acquisitions.signedStatements");
 }
 
 /** Accession numbers of the other acquisitions, to their pages. */
@@ -467,7 +489,7 @@ function Story({
   return (
     <Section
       id={ACQUISITION_STORY_ID}
-      title={t(locale, "museum.catalogue.acquisitions.story")}
+      title={museumText("museum.catalogue.acquisitions.story")}
     >
       <div className="tw-space-y-12">
         {acquisition.stories.map((text, index) => (
@@ -501,13 +523,13 @@ function RecordLine({
         dateTime={line.date}
         className="tw-text-sm tw-font-normal tw-text-iron-400"
       >
-        {formatRecordDate(line.date)}
+        {museumDay(line.date) ?? line.date}
       </time>
     );
   if (line.text === null) {
     return (
       <div className="tw-space-y-3">
-        <h3 className={SUBHEADING}>{recordLineLabel(line)}</h3>
+        <h3 className={SUBHEADING}>{recordLabel(line)}</h3>
         {date}
         <RecordProof proof={line.proof} source={source} />
       </div>
@@ -573,11 +595,11 @@ export default async function MuseumAcquisitionPage({
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
           {
-            label: t(locale, "museum.catalogue.acquisitions.title"),
+            labelKey: "museum.catalogue.acquisitions.title",
             href: museumRoutes.acquisitions,
           },
           { label: acquisition.title, href: acquisition.href },
@@ -594,7 +616,7 @@ export default async function MuseumAcquisitionPage({
       {acquisition.works.length === 0 ? null : (
         <Section
           id="works"
-          title={t(locale, "museum.catalogue.acquisitions.works")}
+          title={museumText("museum.catalogue.acquisitions.works")}
         >
           <WorkGrid>
             {acquisition.works.map((work) => (
@@ -616,7 +638,7 @@ export default async function MuseumAcquisitionPage({
       {hasFunding(acquisition.funding) ? (
         <Section
           id="funding"
-          title={t(locale, "museum.catalogue.acquisitions.funding")}
+          title={museumText("museum.catalogue.acquisitions.funding")}
         >
           <FactList facts={fundingFacts(acquisition, acquisition.funding)} />
         </Section>
@@ -625,9 +647,18 @@ export default async function MuseumAcquisitionPage({
       {acquisition.decisions.length === 0 ? null : (
         <Section
           id="decisions"
-          title={t(locale, "museum.catalogue.acquisitions.decisions")}
+          title={museumText("museum.catalogue.acquisitions.decisions")}
         >
-          <LinkList links={acquisition.decisions} />
+          <LinkList
+            links={acquisition.decisions.map((link) => {
+              const d = catalogue.decisions.find(
+                (item) => item.href === link.href
+              );
+              return d === undefined
+                ? link
+                : { href: link.href, label: museumDecision(d) };
+            })}
+          />
         </Section>
       )}
 
@@ -655,7 +686,7 @@ export default async function MuseumAcquisitionPage({
 
       <Section
         id="record"
-        title={t(locale, "museum.catalogue.acquisitions.record")}
+        title={museumText("museum.catalogue.acquisitions.record")}
       >
         <div className="tw-space-y-8">
           <RecordProof proof={acquisition.proof} source={source} intro />
@@ -671,7 +702,7 @@ export default async function MuseumAcquisitionPage({
           {acquisition.stories.map((text) => (
             <div key={text.proof.subjectId} className="tw-space-y-3">
               <h3 className={SUBHEADING}>
-                {t(locale, "museum.catalogue.acquisitions.story")}
+                {museumText("museum.catalogue.acquisitions.story")}
               </h3>
               <RecordProof proof={text.proof} source={source} />
             </div>

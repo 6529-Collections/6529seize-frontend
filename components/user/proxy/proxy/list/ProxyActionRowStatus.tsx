@@ -9,10 +9,10 @@ import "@/i18n/namespaces/profile-proxy";
 import { useId } from "react";
 
 const STATUS_CLASSES: Record<ProfileProxyActionStatus, string> = {
-  [ProfileProxyActionStatus.ACTIVE]: "tw-text-green",
+  [ProfileProxyActionStatus.ACTIVE]: "tw-text-emerald-400",
   [ProfileProxyActionStatus.REJECTED]: "tw-text-red",
   [ProfileProxyActionStatus.REVOKED]: "tw-text-red",
-  [ProfileProxyActionStatus.PENDING]: "tw-text-[#FEC84B]",
+  [ProfileProxyActionStatus.PENDING]: "tw-text-amber-300",
 };
 
 const STATUS_LABELS: Record<
@@ -69,7 +69,7 @@ export default function ProxyActionRowStatus({
           />
         )}
         <span
-          className={`${STATUS_CLASSES[status]} tw-flex-none tw-pl-1.5 tw-text-[13px] tw-font-medium tw-leading-[18px]`}
+          className={`${STATUS_CLASSES[status]} tw-min-w-0 tw-pl-1.5 tw-font-medium [overflow-wrap:anywhere]`}
         >
           {t(locale, STATUS_LABELS[side][status])}
         </span>

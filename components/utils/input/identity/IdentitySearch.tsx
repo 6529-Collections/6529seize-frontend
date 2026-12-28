@@ -13,7 +13,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { useClickAway, useDebounce, useKeyPressEvent } from "react-use";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
-import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 import CommonProfileSearchItems from "../profile-search/CommonProfileSearchItems";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import {
@@ -151,12 +151,9 @@ export default function IdentitySearch({
       },
     ],
     queryFn: async () =>
-      await commonApiFetch<CommunityMemberMinimal[]>({
-        endpoint: "community-members",
-        params: {
-          param: debouncedValue ?? "",
-          only_profile_owners: "true",
-        },
+      await searchIdentities({
+        search: debouncedValue,
+        onlyProfileOwners: true,
       }),
     enabled:
       !disabled &&

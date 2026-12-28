@@ -1,7 +1,4 @@
 import { captionDate } from "@/components/museum/catalogue/captionDate";
-import { decisionName } from "@/components/museum/catalogue/decisionName";
-import { formatList } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { asRecord } from "@/lib/museum/onchain/fields";
 import type {
   AcquisitionPath,
@@ -58,9 +55,11 @@ export interface LoopTally {
   readonly anyAgainst: boolean;
 }
 
-interface LoopDecision {
+interface LoopDecision extends Pick<
+  CatalogueDecision,
+  "type" | "title" | "ownTitle" | "titled" | "decidedBy"
+> {
   readonly href: string;
-  readonly name: string;
   readonly date: string | null;
   readonly voters: number | null;
   readonly outcome: CatalogueDecision["outcome"];
@@ -138,8 +137,8 @@ export interface LoopStory {
   readonly way: AcquisitionPath;
   readonly href: string;
   readonly title: string;
-  /** "Sebastião Salgado", "A and B"; empty when no artist is recorded. */
-  readonly artists: string;
+  /** Original names in catalogue order, joined in the reader's language. */
+  readonly artists: readonly string[];
   readonly date: string | null;
   readonly creditLine: string | null;
   readonly image: CatalogueImage;
@@ -220,7 +219,11 @@ export function ballotOf(tally: CatalogueTally | null): LoopTally | null {
 function loopDecision(decision: CatalogueDecision): LoopDecision {
   return {
     href: decision.href,
-    name: decisionName(decision),
+    type: decision.type,
+    title: decision.title,
+    ownTitle: decision.ownTitle,
+    titled: decision.titled,
+    decidedBy: decision.decidedBy,
     date: decision.date,
     voters: decision.voters,
     outcome: decision.outcome,
@@ -487,14 +490,6 @@ function recordOf(work: CatalogueWork): LoopRecord {
   };
 }
 
-function artistsOf(work: CatalogueWork): string {
-  if (work.artists.length === 0) return "";
-  return formatList(
-    DEFAULT_LOCALE,
-    work.artists.map((artist) => artist.label)
-  );
-}
-
 /** The image a story carries: derivatives from the loop's narrowest up. */
 function loopImage(image: CatalogueImage): CatalogueImage {
   const wide = image.derivatives.filter(
@@ -540,7 +535,7 @@ export function storyOf(
     way,
     href: work.href,
     title: work.title,
-    artists: artistsOf(work),
+    artists: work.artists.map((artist) => artist.label),
     date: captionDate(work),
     creditLine: work.creditLine,
     image: loopImage(work.image),

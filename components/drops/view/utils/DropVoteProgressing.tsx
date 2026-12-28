@@ -1,5 +1,5 @@
 import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
@@ -164,7 +164,7 @@ export default function DropVoteProgressing({
         <span
           className={`${valueClasses} ${color} ${numberSizeClass} ${numberTypographyClass} ${numberWeightClass} ${numberTrackingClass}`}
         >
-          {projectedLabel ?? formatNumberWithCommas(projected)}
+          {projectedLabel ?? formatVoteNumber(locale, projected)}
         </span>
       </span>
       <TooltipComponent
@@ -189,7 +189,7 @@ export default function DropVoteProgressing({
           pointerEvents: "none",
         }}
       >
-        {resolvedTooltipLabel}: {formatNumberWithCommas(projected)}
+        {resolvedTooltipLabel}: {formatVoteNumber(locale, projected)}
       </TooltipComponent>
     </>
   );

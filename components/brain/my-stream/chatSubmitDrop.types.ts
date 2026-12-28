@@ -1,5 +1,5 @@
 import { WaveSubmissionExperience } from "@/helpers/waves/wave-submission-experience.helpers";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { ApiWave } from "@/generated/models/ApiWave";
 
@@ -22,7 +22,8 @@ export interface ChatSubmitDropState {
 
 export const getChatSubmitDropLabels = (
   submissionExperience: WaveSubmissionExperience,
-  customButtonLabel: string | null = null
+  customButtonLabel: string | null = null,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): {
   readonly label: string;
   readonly compactLabel: string;
@@ -36,7 +37,7 @@ export const getChatSubmitDropLabels = (
 
   if (submissionExperience === WaveSubmissionExperience.QUORUM_PROPOSAL) {
     const proposalLabel = t(
-      DEFAULT_LOCALE,
+      locale,
       "waves.submissionButtonLabel.defaultCreateProposal"
     );
 
@@ -47,7 +48,7 @@ export const getChatSubmitDropLabels = (
   }
 
   return {
-    label: t(DEFAULT_LOCALE, "waves.submissionButtonLabel.defaultSubmitDrop"),
-    compactLabel: t(DEFAULT_LOCALE, "waves.submissionButtonLabel.defaultDrop"),
+    label: t(locale, "waves.submissionButtonLabel.defaultSubmitDrop"),
+    compactLabel: t(locale, "waves.submissionButtonLabel.defaultDrop"),
   };
 };

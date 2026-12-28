@@ -31,7 +31,7 @@
   "headerSearch.mode.site": "Seitenübergreifend",
   "headerSearch.mode.wave": "In dieser Wave",
   "headerSearch.noResults": "Keine Ergebnisse gefunden",
-  "headerSearch.noResultsFor": "Keine Treffer in {category} für „{query}“",
+  "headerSearch.noResultsFor": "Keine Treffer für „{query}“ ({category})",
   "headerSearch.noResultsHint": "Prüfe die Schreibweise, versuche es mit weniger Wörtern oder wähle einen anderen Ergebnistyp.",
   "headerSearch.placeholder.site": "6529.io durchsuchen",
   "headerSearch.placeholder.wave": "Nachrichten durchsuchen",
@@ -46,7 +46,7 @@
   "headerSearch.recent.title": "Letzte Suchanfragen",
   "headerSearch.scopeLabel": "Ergebnistyp",
   "headerSearch.scope.allResults": "alle Ergebnisse",
-  "headerSearch.viewAllCategory": "Alle Ergebnisse in {category} anzeigen",
+  "headerSearch.viewAllCategory": "Alle Ergebnisse anzeigen: {category}",
   "headerSearch.profile.stats": "TDH: {tdh} - Stufe: {level}",
   "headerSearch.viewAllResults": "Alle Ergebnisse anzeigen"
 }

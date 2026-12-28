@@ -814,7 +814,7 @@ describe("Profile browser job isolation", () => {
   );
 
   it.each([true, false])(
-    "preserves shell selection and both profile shards when required=%s",
+    "preserves shell selection and all four profile shards when required=%s",
     (required) => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), "profile-ci-plan-"));
       const planDir = path.join(root, "test-results/app-pr-ci");
@@ -854,7 +854,7 @@ describe("Profile browser job isolation", () => {
           matrix.include
             .filter((job) => job.lane === "playwright-critical-shell-profile")
             .map((job) => job.shard)
-        ).toEqual(required ? [1, 2] : []);
+        ).toEqual(required ? [1, 2, 3, 4] : []);
         expect(
           matrix.include.filter(
             (job) => job.lane === "playwright-profile-following"

@@ -1,5 +1,7 @@
 "use client";
 
+import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/distribution-plan-actions";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
@@ -11,44 +13,48 @@ import {
   DistributionPlanToolStep,
 } from "../DistributionPlanToolContext";
 
-const STEP_META: Record<
+const getStepMeta = (
+  locale: SupportedLocale,
+  phase: string
+): Record<
   DistributionPlanToolStep,
   { title: string; description: string }
-> = {
+> => ({
   [DistributionPlanToolStep.CREATE_PLAN]: {
-    title: "Distribution Plan Tool",
-    description:
-      "Loading your distribution plan. This may take a few seconds. Please do not refresh the page.",
+    title: t(locale, "distributionPlanActions.toolTitle"),
+    description: t(locale, "distributionPlanActions.loading"),
   },
   [DistributionPlanToolStep.CREATE_SNAPSHOTS]: {
-    title: "Collection snapshots",
-    description:
-      "By taking a snapshot at a certain block, we can determine the eligible token holders and allowlist wallets accordingly. Snapshot gives us a list of wallets and their balances at a certain block. We will use this list to create airdrops and allowlists.",
+    title: t(locale, "distributionPlanActions.snapshotsTitle"),
+    description: t(locale, "distributionPlanActions.snapshotsInstructions"),
   },
   [DistributionPlanToolStep.CREATE_CUSTOM_SNAPSHOT]: {
-    title: "Custom snapshots",
-    description:
-      'To add wallets manually you need to create a CSV file: In the first column of the first row, write "Owner". Under that, add wallet addresses, with each address in a separate row.',
+    title: t(locale, "distributionPlanActions.customSnapshotsTitle"),
+    description: t(
+      locale,
+      "distributionPlanActions.customSnapshotsInstructions",
+      { header: "Owner" }
+    ),
   },
   [DistributionPlanToolStep.CREATE_PHASES]: {
-    title: "Create phases",
-    description:
-      "Many artist like to have multiple phases for their drop. A common 2-phase pattern is to have an allowlist phase and a public mint phase. A more complicated 4-phase pattern is: airdrop, allowlist , allowlist 2, public mint. Use this page to create your phases. We will define the phases in the next steps.",
+    title: t(locale, "distributionPlanActions.phasesTitle"),
+    description: t(locale, "distributionPlanActions.phasesInstructions"),
   },
   [DistributionPlanToolStep.BUILD_PHASES]: {
     title: "",
-    description: "Here you can select which groups of collectors belong in",
+    description: t(locale, "distributionPlanActions.buildPhasesInstructions", {
+      phase,
+    }),
   },
   [DistributionPlanToolStep.MAP_DELEGATIONS]: {
-    title: "Map delegations",
-    description:
-      "Here you can map the delegations of your collectors to the wallets that will be used to mint their NFTs.",
+    title: t(locale, "distributionPlanActions.delegationsTitle"),
+    description: t(locale, "distributionPlanActions.delegationsInstructions"),
   },
   [DistributionPlanToolStep.REVIEW]: {
-    title: "Review",
-    description: "Review and finalize your distribution plan.",
+    title: t(locale, "distributionPlanActions.review"),
+    description: t(locale, "distributionPlanActions.reviewInstructions"),
   },
-};
+});
 
 export default function StepHeader({
   step,
@@ -60,6 +66,7 @@ export default function StepHeader({
   description?: string | undefined;
 }) {
   const locale = useBrowserLocale();
+  const meta = getStepMeta(locale, description)[step];
   const { distributionPlan, operations, fetchOperations } = useContext(
     DistributionPlanToolContext
   );
@@ -114,7 +121,7 @@ export default function StepHeader({
     >
       <div className="tw-flex tw-w-full tw-flex-col tw-items-start tw-gap-2 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between">
         <h1 className="tw-mb-0 tw-min-w-0 tw-text-white">
-          {STEP_META[step].title} {title}
+          {meta.title} {title}
         </h1>
         <div className="tw-shrink-0">
           {step !== DistributionPlanToolStep.CREATE_PLAN && (
@@ -144,7 +151,8 @@ export default function StepHeader({
       </div>
       <div className="tw-max-w-3xl">
         <p className="tw-mb-0 tw-block tw-text-base tw-font-light tw-text-iron-400">
-          {STEP_META[step].description} {description}
+          {meta.description}{" "}
+          {step === DistributionPlanToolStep.BUILD_PHASES ? null : description}
         </p>
       </div>
     </div>

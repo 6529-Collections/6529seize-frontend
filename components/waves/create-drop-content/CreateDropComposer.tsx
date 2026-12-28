@@ -1,6 +1,7 @@
 import "@/i18n/namespaces/wave-composition";
 import { COMPOSER_ROW_GAP_CLASS_NAME } from "../composerPresentation";
 import { getChatLinkRestrictionMessage } from "@/helpers/waves/chat-link-restriction.helpers";
+import "@/i18n/namespaces/wave-stream-controls";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import { AnimatePresence, LazyMotion, domAnimation } from "framer-motion";
@@ -229,7 +230,7 @@ export default function CreateDropComposer({
             }`}
           >
             <div className="tw-mt-2 tw-text-[11px] tw-leading-4 tw-text-amber-200/90">
-              This looks like a curation URL.{" "}
+              {t(locale, "waveStreamControls.actions.curationUrl")}{" "}
               {canSubmitCurationUrl ? (
                 <button
                   type="button"

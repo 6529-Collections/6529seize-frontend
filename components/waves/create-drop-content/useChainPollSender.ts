@@ -10,10 +10,13 @@ import { useChainSigner } from "@/components/chain-identity/useChainSigner";
 import { useWavesMoveWriteCheck } from "@/components/waves-move/WavesMoveScope";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
+import "@/i18n/namespaces/chain-identity";
 import {
-  chainWriteDetails,
-  chainWriteFailure,
-} from "@/components/chain-waves/chainWavesErrorMessage";
+  pollRefusedBeforeSigning,
+  senderDetails,
+  senderFailure,
+  senderMessage,
+} from "./chainSenderFeedback";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import { ApiDropType } from "@/generated/models/ApiDropType";
@@ -47,27 +50,8 @@ import type { DropMutationBody } from "./drop-submission.types";
 import { isReplyTargetUnavailableError } from "./reply-target-unavailable";
 
 /** The composer's first line while a poll is made. */
-export const CHAIN_POLL_PREPARING = "Getting your poll ready.";
-/** The title of a toast for a poll the 6529 Network didn't make. */
-export const CHAIN_POLL_FAILED = "Couldn't make this poll on the 6529 Network.";
-const POLL_STILL_HERE = "Your poll is still here.";
-const POLL_KEPT = `Nothing was sent. ${POLL_STILL_HERE}`;
-/** A refusal that already says nothing went out (pollWriters.ts). */
-const SAYS_NOTHING_WENT = /Nothing was (?:signed|sent)\./;
-const POLL_IN_FLIGHT =
-  "Your last poll is still on its way. Wait for it before you send another.";
-const POLL_DONE_NOTE =
-  "Final in a few minutes. Then it shows on your message the next time the wave loads.";
-const POLL_PENDING =
-  "Your poll was sent to the 6529 Network but isn't in a block yet. Your message is on its way. The poll shows on it if a block takes it within the hour.";
-const MESSAGE_NOT_POSTED =
-  "Your poll is on the 6529 Network, but its message wasn't posted. Send it again without changing it or leaving this page, and the same poll goes with it.";
-const MESSAGE_REFUSED_TITLE = "Your poll's message wasn't posted.";
-const MESSAGE_REFUSED =
-  "The poll is on the 6529 Network. Post its message again and the same poll goes with it, with no new fee.";
-const MESSAGE_IN_DRAFT =
-  "The poll is on the 6529 Network, and its message is back in the composer. Send it unchanged before you leave the page, and the same poll goes with it, with no new fee.";
-const POST_AGAIN = "Post again";
+export const chainPollPreparing = (locale: SupportedLocale): string =>
+  t(locale, "chainIdentity.waves.poll.preparing");
 
 /**
  * 6529.io links a poll to its message once its index has read the final
@@ -294,7 +278,7 @@ function messageRefusalReason(
   if (description === t(locale, "contentModeration.error.retry")) {
     return null;
   }
-  return /[.!?]$/.test(description) ? description : `${description}.`;
+  return /[.!?。！？]$/.test(description) ? description : `${description}.`;
 }
 
 const messageToastId = (made: MadePoll, attempt: number): string =>
@@ -324,8 +308,12 @@ function showMessageInDraft(
   queue.kept.set(made.key, made);
   queue.setToast({
     type: "warning",
-    title: MESSAGE_REFUSED_TITLE,
-    description: withRefusalReason(queue.locale, error, MESSAGE_IN_DRAFT),
+    title: t(queue.locale, "chainIdentity.waves.poll.messageRefusedTitle"),
+    description: withRefusalReason(
+      queue.locale,
+      error,
+      t(queue.locale, "chainIdentity.waves.poll.messageInDraft")
+    ),
     autoClose: false,
     toastId: messageToastId(made, attempt),
   });
@@ -350,10 +338,14 @@ function offerPostAgain(
   queue.kept.set(made.key, made);
   queue.setToast({
     type: "warning",
-    title: MESSAGE_REFUSED_TITLE,
-    description: withRefusalReason(queue.locale, error, MESSAGE_REFUSED),
+    title: t(queue.locale, "chainIdentity.waves.poll.messageRefusedTitle"),
+    description: withRefusalReason(
+      queue.locale,
+      error,
+      t(queue.locale, "chainIdentity.waves.poll.messageRefused")
+    ),
     action: {
-      label: POST_AGAIN,
+      label: t(queue.locale, "chainIdentity.waves.poll.postAgain"),
       onClick: () => {
         toast.dismiss(toastId);
         if (!queue.refused.delete(made)) {
@@ -398,19 +390,19 @@ function failureToast(
     return null;
   }
   const pointer = chainIdentityPointer(locale, error);
-  const reason = chainWriteFailure(locale, error, "", "poll", (name) =>
-    name === "POLL_COUNT_UNVERIFIED"
-      ? t(locale, "wavesMove.pollCountUnverified")
-      : undefined
+  const reason = senderFailure(locale, error, "poll");
+  const kept = t(
+    locale,
+    sent || pollRefusedBeforeSigning(error)
+      ? "chainIdentity.waves.poll.stillHere"
+      : "chainIdentity.waves.poll.kept"
   );
-  const kept =
-    sent || SAYS_NOTHING_WENT.test(reason) ? POLL_STILL_HERE : POLL_KEPT;
   return {
     type: "error",
-    title: CHAIN_POLL_FAILED,
+    title: t(locale, "chainIdentity.waves.poll.failed"),
     description:
       pointer ?? [reason, kept].filter((line) => line !== "").join(" "),
-    details: chainWriteDetails(error),
+    details: senderDetails(locale, error),
   };
 }
 
@@ -428,6 +420,7 @@ export function useChainPollDraftRefusal(): (
   const active = useChainPollsActive();
   const inDesktop = useIsDesktopBrowserWallet();
   const config = useContext(WagmiContext);
+  const locale = useBrowserLocale();
   return useCallback(
     (drop) => {
       const poll = drop.poll;
@@ -439,7 +432,7 @@ export function useChainPollDraftRefusal(): (
       ) {
         return null;
       }
-      return chainPollDraftRefusal(
+      const refusal = chainPollDraftRefusal(
         {
           inDesktop,
           options: Array.from(poll.options),
@@ -447,8 +440,9 @@ export function useChainPollDraftRefusal(): (
         },
         Date.now()
       );
+      return refusal === null ? null : senderMessage(locale, refusal);
     },
-    [active, config, inDesktop]
+    [active, config, inDesktop, locale]
   );
 }
 
@@ -551,7 +545,10 @@ export function useChainPollSender({
       if (!queued) {
         // The draft stays, and its next send posts this poll's message.
         keptPolls.set(key, madePoll);
-        setToast({ message: MESSAGE_NOT_POSTED, type: "warning" });
+        setToast({
+          message: t(locale, "chainIdentity.waves.poll.messageNotPosted"),
+          type: "warning",
+        });
         return false;
       }
       // Other drafts' kept polls stay kept for those drafts.
@@ -573,9 +570,12 @@ export function useChainPollSender({
           ? {
               type: "success",
               title: inBlockWords(locale).done,
-              description: POLL_DONE_NOTE,
+              description: t(locale, "chainIdentity.waves.poll.doneNote"),
             }
-          : { message: POLL_PENDING, type: "warning" }
+          : {
+              message: t(locale, "chainIdentity.waves.poll.pending"),
+              type: "warning",
+            }
       );
       return true;
     },
@@ -594,7 +594,10 @@ export function useChainPollSender({
         return false;
       }
       if (inFlightRef.current) {
-        setToast({ message: POLL_IN_FLIGHT, type: "error" });
+        setToast({
+          message: t(locale, "chainIdentity.waves.poll.inFlight"),
+          type: "error",
+        });
         return false;
       }
       inFlightRef.current = true;

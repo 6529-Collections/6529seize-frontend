@@ -20,6 +20,44 @@ const CONTACT_LINK_CLASS =
 
 export default function AboutContactUs() {
   const locale = useBrowserLocale();
+  const accountLinks = {
+    link1: (
+      <Fragment key="link1">
+        <Link
+          className={CONTACT_LINK_CLASS}
+          href="https://x.com/punk6529"
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          punk6529
+        </Link>
+      </Fragment>
+    ),
+    link2: (
+      <Fragment key="link2">
+        <Link
+          className={CONTACT_LINK_CLASS}
+          href="https://x.com/6529er"
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          6529er
+        </Link>
+      </Fragment>
+    ),
+    link3: (
+      <Fragment key="link3">
+        <Link
+          className={CONTACT_LINK_CLASS}
+          href="https://x.com/teexels"
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          teexels
+        </Link>
+      </Fragment>
+    ),
+  };
 
   return (
     <article
@@ -81,84 +119,10 @@ export default function AboutContactUs() {
             className={`tw-m-0 tw-mt-6 tw-space-y-4 tw-pl-5 marker:tw-text-iron-500 ${ABOUT_BODY_TEXT_CLASS_NAME}`}
           >
             <li className="tw-pl-1">
-              {tRich(locale, "about.contact.twitterAccounts", {
-                link1: (
-                  <Fragment key="link1">
-                    <Link
-                      className={CONTACT_LINK_CLASS}
-                      href="https://x.com/punk6529"
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      punk6529
-                    </Link>
-                  </Fragment>
-                ),
-                link2: (
-                  <Fragment key="link2">
-                    <Link
-                      className={CONTACT_LINK_CLASS}
-                      href="https://x.com/6529er"
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      6529er
-                    </Link>
-                  </Fragment>
-                ),
-                link3: (
-                  <Fragment key="link3">
-                    <Link
-                      className={CONTACT_LINK_CLASS}
-                      href="https://x.com/teexels"
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      teexels
-                    </Link>
-                  </Fragment>
-                ),
-              })}
+              {tRich(locale, "about.contact.twitterAccounts", accountLinks)}
             </li>
             <li className="tw-pl-1">
-              {tRich(locale, "about.contact.otherAccounts", {
-                link1: (
-                  <Fragment key="link1">
-                    <Link
-                      className={CONTACT_LINK_CLASS}
-                      href="https://x.com/punk6529"
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      punk6529
-                    </Link>
-                  </Fragment>
-                ),
-                link2: (
-                  <Fragment key="link2">
-                    <Link
-                      className={CONTACT_LINK_CLASS}
-                      href="https://x.com/6529er"
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      6529er
-                    </Link>
-                  </Fragment>
-                ),
-                link3: (
-                  <Fragment key="link3">
-                    <Link
-                      className={CONTACT_LINK_CLASS}
-                      href="https://x.com/teexels"
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      teexels
-                    </Link>
-                  </Fragment>
-                ),
-              })}
+              {tRich(locale, "about.contact.otherAccounts", accountLinks)}
             </li>
           </ul>
         </section>
@@ -174,6 +138,7 @@ export default function AboutContactUs() {
             {t(locale, "about.contact.sendLetterOrPostcardHere")}
           </p>
           <address
+            lang="en-US"
             className={`tw-mt-6 tw-not-italic ${ABOUT_BODY_TEXT_CLASS_NAME}`}
           >
             6529 Collection LLC

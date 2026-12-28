@@ -2,10 +2,12 @@
 
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
+import Button from "@/components/utils/button/Button";
 import UserPageHeaderProfileEditor from "./UserPageHeaderProfileEditor";
 import { useProfileEditor, type ProfileEditorProps } from "./useProfileEditor";
-import { useState } from "react";
-import { getUserProfileHeaderMessage as message } from "./user-page-header.messages";
+import { useId, useState } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { PROFILE_EDITOR_TOUCH_TARGETS_CLASS } from "./user-page-header-surface";
 
 export default function ProfileEditorDialog({
@@ -14,7 +16,13 @@ export default function ProfileEditorDialog({
 }: ProfileEditorProps & {
   readonly onClose: () => void;
 }) {
+  const locale = useBrowserLocale();
   const editor = useProfileEditor(props);
+  const formId = useId();
+  const [nameAvailable, setNameAvailable] = useState(false);
+  const [checkingName, setCheckingName] = useState(false);
+  const nameChanged =
+    editor.name.toLowerCase() !== editor.savedProfile.handle?.toLowerCase();
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const close = () => {
     if (editor.saving) return;
@@ -24,7 +32,7 @@ export default function ProfileEditorDialog({
   return (
     <>
       <MobileWrapperDialog
-        title={message("user.profileHeader.edit.title")}
+        title={t(locale, "user.profileHeader.edit.title")}
         isOpen
         onClose={close}
         tabletModal
@@ -43,10 +51,40 @@ export default function ProfileEditorDialog({
         surfaceClassName={`tw-bg-iron-950 ${PROFILE_EDITOR_TOUCH_TARGETS_CLASS}`}
         dismissible={!editor.saving}
         preserveFocusOnEscape
+        footer={
+          <div className="tw-flex tw-shrink-0 tw-flex-wrap tw-justify-end tw-gap-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-bg-iron-950 tw-px-4 tw-pb-[max(0.75rem,env(safe-area-inset-bottom))] tw-pt-3 sm:tw-px-6">
+            <Button
+              variant="ghost"
+              size="md"
+              disabled={editor.saving}
+              onClick={close}
+            >
+              {t(locale, "user.profileHeader.aboutEdit.cancel")}
+            </Button>
+            <Button
+              type="submit"
+              form={formId}
+              variant="primary"
+              size="md"
+              className="tw-min-w-20 !tw-border-0 !tw-shadow-none"
+              loading={editor.saving}
+              disabled={
+                !editor.dirty ||
+                !editor.name.trim() ||
+                checkingName ||
+                (nameChanged && !nameAvailable)
+              }
+            >
+              {t(locale, "user.profileHeader.aboutEdit.save")}
+            </Button>
+          </div>
+        }
       >
         <UserPageHeaderProfileEditor
           editor={editor}
-          onCancel={close}
+          formId={formId}
+          setNameAvailable={setNameAvailable}
+          setCheckingName={setCheckingName}
           onSaved={onClose}
         />
       </MobileWrapperDialog>
@@ -57,10 +95,10 @@ export default function ProfileEditorDialog({
           setConfirmDiscard(false);
           onClose();
         }}
-        title={message("user.profileHeader.edit.discardTitle")}
-        message={message("user.profileHeader.edit.discardMessage")}
-        confirmText={message("user.profileHeader.edit.discard")}
-        cancelText={message("user.profileHeader.edit.keepEditing")}
+        title={t(locale, "user.profileHeader.edit.discardTitle")}
+        message={t(locale, "user.profileHeader.edit.discardMessage")}
+        confirmText={t(locale, "user.profileHeader.edit.discard")}
+        cancelText={t(locale, "user.profileHeader.edit.keepEditing")}
         confirmVariant="destructive"
         zIndexClassName="tw-z-[1020]"
         surfaceClassName={`tw-bg-iron-950 ${PROFILE_EDITOR_TOUCH_TARGETS_CLASS}`}

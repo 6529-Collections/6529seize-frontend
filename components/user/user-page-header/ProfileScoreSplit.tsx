@@ -25,7 +25,7 @@ export default function ProfileScoreSplit({
     return formatPercent(locale, units / 1000);
   }
   return (
-    <div className="tw-mt-2 tw-min-w-0 tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-pb-2 tw-text-xs">
+    <div className="tw-mt-3.5 tw-min-w-0 tw-text-xs">
       {split && (
         <div
           aria-hidden="true"
@@ -36,7 +36,7 @@ export default function ProfileScoreSplit({
           <span className="tw-bg-[#c1a5ff]" style={{ flex: rep }} />
         </div>
       )}
-      <div className="tw-mt-1.5 tw-flex tw-flex-wrap tw-justify-between tw-gap-x-2 tw-gap-y-1 tw-font-semibold">
+      <div className="tw-mt-2 tw-flex tw-justify-between tw-gap-x-2 tw-font-semibold">
         <span>
           <span
             aria-hidden="true"
@@ -51,7 +51,7 @@ export default function ProfileScoreSplit({
             </span>
           )}
         </span>
-        <span>
+        <span className="tw-text-end">
           <span
             aria-hidden="true"
             className="tw-me-1 tw-inline-block tw-size-2 tw-rounded-full tw-bg-[#c1a5ff]"

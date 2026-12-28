@@ -29,6 +29,70 @@ export const MESSAGE_LOCALES = [
   "ko-KR",
   "tr-TR",
   "ru-RU",
+  "af-ZA",
+  "az-Latn-AZ",
+  "bn-BD",
+  "bs-Latn-BA",
+  "ca-ES",
+  "cs-CZ",
+  "da-DK",
+  "el-GR",
+  "gl-ES",
+  "hi-IN",
+  "ka-GE",
+  "kk-Cyrl-KZ",
+  "lv-LV",
+  "mk-MK",
+  "ml-IN",
+  "mr-IN",
+  "ms-MY",
+  "or-IN",
+  "pa-Guru-IN",
+  "ro-RO",
+  "si-LK",
+  "sk-SK",
+  "te-IN",
+  "uz-Latn-UZ",
+  "bg-BG",
+  "fi-FI",
+  "hu-HU",
+  "hy-AM",
+  "id-ID",
+  "it-IT",
+  "nl-NL",
+  "pl-PL",
+  "sr-Cyrl-RS",
+  "sv-SE",
+  "sw-KE",
+  "th-TH",
+  "uk-UA",
+  "vi-VN",
+  "as-IN",
+  "cy-GB",
+  "et-EE",
+  "fil-PH",
+  "gu-IN",
+  "hr-HR",
+  "is-IS",
+  "jv-ID",
+  "kn-IN",
+  "ky-KG",
+  "lo-LA",
+  "mn-Cyrl-MN",
+  "mt-MT",
+  "my-MM",
+  "nb-NO",
+  "ne-NP",
+  "sl-SI",
+  "sq-AL",
+  "ta-IN",
+  "zu-ZA",
+  "fa-IR",
+  "ar",
+  "he-IL",
+  "ur-PK",
+  "eu-ES",
+  "lt-LT",
 ] as const;
 export type MessageLocale = (typeof MESSAGE_LOCALES)[number];
 export type SupportedLocale = MessageLocale;
@@ -74,22 +138,27 @@ function matchPreference(
 
   try {
     const requested = new Intl.Locale(preference);
-    const { language, region, script } = requested;
+    const { region } = requested;
+    // Match generic Norwegian to Bokmål and keep Nynorsk (nn) separate.
+    const language = requested.language === "no" ? "nb" : requested.language;
     if (language === "zh") {
       const writingSystem = requested.maximize().script;
       return writingSystem
         ? findExactLocale(`zh-${writingSystem}`, available)
         : undefined;
     }
-    if (script && new Intl.Locale(language).maximize().script !== script)
+    if (
+      new Intl.Locale(language).maximize().script !==
+      requested.maximize().script
+    )
       return undefined;
     if (region) {
       const regional = findExactLocale(`${language}-${region}`, available);
       if (regional) return regional;
     }
     if (language === "en") return DEFAULT_LOCALE;
-    const choices = available.filter((locale) =>
-      locale.startsWith(`${language}-`)
+    const choices = available.filter(
+      (locale) => locale === language || locale.startsWith(`${language}-`)
     );
     return choices.length === 1 ? choices[0] : undefined;
   } catch {

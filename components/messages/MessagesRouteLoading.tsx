@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { usePhoneNavigationScreen } from "@/contexts/PhoneNavigationScreenContext";
 import {
   getEncryptedConversationIdFromPathname,
   getNewEncryptedChatRoute,
@@ -30,7 +31,8 @@ export default function MessagesRouteLoading({
   readonly insideLayout?: boolean;
   readonly native?: boolean;
 }) {
-  const pathname = usePathname();
+  const currentPathname = usePathname();
+  const pathname = usePhoneNavigationScreen()?.pathname ?? currentPathname;
   const detail = getDetail(pathname);
   const locale = useBrowserLocale();
 

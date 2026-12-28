@@ -73,14 +73,14 @@ export default function AppWallets() {
             onClick={() => setShowCreateModal(true)}
             className="sm:tw-w-auto"
           >
-            Create Wallet
+            {t(locale, "browserWalletNetwork.createWallet")}
           </AppWalletActionButton>
           <AppWalletActionButton
             action="import"
             onClick={() => router.push("/tools/app-wallets/import-wallet")}
             className="sm:tw-w-auto"
           >
-            Import Wallet
+            {t(locale, "browserWalletNetwork.actionImportWallet")}
           </AppWalletActionButton>
         </div>
         <div className="tw-mt-6 tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-2 lg:tw-grid-cols-3">

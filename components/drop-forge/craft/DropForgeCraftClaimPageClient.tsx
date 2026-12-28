@@ -49,7 +49,7 @@ export default function DropForgeCraftClaimPageClient({
   const { hasWallet, permissionsLoading, canAccessCraft } =
     useDropForgePermissions();
   const locale = useBrowserLocale();
-  const pageTitle = `Craft Claim #${claimId}`;
+  const pageTitle = t(locale, "dropForge.feedback.craftClaim", { id: claimId });
 
   const [claim, setClaim] = useState<MintingClaim | null>(null);
   const [loading, setLoading] = useState(true);
@@ -70,25 +70,25 @@ export default function DropForgeCraftClaimPageClient({
       const c = await getClaim(claimId);
       setClaim(c);
     } catch (e) {
-      const msg = getErrorMessage(e, "Failed to load claim");
+      const msg = getErrorMessage(e, t(locale, "dropForge.feedback.loadClaim"));
       setError(msg);
       if (
         msg.toLowerCase().includes("not found") ||
         msg === "Claim not found"
       ) {
-        setError("Claim not found");
+        setError(t(locale, "dropForge.feedback.notFound"));
       } else {
         setToast({
           type: "error",
-          title: "Couldn't load this claim.",
-          description: "Please try again.",
+          title: t(locale, "dropForge.feedback.loadClaimTitle"),
+          description: t(locale, "dropForge.pleaseTryAgainDownload"),
           details: msg,
         });
       }
     } finally {
       setLoading(false);
     }
-  }, [claimId, setToast]);
+  }, [claimId, locale, setToast]);
 
   useEffect(() => {
     if (!hasWallet || !canAccessCraft) return;
@@ -150,17 +150,19 @@ export default function DropForgeCraftClaimPageClient({
   const coreInformationHeaderPills = (
     <span className="tw-inline-flex tw-items-center tw-gap-2">
       <span className="tw-inline-flex tw-items-center tw-rounded-full tw-bg-iron-700/30 tw-px-3 tw-py-1 tw-text-sm tw-font-medium tw-text-iron-300 tw-ring-1 tw-ring-inset tw-ring-iron-500/40">
-        SZN {getClaimSeason(claim) || "—"}
+        {t(locale, "memeCalendar.grid.zoom.szn", {
+          value: getClaimSeason(claim) || "—",
+        })}
       </span>
       <span className="tw-inline-flex tw-items-center tw-rounded-full tw-bg-iron-700/30 tw-px-3 tw-py-1 tw-text-sm tw-font-medium tw-text-iron-300 tw-ring-1 tw-ring-inset tw-ring-iron-500/40">
-        Edition Size{" "}
+        {t(locale, "dropForge.feedback.editionSize")}{" "}
         {typeof claim.edition_size === "number"
           ? formatInteger(locale, claim.edition_size)
           : "—"}
       </span>
     </span>
   );
-  const arweavePrimaryStatus = getClaimArweaveSectionStatus(claim);
+  const arweavePrimaryStatus = getClaimArweaveSectionStatus(claim, locale);
   const arweaveHeaderPill = (
     <DropForgeStatusPill
       className={getPrimaryStatusPillClassName(arweavePrimaryStatus.tone)}

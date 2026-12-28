@@ -1,9 +1,16 @@
 "use client";
 
 import type { FC, ReactNode } from "react";
-import { createContext, useContext, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
 
 interface EditingDropContextValue {
+  readonly finishEditingDrop: () => void;
   readonly editingDropId: string | null;
   readonly setEditingDropId: (dropId: string | null) => void;
 }
@@ -15,11 +22,19 @@ const EditingDropContext = createContext<EditingDropContextValue | undefined>(
 export const EditingDropProvider: FC<{ readonly children: ReactNode }> = ({
   children,
 }) => {
-  const [editingDropId, setEditingDropId] = useState<string | null>(null);
-
+  const [session, setSession] = useState<{ id: string } | null>(null);
+  const setEditingDropId = useCallback((id: string | null) => {
+    setSession(id === null ? null : { id });
+  }, []);
   const value = useMemo(
-    () => ({ editingDropId, setEditingDropId }),
-    [editingDropId]
+    () => ({
+      editingDropId: session?.id ?? null,
+      setEditingDropId,
+      // A late save must not dismiss a newer edit, even on the same drop.
+      finishEditingDrop: () =>
+        setSession((current) => (current === session ? null : current)),
+    }),
+    [session, setEditingDropId]
   );
 
   return (

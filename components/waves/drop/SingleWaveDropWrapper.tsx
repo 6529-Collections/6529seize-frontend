@@ -349,7 +349,7 @@ export const SingleWaveDropWrapper: React.FC<SingleWaveDropWrapperProps> = ({
           >
             <div
               ref={keyboardViewportRef}
-              className="tw-fixed tw-left-[var(--left-rail,0px)] tw-right-0 tw-top-0 tw-max-h-[100dvh] tw-overflow-hidden tw-overscroll-none"
+              className="tw-fixed tw-start-[var(--left-rail,0px)] tw-end-0 tw-top-0 tw-max-h-[100dvh] tw-overflow-hidden tw-overscroll-none"
               style={mobileChatPanelStyle}
             >
               <TransitionChild

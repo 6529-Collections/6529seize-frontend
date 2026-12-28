@@ -59,7 +59,20 @@ jest.mock(
   () => ({
     __esModule: true,
     default: ({ page, width }: { page: number; width: number }) => (
-      <div data-testid="pdf-page" data-pdf-page={page} data-width={width}>
+      <div
+        data-testid="pdf-page"
+        data-pdf-page={page}
+        data-width={width}
+        ref={(node) => {
+          if (!node) return;
+          // jsdom gives every page the same top edge. Model the 6000px
+          // stack of 20 pages used by the scrolling tests.
+          jest.spyOn(node, "getBoundingClientRect").mockImplementation(() => {
+            const scroll = node.closest('[role="region"]')?.scrollTop ?? 0;
+            return new DOMRect(0, (page - 1) * 300 - scroll, width, 300);
+          });
+        }}
+      >
         Document page {page}
       </div>
     ),
@@ -111,6 +124,14 @@ it("keeps separate reader instances independent", async () => {
   const second = within(screen.getByRole("region", { name: "Second" }));
   await first.findByText("Page 1 of 20");
   await second.findByText("Page 1 of 20");
+  // Let both viewports measure their page stacks before scrolling either one.
+  await act(async () => {
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve())
+    );
+  });
+  expect(first.getByText("Page 1 of 20")).toBeInTheDocument();
+  expect(second.getByText("Page 1 of 20")).toBeInTheDocument();
   const scroller = first.getByRole("region", { name: "PDF pages" });
   Object.defineProperties(scroller, {
     clientHeight: { value: 600 },

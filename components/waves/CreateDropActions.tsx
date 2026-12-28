@@ -28,7 +28,7 @@ import {
   useWaveMovedToChain,
   useWavesWritesPaused,
 } from "@/hooks/useWavesMovePhase";
-import { CHAIN_POLL_NOT_IN_DESKTOP } from "@/lib/chain-waves/pollWriters";
+import "@/i18n/namespaces/chain-identity";
 import { createDropGifPickerLoader } from "./CreateDropGifPickerLoader";
 import LazyCreateDropGifPicker from "./LazyCreateDropGifPicker";
 import StormButton from "./StormButton";
@@ -245,7 +245,7 @@ const CreateDropActions: React.FC<CreateDropActionsProps> = memo(
       (isDropMode && isRequiredMetadataMissing) || isRequiredMediaMissing;
 
     const pollsNotOpenReason = pollsNotInDesktop
-      ? CHAIN_POLL_NOT_IN_DESKTOP
+      ? t(locale, "chainIdentity.waves.poll.desktopAction")
       : `${t(locale, "wavesMove.pollsNotOpen")} ${t(
           locale,
           "wavesMove.chainPolls"

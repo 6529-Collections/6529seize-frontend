@@ -30,6 +30,8 @@ describe("filesystem contract selection", () => {
     ["i18n/catalogs/sitewide/fr-FR.json", TRANSLATIONS],
     ["i18n/messages/en-GB.ts", TRANSLATIONS],
     ["scripts/translations/sync.cjs", TRANSLATIONS],
+    ["scripts/translations/ui-copy.cjs", "__tests__/i18n/uiCopy.test.ts"],
+    ["scripts/translations/check-ui-copy.cjs", "__tests__/i18n/uiCopy.test.ts"],
     ["app/api/og-metadata/nfts/[contract]/[id]/route.ts", PAGE_CACHE],
     ["services/auth/wallet-auth-cookie.ts", PAGE_CACHE],
     ["proxy.ts", PAGE_CACHE],

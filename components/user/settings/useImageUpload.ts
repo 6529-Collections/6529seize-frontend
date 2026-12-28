@@ -3,6 +3,8 @@
 import { useCallback, useContext, useRef, useState } from "react";
 import { AuthContext } from "@/components/auth/Auth";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import {
   getProfileImageSizeError,
   isProfileImageTooLarge,
@@ -23,7 +25,7 @@ export function useImageUpload(setFile: (file: File) => void) {
       if (!isValidImageType(file)) {
         setToast({
           type: "error",
-          message: "This file type is not supported.",
+          title: t(locale, "profileDisplay.controls.unsupportedFileType"),
         });
         return;
       }
@@ -37,7 +39,7 @@ export function useImageUpload(setFile: (file: File) => void) {
 
       setFile(file);
     },
-    [setFile, setToast]
+    [locale, setFile, setToast]
   );
 
   const onDragEnter = useCallback((e: React.DragEvent) => {

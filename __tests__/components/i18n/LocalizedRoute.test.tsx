@@ -40,14 +40,16 @@ it("keeps SSR independent of local choices and reacts without pinning links", ()
     </LocalizedRoute>
   );
   expect(renderToString(route)).toContain('lang="en-US"');
-  render(route);
-  expect(screen.getByRole("main")).toHaveAttribute("lang", "fr-FR");
+  expect(renderToString(route)).toContain('dir="ltr"');
+  const { container } = render(route);
+  expect(screen.queryByRole("main")).not.toBeInTheDocument();
+  expect(container.firstElementChild).toHaveAttribute("lang", "fr-FR");
   expect(
     screen.getByRole("link", { name: t("fr-FR", "common.cancel") })
   ).toHaveAttribute("href", "/the-memes/42");
 
   act(() => setLanguagePreference(null));
-  expect(screen.getByRole("main")).toHaveAttribute("lang", "ja-JP");
+  expect(container.firstElementChild).toHaveAttribute("lang", "ja-JP");
   expect(
     screen.getByRole("link", { name: t("ja-JP", "common.cancel") })
   ).toHaveAttribute("href", "/the-memes/42");
@@ -55,13 +57,13 @@ it("keeps SSR independent of local choices and reacts without pinning links", ()
 
 it("preserves explicit routes through preference changes and query updates", () => {
   setLanguagePreference("ko-KR");
-  const { rerender } = render(
+  const { container, rerender } = render(
     <LocalizedRoute requestedLocale={["DE-de", "es-ES"]}>
       <DetailLink />
     </LocalizedRoute>
   );
   act(() => setLanguagePreference("fr-FR"));
-  expect(screen.getByRole("main")).toHaveAttribute("lang", "de-DE");
+  expect(container.firstElementChild).toHaveAttribute("lang", "de-DE");
   expect(screen.getByRole("link")).toHaveAttribute(
     "href",
     "/the-memes/42?locale=de-DE"
@@ -72,7 +74,7 @@ it("preserves explicit routes through preference changes and query updates", () 
       <DetailLink />
     </LocalizedRoute>
   );
-  expect(screen.getByRole("main")).toHaveAttribute("lang", "en-US");
+  expect(container.firstElementChild).toHaveAttribute("lang", "en-US");
   expect(screen.getByRole("link")).toHaveAttribute(
     "data-explicit-default",
     "true"
@@ -94,7 +96,7 @@ it("preserves explicit routes through preference changes and query updates", () 
       <DetailLink />
     </LocalizedRoute>
   );
-  expect(screen.getByRole("main")).toHaveAttribute("lang", "fr-FR");
+  expect(container.firstElementChild).toHaveAttribute("lang", "fr-FR");
   expect(screen.getByRole("link")).toHaveAttribute("href", "/the-memes/42");
 });
 

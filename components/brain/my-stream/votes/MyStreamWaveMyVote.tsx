@@ -1,3 +1,4 @@
+import { selectCountKey } from "@/i18n/count-key";
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import MediaDisplay from "@/components/drops/view/item/content/media/MediaDisplay";
 import { useSeizeSettings } from "@/contexts/SeizeSettingsContext";
@@ -284,9 +285,10 @@ function MyVoteVoters({
         </span>{" "}
         {t(
           locale,
-          drop.raters_count === 1
-            ? "waves.myVotes.voter.one"
-            : "waves.myVotes.voter.other"
+          selectCountKey(locale, drop.raters_count, {
+            one: "waves.myVotes.voter.one",
+            other: "waves.myVotes.voter.other",
+          })
         )}
       </span>
     </div>

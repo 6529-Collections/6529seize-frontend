@@ -1,6 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { zeroAddress, type Address } from "viem";
 import "@/i18n/namespaces/provenance-explorer";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import type { RegistryView } from "@/lib/provenance-site/explorer";
 import { explorerLink, presetFor } from "@/lib/provenance-site/networks";
 import { DISCLOSURE, listedRegistry } from "./KnownRegistries";
@@ -10,7 +13,7 @@ import {
   ArrowUpRightIcon,
 } from "@heroicons/react/24/outline";
 import { BUTTON, CAUTION, H2, LINK, MONO, SMALL } from "../../_components/ui";
-import { hostOf, integer, pluralKey, tr, utcTime } from "./explorerText";
+import { hostOf, integer, pluralKey, utcTime } from "./explorerText";
 
 const CONTRACT_REPOSITORY =
   "https://github.com/6529-Collections/6529-provenance";
@@ -33,6 +36,7 @@ function AddressValue({
   chainId,
   address,
 }: Readonly<{ chainId: number; address: Address }>) {
+  const locale = useBrowserLocale();
   const link = explorerLink(chainId, "address", address);
   const preset = presetFor(chainId);
   return (
@@ -45,7 +49,7 @@ function AddressValue({
           target="_blank"
           className={`${LINK} tw-text-xs`}
         >
-          {tr("provenance.explorer.summary.viewOn", {
+          {t(locale, "provenance.explorer.summary.viewOn", {
             explorer: preset.explorerName,
           })}
         </a>
@@ -54,15 +58,16 @@ function AddressValue({
   );
 }
 
-function ownerText(view: RegistryView): string {
+function ownerText(locale: SupportedLocale, view: RegistryView): string {
   const { owner } = view;
   if (owner.kind === "safe") {
-    return tr("provenance.explorer.summary.ownerSafe", {
-      threshold: integer(owner.threshold),
-      count: integer(owner.owners.length),
+    return t(locale, "provenance.explorer.summary.ownerSafe", {
+      threshold: integer(locale, owner.threshold),
+      count: integer(locale, owner.owners.length),
     });
   }
-  return tr(
+  return t(
+    locale,
     owner.kind === "contract"
       ? "provenance.explorer.summary.ownerContract"
       : "provenance.explorer.summary.ownerWallet"
@@ -75,6 +80,7 @@ function releaseTag(name: string | undefined): string | null {
 }
 
 function RegistryAddress({ view }: Readonly<{ view: RegistryView }>) {
+  const locale = useBrowserLocale();
   const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
   const { chainId, registry } = view;
   const link = explorerLink(chainId, "address", registry);
@@ -97,7 +103,7 @@ function RegistryAddress({ view }: Readonly<{ view: RegistryView }>) {
         className="tw-inline-flex tw-min-h-9 tw-items-center tw-gap-1 tw-rounded tw-border-0 tw-bg-transparent tw-px-1 tw-text-xs tw-text-iron-300 hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-primary-400"
       >
         <Icon className="tw-size-4" aria-hidden="true" />
-        {tr("provenance.explorer.summary.copy")}
+        {t(locale, "provenance.explorer.summary.copy")}
       </button>
       {link && preset && (
         <a
@@ -106,15 +112,16 @@ function RegistryAddress({ view }: Readonly<{ view: RegistryView }>) {
           rel="noreferrer"
           target="_blank"
         >
-          {tr("provenance.explorer.summary.viewOn", {
+          {t(locale, "provenance.explorer.summary.viewOn", {
             explorer: preset.explorerName,
           })}
           <ArrowUpRightIcon aria-hidden="true" className="tw-size-3" />
         </a>
       )}
       <output className="tw-text-xs tw-text-iron-200">
-        {copy === "done" && tr("provenance.explorer.summary.copied")}
-        {copy === "failed" && tr("provenance.explorer.summary.copyError")}
+        {copy === "done" && t(locale, "provenance.explorer.summary.copied")}
+        {copy === "failed" &&
+          t(locale, "provenance.explorer.summary.copyError")}
       </output>
     </div>
   );
@@ -132,10 +139,11 @@ export default function RegistrySummary({
   children: ReactNode;
   onOpenSuccessor: (successor: Address) => void;
 }>) {
+  const locale = useBrowserLocale();
   const { chainId, registry, block, check, overview } = view;
   const preset = presetFor(chainId);
   const tag = releaseTag(check.build?.name);
-  const blockText = integer(block.number);
+  const blockText = integer(locale, block.number);
   const hasSuccessor = overview.successor !== zeroAddress;
   const customEndpoint = rpcUrl !== preset?.rpcUrl;
   const selected = customEndpoint
@@ -143,30 +151,31 @@ export default function RegistrySummary({
     : listedRegistry(chainId, registry);
   return (
     <section
-      aria-label={tr("provenance.explorer.summary.heading")}
+      aria-label={t(locale, "provenance.explorer.summary.heading")}
       className="tw-min-w-0"
     >
       <div className="tw-flex tw-flex-wrap tw-items-start tw-justify-between tw-gap-3">
         <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
           <h2 className={H2}>
-            {tr(selected?.name ?? "provenance.explorer.summary.custom")}
+            {t(locale, selected?.name ?? "provenance.explorer.summary.custom")}
           </h2>
           <p className={SMALL}>
-            {tr(
+            {t(
+              locale,
               block.finalized
                 ? "provenance.explorer.summary.finalized"
                 : "provenance.explorer.summary.blockLatest",
               {
                 network:
                   preset?.name ??
-                  tr("provenance.explorer.known.chain", { chainId }),
+                  t(locale, "provenance.explorer.known.chain", { chainId }),
                 block: blockText,
               }
             )}
           </p>
           {customEndpoint && (
             <p className={`${CAUTION} tw-[overflow-wrap:anywhere]`}>
-              {tr("provenance.explorer.summary.customEndpoint", {
+              {t(locale, "provenance.explorer.summary.customEndpoint", {
                 host: hostOf(rpcUrl),
               })}
             </p>
@@ -200,10 +209,10 @@ export default function RegistrySummary({
           ).map(([key, one, value]) => (
             <div key={key} className="tw-flex tw-flex-col-reverse">
               <dt className="tw-text-xs tw-text-iron-300">
-                {tr(pluralKey(value, { one, other: key }))}
+                {t(locale, pluralKey(locale, value, { one, other: key }))}
               </dt>
               <dd className="tw-m-0 tw-text-xl tw-font-semibold tw-tabular-nums tw-text-iron-50">
-                {integer(value)}
+                {integer(locale, value)}
               </dd>
             </div>
           ))}
@@ -215,25 +224,27 @@ export default function RegistrySummary({
           open={hasSuccessor || overview.frozen}
         >
           <summary className={DISCLOSURE}>
-            {tr("provenance.explorer.summary.details")}
+            {t(locale, "provenance.explorer.summary.details")}
           </summary>
           <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-3 tw-py-3">
-            <Row term={tr("provenance.explorer.summary.network")}>
+            <Row term={t(locale, "provenance.explorer.summary.network")}>
               {preset === undefined
-                ? tr("provenance.explorer.summary.networkCustom", { chainId })
-                : tr("provenance.explorer.summary.networkValue", {
+                ? t(locale, "provenance.explorer.summary.networkCustom", {
+                    chainId,
+                  })
+                : t(locale, "provenance.explorer.summary.networkValue", {
                     name: preset.name,
                     chainId,
                   })}
             </Row>
-            <Row term={tr("provenance.explorer.summary.endpoint")}>
+            <Row term={t(locale, "provenance.explorer.summary.endpoint")}>
               <span className={MONO}>{rpcUrl}</span>
             </Row>
-            <Row term={tr("provenance.explorer.summary.build")}>
+            <Row term={t(locale, "provenance.explorer.summary.build")}>
               <span className="tw-flex tw-flex-col tw-gap-0.5">
                 <span>
                   {check.build?.name ??
-                    tr("provenance.explorer.summary.buildUnknown")}
+                    t(locale, "provenance.explorer.summary.buildUnknown")}
                 </span>
                 {tag === null ? null : (
                   <a
@@ -242,37 +253,37 @@ export default function RegistrySummary({
                     target="_blank"
                     className={`${LINK} tw-text-xs`}
                   >
-                    {tr("provenance.explorer.summary.source", { tag })}
+                    {t(locale, "provenance.explorer.summary.source", { tag })}
                   </a>
                 )}
               </span>
             </Row>
-            <Row term={tr("provenance.explorer.summary.codeHash")}>
+            <Row term={t(locale, "provenance.explorer.summary.codeHash")}>
               <span className={MONO}>{check.codeHash}</span>
             </Row>
-            <Row term={tr("provenance.explorer.summary.owner")}>
+            <Row term={t(locale, "provenance.explorer.summary.owner")}>
               <span className="tw-flex tw-flex-col tw-gap-1">
-                <span>{ownerText(view)}</span>
+                <span>{ownerText(locale, view)}</span>
                 <AddressValue chainId={chainId} address={overview.owner} />
               </span>
             </Row>
             {overview.pendingOwner === zeroAddress ? null : (
-              <Row term={tr("provenance.explorer.summary.pendingOwner")}>
+              <Row term={t(locale, "provenance.explorer.summary.pendingOwner")}>
                 <AddressValue
                   chainId={chainId}
                   address={overview.pendingOwner}
                 />
               </Row>
             )}
-            <Row term={tr("provenance.explorer.summary.publishing")}>
+            <Row term={t(locale, "provenance.explorer.summary.publishing")}>
               {overview.frozen
-                ? tr("provenance.explorer.summary.frozen", {
-                    date: utcTime(overview.frozenAt),
+                ? t(locale, "provenance.explorer.summary.frozen", {
+                    date: utcTime(locale, overview.frozenAt),
                   })
-                : tr("provenance.explorer.summary.open")}
+                : t(locale, "provenance.explorer.summary.open")}
             </Row>
             {hasSuccessor ? (
-              <Row term={tr("provenance.explorer.summary.successor")}>
+              <Row term={t(locale, "provenance.explorer.summary.successor")}>
                 <span className="tw-flex tw-flex-col tw-items-start tw-gap-2">
                   <AddressValue
                     chainId={chainId}
@@ -283,7 +294,7 @@ export default function RegistrySummary({
                     className={BUTTON}
                     onClick={() => onOpenSuccessor(overview.successor)}
                   >
-                    {tr("provenance.explorer.summary.openSuccessor")}
+                    {t(locale, "provenance.explorer.summary.openSuccessor")}
                   </button>
                 </span>
               </Row>

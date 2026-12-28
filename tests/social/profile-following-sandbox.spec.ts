@@ -169,6 +169,19 @@ test.describe("Own profile Following sandbox @auth @medium @local-only", () => {
       try {
         await page.goto("/following-artist-0");
         const history = page.getByText("Network history", { exact: true });
+        const details = page.getByRole("main").locator("[data-header-details]");
+        const wallet = details.getByRole("link", { name: "1 wallet" });
+        await expect(wallet).toBeVisible();
+        await expect(history).toBeVisible();
+        const [link, summary, gap] = await Promise.all([
+          wallet.boundingBox(),
+          history.boundingBox(),
+          details.evaluate((row) =>
+            Number.parseFloat(getComputedStyle(row).columnGap)
+          ),
+        ]);
+        expect(summary!.y).toBeCloseTo(link!.y, 0);
+        expect(summary!.x - link!.x - link!.width).toBeCloseTo(gap, 0);
         await history.click();
         const line = page.getByText("Validator on record since Sep 30, 2026", {
           exact: true,
@@ -485,9 +498,16 @@ test.describe("Own profile Following sandbox @auth @medium @local-only", () => {
       name: "Open your following list: 101",
     });
     await expect(opener).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: /Open playwright's followers:/ })
-    ).toBeVisible();
+    await expect(followersOpener).toBeVisible();
+    const statTypography = (button: Element) =>
+      Array.from(button.children, (part) => {
+        const { fontSize, fontWeight, lineHeight, color } =
+          getComputedStyle(part);
+        return { fontSize, fontWeight, lineHeight, color };
+      });
+    expect(await opener.evaluate(statTypography)).toEqual(
+      await followersOpener.evaluate(statTypography)
+    );
     await expectNoHorizontalOverflow(page);
     await page.screenshot({
       path: testInfo.outputPath("following-header.png"),

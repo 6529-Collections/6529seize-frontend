@@ -1,5 +1,6 @@
 import type { ApiMarketDepth } from "@/generated/models/ApiMarketDepth";
-import type { SupportedLocale } from "@/i18n/locales";
+import { formatInteger } from "@/i18n/format";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 export default function MarketDepthAboutPrices({
@@ -38,7 +39,12 @@ export default function MarketDepthAboutPrices({
               data.criteria_order_count === 1
                 ? "marketDepth.criteriaSummary.single"
                 : "marketDepth.criteriaSummary",
-              { count: data.criteria_order_count }
+              {
+                count:
+                  locale === DEFAULT_LOCALE
+                    ? data.criteria_order_count
+                    : formatInteger(locale, data.criteria_order_count),
+              }
             )}
           </p>
         )}

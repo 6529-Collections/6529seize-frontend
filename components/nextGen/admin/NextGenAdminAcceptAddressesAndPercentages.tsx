@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { useReadContract } from "wagmi";
 import { useEffect, useState } from "react";
 import {
@@ -37,9 +40,69 @@ interface AddressPercentage {
   percentage: string;
 }
 
+function RecipientFields({
+  tier,
+  index,
+  recipient,
+}: {
+  readonly tier: "primary" | "secondary";
+  readonly index: string;
+  readonly recipient: AddressPercentage | undefined;
+}) {
+  const locale = useBrowserLocale();
+  const primary = tier === "primary";
+  const placeholder = t(locale, "nextgenActions.admin.selectCollection");
+  return (
+    <Form.Group className="tw-mb-4">
+      <Form.Label>
+        {t(
+          locale,
+          primary
+            ? "nextgenActions.admin.form.primary"
+            : "nextgenActions.admin.form.secondary",
+          { index }
+        )}
+      </Form.Label>
+      <Row>
+        <Col xs={9}>
+          <Form.Control
+            type="text"
+            disabled
+            aria-label={t(
+              locale,
+              primary
+                ? "nextgenActions.admin.form.primaryAddress"
+                : "nextgenActions.admin.form.secondaryAddress",
+              { index }
+            )}
+            placeholder={placeholder}
+            value={recipient?.address ?? ""}
+          />
+        </Col>
+        <Col xs={3}>
+          <Form.Control
+            type="text"
+            disabled
+            aria-label={t(
+              locale,
+              primary
+                ? "nextgenActions.admin.form.primaryPercent"
+                : "nextgenActions.admin.form.secondaryPercent",
+              { index }
+            )}
+            placeholder={placeholder}
+            value={recipient?.percentage ?? ""}
+          />
+        </Col>
+      </Row>
+    </Form.Group>
+  );
+}
+
 export default function NextGenAdminAcceptAddressesAndPercentages(
   props: Readonly<Props>
 ) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
 
   const globalAdmin = useGlobalAdmin(account.address as string);
@@ -148,13 +211,17 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
     contractWrite.reset();
     const errors = [];
     if (!collectionID) {
-      errors.push("Collection id is required");
+      errors.push(t(locale, "nextgenActions.admin.collectionRequired"));
     }
     if (primaryStatus === undefined) {
-      errors.push("Primary Addresses Status is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.primaryStatus")
+      );
     }
     if (secondaryStatus === undefined) {
-      errors.push("Secondary Addresses Status is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.secondaryStatus")
+      );
     }
     if (errors.length > 0) {
       setErrors(errors);
@@ -184,7 +251,7 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
   return (
     <Container className="!tw-p-0">
       <NextGenAdminHeadingRow
-        title="Accept Addresses and Percentages"
+        title={t(locale, "nextgenActions.admin.form.acceptAddresses")}
         close={props.close}
       />
       <Row className="tw-pt-4">
@@ -205,151 +272,33 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
                 setCollectionID(id);
               }}
             />
+            <RecipientFields tier="primary" index="1" recipient={primary1} />
+            <RecipientFields tier="primary" index="2" recipient={primary2} />
+            <RecipientFields tier="primary" index="3" recipient={primary3} />
+            <RecipientFields
+              tier="secondary"
+              index="1"
+              recipient={secondary1}
+            />
+            <RecipientFields
+              tier="secondary"
+              index="2"
+              recipient={secondary2}
+            />
+            <RecipientFields
+              tier="secondary"
+              index="3"
+              recipient={secondary3}
+            />
             <Form.Group className="tw-mb-4">
-              <Form.Label>Primary 1</Form.Label>
-              <Row>
-                <Col xs={9}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    placeholder="Select Collection"
-                    {...(primary1?.address && { value: primary1.address })}
-                  />
-                </Col>
-                <Col xs={3}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    placeholder="Select Collection"
-                    {...(primary1?.percentage && {
-                      value: primary1.percentage,
-                    })}
-                  />
-                </Col>
-              </Row>
-            </Form.Group>
-            <Form.Group className="tw-mb-4">
-              <Form.Label>Primary 2</Form.Label>
-              <Row>
-                <Col xs={9}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    placeholder="Select Collection"
-                    {...(primary2?.address && { value: primary2.address })}
-                  />
-                </Col>
-                <Col xs={3}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    placeholder="Select Collection"
-                    {...(primary2?.percentage && {
-                      value: primary2.percentage,
-                    })}
-                  />
-                </Col>
-              </Row>
-            </Form.Group>
-            <Form.Group className="tw-mb-4">
-              <Form.Label>Primary 3</Form.Label>
-              <Row>
-                <Col xs={9}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    placeholder="Select Collection"
-                    {...(primary3?.address && { value: primary3.address })}
-                  />
-                </Col>
-                <Col xs={3}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    placeholder="Select Collection"
-                    {...(primary3?.percentage && {
-                      value: primary3.percentage,
-                    })}
-                  />
-                </Col>
-              </Row>
-            </Form.Group>
-            <Form.Group className="tw-mb-4">
-              <Form.Label>Secondary 1</Form.Label>
-              <Row>
-                <Col xs={9}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    placeholder="Select Collection"
-                    {...(secondary1?.address && { value: secondary1.address })}
-                  />
-                </Col>
-                <Col xs={3}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    placeholder="Select Collection"
-                    {...(secondary1?.percentage && {
-                      value: secondary1.percentage,
-                    })}
-                  />
-                </Col>
-              </Row>
-            </Form.Group>
-            <Form.Group className="tw-mb-4">
-              <Form.Label>Secondary 2</Form.Label>
-              <Row>
-                <Col xs={9}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    placeholder="Select Collection"
-                    {...(secondary2?.address && { value: secondary2.address })}
-                  />
-                </Col>
-                <Col xs={3}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    placeholder="Select Collection"
-                    {...(secondary2?.percentage && {
-                      value: secondary2.percentage,
-                    })}
-                  />
-                </Col>
-              </Row>
-            </Form.Group>
-            <Form.Group className="tw-mb-4">
-              <Form.Label>Secondary 3</Form.Label>
-              <Row>
-                <Col xs={9}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    placeholder="Select Collection"
-                    {...(secondary3?.address && { value: secondary3.address })}
-                  />
-                </Col>
-                <Col xs={3}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    placeholder="Select Collection"
-                    {...(secondary3?.percentage && {
-                      value: secondary3.percentage,
-                    })}
-                  />
-                </Col>
-              </Row>
-            </Form.Group>
-            <Form.Group className="tw-mb-4">
-              <Form.Label>Primary Addresses Status</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.primaryStatus")}
+              </Form.Label>
               <span className="tw-flex tw-items-center tw-gap-4">
                 <Form.Check
                   checked={primaryStatus}
                   type="radio"
-                  label="Accept"
+                  label={t(locale, "nextgenActions.admin.form.accept")}
                   name="primaryRadio"
                   onChange={() => {
                     setPrimaryStatus(true);
@@ -358,7 +307,7 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
                 <Form.Check
                   checked={primaryStatus === false}
                   type="radio"
-                  label="Reject"
+                  label={t(locale, "nextgenActions.admin.form.reject")}
                   name="primaryRadio"
                   onChange={() => {
                     setPrimaryStatus(false);
@@ -367,12 +316,14 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
               </span>
             </Form.Group>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Secondary Addresses Status</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.secondaryStatus")}
+              </Form.Label>
               <span className="tw-flex tw-items-center tw-gap-4">
                 <Form.Check
                   checked={secondaryStatus}
                   type="radio"
-                  label="Accept"
+                  label={t(locale, "nextgenActions.admin.form.accept")}
                   name="secondaryRadio"
                   onChange={() => {
                     setSecondaryStatus(true);
@@ -381,7 +332,7 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
                 <Form.Check
                   checked={secondaryStatus === false}
                   type="radio"
-                  label="Reject"
+                  label={t(locale, "nextgenActions.admin.form.reject")}
                   name="secondaryRadio"
                   onChange={() => {
                     setSecondaryStatus(false);
@@ -408,7 +359,7 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
               disabled={submitting || loading}
               onClick={() => submit()}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

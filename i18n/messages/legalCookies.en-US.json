@@ -1,0 +1,12 @@
+{
+  "legal.cookies.list.heading": "Cookie List",
+  "legal.cookies.list.overview": "A cookie is a small piece of data (text file) that a website - when visited by a user - asks your browser to store on your device in order to remember information about you. Those cookies are set by us and called first-party cookies. More specifically, we use cookies and other tracking technologies for the following purposes:",
+  "legal.cookies.necessary.heading": "Strictly Necessary Cookies",
+  "legal.cookies.necessary.description": "These cookies are necessary for the website to function and cannot be switched off in our systems. They are usually only set in response to actions made by you which amount to a request for services. You can set your browser to block or alert you about these cookies, but some parts of the site will not then work. These cookies do not store any personally identifiable information.",
+  "legal.cookies.necessary.session": "{cookie} (JWT Authentication)",
+  "legal.cookies.performance.heading": "Performance Cookies",
+  "legal.cookies.retention.heading": "Retention Policy",
+  "legal.cookies.retention.description": "We will retain a record of your acceptance of any performance cookie for the lifespan of the applicable cookie plus up to 30 days thereafter.",
+  "legal.cookies.performance.enabled": "Enabled",
+  "legal.cookies.performance.disabled": "Disabled"
+}

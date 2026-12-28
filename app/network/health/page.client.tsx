@@ -48,7 +48,7 @@ export default function MetricsPageClient() {
   const series = seriesQuery.data;
 
   return (
-    <main
+    <div
       className={`${NETWORK_REFERENCE_BLACK_PAGE_CLASSES} tw-overflow-x-clip [touch-action:pan-y]`}
     >
       <div className="tw-w-full">
@@ -234,6 +234,6 @@ export default function MetricsPageClient() {
             )}
         </article>
       </div>
-    </main>
+    </div>
   );
 }

@@ -36,6 +36,11 @@ import type {
   ScopedValueState,
 } from "./types";
 
+export interface DraftRefreshOptions {
+  readonly restoreFocusAfterSubmit?: boolean;
+  readonly preserveEditor?: boolean;
+}
+
 export const useCreateDropDraftState = ({
   metadata,
   initialMetadata,
@@ -339,21 +344,26 @@ export const useCreateDropDraftState = ({
     return replacedDrop;
   };
 
-  const refreshState = (restoreFocusAfterSubmit = false) => {
+  const refreshState = ({
+    restoreFocusAfterSubmit = false,
+    preserveEditor = false,
+  }: DraftRefreshOptions = {}) => {
     shouldRestoreFocusRef.current = restoreFocusAfterSubmit;
-    createDropInputRef.current?.clearEditorState();
-    setEditorState(null);
+    if (!preserveEditor) {
+      createDropInputRef.current?.clearEditorState();
+      setEditorState(null);
+      mentionedUsersRef.current = [];
+      setMentionedWaves([]);
+      setReferencedNfts([]);
+      setDropEditorRefreshKey((prev) => prev + 1);
+    }
     setMetadata(initialMetadata);
     setPollDraftState(null);
-    mentionedUsersRef.current = [];
-    setMentionedWaves([]);
-    setReferencedNfts([]);
     setDrop(null);
     setMetadataOpenState(null);
     resetIdentitySubmissionState();
     setShowOptionsState(null);
     closeOnNextInputRef.current = false;
-    setDropEditorRefreshKey((prev) => prev + 1);
   };
 
   return {

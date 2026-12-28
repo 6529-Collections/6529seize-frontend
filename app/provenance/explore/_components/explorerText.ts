@@ -4,28 +4,23 @@ import {
   formatUtcDate,
   selectPluralCategory,
 } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/provenance-explorer";
 import { cidToString } from "@/lib/provenance-core/cid";
 import { ALGORITHMS } from "@/lib/provenance-core/verify";
 import type { CheckReason, CheckStatus } from "@/lib/provenance-site/explorer";
 
-const locale = DEFAULT_LOCALE;
-
-export function tr(
-  key: MessageKey,
-  params?: Record<string, string | number>
+export function integer(
+  locale: SupportedLocale,
+  value: number | bigint
 ): string {
-  return t(locale, key, params);
-}
-
-export function integer(value: number | bigint): string {
   return formatInteger(locale, Number(value));
 }
 
 /** The key for a count, by the locale's plural rule: `one` for a count such as 1, `other` otherwise. */
 export function pluralKey(
+  locale: SupportedLocale,
   count: number,
   keys: { readonly one: MessageKey; readonly other: MessageKey }
 ): MessageKey {
@@ -33,10 +28,13 @@ export function pluralKey(
 }
 
 /** A Unix time in seconds as a UTC date and time, such as "4 December 2026, 18:02 UTC". */
-export function utcTime(seconds: number | bigint): string {
+export function utcTime(
+  locale: SupportedLocale,
+  seconds: number | bigint
+): string {
   const value = Number(seconds);
   if (!Number.isFinite(value) || value <= 0)
-    return tr("provenance.explorer.none");
+    return t(locale, "provenance.explorer.none");
   const time = formatUtcDate(locale, value * 1000, {
     day: "numeric",
     month: "long",
@@ -45,7 +43,7 @@ export function utcTime(seconds: number | bigint): string {
     minute: "2-digit",
     hourCycle: "h23",
   });
-  return tr("provenance.explorer.utcTime", { time });
+  return t(locale, "provenance.explorer.utcTime", { time });
 }
 
 /** A hash or address shortened for a row, as 0x1234…abcd; the full value goes in a title. */
@@ -54,8 +52,8 @@ export function shortHex(value: string): string {
 }
 
 /** A CID in its usual text form, or "None" for an empty one. */
-export function cidText(cid: Hex): string {
-  if (cid === "0x") return tr("provenance.explorer.none");
+export function cidText(locale: SupportedLocale, cid: Hex): string {
+  if (cid === "0x") return t(locale, "provenance.explorer.none");
   try {
     return cidToString(cid);
   } catch {
@@ -63,10 +61,13 @@ export function cidText(cid: Hex): string {
   }
 }
 
-export function algorithmName(algorithm: number): string {
+export function algorithmName(
+  locale: SupportedLocale,
+  algorithm: number
+): string {
   return (
     ALGORITHMS[algorithm] ??
-    tr("provenance.explorer.history.unknownAlgorithm", { id: algorithm })
+    t(locale, "provenance.explorer.history.unknownAlgorithm", { id: algorithm })
   );
 }
 

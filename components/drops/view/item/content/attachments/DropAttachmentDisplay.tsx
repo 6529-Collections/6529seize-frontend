@@ -31,7 +31,6 @@ import {
   AnimatedAttachmentPanel,
   ATTACHMENT_DOWNLOAD_FETCH_TIMEOUT_MS,
   canPreviewAttachmentInline,
-  ATTACHMENT_LOCALE,
   CsvAttachmentPreview,
   getAttachmentLabel,
   getAttachmentRenderType,
@@ -62,7 +61,7 @@ export default function DropAttachmentDisplay({
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [downloadFailed, setDownloadFailed] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const downloadAbortRef = useRef<AbortController | null>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
@@ -74,19 +73,13 @@ export default function DropAttachmentDisplay({
     [attachmentUrl]
   );
   const isScannedValidated = isScannedValidatedAttachment(safety);
-  const safetySize = formatFileSizeLabel(safety?.size_bytes, ATTACHMENT_LOCALE);
+  const safetySize = formatFileSizeLabel(safety?.size_bytes, locale);
   const hasSafetyMetadata = Boolean(safetySize || safety?.sha256);
   const hasDetails = hasSafetyMetadata;
   const isRendered = isPreviewOpen && !disableMediaInteraction;
-  const safetyLabel = t(ATTACHMENT_LOCALE, "attachment.safety.badge");
-  const viewSafetyDetailsLabel = t(
-    ATTACHMENT_LOCALE,
-    "attachment.safety.viewDetails"
-  );
-  const hideSafetyDetailsLabel = t(
-    ATTACHMENT_LOCALE,
-    "attachment.safety.hideDetails"
-  );
+  const safetyLabel = t(locale, "attachment.safety.badge");
+  const viewSafetyDetailsLabel = t(locale, "attachment.safety.viewDetails");
+  const hideSafetyDetailsLabel = t(locale, "attachment.safety.hideDetails");
   const { renderType, fileName, label, canRender, Icon } = useMemo(() => {
     const nextRenderType = getAttachmentRenderType(mimeType, attachmentUrl);
     const fileInfo = getFileInfoFromUrl(attachmentUrl);
@@ -94,7 +87,7 @@ export default function DropAttachmentDisplay({
     const nextFileName =
       providedFileName ??
       resolveAttachmentFileName(fileInfo, fallbackExtension);
-    const nextLabel = getAttachmentLabel(nextRenderType);
+    const nextLabel = getAttachmentLabel(nextRenderType, locale);
     const nextCanRender =
       safeAttachmentUrl !== null &&
       ((nextRenderType === "pdf" &&
@@ -108,7 +101,7 @@ export default function DropAttachmentDisplay({
       canRender: nextCanRender,
       Icon: NextIcon,
     };
-  }, [attachmentUrl, mimeType, providedFileName, safeAttachmentUrl]);
+  }, [attachmentUrl, locale, mimeType, providedFileName, safeAttachmentUrl]);
 
   useEffect(
     () => () => {
@@ -136,7 +129,7 @@ export default function DropAttachmentDisplay({
     }
 
     setIsDownloading(true);
-    setDownloadError(null);
+    setDownloadFailed(false);
     const controller = new AbortController();
     downloadAbortRef.current = controller;
     const timeoutId = globalThis.window.setTimeout(() => {
@@ -184,7 +177,7 @@ export default function DropAttachmentDisplay({
       console.error("Failed to download attachment", error);
 
       if (isCapacitor) {
-        setDownloadError(t(locale, "dropMedia.attachmentDownloadFailed"));
+        setDownloadFailed(true);
         return;
       }
 
@@ -229,7 +222,7 @@ export default function DropAttachmentDisplay({
   const handleToggleMoreMenu = () => {
     if (!isMoreMenuOpen) {
       setCopiedLink(false);
-      setDownloadError(null);
+      setDownloadFailed(false);
     }
     setIsMoreMenuOpen((current) => !current);
   };
@@ -316,14 +309,14 @@ export default function DropAttachmentDisplay({
                 copiedLink={copiedLink}
                 isDownloading={isDownloading}
                 downloadLabel={t(
-                  ATTACHMENT_LOCALE,
+                  locale,
                   // The phone apps hand the file to the system share panel,
                   // unless they save to the device and offer Share as well.
                   isCapacitor && !canSaveToDevice
                     ? "media.saveOrShare"
                     : "media.download"
                 )}
-                shareLabel={t(ATTACHMENT_LOCALE, "saveToDevice.share")}
+                shareLabel={t(locale, "saveToDevice.share")}
                 buttonRef={moreButtonRef}
                 onToggle={handleToggleMoreMenu}
                 onToggleDetails={handleToggleDetails}
@@ -340,12 +333,12 @@ export default function DropAttachmentDisplay({
           <div className="tw-rounded-b-lg tw-border tw-border-t-0 tw-border-solid tw-border-iron-700 tw-bg-iron-950">
             <div className="tw-p-4">
               <div className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
-                {t(ATTACHMENT_LOCALE, "attachment.safety.heading")}
+                {t(locale, "attachment.safety.heading")}
               </div>
               <div className="tw-mt-2 tw-flex tw-flex-wrap tw-gap-2">
                 {safetySize && (
                   <span className="tw-rounded-md tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900 tw-px-2 tw-py-1 tw-text-xs tw-text-iron-200">
-                    {t(ATTACHMENT_LOCALE, "attachment.safety.size", {
+                    {t(locale, "attachment.safety.size", {
                       size: safetySize,
                     })}
                   </span>
@@ -353,7 +346,7 @@ export default function DropAttachmentDisplay({
                 {safety?.sha256 && (
                   <span className="tw-max-w-full tw-rounded-md tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900 tw-px-2 tw-py-1 tw-font-mono tw-text-xs tw-text-iron-200">
                     <span className="tw-text-iron-500">
-                      {t(ATTACHMENT_LOCALE, "attachment.safety.sha256")}{" "}
+                      {t(locale, "attachment.safety.sha256")}{" "}
                     </span>
                     <span className="tw-break-all">{safety.sha256}</span>
                   </span>
@@ -363,9 +356,9 @@ export default function DropAttachmentDisplay({
           </div>
         )}
       </AnimatedAttachmentPanel>
-      {downloadError && (
+      {downloadFailed && (
         <div className="tw-mt-1.5 tw-text-xs tw-font-medium tw-text-error">
-          {downloadError}
+          {t(locale, "dropMedia.attachmentPreview.downloadFailed")}
         </div>
       )}
       <AnimatedAttachmentPanel

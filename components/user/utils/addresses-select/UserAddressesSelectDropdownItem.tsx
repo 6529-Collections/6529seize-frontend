@@ -3,6 +3,7 @@ import type { ApiWallet } from "@/generated/models/ApiWallet";
 import { openUrlInNewTab } from "@/helpers/open-url.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-identity-statements";
 import { useCopyToClipboard } from "react-use";
 
 export default function UserAddressesSelectDropdownItem({

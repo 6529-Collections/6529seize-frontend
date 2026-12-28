@@ -185,10 +185,44 @@ it("keeps the page open with an empty state after the last removal", async () =>
   await waitFor(() => expect(remove).toBeEnabled());
   fireEvent.click(remove);
   await screen.findByRole("heading", { name: "No bookmarks yet" });
-  expect(
-    screen.getByRole("heading", { name: /^Bookmarks$/ })
-  ).toHaveFocus();
+  expect(screen.getByRole("heading", { name: /^Bookmarks$/ })).toHaveFocus();
 });
+it("announces pagination with the existing bookmark status and preserves saved cards on failure", async () => {
+  let rejectNext!: (error: Error) => void;
+  const nextPage = new Promise<never>((_resolve, reject) => {
+    rejectNext = reject;
+  });
+  jest
+    .mocked(fetchBookmarks)
+    .mockResolvedValueOnce({
+      count: 2,
+      page: 1,
+      next: true,
+      data: [
+        { id: "drop-1", serial_no: 12, wave: { id: "wave-1" } },
+      ] as ApiDrop[],
+    })
+    .mockReturnValueOnce(nextPage);
+  render(<BookmarksPage />, { wrapper: Wrapper });
+  const more = await screen.findByRole("button", { name: "Load more" });
+  const status = screen.getByRole("status");
+  expect(status).toHaveTextContent("Your bookmarks are ready.");
+  fireEvent.click(more);
+  await waitFor(() => expect(status).toHaveTextContent("Loading bookmarks…"));
+  expect(more).toBeDisabled();
+  expect(more).toHaveAttribute("aria-busy", "true");
+
+  rejectNext(new Error("offline"));
+  const retry = await screen.findByRole("button", { name: "Retry" });
+  expect(retry).toBeEnabled();
+  expect(retry).toHaveAttribute("aria-busy", "false");
+  expect(screen.getByRole("status")).toBe(status);
+  expect(status).toHaveTextContent(
+    "Couldn't load bookmarks. Please try again."
+  );
+  expect(screen.getByText("drop-1")).toBeInTheDocument();
+});
+
 it("does not fetch private data while signed out", async () => {
   mockOwner = null;
   jest.mocked(fetchBookmarkStatus).mockClear();
@@ -240,9 +274,7 @@ it("keeps the menu visible when removing one of multiple saved messages", async 
   await waitFor(() =>
     expect(screen.queryByText("drop-1")).not.toBeInTheDocument()
   );
-  expect(
-    screen.getByRole("link", { name: /^Bookmarks$/ })
-  ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /^Bookmarks$/ })).toBeInTheDocument();
   expect(screen.getByText("drop-2")).toBeInTheDocument();
 });
 

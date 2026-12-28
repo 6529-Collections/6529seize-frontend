@@ -70,6 +70,10 @@ For `Approve` decisions:
 
 ## Edge Cases
 
+- Enter an hour from 1 to 12 and minutes from 0 to 59. Check AM or PM.
+  If you leave a field blank or enter a time outside the allowed range,
+  the field returns to the last valid value when you leave it. Retyping
+  the hour or minutes keeps the selected date.
 - `Submissions Open` cannot be set in the past; past picks are pushed to
   current time.
 - If voting start moves forward, first winners announcement can auto-shift so

@@ -73,6 +73,9 @@
     max-width: var(--layout-max);
     margin-inline: auto;
   }
+  html[dir="rtl"] .layout-root {
+    --rail-direction: -1;
+  }
   .layout-root[data-mobile="true"] {
     --layout-margin: 0px;
     --left-rail: 0px;
@@ -85,16 +88,23 @@
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
   .layout-main[data-mobile="false"][data-narrow="false"] {
-    padding-left: var(--sidebar-width);
+    padding-inline-start: var(--sidebar-width);
   }
   .layout-main[data-mobile="false"][data-narrow="true"] {
-    padding-left: var(--collapsed-width);
+    padding-inline-start: var(--collapsed-width);
   }
   .layout-main[data-offcanvas="true"][data-mobile="true"][data-right-open="false"] {
-    transform: translateX(var(--sidebar-width));
+    transform: translateX(
+      calc(var(--rail-direction, 1) * var(--sidebar-width))
+    );
   }
   .layout-main[data-offcanvas="true"][data-mobile="false"][data-narrow="true"][data-right-open="false"] {
-    transform: translateX(calc(var(--expanded-width) - var(--collapsed-width)));
+    transform: translateX(
+      calc(
+        var(--rail-direction, 1) *
+          (var(--expanded-width) - var(--collapsed-width))
+      )
+    );
   }
   .layout-main[data-offcanvas="true"][data-mobile="true"],
   .layout-main[data-offcanvas="true"][data-mobile="false"][data-narrow="true"] {

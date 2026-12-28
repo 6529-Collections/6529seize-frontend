@@ -10,14 +10,19 @@ import type { ProfileActivityLogProxyActionChanged } from "@/entities/IProfile";
 import ProfileActivityLogItemAction from "./utils/ProfileActivityLogItemAction";
 import { USER_PAGE_TAB_IDS } from "@/components/user/layout/userTabs.config";
 import CommonProfileLink from "@/components/user/utils/CommonProfileLink";
-import { PROFILE_PROXY_ACTION_LABELS } from "@/entities/IProxy";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
+import "@/i18n/namespaces/profile-display";
+import { getProxyActionLabel } from "./ProfileActivityLogProxyAction";
+import { formatDate, formatNumber } from "@/i18n/format";
 
 export default function ProfileActivityLogProxyActionChange({
   log,
 }: {
   readonly log: ProfileActivityLogProxyActionChanged;
 }) {
+  const locale = useBrowserLocale();
   const searchParams = useSearchParams();
   const handleOrWallet = log.target_profile_handle ?? "";
   const isCurrentUser =
@@ -39,11 +44,16 @@ export default function ProfileActivityLogProxyActionChange({
   const getChangeParamValue = () => {
     if (log.contents.end_time !== undefined) {
       return log.contents.end_time
-        ? new Date(log.contents.end_time).toLocaleString()
-        : "indefinite";
+        ? formatDate(locale, log.contents.end_time, {
+            dateStyle: "short",
+            timeStyle: "medium",
+          })
+        : t(locale, "profileDisplay.activity.indefinite");
     }
     if (log.contents.credit_amount !== undefined) {
-      return formatNumberWithCommas(log.contents.credit_amount);
+      return formatNumber(locale, log.contents.credit_amount, {
+        maximumFractionDigits: 20,
+      });
     }
     return "";
   };
@@ -61,7 +71,7 @@ export default function ProfileActivityLogProxyActionChange({
       <span
         className={`tw-whitespace-nowrap tw-text-sm tw-font-medium tw-text-iron-300 lg:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
       >
-        {PROFILE_PROXY_ACTION_LABELS[log.contents.type]}
+        {getProxyActionLabel(locale, log.contents.type)}
       </span>
       <ProfileActivityLogItemAction action={getChangedParamName()} />
       <span

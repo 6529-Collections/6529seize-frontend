@@ -9,6 +9,7 @@ import {
 } from "@reown/appkit/react";
 import { useEffect } from "react";
 import { isSafeWalletInfo } from "@/utils/wallet-detection";
+import AppKitModalAccessibility from "./AppKitModalAccessibility";
 import { useAppKitModalBridgeStore } from "./appKitModalBridgeStoreContext";
 
 /** Mirrors AppKit modal and account state into the bridge store. */
@@ -42,5 +43,7 @@ export default function AppKitModalHooks() {
     store.setState({ isOpen, walletName, walletIcon, isSafeWallet });
   }, [isOpen, isSafeWallet, store, walletIcon, walletName]);
 
-  return null;
+  return isOpen ? (
+    <AppKitModalAccessibility opener={store.getOpener()} />
+  ) : null;
 }

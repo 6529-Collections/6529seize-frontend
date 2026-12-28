@@ -12,7 +12,7 @@ import { OP_VOTE_SET } from "@/lib/chain-identity/identityOps";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { formatDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
-import "@/i18n/namespaces/chain-identity";
+import "@/i18n/namespaces/identity-signing";
 import { draftOperation } from "@/lib/chain-identity/operation";
 import { moneyRulesOf } from "@/lib/chain-identity/feePayer";
 import {
@@ -35,6 +35,9 @@ import {
 import { walletSigner } from "@/lib/chain-identity/signers";
 import { formatFake6529 } from "./chainAmount";
 import ChainActionStatus from "./ChainActionStatus";
+import ProfileControlSection, {
+  CONTROL_BUTTON_CLASS,
+} from "./ProfileControlSection";
 import { ChainSection } from "./chainIdentityUi";
 import { useChainRuleVersion } from "./chainRuleVersion";
 import { mayStillGoIn, useChainAction } from "./useChainAction";
@@ -58,6 +61,7 @@ export default function ChainIdentitySession({
   sessionKey,
   pendingKey,
   note,
+  profileControl = false,
   onChanged,
 }: {
   readonly wallet: Hex;
@@ -68,6 +72,7 @@ export default function ChainIdentitySession({
   readonly pendingKey?: PendingSessionKey | null | undefined;
   /** A line under the heading: on the identity page, the wallet that signs. */
   readonly note?: ReactNode;
+  readonly profileControl?: boolean;
   readonly onChanged: () => void;
 }) {
   const locale = useBrowserLocale();
@@ -100,10 +105,11 @@ export default function ChainIdentitySession({
     { onMove: onChanged, wallet }
   );
   // A new key waiting for its grant: nothing more to give until then.
+  const messageClass = profileControl
+    ? "tw-mb-4 tw-mt-0 tw-text-sm tw-leading-6 tw-text-iron-300"
+    : "tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300";
   const pendingNote = pendingKey ? (
-    <p className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300">
-      {t(locale, "chainIdentity.session.pending")}
-    </p>
+    <p className={messageClass}>{t(locale, "chainIdentity.session.pending")}</p>
   ) : null;
 
   const enable = () => {
@@ -159,106 +165,145 @@ export default function ChainIdentitySession({
     });
   };
 
-  if (supported.data === false) {
-    return (
-      <ChainSection
-        id="chain-identity-session"
-        heading={t(locale, "chainIdentity.session.heading")}
-        note={note}
-        body={t(locale, "chainIdentity.session.unsupported")}
-      />
-    );
-  }
+  const id = "chain-identity-session";
+  const heading = t(locale, "chainIdentity.session.heading");
+  const unsupported = supported.data === false;
+  const date = sessionKey
+    ? formatDate(locale, sessionKey.expiresAtMs, { dateStyle: "medium" })
+    : null;
+  const days = SESSION_LIFETIME_DAYS;
+  const supportMessage = t(locale, "chainIdentity.session.unsupported");
 
-  if (sessionKey) {
-    // A key enrolled before votes reached the 6529 Network can't sign them;
-    // a new grant for a new key adds them.
-    const needsVotes =
-      chainWavesActive &&
-      keyLacksVotes &&
-      chainRunsVotes.data === true &&
-      !pendingKey;
-    return (
-      <ChainSection
-        id="chain-identity-session"
-        heading={t(locale, "chainIdentity.session.heading")}
-        note={note}
-        body={t(locale, "chainIdentity.session.onBody", {
-          date: formatDate(locale, sessionKey.expiresAtMs, {
-            dateStyle: "medium",
-          }),
-        })}
-      >
-        {pendingNote}
-        {needsVotes && (
-          <>
-            <p className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300">
-              {t(locale, "wavesMove.session.votesMissing")}
-            </p>
-            <Button
-              variant="primary"
-              size="md"
-              className="tw-mb-3 tw-mr-3"
-              disabled={action.busy || action.state.kind === "confirm"}
-              onClick={enable}
-            >
-              {t(locale, "wavesMove.session.addVotes")}
-            </Button>
-          </>
-        )}
+  // A key enrolled before votes reached the 6529 Network can't sign them.
+  // A new grant for a new key adds them.
+  const needsVotes =
+    chainWavesActive &&
+    keyLacksVotes &&
+    chainRunsVotes.data === true &&
+    !pendingKey;
+  const disabled = action.busy || action.state.kind === "confirm";
+  const buttonClass = profileControl ? CONTROL_BUTTON_CLASS : undefined;
+  const buttons = sessionKey ? (
+    <>
+      {needsVotes && (
         <Button
-          variant="secondary"
+          variant="primary"
           size="md"
-          disabled={action.busy || action.state.kind === "confirm"}
-          onClick={() => disable(sessionKey)}
+          className={profileControl ? CONTROL_BUTTON_CLASS : "tw-mb-3 tw-mr-3"}
+          disabled={disabled}
+          onClick={enable}
         >
-          {t(locale, "chainIdentity.session.disable")}
+          {t(locale, "wavesMove.session.addVotes")}
         </Button>
-        <ChainActionStatus
-          state={action.state}
-          onConfirm={() => void action.confirm()}
-          onCancel={action.cancel}
-        />
-      </ChainSection>
-    );
-  }
-
-  return (
-    <ChainSection
-      id="chain-identity-session"
-      heading={t(locale, "chainIdentity.session.heading")}
-      note={note}
-      body={t(locale, "chainIdentity.session.offBody", {
-        days: SESSION_LIFETIME_DAYS,
-      })}
-    >
+      )}
+      <Button
+        variant="secondary"
+        size="md"
+        className={buttonClass}
+        disabled={disabled}
+        onClick={() => disable(sessionKey)}
+      >
+        {t(locale, "chainIdentity.session.disable")}
+      </Button>
+    </>
+  ) : (
+    !pendingKey &&
+    !mayStillGoIn(action.state) && (
+      <Button
+        variant="primary"
+        size="md"
+        className={buttonClass}
+        disabled={disabled || supported.data !== true}
+        onClick={enable}
+      >
+        {t(locale, "chainIdentity.session.enable")}
+      </Button>
+    )
+  );
+  const messages = (
+    <>
       {pendingNote}
-      {plan && (
-        <p className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300">
+      {needsVotes && (
+        <p className={messageClass}>
+          {t(locale, "wavesMove.session.votesMissing")}
+        </p>
+      )}
+      {!sessionKey && plan && (
+        <p className={messageClass}>
           {t(locale, budgetKey, {
             amount: formatFake6529(locale, plan.feeBudget, true),
           })}
         </p>
       )}
-      {!pendingKey && !mayStillGoIn(action.state) && (
-        <Button
-          variant="primary"
-          size="md"
-          disabled={
-            action.busy ||
-            action.state.kind === "confirm" ||
-            supported.data !== true
-          }
-          onClick={enable}
-        >
-          {t(locale, "chainIdentity.session.enable")}
-        </Button>
-      )}
-      <ChainActionStatus
-        state={action.state}
-        onConfirm={() => void action.confirm()}
-        onCancel={action.cancel}
-      />
-    </ChainSection>
+    </>
+  );
+  const status = (
+    <ChainActionStatus
+      state={action.state}
+      onConfirm={() => void action.confirm()}
+      onCancel={action.cancel}
+    />
+  );
+  if (!profileControl) {
+    const body =
+      date === null
+        ? t(locale, "chainIdentity.session.offBody", { days })
+        : t(locale, "chainIdentity.session.onBody", { date });
+    return (
+      <ChainSection
+        id={id}
+        heading={heading}
+        note={note}
+        body={unsupported ? supportMessage : body}
+      >
+        {unsupported ? null : (
+          <>
+            {messages}
+            {buttons}
+            {status}
+          </>
+        )}
+      </ChainSection>
+    );
+  }
+  return (
+    <ProfileControlSection id={id} heading={heading} note={note}>
+      <div className="tw-relative tw-flex tw-flex-1 tw-flex-col tw-overflow-hidden tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-5 sm:tw-p-7">
+        <div
+          aria-hidden="true"
+          className="tw-pointer-events-none tw-absolute -tw-top-24 tw-right-[5%] tw-size-80 tw-bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.05),transparent_70%)] @4xl/tools:-tw-top-32 @4xl/tools:tw-right-[20%] @4xl/tools:tw-size-[28rem]"
+        />
+        <div className="tw-relative tw-flex tw-flex-1 tw-flex-col tw-items-start">
+          {unsupported ? (
+            <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
+              {supportMessage}
+            </p>
+          ) : (
+            <>
+              <p className="tw-m-0 tw-max-w-[34ch] tw-text-balance tw-text-xl tw-font-semibold tw-leading-7 tw-tracking-tight tw-text-iron-100">
+                {date === null
+                  ? t(locale, "chainIdentity.session.offLead", { days })
+                  : t(locale, "chainIdentity.session.onLead", { date })}
+              </p>
+              <p className="tw-mb-6 tw-mt-2 tw-max-w-[62ch] tw-text-pretty tw-text-sm tw-leading-6 tw-text-iron-400">
+                {t(
+                  locale,
+                  date === null
+                    ? "chainIdentity.session.offRest"
+                    : "chainIdentity.session.onRest"
+                )}
+              </p>
+              {messages}
+              {buttons !== false && (
+                <div className="tw-mt-auto tw-flex tw-max-w-full tw-flex-wrap tw-gap-2">
+                  {buttons}
+                </div>
+              )}
+              <div className="tw-w-full">{status}</div>
+            </>
+          )}
+        </div>
+      </div>
+    </ProfileControlSection>
   );
 }

@@ -1,5 +1,8 @@
 import LatestDropNextMintPanel from "@/components/home/now-minting/LatestDropNextMintPanel";
 import LatestDropNextMintSection from "@/components/home/now-minting/LatestDropNextMintSection";
+import { getMintTimelineDetails } from "@/components/meme-calendar/meme-calendar.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { MESSAGE_LOCALES } from "@/i18n/locales";
 import type { ApiDropV2View } from "@/services/api/drop-v2-view.types";
 import { render, screen } from "@testing-library/react";
 
@@ -9,7 +12,7 @@ jest.mock("@/hooks/useDeviceInfo", () => ({
 }));
 
 jest.mock("@/hooks/useBrowserLocale", () => ({
-  useBrowserLocale: () => "en-US",
+  useBrowserLocale: jest.fn(() => "en-US"),
 }));
 
 jest.mock("@/components/home/now-minting/LatestDropNextMintSubscribe", () => ({
@@ -25,6 +28,17 @@ jest.mock("@/components/home/now-minting/LatestDropAllowlistStatus", () => ({
     <div data-testid="allowlist-status" data-token-id={tokenId} />
   ),
 }));
+
+jest.mock(
+  "@/components/waves/memes/collaborations/MemeCollaboratorIdentity",
+  () => ({
+    MemeCollaboratorIdentity: ({
+      collaborator,
+    }: {
+      readonly collaborator: { readonly handle: string };
+    }) => <span>{collaborator.handle}</span>,
+  })
+);
 
 jest.mock("next/image", () => ({
   __esModule: true,
@@ -105,6 +119,42 @@ it.each([
     expect(column).toHaveAttribute("data-home-artwork-is-image", isImage);
   }
 );
+
+describe("Next Drop mint date", () => {
+  const mint = getMintTimelineDetails(488).instantUtc;
+  const localMintDate = (locale: string) =>
+    new Intl.DateTimeFormat(locale, {
+      weekday: "short",
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(mint);
+
+  afterEach(() => {
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
+  });
+
+  it.each(MESSAGE_LOCALES)(
+    "keeps the same local mint instant and 24-hour time when switching to %s",
+    (locale) => {
+      const drop = createDrop(488);
+      const { rerender } = render(<LatestDropNextMintSection drop={drop} />);
+      jest.mocked(useBrowserLocale).mockReturnValue(locale);
+      rerender(<LatestDropNextMintSection drop={drop} />);
+
+      expect(screen.getByText(localMintDate(locale))).toBeInTheDocument();
+    }
+  );
+
+  it("prefers the upcoming Meme page locale over the browser locale", () => {
+    render(<LatestDropNextMintPanel drop={createDrop(488)} locale="de-DE" />);
+
+    expect(screen.getByText(localMintDate("de-DE"))).toBeInTheDocument();
+  });
+});
 
 describe("LatestDropNextMintSection", () => {
   it("links an explicitly mapped next drop to its Meme card", () => {
@@ -193,4 +243,27 @@ it("loads above-the-fold Next Drop media eagerly", () => {
     "data-load-strategy",
     "eager"
   );
+});
+
+it("keeps the mint panel available while optional collaborator credits load", async () => {
+  const drop = createDrop(488);
+  const { rerender } = render(<LatestDropNextMintSection drop={drop} />);
+  expect(screen.queryByRole("list", { name: "Collaborators" })).toBeNull();
+
+  rerender(
+    <LatestDropNextMintSection
+      drop={{
+        ...drop,
+        collaborators: [{ id: "id-1", handle: "artist2", display: "Artist 2" }],
+      }}
+    />
+  );
+
+  expect(screen.getByTestId("subscribe")).toHaveAttribute(
+    "data-token-id",
+    "488"
+  );
+  const credits = await screen.findByRole("list", { name: "Collaborators" });
+  expect(credits).toHaveTextContent("artist2");
+  expect(credits).toHaveClass("tw-flex-col");
 });

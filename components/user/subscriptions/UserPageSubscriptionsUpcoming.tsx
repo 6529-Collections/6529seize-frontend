@@ -33,6 +33,29 @@ function getFundingBoundaryMessageKey(
     : "subscriptions.coverage.fundedThrough";
 }
 
+function getUpcomingDescriptionKey({
+  details,
+  detailsError,
+  eligibilityBlocked,
+  error,
+}: {
+  readonly details: SubscriptionDetails | undefined;
+  readonly detailsError?: boolean | undefined;
+  readonly eligibilityBlocked?: boolean | undefined;
+  readonly error?: boolean | undefined;
+}): MessageKey {
+  if (
+    detailsError === true ||
+    (eligibilityBlocked === true && error === true)
+  ) {
+    return "subscriptions.details.unavailable";
+  }
+  if (!details) return "subscriptions.settings.loading";
+  return details.automatic === true
+    ? "subscriptions.mode.automaticDescription"
+    : "subscriptions.mode.manualDescription";
+}
+
 const UPCOMING_SKELETON_ROWS = ["first", "second", "third"] as const;
 
 export default function UserPageSubscriptionsUpcoming(
@@ -42,25 +65,16 @@ export default function UserPageSubscriptionsUpcoming(
     details: SubscriptionDetails | undefined;
     memes_subscriptions: NFTSubscription[];
     readonly: boolean;
-    refresh: () => void;
+    refresh: (scope?: "eligibility") => void;
     loading?: boolean | undefined;
+    eligibilityBlocked?: boolean | undefined;
     error?: boolean | undefined;
     detailsError?: boolean | undefined;
     referenceDate?: Date | undefined;
   }>
 ) {
   const locale = useBrowserLocale();
-  const modeDescription =
-    props.details?.automatic === true
-      ? "subscriptions.mode.automaticDescription"
-      : "subscriptions.mode.manualDescription";
-  const missingDetailsKey = props.detailsError
-    ? "subscriptions.details.unavailable"
-    : "subscriptions.settings.loading";
-  const description = t(
-    locale,
-    props.details ? modeDescription : missingDetailsKey
-  );
+  const description = t(locale, getUpcomingDescriptionKey(props));
   useScrollToHashOnMount("profile-subscriptions-upcoming", {
     focusId: "profile-subscriptions-upcoming-title",
   });
@@ -150,6 +164,7 @@ export default function UserPageSubscriptionsUpcoming(
                 eligibilityCount={
                   props.details?.subscription_eligibility_count ?? 1
                 }
+                eligibilityBlocked={props.eligibilityBlocked}
                 readonly={props.readonly}
                 refresh={props.refresh}
                 minting_today={mintingToday}

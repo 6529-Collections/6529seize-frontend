@@ -40,7 +40,7 @@
   "safeCollecting.roles.social.on6529NoSubscriptions": "Meldet sich an, stimmt ab, veröffentlicht Beiträge und mintet.",
   "safeCollecting.roles.old.name": "Alte Wallet",
   "safeCollecting.roles.old.temperature": "Optional",
-  "safeCollecting.roles.old.kind": "Eine kompromittierte oder offengelegte Adresse",
+  "safeCollecting.roles.old.kind": "Eine alte Adresse, die du als unsicher einstufst oder die öffentlich bekannt ist",
   "safeCollecting.roles.old.holds": "Ihren Verlauf",
   "safeCollecting.roles.old.connects": "Nichts. Du nutzt sie nicht mehr.",
   "safeCollecting.roles.old.on6529": "Bleibt konsolidiert, damit ihr TDH weiter zählt.",

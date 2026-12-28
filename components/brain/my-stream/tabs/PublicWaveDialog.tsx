@@ -230,6 +230,10 @@ function noticeLabel(
   switch (notice) {
     case "membershipInactive":
       return t(locale, "waves.streamControls.peer.membershipInactive");
+    case "accessDenied":
+      return t(locale, "waves.streamControls.peer.accessDenied");
+    case "clockMismatch":
+      return t(locale, "waves.streamControls.peer.clockMismatch");
     case "sessionEnded":
       return t(locale, "waves.streamControls.peer.sessionEnded");
     case "joinFailed":
@@ -306,6 +310,12 @@ export default function PublicWaveDialog(props: PublicWaveDialogProps) {
   const { phase, notice, peers } = state;
   const connected = canPost && (phase === "connected" || phase === "sending");
   const checking = phase === "checking";
+  const stoppedBeforeJoin =
+    phase === "offline" &&
+    canPost &&
+    !state.canLeave &&
+    notice === null &&
+    !state.deliveryUncertain;
   const status = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const logVisible = connected || (canPost && checking);
@@ -362,6 +372,11 @@ export default function PublicWaveDialog(props: PublicWaveDialogProps) {
           {phase === "paused" && canPost && (
             <p className="tw-m-0 tw-basis-full tw-leading-6">
               {t(locale, "waves.streamControls.peer.backgrounded")}
+            </p>
+          )}
+          {stoppedBeforeJoin && (
+            <p className="tw-m-0 tw-basis-full tw-leading-6">
+              {t(locale, "waves.streamControls.peer.verificationStopped")}
             </p>
           )}
         </div>

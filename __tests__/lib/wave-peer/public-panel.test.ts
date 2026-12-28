@@ -53,7 +53,10 @@ const mockDevice = (expires_at: number) => ({
   grant: { id: "saved", revoked_at: null, expires_at },
 });
 
-function install(background?: PeerAccount["background"]) {
+function install(
+  failure?: "clockMismatch" | "accessDenied" | null,
+  background?: PeerAccount["background"]
+) {
   const life = new AbortController();
   const owner: PeerAccount = {
     background,
@@ -75,8 +78,9 @@ function install(background?: PeerAccount["background"]) {
     validUntilMs: Date.now() + 50_000,
     size: 2,
   });
-  const observe = jest.fn(async () => view());
+  const observe = jest.fn(async () => (failure === undefined ? view() : null));
   const authority = {
+    failure,
     observe,
     close: mockStop,
     watch: (fn: () => void) => {
@@ -161,7 +165,7 @@ function backgroundFixture() {
   const detach = jest.fn();
   const watch = jest.fn((_onLoss: () => void) => detach);
   const reopen = jest.fn<PeerAccount | null, []>();
-  const panel = install({ watch, reopen });
+  const panel = install(undefined, { watch, reopen });
   reopen.mockReturnValue({
     ...panel.owner,
     signal: next.signal,
@@ -394,6 +398,32 @@ it("cancels the expiry wake when the user leaves during the signing margin", asy
   expect(panel.snapshot().phase).toBe("left");
   release();
 });
+
+it.each(["clockMismatch", "accessDenied", null] as const)(
+  "keeps Join closed and reports only a confirmed verification issue (%s)",
+  async (failure) => {
+    mockRead.mockResolvedValue(undefined);
+    const { panel, observe, sign, view, release } = install(failure);
+    await jest.advanceTimersByTimeAsync(4499);
+    expect(panel.snapshot()).toMatchObject({ phase: "pending", notice: null });
+    await jest.advanceTimersByTimeAsync(1);
+    expect(observe).toHaveBeenCalledTimes(4);
+    expect(panel.snapshot()).toMatchObject({
+      phase: "offline",
+      notice: failure,
+    });
+    expect(await panel.join()).toBe(false);
+    expect(sign).not.toHaveBeenCalled();
+    expect(mockAuthorize).not.toHaveBeenCalled();
+
+    observe.mockResolvedValueOnce(view());
+    panel.retry();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(panel.snapshot()).toMatchObject({ phase: "join", notice: null });
+    expect(sign).not.toHaveBeenCalled();
+    release();
+  }
+);
 
 it.each([0, 2])(
   "requires explicit withdrawal and rechecking for confirmed inactive membership (roster size %i)",

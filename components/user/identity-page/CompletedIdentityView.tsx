@@ -111,7 +111,7 @@ export default function CompletedIdentityView({
   const confirmed = read.finalized_height >= read.created_height;
   const block = formatInteger(locale, read.height);
   return (
-    <main
+    <div
       className="tailwind-scope tw-mx-auto tw-w-full tw-min-w-0 tw-max-w-3xl tw-space-y-6 tw-px-4 tw-py-8 tw-text-iron-100 sm:tw-px-8"
       data-completed-identity=""
     >
@@ -192,6 +192,6 @@ export default function CompletedIdentityView({
           )}
         </>
       )}
-    </main>
+    </div>
   );
 }

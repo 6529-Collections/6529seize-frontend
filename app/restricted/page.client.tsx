@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { useSetTitle } from "@/contexts/TitleContext";
 import { getStagingAuth } from "@/services/auth/auth.utils";
@@ -7,10 +9,16 @@ import styles from "@/styles/Home.module.css";
 import { useEffect, useState } from "react";
 import { LoginImage } from "../access/page.client";
 
+interface AccessNotice {
+  readonly restricted: boolean;
+  readonly country: string | undefined;
+}
+
 export default function RestrictedPage() {
-  useSetTitle("Restricted");
+  const locale = useBrowserLocale();
+  useSetTitle(t(locale, "interface.restrictedPageTitle"));
   const [image, setImage] = useState<string | undefined>();
-  const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState<AccessNotice>();
 
   useEffect(() => {
     if (!image) {
@@ -26,24 +34,33 @@ export default function RestrictedPage() {
             if (response.image) {
               setImage(response.image);
             }
-            if (r.status === 403) {
-              const country = response.country;
-              const msg = `Access from your country ${
-                country ? "(" + country + ") " : ""
-              }is restricted`;
-              setMessage(msg);
-            } else {
-              setMessage("Go to 6529.io");
-            }
+            setNotice({
+              restricted: r.status === 403,
+              country: response.country,
+            });
           }
         );
       });
     }
   }, [image]);
 
+  let message = "";
+  if (notice?.restricted) {
+    message = notice.country
+      ? t(locale, "interface.restrictedCountry", { country: notice.country })
+      : t(locale, "interface.restrictedAccess");
+  } else if (notice) {
+    message = t(locale, "interface.restrictedGoHome");
+  }
+
   return (
-    <main className={styles["login"]}>
-      {image && <LoginImage image={image} alt="access" />}
+    <div className={styles["login"]}>
+      {image && (
+        <LoginImage
+          image={image}
+          alt={t(locale, "interface.restrictedAccessAlt")}
+        />
+      )}
       <div className={styles["loginPrompt"]}>
         <input
           disabled
@@ -52,6 +69,6 @@ export default function RestrictedPage() {
           value={message}
         />
       </div>
-    </main>
+    </div>
   );
 }

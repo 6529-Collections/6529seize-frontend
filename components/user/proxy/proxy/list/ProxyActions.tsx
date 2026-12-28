@@ -22,7 +22,7 @@ export default function ProxyActions({
     (a, b) => getActionDisplayOrder(a) - getActionDisplayOrder(b)
   );
   return (
-    <div className="tw-flex tw-flex-col tw-gap-2">
+    <>
       {orderedActions.map((action) => (
         <ProxyActionRow
           key={action.id}
@@ -32,6 +32,6 @@ export default function ProxyActions({
           isSelf={isSelf}
         />
       ))}
-    </div>
+    </>
   );
 }

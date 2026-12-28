@@ -18,11 +18,6 @@ jest.mock("@/hooks/useBrowserLocale", () => ({
 
 // Mock dependencies
 jest.mock("@/helpers/Helpers", () => ({
-  formatNumberWithCommas: jest.fn((num) =>
-    num >= 1000
-      ? `${Math.floor(num / 1000)},${(num % 1000).toString().padStart(3, "0")}`
-      : num.toString()
-  ),
   getTimeAgoShort: jest.fn(() => "5m"),
 }));
 
@@ -416,20 +411,20 @@ describe("WaveLeaderboardRightSidebarActivityLog", () => {
     expect(screen.getByText("1,000 TDH")).toBeInTheDocument();
   });
 
-  it("formats numbers with commas in vote display", () => {
-    const { formatNumberWithCommas } = require("@/helpers/Helpers");
-    formatNumberWithCommas.mockReturnValue("1,000");
-
-    const largeVoteLog = {
-      ...mockLog,
-      contents: { oldVote: 1000, newVote: 1500 },
-    };
-
-    renderComponent({ log: largeVoteLog });
-
-    expect(formatNumberWithCommas).toHaveBeenCalledWith(1000);
-    expect(formatNumberWithCommas).toHaveBeenCalledWith(1500);
-  });
+  it.each([
+    ["en-US", "1,000 →", "1,500 Rep"],
+    ["de-DE", "1.000 →", "1.500 Rep"],
+  ] as const)(
+    "renders the old and new votes in %s",
+    (locale, previous, next) => {
+      jest.mocked(useBrowserLocale).mockReturnValue(locale);
+      renderComponent({
+        log: { ...mockLog, contents: { oldVote: 1000, newVote: 1500 } },
+      });
+      expect(screen.getByText(previous)).toBeInTheDocument();
+      expect(screen.getByText(next)).toBeInTheDocument();
+    }
+  );
 
   it("applies correct styling classes to vote elements", () => {
     renderComponent();

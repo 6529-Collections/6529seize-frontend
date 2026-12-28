@@ -1,7 +1,10 @@
 "use client";
-
+import {
+  useMuseumLabel,
+  type LabelText,
+} from "@/components/museum/catalogue/MuseumLanguage";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useEffect, useRef } from "react";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import {
@@ -101,8 +104,6 @@ function drawScaled(
   return true;
 }
 
-const locale = DEFAULT_LOCALE;
-
 type Job = Readonly<{ run: () => void; element: Element }>;
 const queue: Job[] = [];
 let scheduled = false;
@@ -152,7 +153,7 @@ function enqueue(job: Job): () => void {
 interface SquiggleImageProps {
   readonly hash: string;
   /** What the picture shows, for screen readers. */
-  readonly label: string;
+  readonly label: string | LabelText;
   /** The script's background grey, by its index in the space-bar cycle. */
   readonly backgroundIndex?: number;
   /** How far the colour has run (the script's `index`). */
@@ -172,13 +173,16 @@ interface SquiggleImageProps {
  */
 export function SquiggleImage({
   hash,
-  label,
+  label: labelText,
   backgroundIndex = 0,
   colourOffset = 0,
   stages,
   lazy = false,
   className = "",
 }: SquiggleImageProps) {
+  const label = useMuseumLabel(labelText);
+  const locale = useBrowserLocale();
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const markerRef = useRef<HTMLSpanElement>(null);
 

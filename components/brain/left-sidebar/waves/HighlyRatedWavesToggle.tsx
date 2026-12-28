@@ -121,6 +121,7 @@ export function buildHighlyRatedWavePreviewItems({
       }
 
       event.preventDefault();
+      if (!isDirectMessage && wave.id === activeWaveId) return;
       handleHover(wave.id);
       const nextWaveId = wave.id === activeWaveId ? null : wave.id;
       if (nextWaveId !== null) {

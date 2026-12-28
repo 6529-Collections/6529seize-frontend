@@ -23,9 +23,9 @@ import WaveHeaderTrustStats from "./WaveHeaderTrustStats";
 import WaveHeaderShareButton from "./WaveHeaderShareButton";
 import LocalDateTime from "@/components/utils/time/LocalDateTime";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import type { MessageLocale } from "@/i18n/locales";
+import { selectCountKey } from "@/i18n/count-key";
 import { formatInteger } from "@/i18n/format";
-import { t, type MessageKey } from "@/i18n/messages";
+import { t } from "@/i18n/messages";
 
 /** A plain banner colour of the author, if there is an author. */
 const getAuthorBannerColor = (
@@ -33,16 +33,6 @@ const getAuthorBannerColor = (
   field: "banner1_color" | "banner2_color",
   fallback: string
 ): string => getSafeCssColor(author?.[field]) ?? fallback;
-
-const getPostLabelMessageKey = (
-  locale: MessageLocale,
-  count: number
-): MessageKey => {
-  const pluralCategory = new Intl.PluralRules(locale).select(count);
-  return pluralCategory === "one"
-    ? "waves.header.postLabel.one"
-    : "waves.header.postLabel.other";
-};
 
 interface WaveHeaderProps {
   readonly wave: ApiWave;
@@ -109,7 +99,11 @@ export default function WaveHeader({
   const postsCount = formatInteger(locale, wave.metrics.drops_count);
   const postsCountLabel = t(
     locale,
-    getPostLabelMessageKey(locale, wave.metrics.drops_count)
+    selectCountKey(locale, wave.metrics.drops_count, {
+      one: "waves.header.postLabel.one",
+      few: "waves.header.postLabel.few",
+      other: "waves.header.postLabel.other",
+    })
   );
 
   return (

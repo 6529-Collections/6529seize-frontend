@@ -1,7 +1,7 @@
 import type { ApiCreateWaveMetadataRequest } from "@/generated/models/ApiCreateWaveMetadataRequest";
 import type { ApiWaveMetadata } from "@/generated/models/ApiWaveMetadata";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type {
   CreateWaveApproveDisplayConfig,
@@ -482,23 +482,16 @@ export const getWaveCustomRulesMetadataUpdate = ({
 };
 
 export const getDefaultWaveSubmissionButtonLabel = (
-  submissionExperience: WaveSubmissionExperience
+  submissionExperience: WaveSubmissionExperience,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string => {
   switch (submissionExperience) {
     case WaveSubmissionExperience.QUORUM_PROPOSAL:
-      return t(
-        DEFAULT_LOCALE,
-        "waves.submissionButtonLabel.defaultCreateProposal"
-      );
+      return t(locale, "waves.submissionButtonLabel.defaultCreateProposal");
     case WaveSubmissionExperience.CURATION_LEGACY:
-      return t(DEFAULT_LOCALE, "waves.submissionButtonLabel.defaultDropArt");
-    case WaveSubmissionExperience.MEMES_LEGACY:
-      return t(DEFAULT_LOCALE, "waves.submissionButtonLabel.defaultDrop");
-    case WaveSubmissionExperience.DEFAULT:
-    case WaveSubmissionExperience.IDENTITY:
-      return t(DEFAULT_LOCALE, "waves.submissionButtonLabel.defaultDrop");
+      return t(locale, "waves.submissionButtonLabel.defaultDropArt");
     default:
-      return t(DEFAULT_LOCALE, "waves.submissionButtonLabel.defaultDrop");
+      return t(locale, "waves.submissionButtonLabel.defaultDrop");
   }
 };
 
@@ -516,14 +509,16 @@ export const getWaveSubmissionButtonLabelOverrideFromMetadata = (
 };
 
 export const getWaveSubmissionButtonLabelFromMetadata = ({
+  locale = DEFAULT_LOCALE,
   metadata,
   submissionExperience,
 }: {
+  readonly locale?: MessageLocale;
   readonly metadata: readonly ApiWaveMetadata[] | null | undefined;
   readonly submissionExperience: WaveSubmissionExperience;
 }): string =>
   getWaveSubmissionButtonLabelOverrideFromMetadata(metadata) ??
-  getDefaultWaveSubmissionButtonLabel(submissionExperience);
+  getDefaultWaveSubmissionButtonLabel(submissionExperience, locale);
 
 export const getWaveSubmissionButtonLabelMetadataDraft = (
   metadata: readonly ApiWaveMetadata[] | null | undefined

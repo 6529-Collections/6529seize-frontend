@@ -20,7 +20,6 @@ import {
   normalizeGroupNftOwnerships,
   withDefaultGroupNftOwnershipMatchMode,
 } from "@/helpers/groups/group-nft-ownership";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import GroupCreateNftsSelect from "./GroupCreateNftsSelect";
 import GroupCreateNftsSelected from "./GroupCreateNftsSelected";
@@ -114,7 +113,7 @@ export default function GroupCreateNfts({
           {t(locale, "network.groupFilter.nfts")}
         </p>
         <p className={GROUP_CREATE_DESCRIPTION_STYLES}>
-          {t(DEFAULT_LOCALE, "groups.nftOwnership.description")}
+          {t(locale, "groups.nftOwnership.description")}
         </p>
       </div>
       <div className="tw-mt-4">

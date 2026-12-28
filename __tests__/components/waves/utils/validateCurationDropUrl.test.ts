@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import {
   normalizeCurationDropInput,
   validateCurationDropInput,
@@ -7,6 +8,20 @@ describe("validateCurationDropInput", () => {
   const contract = "0x1234567890abcdef1234567890abcdef12345678";
   const id = "123";
   const user = "artist_99";
+
+  it("localizes invalid input without changing accepted addresses", () => {
+    expect(validateCurationDropInput("url extra", "es-ES")).toEqual({
+      error: true,
+      helperText: t("es-ES", "waveComposition.curation.urlOnly"),
+    });
+    expect(validateCurationDropInput("http://example.com", "es-ES")).toEqual({
+      error: true,
+      helperText: t("es-ES", "waveComposition.curation.invalidUrl"),
+    });
+    const url = `https://superrare.com/artwork/eth/${contract}/${id}`;
+    expect(validateCurationDropInput(url, "es-ES")).toBeNull();
+    expect(normalizeCurationDropInput(url)).toBe(url);
+  });
 
   const supportedPaths = [
     `superrare.com/artwork/eth/${contract}/${id}`,

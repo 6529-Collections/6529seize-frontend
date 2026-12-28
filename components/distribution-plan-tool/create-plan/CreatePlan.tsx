@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/distribution-plan-actions";
 import { useContext, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -17,6 +20,7 @@ import { useRouter } from "next/navigation";
 import StepHeader from "../common/StepHeader";
 
 export default function CreatePlan({ id }: { readonly id: string }) {
+  const locale = useBrowserLocale();
   const router = useRouter();
 
   const { setState, step } = useContext(DistributionPlanToolContext);
@@ -33,10 +37,10 @@ export default function CreatePlan({ id }: { readonly id: string }) {
   useEffect(() => {
     if (id) return;
 
-    makeErrorToast("Missing ID. Refresh and try again.");
+    makeErrorToast(t(locale, "distributionPlanActions.missingId"));
     setState(null);
     router.push("/emma");
-  }, [id, router, setState]);
+  }, [locale, id, router, setState]);
 
   useEffect(() => {
     if (!id) return;

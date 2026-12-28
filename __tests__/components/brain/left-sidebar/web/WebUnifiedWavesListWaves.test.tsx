@@ -1078,6 +1078,25 @@ jest.mock("@/hooks/useWaveDiscoveryViewer", () => ({
   }),
 }));
 
+it("announces pagination once and lets the empty collection spinner take over", () => {
+  render(
+    <WebUnifiedWavesListWaves
+      waves={[createMockMinimalWave({ id: "paging", isPinned: false })]}
+      isLoading
+      announceListLoading
+      onHover={jest.fn()}
+      scrollContainerRef={scrollRef}
+      sentinelRef={React.createRef<HTMLDivElement>()}
+    />
+  );
+  const feedback = screen.getByText("Loading waves…");
+  expect(feedback).toHaveRole("status");
+  expect(feedback).toHaveClass("tw-sr-only");
+  fireEvent.click(screen.getByRole("button", { name: "Pinned" }));
+  expect(screen.queryByText("Loading waves…")).not.toBeInTheDocument();
+  expect(screen.getByRole("status", { name: "Loading waves…" })).toBeVisible();
+});
+
 it("refreshes populated collections silently and loads an empty selected collection", async () => {
   const waves = [
     createMockMinimalWave({ id: "refresh-visible", isPinned: false }),

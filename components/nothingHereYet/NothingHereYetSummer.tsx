@@ -15,7 +15,7 @@ export default function NothingHereYetSummer() {
         height="100"
         style={{ height: "auto", width: "100px" }}
         src="/SummerGlasses.svg"
-        alt="SummerGlasses"
+        alt=""
       />{" "}
       <b>{t(locale, "interface.nothingHereYet")}</b>
     </>

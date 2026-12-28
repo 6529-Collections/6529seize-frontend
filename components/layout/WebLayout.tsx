@@ -121,11 +121,11 @@ const WebLayoutContent = ({ children, isSmall = false }: WebLayoutProps) => {
       <main
         id="main-content"
         tabIndex={-1}
-        className={
+        className={`focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-2px] focus-visible:tw-outline-primary-300 ${
           isSmall
             ? "tw-transition-opacity tw-duration-300"
             : "layout-main tw-min-w-0 tw-flex-1"
-        }
+        }`}
         data-mobile={isMobile}
         data-narrow={isNarrow}
         data-offcanvas={isOffcanvasOpen}

@@ -33,8 +33,10 @@ For a grant held by a particular wallet, connect that wallet.
   To grant to someone else or a wallet, use your own `Proxy` tab.
 - Choose one of seven scopes. None is selected automatically. `Everything`
   covers all votes and ratings, including REP, NIC and wave REP.
-- On your own tab, select `Grant proxy TDH`. Enter a handle or wallet address, choose what it
-  covers, enter a whole amount within the limit shown and choose an end date.
+- On your own tab, select `Grant proxy TDH` beside the `Proxy TDH` heading.
+  The form opens below the introduction. Enter a handle or wallet address,
+  choose what the grant covers, enter a whole amount within the limit shown
+  and choose an end date.
   For a single wave or decision, supply its link or ID. The form allows 3 to
   366 days from the current network TDH day, leaving time for the day to
   change while you sign.
@@ -67,7 +69,7 @@ enters a block and when it becomes final.
   - the amount in whole TDH, in the reader's locale, such as `12,000 TDH` in
     US English or `12.000 TDH` in German;
   - `to <holder>` or `from <grantor>`. A known handle links to its identity
-    page, underlined, so color isn't its only mark. Otherwise the row says
+    page. The link uses a heavier font than the surrounding text. Otherwise the row says
     `identity 0x1234…abcd` or
     `wallet 0x1234…abcd`. Proxy TDH that one of the identity's wallets holds
     on its own adds `held by wallet 0x1234…abcd`;

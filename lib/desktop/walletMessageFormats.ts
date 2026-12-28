@@ -7,6 +7,7 @@
  */
 
 import { canonicalCompetitionJson } from "@/services/wallet-signatures/competition-signature";
+import { getWalletSignatureAudience } from "@/services/wallet-signatures/structured-wallet-signatures";
 import { NETWORK_DRIP_PREFIX } from "@/lib/desktop/wallet-network/table";
 import { WALLET_MESSAGE_TTL_MS } from "@/lib/desktop/walletMessageTtl";
 
@@ -20,8 +21,11 @@ export type WalletMessageFormat =
 const HOST_NAME = /^[a-z0-9.-]+$/;
 const PORT = /^\d{1,5}$/;
 
-/** A lower-case host name with an optional port, as the API host is written. */
-function isHost(value: string): boolean {
+/** Match the host and port that the app uses to build both messages. */
+function isApiAudience(value: unknown): boolean {
+  if (typeof value !== "string" || value !== getWalletSignatureAudience()) {
+    return false;
+  }
   const [name = "", port, extra] = value.split(":");
   return (
     extra === undefined &&
@@ -30,6 +34,7 @@ function isHost(value: string): boolean {
   );
 }
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+const DROP_MAX_FUTURE_SKEW_MS = 300_000;
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const HASH = /^[0-9a-f]{64}$/;
@@ -74,6 +79,19 @@ function isTime(value: string): boolean {
   return Number.isFinite(date.getTime()) && date.toISOString() === value;
 }
 
+function isCurrentMessage(
+  issuedAt: number,
+  expiresAt: number,
+  maxFutureSkewMs: number
+): boolean {
+  const now = Date.now();
+  return (
+    expiresAt - issuedAt === WALLET_MESSAGE_TTL_MS &&
+    issuedAt <= now + maxFutureSkewMs &&
+    expiresAt > now
+  );
+}
+
 /**
  * The structured "6529 Action" drop signature (signed drops, wave terms,
  * quorum proposals, curation drops), for this wallet and this app.
@@ -90,14 +108,17 @@ function isDropSignature(
   const nonce = values[9] ?? "";
   const payloadHash = values[11] ?? "";
   return (
-    isHost(audience ?? "") &&
+    isApiAudience(audience) &&
     domain === new URL(pageOrigin).host &&
     clientOrigin === pageOrigin &&
     (wallet ?? "").toLowerCase() === address.toLowerCase() &&
     isTime(issuedAt ?? "") &&
     isTime(expiresAt ?? "") &&
-    Date.parse(expiresAt ?? "") - Date.parse(issuedAt ?? "") ===
-      WALLET_MESSAGE_TTL_MS &&
+    isCurrentMessage(
+      Date.parse(issuedAt ?? ""),
+      Date.parse(expiresAt ?? ""),
+      DROP_MAX_FUTURE_SKEW_MS
+    ) &&
     UUID_V4.test(nonce) &&
     HASH.test(payloadHash)
   );
@@ -160,7 +181,7 @@ function readDecisionSignature(
     wallet === address.toLowerCase() &&
     record["domain"] === "6529-competition-v1" &&
     record["chain_id"] === 1 &&
-    isHost(String(record["audience"])) &&
+    isApiAudience(record["audience"]) &&
     isId(record["actor_profile_id"]) &&
     isId(record["competition_id"]) &&
     isId(record["wave_id"]) &&
@@ -170,7 +191,7 @@ function readDecisionSignature(
     (record["config_version"] as number) >= 0 &&
     isTimeMs(issuedAt) &&
     isTimeMs(expiresAt) &&
-    expiresAt - issuedAt === WALLET_MESSAGE_TTL_MS &&
+    isCurrentMessage(issuedAt, expiresAt, 0) &&
     UUID_V4.test(String(record["nonce"])) &&
     HASH.test(String(record["payload_hash"])) &&
     canonicalCompetitionJson(record) === text;

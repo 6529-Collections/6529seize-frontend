@@ -185,11 +185,13 @@ const DirectoryEntries = ({
 };
 
 export default function GithubLinkPreview({ href }: GithubLinkPreviewProps) {
-  const link = useMemo(() => parseGithubLink(href), [href]);
+  const locale = useBrowserLocale();
+  const link = useMemo(() => parseGithubLink(href, locale), [href, locale]);
+  const requestHref = link && shouldFetchGithubPreview(link) ? link.href : null;
   const [state, setState] = useState<GithubPreviewState>({ type: "idle" });
 
   useEffect(() => {
-    if (!link || !shouldFetchGithubPreview(link)) {
+    if (!requestHref) {
       setState({ type: "idle" });
       return;
     }
@@ -197,7 +199,7 @@ export default function GithubLinkPreview({ href }: GithubLinkPreviewProps) {
     let active = true;
     setState({ type: "loading" });
 
-    fetchGithubPreview(link.href)
+    fetchGithubPreview(requestHref)
       .then((preview) => {
         if (active) {
           setState({ type: "success", preview });
@@ -212,19 +214,20 @@ export default function GithubLinkPreview({ href }: GithubLinkPreviewProps) {
     return () => {
       active = false;
     };
-  }, [link]);
+  }, [requestHref]);
 
   if (!link) {
     return null;
   }
 
   const preview = state.type === "success" ? state.preview : null;
-  const title = getCardTitle(link, preview);
+  const title = getCardTitle(link, preview, locale);
   const kindLabel =
-    getKindLabelFromPreview(preview) ?? getKindLabel(link, preview);
-  const detailText = getDetailText(link, preview);
-  const metaText = getMetaText(preview);
-  const facts = getPreviewFacts(preview);
+    getKindLabelFromPreview(preview, locale) ??
+    getKindLabel(link, preview, locale);
+  const detailText = getDetailText(link, preview, locale);
+  const metaText = getMetaText(preview, locale);
+  const facts = getPreviewFacts(preview, locale);
   const labels = getPreviewLabels(preview);
   const accent = getAccent(link, preview);
 
@@ -238,7 +241,7 @@ export default function GithubLinkPreview({ href }: GithubLinkPreviewProps) {
         onClick={(event) => event.stopPropagation()}
         className="tw-relative tw-block tw-w-full tw-min-w-0 tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950/70 tw-p-3 tw-pr-12 tw-no-underline tw-shadow-sm tw-shadow-black/20 tw-transition tw-duration-200 hover:tw-border-iron-600 hover:tw-bg-iron-900/75 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 sm:tw-p-4 sm:tw-pr-14"
         data-testid="github-link-preview-card"
-        aria-label={getAriaLabel(link, preview)}
+        aria-label={getAriaLabel(link, preview, locale)}
       >
         <span
           aria-hidden="true"

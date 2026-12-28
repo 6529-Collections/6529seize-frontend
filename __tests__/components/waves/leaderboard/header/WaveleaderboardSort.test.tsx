@@ -3,6 +3,7 @@ import {
   normalizeWaveLeaderboardSort,
   WaveleaderboardSort,
 } from "@/components/waves/leaderboard/header/WaveleaderboardSort";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import { WaveDropsLeaderboardSort } from "@/hooks/useWaveDropsLeaderboard";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -105,6 +106,69 @@ describe("WaveleaderboardSort", () => {
     ]);
   });
 
+  it("keeps the tab name and sort value aligned when the language changes", async () => {
+    const onSortChange = jest.fn();
+    const user = userEvent.setup();
+    const tabs = (
+      <WaveleaderboardSort
+        mode="tabs"
+        sort={WaveDropsLeaderboardSort.RANK}
+        onSortChange={onSortChange}
+      />
+    );
+    const { rerender } = render(
+      <RouteLanguageContext.Provider value="en-US">
+        {tabs}
+      </RouteLanguageContext.Provider>
+    );
+    expect(screen.getByRole("tab", { name: "Current Vote" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+
+    rerender(
+      <RouteLanguageContext.Provider value="fr-FR">
+        {tabs}
+      </RouteLanguageContext.Provider>
+    );
+    expect(
+      screen.getByRole("tablist", { name: "Options de tri" })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Vote actuel" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    const projected = screen.getByRole("tab", { name: "Vote projeté" });
+    expect(projected).toHaveTextContent("Vote projeté");
+    await user.click(projected);
+    expect(onSortChange).toHaveBeenCalledWith(
+      WaveDropsLeaderboardSort.RATING_PREDICTION
+    );
+  });
+
+  it("passes translated options and stable values to the dropdown", () => {
+    render(
+      <RouteLanguageContext.Provider value="fr-FR">
+        <WaveleaderboardSort
+          sort={WaveDropsLeaderboardSort.CREATED_AT}
+          onSortChange={jest.fn()}
+        />
+      </RouteLanguageContext.Provider>
+    );
+    expect(commonDropdownMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filterLabel: "Trier",
+        activeItem: WaveDropsLeaderboardSort.CREATED_AT,
+        items: expect.arrayContaining([
+          expect.objectContaining({
+            label: "Plus récents",
+            value: WaveDropsLeaderboardSort.CREATED_AT,
+          }),
+        ]),
+      })
+    );
+  });
+
   it("uses provided custom sort items", () => {
     const customItems = [
       {
@@ -144,6 +208,32 @@ describe("WaveleaderboardSort", () => {
       "Newest",
     ]);
     expect(items[1]?.value).toBe(WaveDropsLeaderboardSort.REALTIME_VOTE);
+  });
+
+  it("preserves time-lock and price availability for localized approval waves", () => {
+    const options = {
+      locale: "zh-Hant",
+      isApproveWave: true,
+      isCurationWave: true,
+    } as const;
+    const items = getWaveLeaderboardSortItems({ ...options, timeLockMs: 0 });
+    expect(items.map(({ value, label }) => [value, label])).toEqual([
+      [WaveDropsLeaderboardSort.RANK, "最接近核准"],
+      [WaveDropsLeaderboardSort.REALTIME_VOTE, "目前已投的票數"],
+      [WaveDropsLeaderboardSort.TREND, "熱門"],
+      [WaveDropsLeaderboardSort.CREATED_AT, "最新"],
+      [WaveDropsLeaderboardSort.PRICE, "價格"],
+    ]);
+    const untimed = getWaveLeaderboardSortItems({
+      ...options,
+      timeLockMs: null,
+    });
+    expect(untimed.map((item) => item.value)).toEqual([
+      WaveDropsLeaderboardSort.RANK,
+      WaveDropsLeaderboardSort.TREND,
+      WaveDropsLeaderboardSort.CREATED_AT,
+      WaveDropsLeaderboardSort.PRICE,
+    ]);
   });
 
   it("normalizes legacy approve projected vote sort to realtime vote", () => {

@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/article";
 
 import type { MigratedWordPressArticleVideo } from "./types";
 
@@ -13,7 +16,9 @@ import type { MigratedWordPressArticleVideo } from "./types";
  */
 export default function MigratedWordPressArticleVideoPlayer({
   video,
+  children,
 }: {
+  readonly children?: ReactNode;
   readonly video: MigratedWordPressArticleVideo;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -49,7 +54,7 @@ export default function MigratedWordPressArticleVideoPlayer({
       ref={videoRef}
     >
       <source src={video.src} type="video/mp4" />
-      Sorry, your browser does not support embedded videos.
+      {children ?? t(DEFAULT_LOCALE, "article.videoFallback")}
     </video>
   );
 }

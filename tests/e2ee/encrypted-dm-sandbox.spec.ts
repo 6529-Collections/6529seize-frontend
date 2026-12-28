@@ -11,6 +11,7 @@ import { ApiNotificationCause } from "../../generated/models/ApiNotificationCaus
 import type { ApiNotificationsResponseV2 } from "../../generated/models/ApiNotificationsResponseV2";
 import { ApiProfileClassification } from "../../generated/models/ApiProfileClassification";
 import { expect, test } from "../testHelpers";
+import { expectUrlState } from "../support/urlState";
 import {
   closeE2eeUsers,
   e2eeSandboxControls,
@@ -22,6 +23,7 @@ import {
 } from "../support/e2ee/e2eeSandboxSession";
 import {
   closeChatInfo,
+  completeEnrollment,
   composer,
   conversationListRow,
   enroll,
@@ -186,6 +188,77 @@ async function expectPhoneChatHeader(page: Page, title: string) {
     page.getByText("Messages", { exact: true }).filter({ visible: true })
   ).toHaveCount(0);
   return topBar;
+}
+
+function expectEnrollmentOnly(alice: E2eeUserSession, bob: E2eeUserSession) {
+  expect(alice.signatureCount()).toBe(1);
+  expect(bob.signatureCount()).toBe(1);
+}
+
+async function checkMessageAction(page: Page, text: string) {
+  const button = messageRow(page, text).getByRole("button", {
+    name: "Message actions",
+    exact: true,
+  });
+  await button.scrollIntoViewIfNeeded();
+  const edges = await button.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const bounds = element.closest("[data-e2ee-row]")?.getBoundingClientRect();
+    const middle = box.top + box.height / 2;
+    return {
+      inside:
+        !!bounds &&
+        box.top >= bounds.top &&
+        box.bottom <= bounds.bottom &&
+        box.left >= bounds.left &&
+        box.right <= bounds.right,
+      left: element.contains(document.elementFromPoint(box.left + 2, middle)),
+      right: element.contains(document.elementFromPoint(box.right - 2, middle)),
+      bottom: element.contains(
+        document.elementFromPoint(box.left + box.width / 2, box.bottom - 2)
+      ),
+    };
+  });
+  expect(edges).toEqual({
+    inside: true,
+    left: true,
+    right: true,
+    bottom: true,
+  });
+
+  await button.focus();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS("opacity", "1");
+}
+
+async function checkWrappedLink(page: Page, url: string) {
+  const link = messageRow(page, url).getByRole("link", {
+    name: url,
+    exact: true,
+  });
+  await link.scrollIntoViewIfNeeded();
+  const hits = await link.evaluate((element) => {
+    // Standalone Markdown links are inline blocks. Measure each line of text.
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return Array.from(range.getClientRects(), (line) => {
+      const middle = line.top + line.height / 2;
+      const inset = Math.min(2, line.width / 2);
+      return (
+        element.contains(
+          document.elementFromPoint(line.left + inset, middle)
+        ) &&
+        element.contains(document.elementFromPoint(line.right - inset, middle))
+      );
+    });
+  });
+  expect(hits.length).toBeGreaterThan(1);
+  expect(hits).not.toContain(false);
 }
 
 /**
@@ -606,7 +679,9 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         .click();
       await expect(empty).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
       await expect(
-        page.getByRole("link", { name: "New message", exact: true })
+        page
+          .getByRole("region", { name: "Messages", exact: true })
+          .getByRole("link", { name: "New message", exact: true })
       ).toHaveAttribute("href", "/messages/new");
     } finally {
       keyPackages.resolve();
@@ -661,6 +736,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
           json: { error: "Fixture RPC unavailable" },
         })
       );
+      await expectEnrollmentCard(phone.page, { app: true });
       const watchForEmptyInbox = await phone.page.evaluateHandle(() => {
         const emptyHeading = "No encrypted chats yet";
         const isEmptyHeading = (heading: Element | null) =>
@@ -694,7 +770,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
           return appeared;
         };
       });
-      await enroll(phone, { app: true });
+      await completeEnrollment(phone);
       const waiting = phone.page.getByRole("status").filter({
         hasText: "Waiting for encrypted chats to sync to this device…",
       });
@@ -722,7 +798,10 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await expect(retry).toHaveCount(0);
       await expect(
         phone.page.getByRole("link", { name: "Check device setup" })
-      ).toHaveAttribute("href", "/preferences?tab=security");
+      ).toHaveAttribute(
+        "href",
+        "/preferences?tab=security&from=encrypted-messages"
+      );
       const checked = phone.page.waitForResponse(
         (response) =>
           response.ok() &&
@@ -743,6 +822,13 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await alice.page.reload();
       await sendMessage(alice.page, "A message after the invitation");
       await expect(conversationListRow(phone.page, "bob")).toBeVisible({
+        timeout: E2EE_SYNC_TIMEOUT_MS,
+      });
+      const datedMessage = phone.page
+        .getByRole("list", { name: "Encrypted chats" })
+        .getByRole("listitem")
+        .filter({ hasText: "A message after the invitation" });
+      await expect(datedMessage.getByRole("time")).toBeVisible({
         timeout: E2EE_SYNC_TIMEOUT_MS,
       });
       await expect(waiting).toBeHidden();
@@ -906,6 +992,10 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     );
     await expectMessage(bob.page, incoming);
     await gotoPath(alice.page, "/messages");
+    const device = await alice.context.newCDPSession(alice.page);
+    await device.send("Emulation.setSafeAreaInsetsOverride", {
+      insets: { bottom: 34, bottomMax: 34 },
+    });
     const nativeRow = alice.page
       .getByRole("list", { name: "Encrypted chats" })
       .getByRole("listitem")
@@ -931,7 +1021,9 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       timeBox.y + timeBox.height / 2
     );
     await expectMessage(alice.page, incoming);
-    expectNativeNavigation(await inboxEntryFrames, { encryptedEntry: true });
+    const frames = await inboxEntryFrames;
+    expectNativeNavigation(frames, { encryptedEntry: true });
+    expect(frames.every((frame) => frame.inboxStable)).toBe(true);
     expect(
       await alice.page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth
@@ -948,10 +1040,41 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     expectNativeNavigation(await inboxExitFrames);
     await expect(alice.page).toHaveURL(/\/messages$/u);
     await expect(nativeRow).toBeVisible();
+    await device.detach();
+
+    // Let several rows above the viewport shrink from their estimated heights.
+    await nativeRow.tap();
+    await expectMessage(alice.page, incoming);
+    const history = Array.from(
+      { length: 22 },
+      (_, i) => `A message long enough to wrap on this phone. Line ${i + 1}.`
+    );
+    for (const text of history) await sendMessage(alice.page, text);
+    await tapEncryptedBackAndExpectSlide(alice.page);
+    await nativeRow.tap();
+    const latest = messageRow(alice.page, history.at(-1)!);
+    await expect(latest).toBeInViewport({ ratio: 0.9 });
+    const gaps = await latest.evaluate(async (row) => {
+      const element = row.closest("[data-e2ee-scroll]");
+      if (!element) throw new Error("Missing message scroll container");
+      const distances: number[] = [];
+      for (let frame = 0; frame < 20; frame++) {
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => resolve())
+        );
+        distances.push(
+          element.scrollHeight - element.clientHeight - element.scrollTop
+        );
+      }
+      return distances;
+    });
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(1);
+    await expect(latest).toBeInViewport({ ratio: 0.9 });
 
     const scan = await e2eeSandboxControls.plaintextScan(baseURL, [
       outgoing,
       incoming,
+      ...history,
     ]);
     expect(scan.found).toEqual([]);
   });
@@ -981,7 +1104,13 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await enroll(alice, { app: surface === "Android app" });
       await enroll(bob);
       const title = "An unusually long encrypted group conversation name";
-      await startChat(alice, ["bob"], { kind: "group", name: title });
+      // Two-person groups get their name in Chat info after creation.
+      await startChat(alice, ["bob"], { kind: "group" });
+      const info = await openChatInfo(page);
+      await info.getByLabel("Group name", { exact: true }).fill(title);
+      await info.getByRole("button", { name: "Save name" }).click();
+      await closeChatInfo(page);
+      await expectPhoneChatHeader(page, title);
       await gotoPath(page, "/messages");
       await expect(
         page.getByRole("link", { name: "All encrypted chats" })
@@ -1009,6 +1138,14 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         exact: true,
       });
       await devices.tap();
+      await expectUrlState(
+        page,
+        (url) =>
+          url.pathname === "/preferences" &&
+          url.searchParams.get("tab") === "security" &&
+          url.searchParams.get("from") === "encrypted-messages",
+        { timeout: E2EE_UI_TIMEOUT_MS }
+      );
       const devicesTitle = page.getByRole("heading", {
         level: 1,
         name: "Devices & security",
@@ -1450,6 +1587,43 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     expect(scan.found).toEqual([]);
   });
 
+  test("compact message actions leave wrapped links clickable", async ({
+    baseURL,
+    browser,
+  }, testInfo) => {
+    const users = await resetE2eeSandbox(baseURL);
+    const alice = await openE2eeUser(browser, testInfo, baseURL, users.alice);
+    const bob = await openE2eeUser(browser, testInfo, baseURL, users.bob);
+    sessions = [alice, bob];
+
+    await enroll(alice);
+    await enroll(bob);
+
+    await startChat(alice, ["bob"]);
+    const first = "A short message before the link.";
+    const compact = "رسالة قصيرة.";
+    const url = `https://example.invalid/${"x".repeat(240)}`;
+    await sendMessage(alice.page, first);
+    await sendMessage(alice.page, compact);
+    await sendMessage(alice.page, url);
+    await expect(
+      messageRow(alice.page, compact).getByText(compact, { exact: true })
+    ).toHaveCSS("direction", "rtl");
+    await checkMessageAction(alice.page, first);
+    await checkMessageAction(alice.page, compact);
+    await checkWrappedLink(alice.page, url);
+
+    const scan = await e2eeSandboxControls.plaintextScan(baseURL, [
+      first,
+      compact,
+      url,
+    ]);
+    expect(scan.scannedBytes).toBeGreaterThan(0);
+    expect(scan.found).toEqual([]);
+    expect(scan.foundInReports).toEqual([]);
+    expectEnrollmentOnly(alice, bob);
+  });
+
   test("enroll once each, then send, receive, edit, delete, react, search and report", async ({
     baseURL,
     browser,
@@ -1561,8 +1735,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     expect(scan.foundInReports).toEqual([hello]);
 
     // Enrollment was the only wallet prompt on each device.
-    expect(alice.signatureCount()).toBe(1);
-    expect(bob.signatureCount()).toBe(1);
+    expectEnrollmentOnly(alice, bob);
   });
 
   test("an encrypted image round-trips and the unread badge follows it", async ({

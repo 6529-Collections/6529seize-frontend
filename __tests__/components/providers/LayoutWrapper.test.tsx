@@ -4,8 +4,9 @@ import LayoutWrapper from "@/components/providers/LayoutWrapper";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
 
+let mockPathname = "/";
 jest.mock("next/navigation", () => ({
-  usePathname: () => "/",
+  usePathname: () => mockPathname,
 }));
 
 jest.mock("@/components/layout/WebLayout", () => ({
@@ -89,6 +90,7 @@ function renderLayout() {
 
 describe("LayoutWrapper layout selection", () => {
   afterEach(() => {
+    mockPathname = "/";
     jest.clearAllMocks();
   });
 
@@ -188,7 +190,8 @@ describe("LayoutWrapper layout selection", () => {
     expect(mounted).toHaveBeenCalledTimes(1);
   });
 
-  it("always uses MobileLayout inside the native app", async () => {
+  it("opens Discover only in MobileLayout inside the native app", async () => {
+    mockPathname = "/discover";
     setDeviceInfo({ isApp: true, hasTouchScreen: true, isMobileDevice: true });
     setViewportWidth(390);
     const { container } = renderLayout();
@@ -201,7 +204,10 @@ describe("LayoutWrapper layout selection", () => {
     // chrome would register its header and clear the native one on unmount.
     expect(screen.getByTestId("web-layout")).toBeInTheDocument();
     expect(screen.queryByTestId("small-screen-layout")).not.toBeInTheDocument();
-    expect(await screen.findByTestId("mobile-layout")).toBeInTheDocument();
+    expect(screen.queryByTestId("content")).not.toBeInTheDocument();
+    expect(await screen.findByTestId("mobile-layout")).toContainElement(
+      screen.getByTestId("content")
+    );
     expect(
       container.querySelector('[data-native-startup="ready"]')
     ).not.toBeNull();

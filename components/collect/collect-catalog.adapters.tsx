@@ -70,7 +70,7 @@ export function collectCatalogArtwork(
     ownedLabel: null,
     priceLabel:
       displayedPrice?.compact ??
-      (order && price ? marketAmount(price, order.currency) : null),
+      (order && price ? marketAmount(price, order.currency, locale) : null),
     priceExactLabel: displayedPrice?.exact,
     priceDescription,
     ...(tdhValue === null

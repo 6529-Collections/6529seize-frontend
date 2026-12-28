@@ -31,28 +31,39 @@ function annotations(
   total: boolean
 ) {
   const labels = [];
+  // When every step costs a different amount, there are no wide groups
+  // to label. Use the same spacing as the Total view.
+  const spaced =
+    total || bars.every((bar, i) => bar.value !== bars[i - 1]?.value);
+  const interval = width < 410 ? 30 : 10;
   let previous = 0;
   for (let i = 0; i < bars.length; i++) {
     const bar = bars[i]!;
-    const interval = width < 410 ? 30 : 10;
-    if (total && i % interval !== 0) continue;
-    const end = total ? i : groupEnd(bars, i);
+    if (spaced && i % interval !== 0) continue;
+    const end = spaced ? i : groupEnd(bars, i);
     const text = formatNumber(locale, bar.value, {
       notation: "compact",
       maximumFractionDigits: 2,
     });
-    const half = Math.max(18, text.length * 4.6);
+    const half = Math.max(16, text.length * 4);
     const x = Math.min(
       width - half,
       Math.max(half, (bar.x + bars[end]!.x) / 2)
     );
     if (
-      (total || bars[end]!.right - bar.x + bar.width / 2 > half * 2) &&
+      (spaced || bars[end]!.right - bar.x + bar.width / 2 > half * 2) &&
       x - half >= previous &&
       x + half <= width
     ) {
+      const height = bars.reduce(
+        (peak, item) =>
+          Math.abs(item.x - x) <= half + item.width / 2
+            ? Math.max(peak, item.height)
+            : peak,
+        bar.height
+      );
       labels.push(
-        <text key={bar.level} x={x} y={103 - bar.height} fill="#e2e7f0">
+        <text key={bar.level} x={x} y={103 - height} fill="#e2e7f0">
           {text}
         </text>
       );
@@ -64,6 +75,7 @@ function annotations(
 }
 
 export function ProfileLevelPlot({
+  help,
   current,
   score,
   pick,
@@ -73,6 +85,7 @@ export function ProfileLevelPlot({
   valueText,
   onPick,
 }: {
+  readonly help: string;
   readonly current: number;
   readonly score: number;
   readonly pick: number;
@@ -102,7 +115,6 @@ export function ProfileLevelPlot({
     return () => observer.disconnect();
   }, []);
   const bars = chartData(width, first, current, total, score);
-  const inView = current >= first && current < first + bars.length;
   const selected = bars[pick - first]!;
   const ticks = axisTicks(bars, width, current, pick);
   function scrub(event: PointerEvent<HTMLDivElement>) {
@@ -240,27 +252,8 @@ export function ProfileLevelPlot({
           gesture.current = null;
         }}
       />
-      <div
-        dir="auto"
-        className="tw-pb-1 tw-text-xs tw-text-iron-300"
-        id={id + "help"}
-      >
-        {t(
-          locale,
-          total ? "identityPage.scale.totalHint" : "identityPage.scale.stepHint"
-        )}
-        {inView &&
-          total &&
-          " " +
-            t(locale, "identityPage.scale.actual", {
-              level: formatInteger(locale, current),
-            })}
-        {inView &&
-          share !== null &&
-          " " +
-            t(locale, "identityPage.scale.colors", {
-              level: formatInteger(locale, current),
-            })}
+      <div dir="auto" hidden id={id + "help"}>
+        {help}
       </div>
     </div>
   );

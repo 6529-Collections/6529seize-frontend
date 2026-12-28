@@ -7,6 +7,7 @@ import {
   buildEmptyExternalMediaState,
   buildExternalMediaState,
   type ExternalMediaState,
+  type MediaError,
 } from "./artworkExternalMediaState";
 import type {
   AdditionalMedia,
@@ -56,7 +57,7 @@ export type FormAction =
       type: "SET_EXTERNAL_MEDIA_VALIDATION";
       payload: {
         status: ExternalMediaState["status"];
-        error: string | null;
+        error: MediaError;
         finalUrl?: string | undefined;
       };
     }
@@ -64,7 +65,7 @@ export type FormAction =
       type: "SET_UPLOAD_MEDIA";
       payload: { file: File; artworkUrl: string };
     }
-  | { type: "SET_UPLOAD_ERROR"; payload: string | null }
+  | { type: "SET_UPLOAD_ERROR"; payload: MediaError }
   | { type: "RESET_UPLOAD_MEDIA" }
   | { type: "SET_AIRDROP_CONFIG"; payload: AirdropEntry[] }
   | { type: "SET_PAYMENT_INFO"; payload: PaymentInfo }
@@ -82,7 +83,7 @@ export interface FormState {
   artworkUploaded: boolean;
   artworkUrl: string;
   uploadArtworkUrl: string;
-  uploadError: string | null;
+  uploadError: MediaError;
   traits: TraitsData;
   mediaSource: MediaSource;
   selectedFile: File | null;
@@ -502,7 +503,7 @@ const reduceResetUploadMedia = (state: FormState): FormState => {
 
 const reduceUploadError = (
   state: FormState,
-  uploadError: string | null
+  uploadError: MediaError
 ): FormState => {
   if (!uploadError) {
     return {

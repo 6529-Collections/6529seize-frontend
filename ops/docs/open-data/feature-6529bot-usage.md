@@ -5,7 +5,7 @@ Parent: [Open Data Index](README.md)
 ## Overview
 
 `/open-data/6529bot` shows public usage aggregates for the central
-`6529reviewbot` GitHub App.
+6529bot GitHub App. Its source is in [6529-reviewbot](https://github.com/6529-Collections/6529-reviewbot).
 
 The page fetches the public usage summary from the bot backend on the server
 side. Browser clients receive rendered aggregate data only.

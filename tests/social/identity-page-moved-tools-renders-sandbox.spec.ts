@@ -1095,7 +1095,9 @@ async function shoot(
  */
 async function settleIdentityPage(page: Page, readsEnd = true) {
   await page.waitForLoadState("load");
-  await expect(page.getByRole("main").locator("#profile-heading")).toBeVisible({
+  await expect(
+    page.getByRole("main", { includeHidden: true }).locator("#profile-heading")
+  ).toBeVisible({
     timeout: PAGE_TIMEOUT,
   });
   await expect(
@@ -1114,6 +1116,19 @@ async function settleIdentityPage(page: Page, readsEnd = true) {
 
 /** The section is shown and in the window, once any scroll to it ends. */
 async function expectSectionInView(page: Page, section: string) {
+  if (
+    section === "chain-identity-handle" ||
+    section === "chain-identity-profile"
+  ) {
+    const name =
+      section === "chain-identity-handle" ? "Handle" : "Your details";
+    const dialog = page.getByRole("dialog", { name, exact: true });
+    await expect(dialog).toHaveAttribute("id", section, { timeout: 60_000 });
+    const title = dialog.getByRole("heading", { name, exact: true });
+    await expect(title).toBeFocused({ timeout: 60_000 });
+    await expect(title).toBeInViewport();
+    return title.isVisible();
+  }
   const target = page
     .getByRole("main")
     .locator(`[id="${section}"]`)
@@ -1136,6 +1151,10 @@ async function expectNoOwnChanges(page: Page) {
   ).toHaveCount(0);
   await expect(page.getByText("Change your handle")).toHaveCount(0);
   await expect(page.getByText("Balances for fees")).toHaveCount(0);
+  const dialogs = page.getByRole("dialog", { includeHidden: true });
+  const dialogIds = await dialogs.evaluateAll((nodes) =>
+    nodes.map((node) => node.id)
+  );
   for (const id of [
     "chain-identity-fees",
     "chain-identity-session",
@@ -1143,7 +1162,10 @@ async function expectNoOwnChanges(page: Page) {
     "chain-identity-profile",
     "chain-identity-rating",
   ]) {
-    await expect(page.getByRole("main").locator(`[id="${id}"]`)).toHaveCount(0);
+    expect(dialogIds).not.toContain(id);
+    await expect(
+      page.getByRole("main", { includeHidden: true }).locator(`[id="${id}"]`)
+    ).toHaveCount(0);
   }
 }
 
@@ -1178,17 +1200,38 @@ async function expectMoveNoticeLink(
 
 const NORTH_BIO = "Collecting since 2021. Mostly Memes, some generative art.";
 
+async function expectEmptyPicker(input: Locator) {
+  const caption = await input.evaluate((node) => {
+    const button = getComputedStyle(node, "::file-selector-button");
+    const text = getComputedStyle(node);
+    return {
+      gap: Number.parseFloat(button.marginInlineEnd),
+      size: Number.parseFloat(text.fontSize),
+      buttonSize: Number.parseFloat(button.fontSize),
+      color: text.color,
+    };
+  });
+  expect(caption.gap).toBeGreaterThanOrEqual(8);
+  expect(caption.size).toBeGreaterThan(0);
+  expect(caption.size).toBe(caption.buttonSize);
+  expect(caption.color).not.toBe("rgba(0, 0, 0, 0)");
+}
+
 /** The details form, open, shows the details document's fields. */
 async function expectDetailsFilled(page: Page) {
-  await expect(
-    page.getByRole("main").locator("#chain-profile-bio")
-  ).toHaveValue(NORTH_BIO, {
-    timeout: 60_000,
+  const editor = page.getByRole("dialog", {
+    name: "Your details",
+    exact: true,
   });
-  await expect(
-    page.getByRole("main").locator("#chain-profile-website")
-  ).toHaveValue("https://northlight.example");
-  const editor = page.getByRole("main").locator("#chain-identity-profile");
+  await expect(editor.getByLabel("About", { exact: true })).toHaveValue(
+    NORTH_BIO,
+    {
+      timeout: 60_000,
+    }
+  );
+  await expect(editor.getByLabel("Website", { exact: true })).toHaveValue(
+    "https://northlight.example"
+  );
   const writes: string[] = [];
   await page.route("**/api/identity-content/**", async (route) => {
     if (route.request().method() === "POST") {
@@ -1202,27 +1245,144 @@ async function expectDetailsFilled(page: Page) {
     canvas.height = 2;
     return canvas.toDataURL("image/png").split(",")[1]!;
   });
-  await editor.getByLabel("Identity picture", { exact: true }).setInputFiles({
+  const picture = editor
+    .getByLabel("Identity picture", { exact: true })
+    .and(
+      page
+        .getByRole("dialog", { name: "Your details" })
+        .locator('input[type="file"]')
+    );
+  await expectEmptyPicker(picture);
+  const pictureFile = {
     name: "preview.png",
     mimeType: "image/png",
     buffer: Buffer.from(image, "base64"),
+  };
+  const uploadPicture = editor.getByRole("button", {
+    name: "Upload picture to IPFS",
   });
-  await expect(
-    editor.getByRole("button", { name: "Upload picture to IPFS" })
-  ).toBeVisible();
+  await picture.setInputFiles(pictureFile);
+  await expect(uploadPicture).toBeVisible();
+  await expect(picture).toHaveCSS("color", "rgba(0, 0, 0, 0)");
+  await editor.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(editor).toBeHidden();
+  await page.getByRole("button", { name: "Edit your details" }).click();
+  await expect(uploadPicture).toBeVisible();
   await editor.getByRole("button", { name: "Discard preview" }).click();
+  await expect(uploadPicture).toHaveCount(0);
+  await expectEmptyPicker(picture);
+  await picture.setInputFiles(pictureFile);
+  await expect(uploadPicture).toBeVisible();
+  await editor.getByRole("button", { name: "Discard preview" }).click();
+  const tabs = editor.getByRole("tablist", { name: "Banner" });
+  const gradient = tabs.getByRole("tab", { name: "Gradient" });
+  const banner = tabs.getByRole("tab", { name: "Image" });
+  await expect(gradient).toHaveAttribute("aria-selected", "true");
+  const form = editor.getByRole("group").first();
+  const height = await form.evaluate((node) => node.clientHeight);
+  await gradient.press("ArrowRight");
+  await expect(banner).toBeFocused();
+  const file = editor
+    .getByRole("tabpanel", { name: "Image" })
+    .getByLabel("Banner image", { exact: true });
+  const imagePreview = editor.getByRole("img", { name: "Banner image" });
+  await expect(file).toBeVisible();
+  await expect(file).toHaveAccessibleName("Banner image");
+  await expectEmptyPicker(file);
+  const slotBackground = () =>
+    file.evaluate((input: HTMLInputElement) => {
+      const slot = Array.from(input.labels ?? []).find(
+        (label) => label.getAttribute("aria-hidden") === "true"
+      );
+      return slot && getComputedStyle(slot).backgroundImage;
+    });
+  await expect.poll(slotBackground).toBe("none");
+  expect(await form.evaluate((node) => node.clientHeight)).toBe(height);
+  const chooser = page.waitForEvent("filechooser");
+  await file.press("Enter");
+  await (
+    await chooser
+  ).setFiles({
+    name: "banner.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(image, "base64"),
+  });
+  const upload = editor.getByRole("button", { name: "Upload banner to IPFS" });
+  await expect(upload).toBeVisible();
+  await expect(imagePreview).toBeVisible();
+  await expect(file).toHaveCSS("color", "rgba(0, 0, 0, 0)");
+  await expect(file).toHaveAccessibleName("Banner image");
+  const preview = await slotBackground();
+  expect(preview).toContain("blob:");
+  await banner.press("ArrowLeft");
+  await expect(gradient).toBeFocused();
+  await expect(upload).toBeHidden();
+  await expect(imagePreview).toBeHidden();
   await expect(
-    editor.getByRole("button", { name: "Upload picture to IPFS" })
-  ).toHaveCount(0);
+    editor.getByLabel("Banner color 2", { exact: true })
+  ).toBeVisible();
+  await banner.click();
+  await expect(upload).toBeVisible();
+  await expect.poll(slotBackground).toBe(preview);
+  await editor.getByRole("button", { name: "Discard preview" }).click();
+  await expect(imagePreview).toHaveCount(0);
+  await expect.poll(slotBackground).toBe("none");
+  await gradient.click();
+  await expect(
+    editor.getByRole("button", { name: "Save details" })
+  ).toBeDisabled();
   expect(writes).toEqual([]);
   return "details_form=filled_from_document";
 }
 
+async function expectRatingLine(page: Page, mobile: boolean) {
+  const line = page
+    .getByRole("region", { name: "REP and NIC", exact: true })
+    .locator("dl#chain-identity-rating");
+  await expect(line).toBeVisible();
+  const values = line.getByRole("definition");
+  await expect(values).toHaveText([
+    "91,201,830 of 91,204,330",
+    "91,203,930 of 91,204,330",
+  ]);
+  const info = values.last().getByRole("button", { name: "REP and NIC" });
+  const tooltip = page.getByRole("tooltip");
+  const [rep, nic] = await values.evaluateAll((items) =>
+    items.map((item) => {
+      const { left, top, bottom } = item.getBoundingClientRect();
+      return { left, top, bottom };
+    })
+  );
+  expect(rep!.left).toBe(nic!.left);
+  expect(rep!.bottom).toBeLessThanOrEqual(nic!.top);
+  expect(rep!.bottom - rep!.top).toBe(nic!.bottom - nic!.top);
+  if (mobile) {
+    await info.tap();
+  } else {
+    const wallet = page.getByRole("main").locator("[data-signing-wallet]");
+    const centerY = (item: Locator) =>
+      item.evaluate((element) => {
+        const { top, height } = element.getBoundingClientRect();
+        return top + height / 2;
+      });
+    expect(await centerY(line)).toBeCloseTo(await centerY(wallet), 0);
+    await info.hover();
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(tooltip).toHaveCount(0);
+    await page.getByRole("button", { name: "Change your handle" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(info).toBeFocused();
+  }
+  await expect(tooltip).toBeVisible();
+  await expect(info).toHaveAccessibleDescription(/^Your TDH, 91,204,330/);
+  await page.keyboard.press("Escape");
+  await expect(tooltip).toHaveCount(0);
+}
+
 /** The handle form's button, for an identity that has a handle. */
 async function expectChangeHandleButton(page: Page) {
-  const section = page
-    .getByRole("main")
-    .locator('[id="chain-identity-handle"]');
+  const section = page.getByRole("dialog", { name: "Handle", exact: true });
   await expect(
     section.getByRole("button", { name: "Change handle" })
   ).toBeVisible({ timeout: 60_000 });
@@ -1320,15 +1480,18 @@ async function chainWaitFacts(
  */
 async function openDetailsFacts(page: Page): Promise<string[]> {
   const toggle = page
-    .getByRole("button", { name: "Edit your details" })
+    .getByRole("button", { name: "Edit your details", includeHidden: true })
     .filter({ visible: true })
     .first();
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   const filled = await expectDetailsFilled(page);
-  const colours = page.getByRole("main").locator('input[type="color"]').filter({
-    visible: true,
-  });
+  const colours = page
+    .getByRole("dialog", { name: "Your details" })
+    .locator('input[type="color"]')
+    .filter({
+      visible: true,
+    });
   await expect(colours).toHaveCount(2, { timeout: 60_000 });
   const values = await colours.evaluateAll((inputs) =>
     inputs.map((input) => (input as HTMLInputElement).value)
@@ -1366,6 +1529,9 @@ async function expectFeeRules(
     timeout: 120_000,
   });
   await expect(card).toContainText(FEE_HINTS[rules].identity);
+  await expect(
+    card.getByRole("heading", { name: "$fake6529 for fees", level: 3 })
+  ).toBeVisible();
 }
 
 /**
@@ -1509,7 +1675,9 @@ async function headerDateFacts(page: Page): Promise<string[]> {
   const collapsed =
     (await history.isVisible()) &&
     !(await history.evaluate((node) => node.closest("details")?.open));
-  if (collapsed) await history.click();
+  const revealHistory =
+    collapsed && !(await page.getByRole("dialog").first().isVisible());
+  if (revealHistory) await history.click();
   const facts = [
     ...(await measure(
       page
@@ -1527,19 +1695,21 @@ async function headerDateFacts(page: Page): Promise<string[]> {
       "validator_date"
     )),
   ];
-  if (collapsed) await history.click();
+  if (revealHistory) await history.click();
   return facts;
 }
 
 /** The header's links show under the name; the release link doesn't yet. */
 async function expectHeaderLinks(page: Page) {
   const links = page
-    .getByRole("main")
+    .getByRole("main", { includeHidden: true })
     .locator("[data-handle-links]")
     .filter({ visible: true });
   await expect(links.first()).toBeVisible({ timeout: 120_000 });
   await expect(
-    links.first().getByRole("link", { name: "Change your handle" })
+    links
+      .first()
+      .getByRole("link", { name: "Change your handle", includeHidden: true })
   ).toBeVisible();
   await expect(page.getByText("Release your handle")).toHaveCount(0);
 }
@@ -1609,6 +1779,106 @@ for (const input of ["keyboard", "pointer"] as const) {
   });
 }
 
+test.describe("Identity editor breakpoint", () => {
+  test.use({ hasTouch: true, viewport: { width: 768, height: 980 } });
+
+  test("only the bottom sheet replaces the form with picker options", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(PAGE_TIMEOUT);
+    await watch(page, baseURL, {});
+    await hideNextDevOverlay(context);
+    await seedSession(context, north.primary);
+    await page.goto(`/${north.handle}`, { timeout: PAGE_TIMEOUT });
+    await settleIdentityPage(page);
+    await page.getByRole("button", { name: "Edit your details" }).tap();
+    const details = page.getByRole("dialog", {
+      name: "Your details",
+      exact: true,
+    });
+    const about = details.getByLabel("About", { exact: true });
+    await expect(about).toHaveValue(NORTH_BIO, { timeout: 60_000 });
+    await about.fill("Tablet draft");
+
+    const classification = details.getByLabel("Classification", {
+      exact: true,
+    });
+    const floating = page.getByRole("menu", { name: "Classification" });
+    await classification.click();
+    await expect(floating).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(floating).toBeHidden();
+    await expect(classification).toBeFocused();
+    await expect(about).toHaveValue("Tablet draft");
+
+    await classification.click();
+    await expect(floating).toBeVisible();
+    const top = (await classification.boundingBox())!.y;
+    await page.mouse.wheel(0, 90);
+    await expect
+      .poll(async () => (await classification.boundingBox())?.y)
+      .toBeLessThan(top);
+    await expect(floating).toBeHidden();
+    await expect(about).toHaveValue("Tablet draft");
+
+    for (const [label, choice] of [
+      ["Classification", "Organization"],
+      ["Statement type", "GitHub"],
+    ] as const) {
+      const trigger = details.getByLabel(label, { exact: true });
+      await trigger.tap();
+      const menu = page.getByRole("menu", { name: label });
+      await expect(menu).toBeVisible();
+      await expect(about).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(1);
+      await expect(trigger).toHaveAttribute(
+        "aria-controls",
+        (await menu.getAttribute("id"))!
+      );
+      await menu.getByRole("menuitem", { name: choice, exact: true }).tap();
+      await expect(trigger).toHaveText(choice);
+      await expect(menu).toBeHidden();
+
+      await page.setViewportSize({ width: 767, height: 980 });
+      await trigger.tap();
+      const sheet = page.getByRole("dialog", { name: label, exact: true });
+      await expect(sheet.getByRole("button", { name: "Back" })).toBeVisible();
+      await expect(about).toBeHidden();
+      const current = sheet.getByRole("menuitem", {
+        name: choice,
+        exact: true,
+      });
+      await expect(current).toHaveAttribute("aria-current", "true");
+      await expect(current).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+
+      await page.keyboard.press("ArrowDown");
+      const items = sheet.getByRole("menuitem");
+      await expect(items.first()).toBeFocused();
+      await page.keyboard.press("ArrowDown");
+      await expect(items.nth(1)).toBeFocused();
+      const selected = await items.nth(1).innerText();
+      await page.keyboard.press("Enter");
+      await expect(trigger).toBeFocused();
+      await expect(trigger).toHaveText(selected);
+      await page.keyboard.press("ArrowUp");
+      await expect(items.last()).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+      await page.keyboard.press("Space");
+      await expect(items.first()).toBeFocused();
+
+      await page.setViewportSize({ width: 768, height: 980 });
+      await expect(trigger).toBeFocused();
+      await expect(trigger).toHaveText(selected);
+      await expect(about).toHaveValue("Tablet draft");
+    }
+  });
+});
+
 for (const width of WIDTHS) {
   test.describe(`at ${width.name}`, () => {
     test.use({
@@ -1635,13 +1905,113 @@ for (const width of WIDTHS) {
       await expect(
         page.getByText(/On the list for this identity: 9f3a2c71\./)
       ).toBeVisible();
+      const overview = { name: "Validators", exact: true };
+      const rosette = page
+        .getByRole("region", overview)
+        .locator('img[src="/validator/result-rosette.svg"]');
+      await expect(rosette).toBeVisible();
+      await expect(rosette).toHaveAttribute("alt", "");
+      await rosette.scrollIntoViewIfNeeded();
+      await expect(rosette).toHaveJSProperty("complete", true);
+      expect(
+        await rosette.evaluate((image: HTMLImageElement) => image.naturalWidth)
+      ).toBeGreaterThan(0);
+      await rosette.evaluate((image: HTMLImageElement) => image.decode());
+      const layout = await page
+        .getByRole("region", overview)
+        .evaluate((section) => {
+          const viewport = section.querySelector("table")?.parentElement;
+          const wallet = section.querySelector("dl");
+          const icon = section.querySelector("img");
+          const share = viewport?.querySelector("tbody td");
+          if (!viewport || !wallet || !icon || !share)
+            throw new Error("Missing validator overview");
+          const bounds = viewport.getBoundingClientRect();
+          const details = wallet.getBoundingClientRect();
+          const text = document.createRange();
+          text.selectNodeContents(share);
+          const percentage = text.getBoundingClientRect();
+          return {
+            belowWallet: bounds.top >= details.bottom,
+            leftGap: Math.abs(bounds.left - icon.getBoundingClientRect().left),
+            rightGap: Math.abs(bounds.right - details.right),
+            shareOffset: Math.abs(
+              percentage.x +
+                percentage.width / 2 -
+                (bounds.x + bounds.width / 2)
+            ),
+          };
+        });
+      expect(layout.belowWallet).toBe(true);
+      expect(layout.leftGap).toBeLessThan(1);
+      expect(layout.rightGap).toBeLessThan(1);
+      if (!width.mobile) expect(layout.shareOffset).toBeLessThan(1);
       const awards = page.getByRole("region", { name: "Awards" });
+      for (const section of [page.getByRole("region", overview), awards]) {
+        const table = section.getByRole("table");
+        const viewport = section.getByRole("table").locator("xpath=..");
+        if (width.viewport.width === 320) {
+          await expect(table).toHaveJSProperty("tabIndex", 0);
+          await expect(viewport).toHaveCSS("overflow-x", "auto");
+          await expect(viewport).toHaveCSS("scrollbar-width", "none");
+          await expect(table).toHaveCSS("white-space", "nowrap");
+          await expect(viewport).not.toHaveCSS("mask-image", "none");
+          const initialMask = await viewport.evaluate(
+            (el) => getComputedStyle(el).maskImage
+          );
+          await table.press("ArrowRight");
+          await expect
+            .poll(() => viewport.evaluate((el) => el.scrollLeft))
+            .toBeGreaterThan(0);
+          await expect(viewport).not.toHaveCSS("mask-image", initialMask);
+          await table.press("ArrowLeft");
+          await expect
+            .poll(() => viewport.evaluate((el) => el.scrollLeft))
+            .toBe(0);
+          expect(
+            await section.evaluate((el) => el.scrollWidth - el.clientWidth)
+          ).toBeLessThanOrEqual(1);
+        } else if (!width.mobile) {
+          await expect(table).toHaveJSProperty("tabIndex", -1);
+          await expect(viewport).toHaveCSS("mask-image", "none");
+        }
+      }
+      const awardsTable = awards.getByRole("table", { name: "Awards" });
+      const award = awardsTable.getByRole("cell", { name: "122,050.99" });
+      await expect(award.getByText("Last settled award")).toBeVisible({
+        visible: width.mobile,
+      });
+      const firstRow = awardsTable
+        .getByRole("row")
+        .filter({ hasText: "122,050.99" });
+      await expect(firstRow.getByRole("rowheader")).toContainText("9f3a2c71");
       await expect(awards.getByText("122,050.99")).toBeVisible();
       await expect(awards.getByText("8,508,709.25")).toBeVisible();
       const days = page.getByRole("region", { name: "Days signed and missed" });
       await expect(days.getByText(/Days without records/)).toBeVisible();
       const summary = days.getByText(/Signed 2 · Missed 1/);
+      if (!width.mobile) {
+        await summary.evaluate((element) =>
+          element.scrollIntoView({ block: "center", behavior: "instant" })
+        );
+        await expect(summary).toBeInViewport({ ratio: 1 });
+        await summary.hover();
+        await expect
+          .poll(() =>
+            summary.evaluate((element) => {
+              const row = element.closest("details");
+              if (!row) return false;
+              const highlight = getComputedStyle(row, "::before");
+              return (
+                highlight.content !== "none" &&
+                highlight.backgroundColor !== "rgba(0, 0, 0, 0)"
+              );
+            })
+          )
+          .toBe(true);
+      }
       await summary.press("Enter");
+      await expect(summary).toBeFocused();
       await expect(
         days.getByText("Days missed", { exact: true })
       ).toBeVisible();
@@ -1817,11 +2187,16 @@ for (const width of WIDTHS) {
         );
         await settleIdentityPage(page);
         const inView = await expectSectionInView(page, redirect.section);
+        if (redirect.section === "chain-identity-rating") {
+          await expect(
+            page.getByRole("region", { name: "REP and NIC", exact: true })
+          ).toBeFocused();
+        }
         if (redirect.section === "chain-identity-fees") {
           await expect(
             page.getByRole("heading", {
               name: "$fake6529 for fees",
-              level: 2,
+              level: 3,
               exact: true,
             })
           ).toBeFocused();
@@ -1995,8 +2370,23 @@ for (const width of WIDTHS) {
             .toBeVisible();
         } else if (stay.onChain) {
           await expect(
-            page.getByRole("main").locator('[id="chain-identity-handle"]')
+            page
+              .getByRole("main")
+              .locator("#chain-identity-rating")
+              .getByRole("heading", {
+                name: "REP and NIC",
+              })
           ).toBeVisible({ timeout: 120_000 });
+          for (const id of [
+            "chain-identity-handle",
+            "chain-identity-profile",
+          ]) {
+            const panel = page.getByRole("main").locator(`#${id}`);
+            await expect(panel).toBeVisible({ timeout: 120_000 });
+            await expect(
+              panel.getByRole("button", { name: "Close", exact: true })
+            ).toHaveCount(0);
+          }
         } else {
           await expect(
             page.getByRole("heading", { name: "Create your identity" })
@@ -2048,6 +2438,197 @@ for (const width of WIDTHS) {
         );
       });
     }
+
+    test("Save details keeps the draft and shows a failed check in the editor", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      test.setTimeout(PAGE_TIMEOUT);
+      await watch(page, baseURL, {});
+      await hideNextDevOverlay(context);
+      await seedSession(context, north.primary);
+      await page.goto(`/${north.handle}`, { timeout: PAGE_TIMEOUT });
+      await settleIdentityPage(page);
+      await page.getByRole("button", { name: "Edit your details" }).click();
+      const editor = page.getByRole("dialog", { name: "Your details" });
+      const about = editor.getByLabel("About", { exact: true });
+      await expect(about).toHaveValue(NORTH_BIO, { timeout: 60_000 });
+      await about.fill("Keep this draft");
+
+      // The wallet check finds different details before either signature.
+      const check = Promise.withResolvers<void>();
+      await page.route(
+        `${fixture.gateway}/v1/identities/by-wallet/*`,
+        async (route) => {
+          if (route.request().method() !== "GET") return route.fallback();
+          await check.promise;
+          await route.fulfill({
+            headers: { "access-control-allow-origin": "*" },
+            json: { read: OPS_READ, data: null },
+          });
+        }
+      );
+      const save = editor.getByRole("button", { name: "Save details" });
+      await save.click();
+      try {
+        await expect(save).toHaveAttribute("aria-busy", "true");
+        await expect(save).toBeDisabled();
+        await expect(
+          editor.getByText("Preparing the transaction.")
+        ).toBeInViewport();
+      } finally {
+        check.resolve();
+      }
+      const error = editor.getByRole("alert");
+      await expect(error).toContainText("Reload your identity before signing.");
+      await expect(error).toBeInViewport();
+      await expect(about).toHaveValue("Keep this draft");
+      await expect(save).toBeEnabled();
+      await expect(page.getByText("Profile updated.")).toHaveCount(0);
+    });
+
+    test("owner forms keep drafts across closing and switching", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      test.setTimeout(PAGE_TIMEOUT * 2);
+      const watched = await watch(page, baseURL, {});
+      await hideNextDevOverlay(context);
+      await seedSession(context, north.primary);
+      await page.goto(`/${north.handle}`, { timeout: PAGE_TIMEOUT });
+      await settleIdentityPage(page);
+      const main = page.getByRole("main");
+      const detailsButton = main.getByRole("button", {
+        name: "Edit your details",
+      });
+      const handleButton = main.getByRole("button", {
+        name: "Change your handle",
+      });
+      const details = page.getByRole("dialog", {
+        name: "Your details",
+        exact: true,
+      });
+      const handle = page.getByRole("dialog", { name: "Handle", exact: true });
+      const close = details
+        .or(handle)
+        .getByRole("button", { name: "Close", exact: true });
+      await detailsButton.click();
+      await expect(
+        details.getByRole("heading", { name: "Your details", exact: true })
+      ).toBeFocused();
+      const about = details.getByLabel("About", { exact: true });
+      await expect(about).toHaveValue(NORTH_BIO, { timeout: 60_000 });
+      await shoot(page, `edit-details-${width.name}`, [], watched);
+      await about.fill("Draft bio");
+      const panel = page
+        .getByRole("dialog", { name: "Your details", exact: true })
+        .locator(".mobile-wrapper-dialog");
+      const bounds = await panel.boundingBox();
+      expect(bounds).not.toBeNull();
+      if (width.mobile) {
+        expect(bounds!.width).toBeCloseTo(width.viewport.width, 0);
+        expect(bounds!.y + bounds!.height).toBeCloseTo(
+          width.viewport.height,
+          0
+        );
+      } else {
+        expect(bounds!.width).toBeLessThan(width.viewport.width);
+        expect(bounds!.x + bounds!.width / 2).toBeCloseTo(
+          width.viewport.width / 2,
+          0
+        );
+        expect(bounds!.y).toBeGreaterThan(0);
+      }
+      for (const [label, choice] of [
+        ["Classification", "Organization"],
+        ["Statement type", "GitHub"],
+      ] as const) {
+        const trigger = details.getByLabel(label, { exact: true });
+        if (width.mobile) {
+          await trigger.scrollIntoViewIfNeeded();
+          const top = (await trigger.boundingBox())!.y;
+          const previous = await trigger.textContent();
+          await trigger.tap();
+          const sheet = page.getByRole("dialog", { name: label });
+          await expect(page.getByRole("dialog")).toHaveCount(1);
+          await expect(sheet).toHaveAttribute("id", "chain-identity-profile");
+          await expect(about).toBeHidden();
+          await expect(sheet.getByRole("menu", { name: label })).toBeVisible();
+          await expect(
+            sheet
+              .getByRole("menu", { name: label })
+              .locator('[aria-current="true"]')
+          ).toHaveText(previous!);
+          const back = sheet.getByRole("button", { name: "Back", exact: true });
+          await expect(back).toBeVisible();
+          if (label === "Statement type") await back.tap();
+          else await page.keyboard.press("Escape");
+          await expect(trigger).toBeFocused();
+          await expect(trigger).toHaveText(previous!);
+          await expect(about).toHaveValue("Draft bio");
+          expect((await trigger.boundingBox())!.y).toBeCloseTo(top, 0);
+          await trigger.tap();
+          await expect(back).toBeVisible();
+        } else {
+          await trigger.press("ArrowDown");
+          await expect(page.getByRole("menu", { name: label })).toBeVisible();
+          await expect(page.getByRole("menuitem").first()).toBeFocused();
+          await page.keyboard.press("Escape");
+          await expect(trigger).toBeFocused();
+          await trigger.click();
+        }
+        const item = page.getByRole("menuitem", { name: choice, exact: true });
+        if (width.mobile) await item.tap();
+        else await item.click();
+        await expect(item).toBeHidden();
+        await expect(trigger).toHaveText(choice);
+        await expect(trigger).toBeFocused();
+      }
+      await expect(about).toHaveValue("Draft bio");
+      await details
+        .getByRole("button", { name: "Save details" })
+        .scrollIntoViewIfNeeded();
+      await expect(close).toBeInViewport();
+      await close.press("Enter");
+      await expect(detailsButton).toBeFocused();
+      await expect(details).toBeHidden();
+      await detailsButton.press("Space");
+      await expect(
+        details.getByLabel("Classification", { exact: true })
+      ).toHaveText("Organization");
+      await expect(
+        details.getByLabel("Statement type", { exact: true })
+      ).toHaveText("GitHub");
+      await expect(about).toHaveValue("Draft bio");
+      await page.keyboard.press("Escape");
+      await expect(detailsButton).toBeFocused();
+      await handleButton.click();
+      await expect(details).toBeHidden();
+      const input = handle.getByLabel("New handle", { exact: true });
+      await input.fill("a!");
+      await expect(input).toHaveAttribute("aria-invalid", "true");
+      await close.click();
+      await expect(handleButton).toBeFocused();
+      await expect(handle).toBeHidden();
+      await detailsButton.click();
+      await expect(about).toHaveValue("Draft bio");
+      await close.click();
+      await expect(detailsButton).toBeFocused();
+      await main
+        .getByRole("link", { name: "Change your handle", exact: true })
+        .first()
+        .click();
+      await expect(details).toBeHidden();
+      await expect(handle.getByRole("heading")).toBeFocused();
+      await expect(input).toHaveValue("a!");
+      await page.keyboard.press("Escape");
+      await expect(handle).toBeHidden();
+      await expect(
+        main.getByRole("region", { name: "REP and NIC", exact: true })
+      ).toBeVisible();
+    });
 
     for (const view of PAGES) {
       test(`identity page: ${view.name}`, async ({
@@ -2151,9 +2732,7 @@ for (const width of WIDTHS) {
               await expect(button).toBeVisible({ timeout: 120_000 });
               await expect(button).toHaveAttribute("aria-expanded", "false");
             }
-            await expect(
-              page.getByRole("main").locator('[id="chain-identity-rating"]')
-            ).toBeVisible();
+            await expectRatingLine(page, width.mobile);
             facts.push(
               `rep_left=${await textOf(page, '[id="chain-identity-rating"]')}`
             );

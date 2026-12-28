@@ -32,7 +32,10 @@ export const WaveManualOutcome: FC<WaveManualOutcomeProps> = ({
       renderItem={renderManualItem}
       metadata={
         outcome.description
-          ? { label: "Description", value: outcome.description }
+          ? {
+              label: t(locale, "common.description"),
+              value: outcome.description,
+            }
           : undefined
       }
     />

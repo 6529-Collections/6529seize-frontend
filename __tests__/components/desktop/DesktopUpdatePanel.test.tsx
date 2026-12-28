@@ -442,7 +442,7 @@ describe("DesktopUpdatePanel", () => {
     [
       "de-DE",
       "Jetzt prüfen",
-      "Wählen Sie „Jetzt prüfen“, um es erneut zu versuchen.",
+      "Wähle „Jetzt prüfen“, um es erneut zu versuchen.",
     ],
     [
       "es-ES",

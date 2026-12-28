@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import LanguageSelector from "@/components/i18n/LanguageSelector";
@@ -9,6 +12,7 @@ import {
   setLanguagePreference,
   useLanguagePreference,
 } from "@/hooks/useLanguagePreference";
+import { LANGUAGE_FLAGS_URL } from "@/i18n/languageFlags";
 import { MESSAGE_LOCALES } from "@/i18n/locales";
 import { loadLocaleMessages, t } from "@/i18n/messages";
 
@@ -22,6 +26,12 @@ jest.mock("@/hooks/useLanguagePreference", () => ({
 }));
 
 const automatic = "Automatic (browser language)";
+
+function optionOrder() {
+  return screen
+    .getAllByRole("option")
+    .map((row) => row.getAttribute("data-language-option"));
+}
 
 beforeEach(() => {
   jest.mocked(useBrowserLocale).mockReturnValue("en-US");
@@ -52,22 +62,155 @@ it("offers automatic and every supported language with its own name and script",
   expect(button).toHaveAccessibleDescription(automatic);
   await user.click(button);
   const list = within(await screen.findByRole("listbox"));
-  expect(list.getAllByRole("option")).toHaveLength(MESSAGE_LOCALES.length + 1);
+  const options = list.getAllByRole("option");
+  expect(options).toHaveLength(MESSAGE_LOCALES.length + 1);
+  expect(
+    options
+      .filter((option) => option.querySelector("[data-language-divider]"))
+      .map((option) => option.getAttribute("data-language-option"))
+  ).toEqual([
+    "el-GR",
+    "bg-BG",
+    "ka-GE",
+    "hy-AM",
+    "he-IL",
+    "ur-PK",
+    "ne-NP",
+    "as-IN",
+    "pa-Guru-IN",
+    "gu-IN",
+    "or-IN",
+    "ta-IN",
+    "te-IN",
+    "kn-IN",
+    "ml-IN",
+    "si-LK",
+    "th-TH",
+    "lo-LA",
+    "my-MM",
+    "ko-KR",
+    "ja-JP",
+    "zh-Hans",
+  ]);
+  // The displayed names put Bahasa Melayu under B and Čeština under C.
+  expect(optionOrder()).toEqual([
+    "auto",
+    "af-ZA",
+    "az-Latn-AZ",
+    "id-ID",
+    "ms-MY",
+    "jv-ID",
+    "bs-Latn-BA",
+    "ca-ES",
+    "cs-CZ",
+    "cy-GB",
+    "da-DK",
+    "de-DE",
+    "et-EE",
+    "en-GB",
+    "en-US",
+    "es-ES",
+    "eu-ES",
+    "fil-PH",
+    "fr-FR",
+    "gl-ES",
+    "hr-HR",
+    "zu-ZA",
+    "is-IS",
+    "it-IT",
+    "sw-KE",
+    "lv-LV",
+    "lt-LT",
+    "hu-HU",
+    "mt-MT",
+    "nl-NL",
+    "nb-NO",
+    "uz-Latn-UZ",
+    "pl-PL",
+    "pt-BR",
+    "ro-RO",
+    "sq-AL",
+    "sk-SK",
+    "sl-SI",
+    "fi-FI",
+    "sv-SE",
+    "vi-VN",
+    "tr-TR",
+    "el-GR",
+    "bg-BG",
+    "ky-KG",
+    "kk-Cyrl-KZ",
+    "mk-MK",
+    "mn-Cyrl-MN",
+    "ru-RU",
+    "sr-Cyrl-RS",
+    "uk-UA",
+    "ka-GE",
+    "hy-AM",
+    "he-IL",
+    "ur-PK",
+    "ar",
+    "fa-IR",
+    "ne-NP",
+    "mr-IN",
+    "hi-IN",
+    "as-IN",
+    "bn-BD",
+    "pa-Guru-IN",
+    "gu-IN",
+    "or-IN",
+    "ta-IN",
+    "te-IN",
+    "kn-IN",
+    "ml-IN",
+    "si-LK",
+    "th-TH",
+    "lo-LA",
+    "my-MM",
+    "ko-KR",
+    "ja-JP",
+    "zh-Hans",
+    "zh-Hant",
+  ]);
   expect(list.getByRole("option", { selected: true })).toHaveAccessibleName(
     automatic
   );
   for (const locale of MESSAGE_LOCALES) {
-    const option = list
-      .getAllByRole("option")
-      .find((item) => item.getAttribute("data-language-option") === locale);
+    const option = options.find(
+      (item) => item.getAttribute("data-language-option") === locale
+    );
     expect(option).toHaveAttribute("lang", locale);
+    expect(option?.querySelector("bdi")).toHaveAttribute(
+      "dir",
+      ["ar", "fa-IR", "he-IL", "ur-PK"].includes(locale) ? "rtl" : "ltr"
+    );
+    expect(option?.querySelector("svg use")).toHaveAttribute(
+      "href",
+      `${LANGUAGE_FLAGS_URL}#${locale}`
+    );
     expect(option).toHaveAccessibleName();
+    expect(
+      option?.querySelector("svg[aria-hidden=true]")?.childElementCount
+    ).toBeGreaterThan(0);
   }
   for (const name of [
     "English (UK)",
     "Português (Brasil)",
     "简体中文",
     "繁體中文",
+    "हिन्दी",
+    "ਪੰਜਾਬੀ",
+    "Oʻzbekcha",
+    "Cymraeg",
+    "Euskara",
+    "Lietuvių",
+    "Norsk bokmål",
+    "Монгол",
+    "தமிழ்",
+    "فارسی",
+    "العربية",
+    "עברית",
+    "اردو",
   ]) {
     expect(list.getByRole("option", { name })).toBeVisible();
   }
@@ -119,33 +262,48 @@ it("dismisses the list on Escape without closing the drawer or applying a change
   expect(setLanguagePreference).not.toHaveBeenCalled();
 });
 
-it("reflects a changed preference and translated labels without losing focus", async () => {
-  await loadLocaleMessages("fr-FR");
-  const user = userEvent.setup();
-  const { rerender } = render(<LanguageSelector />);
-  const button = screen.getByRole("button");
-  await user.click(button);
-  await user.click(await screen.findByRole("option", { name: "Français" }));
-  expect(setLanguagePreference).toHaveBeenCalledWith("fr-FR");
-  await waitFor(() => expect(button).toHaveFocus());
-  jest.mocked(useLanguagePreference).mockReturnValue("fr-FR");
-  jest.mocked(useBrowserLocale).mockReturnValue("fr-FR");
-  rerender(<LanguageSelector />);
-  expect(button).toHaveAccessibleName(
-    `${t("fr-FR", "languageSelector.label")} Français ${t("fr-FR", "languageSelector.betaBadge")}`
-  );
-  expect(button).toHaveAttribute("lang", "fr-FR");
-  expect(button).toHaveFocus();
-  await user.click(button);
-  expect(
-    await screen.findByRole("option", { selected: true })
-  ).toHaveAccessibleName("Français");
-  expect(
-    screen.getByRole("option", {
-      name: t("fr-FR", "languageSelector.automatic"),
-    })
-  ).toBeInTheDocument();
-});
+it.each([
+  ["fr-FR", "Français", "ltr"],
+  ["ar", "العربية", "rtl"],
+  ["he-IL", "עברית", "rtl"],
+  ["ur-PK", "اردو", "rtl"],
+] as const)(
+  "reflects the %s preference and translated labels without losing focus",
+  async (locale, name, direction) => {
+    await loadLocaleMessages(locale);
+    const user = userEvent.setup();
+    const { rerender } = render(<LanguageSelector />);
+    const button = screen.getByRole("button");
+    await user.click(button);
+    const option = await screen.findByRole("option", { name });
+    const originalOrder = optionOrder();
+    await user.click(option);
+    expect(setLanguagePreference).toHaveBeenCalledWith(locale);
+    await waitFor(() => expect(button).toHaveFocus());
+    jest.mocked(useLanguagePreference).mockReturnValue(locale);
+    jest.mocked(useBrowserLocale).mockReturnValue(locale);
+    rerender(<LanguageSelector />);
+    expect(button).toHaveAccessibleName(
+      `${t(locale, "languageSelector.label")} ${name} ${t(locale, "languageSelector.betaBadge")}`
+    );
+    expect(button).toHaveAttribute("lang", locale);
+    expect(button).toHaveAttribute("dir", direction);
+    expect(button).toHaveFocus();
+    await user.click(button);
+    expect(
+      await screen.findByRole("option", { selected: true })
+    ).toHaveAccessibleName(name);
+    const list = screen.getByRole("listbox");
+    expect(list).toHaveAttribute("lang", locale);
+    expect(list).toHaveAttribute("dir", direction);
+    expect(optionOrder()).toEqual(originalOrder);
+    expect(
+      screen.getByRole("option", {
+        name: t(locale, "languageSelector.automatic"),
+      })
+    ).toBeInTheDocument();
+  }
+);
 
 it("keeps an inactive startup control disabled", async () => {
   const user = userEvent.setup();
@@ -256,4 +414,23 @@ it("leaves focus on a different control when the picker mounts", () => {
 
   expect(next).toHaveFocus();
   expect(screen.queryByRole("listbox")).toBeNull();
+});
+
+it("provides a flag drawing for each language in the shared image", () => {
+  const svg = readFileSync(
+    resolve(process.cwd(), "public/language-flags.svg"),
+    "utf8"
+  );
+  const revision = createHash("sha256")
+    .update(svg.replace(/\r\n/g, "\n"))
+    .digest("hex")
+    .slice(0, 12);
+  expect(LANGUAGE_FLAGS_URL).toBe(`/language-flags.svg?v=${revision}`);
+  const flags = new DOMParser().parseFromString(svg, "image/svg+xml");
+  expect(flags.querySelectorAll("symbol")).toHaveLength(MESSAGE_LOCALES.length);
+  for (const locale of MESSAGE_LOCALES) {
+    const symbol = flags.getElementById(locale);
+    expect(symbol?.getAttribute("viewBox")).toBe("0 0 24 16");
+    expect(symbol?.querySelector("path, circle")).not.toBeNull();
+  }
 });

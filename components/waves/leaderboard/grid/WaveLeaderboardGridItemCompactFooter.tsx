@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileTooltipWrapper";
 import VotingModalButton from "@/components/voting/VotingModalButton";
 import ApprovalStatusBadge from "@/components/waves/approval/ApprovalStatusBadge";
@@ -97,9 +98,10 @@ export const WaveLeaderboardGridItemCompactFooter: React.FC<
     votingCreditLabels[votingCreditType] ?? votingCreditType;
   const voterCountLabel = t(
     locale,
-    drop.raters_count === 1
-      ? "waves.leaderboard.grid.voters.one"
-      : "waves.leaderboard.grid.voters.other",
+    selectCountKey(locale, drop.raters_count, {
+      one: "waves.leaderboard.grid.voters.one",
+      other: "waves.leaderboard.grid.voters.other",
+    }),
     { count: formatInteger(locale, drop.raters_count) }
   );
 

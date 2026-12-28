@@ -1,6 +1,6 @@
-import "@/i18n/namespaces/wave-stream-controls";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-link-previews";
 import { t } from "@/i18n/messages";
+import type { SupportedLocale } from "@/i18n/locales";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -13,6 +13,7 @@ import MarketplaceExternalOpenIcon from "./MarketplaceExternalOpenIcon";
 interface MarketplaceCompactCtaProps {
   readonly resolvedPreviewHref: ResolvedPreviewHref;
   readonly ctaAriaLabel: string;
+  readonly locale: SupportedLocale;
   readonly hideActions: boolean;
   readonly hasPrice: boolean;
   readonly priceValueText: string;
@@ -23,14 +24,13 @@ interface MarketplaceCompactCtaProps {
 export default function MarketplaceCompactCta({
   resolvedPreviewHref,
   ctaAriaLabel,
+  locale,
   hideActions,
   hasPrice,
   priceValueText,
   priceCurrencyText,
   marketplaceBrand,
 }: MarketplaceCompactCtaProps) {
-  const locale = useBrowserLocale();
-
   const { href, target, rel } = resolvedPreviewHref;
   const hasMarketplaceBrand = marketplaceBrand !== null;
   const topRightCtaTopClass = hideActions ? "tw-top-3" : "tw-top-[5.5rem]";
@@ -54,8 +54,8 @@ export default function MarketplaceCompactCta({
       {hasMarketplaceBrand ? (
         <Image
           src={marketplaceBrand.logoSrc}
-          alt={t(locale, "waveStreamControls.logoForName", {
-            name: `${marketplaceBrand.displayName}`,
+          alt={t(locale, "waves.linkPreview.marketplace.logo", {
+            name: marketplaceBrand.displayName,
           })}
           width={16}
           height={16}

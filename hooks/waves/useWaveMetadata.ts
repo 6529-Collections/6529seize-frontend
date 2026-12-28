@@ -12,6 +12,7 @@ import {
   getWaveSubmissionButtonLabelOverrideFromMetadata,
   getWaveOutcomeVisibilityFromMetadata,
 } from "@/helpers/waves/wave-metadata.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { fetchWaveMetadata } from "@/services/api/waves-v2-api";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -74,15 +75,17 @@ export function useWaveSubmissionButtonLabel({
   readonly submissionExperience: WaveSubmissionExperience;
   readonly waveId: string | null | undefined;
 }): string {
+  const locale = useBrowserLocale();
   const data = useWaveDisplayMetadata(waveId, enabled);
 
   return useMemo(
     () =>
       getWaveSubmissionButtonLabelFromMetadata({
+        locale,
         metadata: data,
         submissionExperience,
       }),
-    [data, submissionExperience]
+    [data, locale, submissionExperience]
   );
 }
 

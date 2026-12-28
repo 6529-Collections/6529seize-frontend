@@ -1,4 +1,5 @@
 /** @jest-environment node */
+import { useSetTitle } from "@/contexts/TitleContext";
 import { load } from "cheerio";
 import { renderToStaticMarkup } from "react-dom/server";
 import { publicKeyToAddress } from "viem/accounts";
@@ -21,6 +22,8 @@ const mockPresign = jest.fn(
     `https://${location.bucket}.example/${key}?${new URLSearchParams(options.responseParams ?? {}).toString()}`
 );
 let mockUserAgent = "";
+
+jest.mock("@/contexts/TitleContext", () => ({ useSetTitle: jest.fn() }));
 
 jest.mock("@/lib/validator-page/releasesBucket", () => ({
   ...jest.requireActual("@/lib/validator-page/releasesBucket"),
@@ -323,6 +326,7 @@ describe("the /desktop pages", () => {
   it("say there is no release yet while the bucket holds no list", async () => {
     mockRead.mockResolvedValue({ state: "missing" });
     const html = renderToStaticMarkup(await DesktopRoute());
+    expect(useSetTitle).toHaveBeenCalledWith("6529 Desktop");
     expect(html).toContain(NOT_OUT_YET);
     expect(downloadLinks(html)).toEqual([]);
   });

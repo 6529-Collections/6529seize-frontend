@@ -1,5 +1,4 @@
 "use client";
-import { MemeCollaboratorCredits } from "@/components/waves/memes/collaborations/MemeCollaboratorCredits";
 
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import DropListItemContentMedia from "@/components/drops/view/item/content/media/DropListItemContentMedia";
@@ -21,6 +20,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatInteger, formatTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import HomeArtworkFrame from "./HomeArtworkFrame";
@@ -29,13 +29,20 @@ import LatestDropAllowlistStatus from "./LatestDropAllowlistStatus";
 import LatestDropNextMintSubscribe from "./LatestDropNextMintSubscribe";
 import NowMintingStatsItem from "./NowMintingStatsItem";
 
+// Keep the optional profile previews out of the initial mint panel bundle.
+const MemeCollaboratorCredits = dynamic(
+  () =>
+    import("@/components/waves/memes/collaborations/MemeCollaboratorCredits").then(
+      (module) => module.MemeCollaboratorCredits
+    ),
+  { loading: () => null }
+);
+
 interface LatestDropNextMintPanelProps {
   readonly drop: ApiDropV2View;
   readonly linkMemeCard?: boolean;
   readonly locale?: SupportedLocale;
 }
-
-const NEXT_MINT_DATE_LOCALE = "en-GB";
 
 const formatDropTimestamp = (
   timestamp: number,
@@ -117,9 +124,7 @@ export default function LatestDropNextMintPanel({
     : null;
   const nextMintDateTime =
     nextMintStart && minuteClock !== null
-      ? formatFullDateTime(nextMintStart, "local", NEXT_MINT_DATE_LOCALE, {
-          hour12: false,
-        })
+      ? formatFullDateTime(nextMintStart, "local", locale, { hour12: false })
       : "—";
   return (
     <div className="tw-relative tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.03] tw-bg-iron-950 tw-shadow-[0_24px_60px_rgba(0,0,0,0.2)] group-data-[home-next-drop]/home-next-drop:tw-border-white/[0.08] group-data-[home-next-drop]/home-next-drop:tw-shadow-none">

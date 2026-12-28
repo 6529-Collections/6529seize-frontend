@@ -110,6 +110,31 @@ describe("FarcasterCard", () => {
     }
   });
 
+  it.each([
+    { channel: {}, label: "/canal" },
+    { channel: { id: "open-art" }, label: "/open-art" },
+    { channel: { id: "art", name: "Open Art" }, label: "Open Art" },
+  ])(
+    "uses $label for the French channel preview",
+    async ({ channel, label }) => {
+      const languages = jest.spyOn(globalThis.navigator, "languages", "get");
+      try {
+        languages.mockReturnValue(["fr-FR"]);
+        mockedFetchFarcasterPreview.mockResolvedValue({
+          type: "channel",
+          channel,
+        });
+        render(<FarcasterCard href="https://warpcast.com/~/channel/art" />);
+        expect(await screen.findAllByText(label)).not.toHaveLength(0);
+        if (label !== "/canal") {
+          expect(screen.queryByText("/canal")).not.toBeInTheDocument();
+        }
+      } finally {
+        languages.mockRestore();
+      }
+    }
+  );
+
   it("reserves a stable frame for Farcaster frame images", async () => {
     const imageUrl = "https://example.com/frame-image.jpg";
     mockedFetchFarcasterPreview.mockResolvedValue({

@@ -1,7 +1,7 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-drop-controls";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import Image from "next/image";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -37,7 +37,7 @@ export default function VoteBreakdownTooltip({
     return profile?.pfp ?? null;
   })();
   return (
-    <div className="tw-p-3 tw-space-y-3 tw-min-w-[200px]">
+    <div className="tw-min-w-[200px] tw-space-y-3 tw-p-3">
       {hasRaters && (
         <div className="tw-space-y-2">
           <span className="tw-text-xs tw-font-medium tw-text-iron-400">
@@ -79,8 +79,7 @@ export default function VoteBreakdownTooltip({
                       : "tw-text-rose-400"
                   }`}
                 >
-                  {rater.rating > 0 && "+"}
-                  {formatNumberWithCommas(rater.rating)}
+                  {formatVoteNumber(locale, rater.rating, "exceptZero")}
                 </span>
               </div>
             ))}
@@ -101,7 +100,7 @@ export default function VoteBreakdownTooltip({
                   className="tw-h-4 tw-w-4 tw-rounded-md tw-ring-1 tw-ring-white/10"
                 />
               ) : (
-                <div className="tw-h-4 tw-w-4 tw-rounded-md tw-ring-1 tw-ring-white/10 tw-bg-iron-800" />
+                <div className="tw-h-4 tw-w-4 tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-white/10" />
               )}
               <span className="tw-text-xs tw-font-medium tw-text-iron-400">
                 {t(
@@ -116,7 +115,7 @@ export default function VoteBreakdownTooltip({
               {t(locale, "waves.dropControls.dropVoting.votingRangeLabel")}
             </span>
             <div className="tw-flex tw-items-center">
-              <div className="tw-flex tw-flex-col tw-items-center tw-mr-1 tw-leading-[0.15rem] -tw-space-y-2.5">
+              <div className="tw-mr-1 tw-flex tw-flex-col tw-items-center -tw-space-y-2.5 tw-leading-[0.15rem]">
                 <span className="tw-text-xs tw-font-medium tw-text-emerald-400">
                   +
                 </span>
@@ -125,7 +124,7 @@ export default function VoteBreakdownTooltip({
                 </span>
               </div>
               <span className="tw-text-xs tw-font-medium tw-text-iron-300">
-                {formatNumberWithCommas(votingPower)} {votingLabel}
+                {formatVoteNumber(locale, votingPower)} {votingLabel}
               </span>
             </div>
           </div>
@@ -134,7 +133,7 @@ export default function VoteBreakdownTooltip({
               {t(locale, "waves.dropControls.dropVoting.votedStatus")}
             </span>
             <span className="tw-text-xs tw-font-medium tw-text-iron-300">
-              {formatNumberWithCommas(Math.abs(userRating))} {votingLabel}
+              {formatVoteNumber(locale, Math.abs(userRating))} {votingLabel}
             </span>
           </div>
         </div>

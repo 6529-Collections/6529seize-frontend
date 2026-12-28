@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 export default function EmailProtectionPage() {
   return (
-    <div>
+    <div lang="en-US">
       {/*[if lt IE 7]> <html className="no-js ie6 oldie" lang="en-US"> <![endif]*/}
       {/*[if IE 7]>    <html className="no-js ie7 oldie" lang="en-US"> <![endif]*/}
       {/*[if IE 8]>    <html className="no-js ie8 oldie" lang="en-US"> <![endif]*/}

@@ -24,7 +24,7 @@ export async function expectMigratedWordPressPageRenders({
     title,
   });
 
-  expect(document.querySelector("main")).toHaveAttribute(
+  expect(document.querySelector("[data-content-source]")).toHaveAttribute(
     "data-content-source",
     "migrated-wordpress"
   );

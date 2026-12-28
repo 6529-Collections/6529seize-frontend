@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/distribution-plan-actions";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/emma";
@@ -26,7 +27,9 @@ export default function CreateCustomSnapshotFormTableItem({
         <button
           type="button"
           title={t(locale, "emma.removeWalletAction")}
-          aria-label={`Remove wallet ${token.owner}`}
+          aria-label={t(locale, "distributionPlanActions.removeWallet", {
+            owner: token.owner,
+          })}
           onClick={() => onRemoveToken(index)}
           className="tw-group tw-inline-flex tw-size-9 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-border-white/10 tw-bg-iron-400/10 tw-p-0 tw-leading-none tw-text-iron-400 tw-transition-colors tw-duration-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-border-error/40 desktop-hover:hover:tw-text-error"
         >

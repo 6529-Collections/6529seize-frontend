@@ -4,11 +4,11 @@ import { Suspense } from "react";
 
 export default function NotFoundPage() {
   return (
-    <main className={styles["main"]}>
+    <div className={styles["main"]}>
       <Suspense fallback={null}>
         <NotFound />
       </Suspense>
-    </main>
+    </div>
   );
 }
 

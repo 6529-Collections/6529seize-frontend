@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { useReadContract } from "wagmi";
 import { useEffect, useState } from "react";
 import {
@@ -34,6 +37,7 @@ interface Props {
 }
 
 export default function NextGenAdminSetSplits(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
 
   const globalAdmin = useGlobalAdmin(account.address as string);
@@ -115,19 +119,25 @@ export default function NextGenAdminSetSplits(props: Readonly<Props>) {
     const errors = [];
 
     if (!collectionID) {
-      errors.push("Collection id is required");
+      errors.push(t(locale, "nextgenActions.admin.collectionRequired"));
     }
     if (!artistPrimary) {
-      errors.push("Artist primary split is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.artistPrimary")
+      );
     }
     if (!teamPrimary) {
-      errors.push("Team primary split is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.teamPrimary"));
     }
     if (!artistSecondary) {
-      errors.push("Artist secondary split is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.artistSecondary")
+      );
     }
     if (!teamSecondary) {
-      errors.push("Team secondary split is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.teamSecondary")
+      );
     }
 
     if (errors.length > 0) {
@@ -165,7 +175,7 @@ export default function NextGenAdminSetSplits(props: Readonly<Props>) {
     <Container className="!tw-p-0">
       <NextGenAdminHeadingRow
         close={props.close}
-        title="Set Primary and Secondary Splits"
+        title={t(locale, "nextgenActions.admin.form.setSplits")}
       />
       <Row className="tw-pt-4">
         <Col>
@@ -178,22 +188,22 @@ export default function NextGenAdminSetSplits(props: Readonly<Props>) {
               }}
             />
             <NextGenAdminTextFormGroup
-              title="Artist Primary Split"
+              title={t(locale, "nextgenActions.admin.form.artistPrimary")}
               value={artistPrimary}
               setValue={setArtistPrimary}
             />
             <NextGenAdminTextFormGroup
-              title="Team Primary Split"
+              title={t(locale, "nextgenActions.admin.form.teamPrimary")}
               value={teamPrimary}
               setValue={setTeamPrimary}
             />
             <NextGenAdminTextFormGroup
-              title="Artist Secondary Split"
+              title={t(locale, "nextgenActions.admin.form.artistSecondary")}
               value={artistSecondary}
               setValue={setArtistSecondary}
             />
             <NextGenAdminTextFormGroup
-              title="Team Secondary Split"
+              title={t(locale, "nextgenActions.admin.form.teamSecondary")}
               value={teamSecondary}
               setValue={setTeamSecondary}
             />
@@ -203,7 +213,7 @@ export default function NextGenAdminSetSplits(props: Readonly<Props>) {
               disabled={submitting || loading}
               onClick={() => submit()}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

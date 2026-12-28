@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import { render, screen, waitFor } from "@testing-library/react";
 import NextGenCollectionMint from "@/components/nextGen/collections/collectionParts/mint/NextGenCollectionMint";
 import { useReadContract } from "wagmi";
@@ -48,13 +49,11 @@ let callIndex: number;
 beforeEach(() => {
   jest.clearAllMocks();
   callIndex = 0;
-  jest
-    .mocked(useNftPurchasingVisibility)
-    .mockReturnValue({
-        hideNftPurchasing: false,
-        shouldRedirect: false,
-        reservesNftPurchasingSpace: false,
-      });
+  jest.mocked(useNftPurchasingVisibility).mockReturnValue({
+    hideNftPurchasing: false,
+    shouldRedirect: false,
+    reservesNftPurchasingSpace: false,
+  });
 });
 
 function setupBurnAndPrice(burnData: any, priceData: any) {
@@ -65,14 +64,32 @@ function setupBurnAndPrice(burnData: any, priceData: any) {
 }
 
 describe("NextGenCollectionMint", () => {
+  it("reports loading and read failures in the page language without mounting mint actions", () => {
+    readMock.mockReturnValue({ isLoading: true });
+    const section = () => (
+      <RouteLanguageContext.Provider value="fr-FR">
+        <NextGenCollectionMint collection={collection} />
+      </RouteLanguageContext.Provider>
+    );
+    const { rerender } = render(section());
+    expect(
+      screen.getByRole("status", { name: "Chargement des détails du mint" })
+    ).toBeInTheDocument();
+    readMock.mockReturnValue({ isError: true });
+    rerender(section());
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Les détails de la frappe n'ont pas pu être chargés."
+    );
+    expect(MockNextGenMint).not.toHaveBeenCalled();
+  });
+
   it("redirects restricted iOS without calling contract hooks or mounting mint UI", () => {
-    jest
-      .mocked(useNftPurchasingVisibility)
-      .mockReturnValue({
-        hideNftPurchasing: true,
-        shouldRedirect: true,
-        reservesNftPurchasingSpace: false,
-      });
+    jest.mocked(useNftPurchasingVisibility).mockReturnValue({
+      hideNftPurchasing: true,
+      shouldRedirect: true,
+      reservesNftPurchasingSpace: false,
+    });
     const { container } = render(
       <NextGenCollectionMint collection={collection} />
     );

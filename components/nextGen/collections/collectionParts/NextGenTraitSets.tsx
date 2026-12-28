@@ -32,7 +32,7 @@ import {
 } from "@/components/nextGen/nextgen_helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import CollectEntryLink from "@/components/collect/CollectEntryLink";
-import { formatInteger } from "@/i18n/format";
+import { formatInteger, formatList } from "@/i18n/format";
 import { tRich, t } from "@/i18n/messages";
 import {
   getNextGenIconUrl,
@@ -185,7 +185,9 @@ export default function NextGenTraitSets(
     } else if (totalResults == 0) {
       content = (
         <div className="tw-flex tw-min-h-[50vh] tw-flex-col tw-gap-4 tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-6">
-          <p className="tw-m-0 tw-text-sm tw-text-iron-300">None!</p>
+          <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+            {t(locale, "nextgenGallery.details.valueNone")}
+          </p>
           <div>
             <Image
               unoptimized
@@ -195,7 +197,7 @@ export default function NextGenTraitSets(
               height={1200}
               className="tw-h-auto tw-max-h-[60vh] tw-w-auto tw-max-w-full tw-object-contain"
               src="/nextgen/none-ultimate.jpeg"
-              alt="None Balloon"
+              alt={t(locale, "nextgenGallery.collection.noneBalloon")}
             />
           </div>
         </div>
@@ -339,16 +341,32 @@ export default function NextGenTraitSets(
           <span className="tw-text-sm tw-text-iron-300">
             {traitsLoaded ? (
               <>
-                Unique values for <b>{selectedTrait}</b> trait: x
-                {formatInteger(locale, selectedTraitValues.length)}
+                {tRich<UiTextNode>(
+                  locale,
+                  "nextgenGallery.collection.uniqueValues",
+                  {
+                    trait: <b key="trait">{selectedTrait}</b>,
+                    count: formatInteger(locale, selectedTraitValues.length),
+                  }
+                )}
               </>
             ) : (
-              <DotLoader />
+              <>
+                <span className="tw-sr-only">
+                  {t(locale, "nextgenGallery.collection.loadingTraitSets")}
+                </span>
+                <DotLoader />
+              </>
             )}
           </span>
           <span className="tw-text-sm tw-text-iron-300">
             {!setsLoaded ? (
-              <DotLoader />
+              <>
+                <span className="tw-sr-only">
+                  {t(locale, "nextgenGallery.collection.loadingTraitSets")}
+                </span>
+                <DotLoader />
+              </>
             ) : (
               <>
                 {t(locale, "collect.sets.profiles", {
@@ -366,7 +384,9 @@ export default function NextGenTraitSets(
               value: ULTIMATE,
             })}
           </h3>
-          <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-text-iron-300">{`All ${availableTraits.join(", All ")} Types`}</p>
+          {t(locale, "nextgenGallery.collection.allTraitTypes", {
+            traits: formatList(locale, availableTraits),
+          })}
         </div>
       )}
       {selectedTrait !== null && selectedTrait !== ULTIMATE && (
@@ -516,7 +536,11 @@ function TraitSetAccordion(
                 id={`complete-trait-${props.collection.id}-${props.trait}-${set.owner}`}
                 className="!tw-bg-iron-800 !tw-px-2 !tw-py-1 !tw-text-white"
               >
-                Complete <b>{props.trait}</b> trait set!
+                {tRich<UiTextNode>(
+                  locale,
+                  "nextgenGallery.collection.completeSet",
+                  { trait: <b key="trait">{props.trait}</b> }
+                )}
               </Tooltip>
             </>
           )}
@@ -608,7 +632,7 @@ function TraitSetAccordion(
         <div className="tw-pt-5 tw-text-sm tw-leading-6 tw-text-iron-300">
           {missingValues.length > 0 ? (
             <>
-              Not Seized:{" "}
+              {t(locale, "nextgenGallery.collection.notSeized")}{" "}
               {missingValues.map((mv, index) => (
                 <Fragment key={mv}>
                   <Link
@@ -627,7 +651,11 @@ function TraitSetAccordion(
             </>
           ) : (
             <>
-              All values for <b>{props.trait}</b> trait Seized!
+              {tRich<UiTextNode>(
+                locale,
+                "nextgenGallery.collection.allSeized",
+                { trait: <b key="trait">{props.trait}</b> }
+              )}
             </>
           )}
         </div>

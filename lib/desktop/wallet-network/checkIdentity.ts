@@ -149,7 +149,7 @@ export function capabilityGrant(body: Json, header: NetworkHeader): BodyResult {
   );
   // Exactly REP and NIC (no asset, up to RATING_SET's bound) and FEE (an
   // asset, up to the cap), in that order.
-  const fee = budgets.find((budget) => budget.kind === BUDGET_FEE);
+  const [rep, nic, fee] = budgets;
   const budgetsOk =
     budgets.length === BUDGET_KINDS.length &&
     budgets.every(
@@ -177,13 +177,17 @@ export function capabilityGrant(body: Json, header: NetworkHeader): BodyResult {
     uint(body["acceptMode"], 8) === ACCEPT_NONE &&
     expiresAt > header.notBefore &&
     expiresAt <= header.expiresAt + NETWORK_LIMITS.grantLifetimeMs;
-  if (!ok || fee === undefined) return fail();
+  if (!ok || rep === undefined || nic === undefined || fee === undefined) {
+    return fail();
+  }
   return {
     title: "CapabilityGrant",
     summary: { key: grantee },
     grant: {
       ops,
       expiresAtMs: expiresAt,
+      repBudget: rep.limit,
+      nicBudget: nic.limit,
       feeBudget: fee.limit,
       feeAsset: fee.assetId,
     },

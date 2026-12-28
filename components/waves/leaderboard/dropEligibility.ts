@@ -1,5 +1,7 @@
 import { SubmissionStatus } from "@/hooks/useWave";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-stream-controls";
+import { formatInteger } from "@/i18n/format";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 interface LeaderboardParticipation {
@@ -11,6 +13,7 @@ interface LeaderboardParticipation {
 }
 
 interface WaveDropEligibilityInput {
+  readonly locale?: SupportedLocale | undefined;
   readonly isLoggedIn: boolean;
   readonly isProxy: boolean;
   readonly isCurationWave: boolean;
@@ -29,6 +32,7 @@ interface WaveDropEligibility {
 const NETWORK_LEVELS_URL = "https://6529.io/network/levels";
 
 export const getWaveDropEligibility = ({
+  locale = DEFAULT_LOCALE,
   isLoggedIn,
   isProxy,
   isCurationWave,
@@ -37,7 +41,7 @@ export const getWaveDropEligibility = ({
   if (participation?.status === SubmissionStatus.ENDED) {
     return {
       canCreateDrop: false,
-      restrictionMessage: t(DEFAULT_LOCALE, "waves.dropEligibility.ended"),
+      restrictionMessage: t(locale, "waves.dropEligibility.ended"),
       restrictionLink: null,
     };
   }
@@ -49,8 +53,8 @@ export const getWaveDropEligibility = ({
       canCreateDrop: false,
       restrictionMessage:
         participation.status === SubmissionStatus.NOT_STARTED
-          ? "Submissions haven't started yet"
-          : t(DEFAULT_LOCALE, "wavesMove.paused"),
+          ? t(locale, "waves.chat.restriction.submissionsNotStarted")
+          : t(locale, "wavesMove.paused"),
       restrictionLink: null,
     };
   }
@@ -58,10 +62,7 @@ export const getWaveDropEligibility = ({
   if (!isLoggedIn) {
     return {
       canCreateDrop: false,
-      restrictionMessage: t(
-        DEFAULT_LOCALE,
-        "waves.dropEligibility.loginRequired"
-      ),
+      restrictionMessage: t(locale, "waves.dropEligibility.loginRequired"),
       restrictionLink: null,
     };
   }
@@ -69,7 +70,10 @@ export const getWaveDropEligibility = ({
   if (isProxy) {
     return {
       canCreateDrop: false,
-      restrictionMessage: "Proxy users cannot make submissions",
+      restrictionMessage: t(
+        locale,
+        "waveStreamControls.proxySubmissionRestricted"
+      ),
       restrictionLink: null,
     };
   }
@@ -80,18 +84,26 @@ export const getWaveDropEligibility = ({
     if (isCurationWave) {
       return {
         canCreateDrop: false,
-        restrictionMessage:
-          "Curation wave submissions require at least Level 10.",
+        restrictionMessage: t(
+          locale,
+          "waveStreamControls.curationMinimumLevel",
+          {
+            level: formatInteger(locale, 10),
+          }
+        ),
         restrictionLink: {
           href: NETWORK_LEVELS_URL,
-          label: "Learn more about Network Levels",
+          label: t(locale, "waveStreamControls.networkLevelsLink"),
         },
       };
     }
 
     return {
       canCreateDrop: false,
-      restrictionMessage: "You don't have permission to submit in this wave",
+      restrictionMessage: t(
+        locale,
+        "waves.chat.restriction.noSubmitPermission"
+      ),
       restrictionLink: null,
     };
   }
@@ -99,8 +111,7 @@ export const getWaveDropEligibility = ({
   if (participation?.hasReachedLimit) {
     return {
       canCreateDrop: false,
-      restrictionMessage:
-        "You have reached the maximum number of drops allowed",
+      restrictionMessage: t(locale, "waves.chat.restriction.maxDropsReached"),
       restrictionLink: null,
     };
   }
@@ -108,7 +119,10 @@ export const getWaveDropEligibility = ({
   if (participation?.status === SubmissionStatus.NOT_STARTED) {
     return {
       canCreateDrop: false,
-      restrictionMessage: "Submissions haven't started yet",
+      restrictionMessage: t(
+        locale,
+        "waves.chat.restriction.submissionsNotStarted"
+      ),
       restrictionLink: null,
     };
   }
@@ -118,7 +132,7 @@ export const getWaveDropEligibility = ({
   if (!canSubmitNow) {
     return {
       canCreateDrop: false,
-      restrictionMessage: "You cannot submit in this wave right now",
+      restrictionMessage: t(locale, "waveStreamControls.submissionUnavailable"),
       restrictionLink: null,
     };
   }

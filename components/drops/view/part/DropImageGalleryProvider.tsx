@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import {
   createContext,
   useCallback,
@@ -153,13 +155,14 @@ function DropImageGalleryModal({
   readonly onPrevious: () => void;
   readonly total: number;
 }) {
+  const locale = useBrowserLocale();
   const modalImageRef = useRef<HTMLImageElement>(null);
   const { isCapacitor } = useCapacitor();
   const { downloadMedia, shareMedia, isDownloading, openLabel, openMedia } =
     useMediaActions({
       url: activeItem.src,
       fallbackFileName: localImage?.name ?? "image",
-      dialogTitle: "Save image",
+      dialogTitle: t(locale, "drop.media.saveDialogTitle"),
       mimeType: localImage?.mime ?? "image",
     });
 

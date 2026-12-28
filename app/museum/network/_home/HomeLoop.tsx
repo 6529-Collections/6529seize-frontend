@@ -1,5 +1,7 @@
 "use client";
-
+import { acquisitionLabel } from "@/components/museum/catalogue/PathLine";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/museum-catalogue";
 import {
   ChevronDownIcon,
@@ -33,7 +35,6 @@ import {
   FOCUS,
   ICON_BUTTON,
   LINE_BUTTON,
-  locale,
   LoopMap,
   STATIONS,
 } from "./loop/loopParts";
@@ -166,7 +167,7 @@ const TOUR_GRID =
   "tw-grid tw-grid-cols-1 lg:tw-grid-cols-[minmax(0,1.5fr)_minmax(21rem,1fr)] lg:tw-grid-rows-[auto_auto_auto_minmax(0,1fr)_auto_auto]";
 
 /** "7 stations" at the opening, "Station 3 of 7" after it. */
-function counterText(station: number): string {
+function counterText(station: number, locale: MessageLocale): string {
   const total = formatInteger(locale, STATIONS);
   return station === 0
     ? t(locale, "museum.catalogue.home.loop.counterStart", { total })
@@ -176,7 +177,7 @@ function counterText(station: number): string {
       });
 }
 
-function playLabelText(playing: boolean): string {
+function playLabelText(playing: boolean, locale: MessageLocale): string {
   return t(
     locale,
     playing
@@ -275,6 +276,8 @@ export function HomeLoop({
   waveHref,
   signersHref,
 }: HomeLoopProps) {
+  const locale = useBrowserLocale();
+
   const id = useId();
   const headlineId = `${id}-headline`;
   const proofId = `${id}-proof`;
@@ -402,12 +405,12 @@ export function HomeLoop({
   const announce = (next: number, nextStory: LoopStory) =>
     setAnnouncement(
       next === 0
-        ? headlineOf(0, nextStory)
+        ? headlineOf(0, nextStory, locale)
         : t(locale, "museum.catalogue.home.loop.announce", {
             station: formatInteger(locale, next),
             total: formatInteger(locale, STATIONS),
-            name: stationName(next),
-            headline: headlineOf(next, nextStory),
+            name: stationName(next, locale),
+            headline: headlineOf(next, nextStory, locale),
           })
     );
 
@@ -509,10 +512,10 @@ export function HomeLoop({
   };
 
   const playing = moving;
-  const playLabel = playLabelText(playing);
-  const headline = headlineOf(station, story);
-  const line = lineOf(station, story);
-  const counter = counterText(station);
+  const playLabel = playLabelText(playing, locale);
+  const headline = headlineOf(station, story, locale);
+  const line = lineOf(station, story, locale);
+  const counter = counterText(station, locale);
 
   const visual = (
     <StationVisual
@@ -538,7 +541,7 @@ export function HomeLoop({
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className={`tw-inline-flex tw-min-h-11 tw-shrink-0 tw-cursor-pointer tw-items-center tw-rounded-full tw-border tw-border-solid tw-px-4 tw-text-sm tw-font-medium tw-transition-colors tw-duration-200 motion-reduce:tw-transition-none ${FOCUS} ${
+      className={`tw-inline-flex tw-min-h-11 tw-max-w-full tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-px-4 tw-text-sm tw-font-medium tw-transition-colors tw-duration-200 [overflow-wrap:anywhere] motion-reduce:tw-transition-none ${FOCUS} ${
         pressed
           ? "tw-border-iron-50 tw-bg-iron-50 tw-text-black"
           : "tw-border-iron-700 tw-bg-transparent tw-text-iron-200 hover:tw-border-iron-400 hover:tw-text-white"
@@ -562,7 +565,7 @@ export function HomeLoop({
       type="button"
       data-loop-play=""
       onClick={togglePlay}
-      className={`tw-min-h-11 tw-shrink-0 tw-cursor-pointer tw-items-center tw-gap-2 tw-border-0 tw-bg-transparent tw-px-1 tw-text-sm tw-font-medium tw-text-iron-200 hover:tw-text-white ${FOCUS} ${where}`}
+      className={`tw-min-h-11 tw-max-w-full tw-cursor-pointer tw-items-center tw-gap-2 tw-border-0 tw-bg-transparent tw-px-1 tw-text-sm tw-font-medium tw-text-iron-200 hover:tw-text-white ${FOCUS} ${where}`}
     >
       {playing ? (
         <PauseIcon aria-hidden="true" className="tw-size-5" />
@@ -606,17 +609,17 @@ export function HomeLoop({
       onPointerDown={onPointerDown}
       onFocus={onFocus}
       onKeyDown={onKeyDown}
-      className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-8"
+      className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-8 tw-@container/tour"
     >
       <div className={TOUR_GRID}>
         {/* Header: where the loop is, and Pause. */}
-        <div className="tw-order-1 tw-flex tw-items-center tw-justify-between tw-gap-4 lg:tw-order-none lg:tw-col-start-2 lg:tw-row-start-1 lg:tw-pl-10">
-          <p className="tw-m-0 tw-min-w-0 tw-text-sm tw-tabular-nums tw-text-iron-300">
+        <div className="tw-order-1 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-4 @[17rem]/tour:tw-flex-nowrap lg:tw-order-none lg:tw-col-start-2 lg:tw-row-start-1 lg:tw-pl-10">
+          <p className="tw-m-0 tw-min-w-0 tw-text-sm tw-tabular-nums tw-text-iron-300 [overflow-wrap:anywhere]">
             <span>{counter}</span>
             {station === 0 ? null : (
               <span className="tw-text-iron-200 lg:tw-hidden">
                 {" · "}
-                {stationName(station)}
+                {stationName(station, locale)}
               </span>
             )}
           </p>
@@ -642,8 +645,11 @@ export function HomeLoop({
             className="tw-flex tw-flex-wrap tw-gap-2"
           >
             {ways.map((way) =>
-              wayButton(way, t(locale, WAY_KEYS[way]), chosenWay === way, () =>
-                chooseWay(way)
+              wayButton(
+                way,
+                acquisitionLabel(locale, WAY_KEYS[way]),
+                chosenWay === way,
+                () => chooseWay(way)
               )
             )}
             {ways.length > 1
@@ -711,8 +717,10 @@ export function HomeLoop({
                         : "tw-text-iron-300 hover:tw-text-iron-100"
                     }`}
                   >
-                    <span className="tw-w-3 tw-tabular-nums">{number}</span>
-                    {stationName(number)}
+                    <span className="tw-w-3 tw-tabular-nums">
+                      {formatInteger(locale, number)}
+                    </span>
+                    {stationName(number, locale)}
                   </button>
                 </li>
               );
@@ -743,7 +751,7 @@ export function HomeLoop({
 
         {/* Proof, and the way round. */}
         <div className="tw-order-5 tw-mt-5 lg:tw-order-none lg:tw-col-start-2 lg:tw-row-start-5 lg:tw-mt-0 lg:tw-border-x-0 lg:tw-border-y-0 lg:tw-border-l lg:tw-border-solid lg:tw-border-iron-800 lg:tw-pl-10 lg:tw-pt-7">
-          <div className="tw-flex tw-items-center tw-gap-2">
+          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
             <button
               type="button"
               aria-expanded={proofOpen}

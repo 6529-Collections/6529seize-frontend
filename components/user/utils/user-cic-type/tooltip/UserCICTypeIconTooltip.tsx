@@ -10,7 +10,8 @@ import type { RatingWithProfileInfoAndLevel } from "@/entities/IProfile";
 import { CICType } from "@/entities/IProfile";
 import { SortDirection } from "@/entities/ISort";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { amIUser, cicToType, formatNumberWithCommas } from "@/helpers/Helpers";
+import { amIUser, cicToType } from "@/helpers/Helpers";
+import { formatNumber, formatInteger } from "@/i18n/format";
 import type { Page } from "@/helpers/Types";
 import { commonApiFetch } from "@/services/api/common-api";
 import { ProfileRatersParamsOrderBy, RateMatter } from "@/types/enums";
@@ -73,7 +74,7 @@ export default function UserCICTypeIconTooltip({
         <span className="tw-block tw-font-semibold tw-text-iron-200">
           <span>{t(locale, "profileDisplay.nic.ratingLabel")}</span>
           <span className="tw-ml-1 tw-font-bold tw-text-iron-200">
-            {formatNumberWithCommas(profile.cic)}
+            {formatNumber(locale, profile.cic, { maximumFractionDigits: 20 })}
           </span>
         </span>
         <span className="tw-block tw-font-semibold tw-text-iron-200">
@@ -86,7 +87,7 @@ export default function UserCICTypeIconTooltip({
         <span className="tw-block tw-font-semibold tw-text-iron-200">
           <span>{t(locale, "profileDisplay.nic.ratersLabel")}</span>
           <span className="tw-ml-1 tw-font-bold tw-text-iron-200">
-            {formatNumberWithCommas(ratings?.count ?? 0)}
+            {formatInteger(locale, ratings?.count ?? 0)}
           </span>
         </span>
       </div>

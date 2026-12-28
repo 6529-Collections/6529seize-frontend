@@ -1,9 +1,9 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { ProfileHeaderMetaItem } from "@/components/user/user-page-header/name/UserPageHeaderName";
 import { formatUserProfileHeaderValidatorSince } from "@/components/user/user-page-header/user-page-header.messages";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
@@ -65,6 +65,7 @@ export function useIdentityChainSummary(profile: ApiIdentity) {
 const DATE_WIDTH = "tw-w-[19em] tw-max-w-full";
 
 export function ChainSinceLine({ profile }: { readonly profile: ApiIdentity }) {
+  const locale = useBrowserLocale();
   const { ready, identity, chainIdentity } = useIdentityChainSummary(profile);
   const since = useChainSince(chainIdentity);
   if (typeof since.data === "number") {
@@ -73,8 +74,8 @@ export function ChainSinceLine({ profile }: { readonly profile: ApiIdentity }) {
       <div className="tw-contents" data-chain-since="">
         <ProfileHeaderMetaItem>
           <span className={`tw-inline-block ${DATE_WIDTH}`}>
-            {t(DEFAULT_LOCALE, "identityPage.header.onChainSince", {
-              date: formatUserProfileHeaderValidatorSince(since.data),
+            {t(locale, "identityPage.header.onChainSince", {
+              date: formatUserProfileHeaderValidatorSince(locale, since.data),
             })}
           </span>
         </ProfileHeaderMetaItem>
@@ -115,36 +116,45 @@ export function IdentityNetworkLinks({
   readonly handle: string;
 }) {
   const locale = useBrowserLocale();
-  const { wallets, validatorCount, standsFor } =
+  const { ready, identity, validators, wallets, validatorCount, standsFor } =
     useIdentityChainSummary(profile);
   const segment = toProfileIdentitySegment(handle);
   if (!segment || (!wallets.length && !validatorCount)) return null;
+  const loadingValidators =
+    readsChain() && (!ready || identity.isLoading || validators.isLoading);
+  const reserveSpace =
+    wallets.length > 0 && (loadingValidators || validatorCount > 0);
   const walletsLabel = t(
     locale,
-    wallets.length === 1
-      ? "identityPage.ring.wallets.one"
-      : "identityPage.ring.wallets.other",
+    selectCountKey(locale, wallets.length, {
+      one: "identityPage.ring.wallets.one",
+      other: "identityPage.ring.wallets.other",
+      few: "identityPage.ring.wallets.few",
+    }),
     { count: formatInteger(locale, wallets.length) }
   );
   const count = formatInteger(locale, validatorCount);
   const validatorsLabel = t(
     locale,
-    validatorCount === 1
-      ? "identityPage.ring.validators.one"
-      : "identityPage.ring.validators.other",
+    selectCountKey(locale, validatorCount, {
+      one: "identityPage.ring.validators.one",
+      other: "identityPage.ring.validators.other",
+      few: "identityPage.ring.validators.few",
+    }),
     { count }
   );
-  const runnerLabel =
-    validatorCount === 1
-      ? "identityPage.ring.runner.one"
-      : "identityPage.ring.runner.other";
+  const runnerLabel = selectCountKey(locale, validatorCount, {
+    one: "identityPage.ring.runner.one",
+    other: "identityPage.ring.runner.other",
+    few: "identityPage.ring.runner.few",
+  });
   const runner = standsFor
     ? t(locale, runnerLabel, { wallet: shortWallet(standsFor), count })
     : undefined;
   return (
     <div
       data-network-links=""
-      className="tw-mt-1 tw-flex tw-flex-wrap tw-gap-x-4 tw-text-[13px] tw-font-medium tw-leading-6"
+      className={`tw-mt-1 tw-flex tw-flex-wrap tw-gap-x-4 tw-text-[13px] tw-font-medium tw-leading-6 ${reserveSpace ? "tw-min-w-[min(11rem,100%)]" : "tw-min-w-0"}`}
     >
       {wallets.length > 0 && (
         <Link

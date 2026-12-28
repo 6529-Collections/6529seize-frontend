@@ -1,5 +1,5 @@
 import { Tooltip } from "react-tooltip";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import type { RatingsSectionProps, RatingsData } from "./types";
 import VoteBreakdownTooltip from "./tooltips/VoteBreakdownTooltip";
@@ -56,7 +56,7 @@ export default function ParticipationDropRatingsTotalSection({
       <div className="tw-relative tw-inline-flex tw-items-center tw-gap-x-1.5">
         <span className={`tw-font-medium ${totalValueClass}`}>
           {currentRating < 0 && "-"}
-          {formatNumberWithCommas(Math.abs(currentRating))}
+          {formatVoteNumber(locale, Math.abs(currentRating))}
         </span>
         <DropVoteProgressing
           current={currentRating}

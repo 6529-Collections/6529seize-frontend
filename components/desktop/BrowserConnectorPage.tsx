@@ -210,7 +210,7 @@ export default function BrowserConnectorPage() {
   }
 
   return (
-    <main className="tw-flex tw-min-h-screen tw-items-center tw-justify-center tw-bg-black tw-px-4 tw-py-8 tw-text-white">
+    <div className="tw-flex tw-min-h-screen tw-items-center tw-justify-center tw-bg-black tw-px-4 tw-py-8 tw-text-white">
       <section className="tw-flex tw-w-full tw-max-w-md tw-flex-col tw-gap-4 tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-6">
         <h1 className="tw-m-0 tw-text-xl tw-font-semibold">
           {t(locale, "browserConnector.title")}
@@ -235,6 +235,6 @@ export default function BrowserConnectorPage() {
         </output>
         {content}
       </section>
-    </main>
+    </div>
   );
 }

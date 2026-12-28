@@ -35,7 +35,7 @@ export default function UserPageLayout({
 
   return (
     <UserPageNavigation>
-      <main
+      <div
         data-profile-shell
         className="tailwind-scope tw-flex tw-min-h-[100dvh] tw-flex-col"
       >
@@ -61,7 +61,7 @@ export default function UserPageLayout({
             <div className="tw-mt-6 lg:tw-mt-8">{children}</div>
           </div>
         </div>
-      </main>
+      </div>
     </UserPageNavigation>
   );
 }

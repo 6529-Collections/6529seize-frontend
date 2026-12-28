@@ -26,15 +26,15 @@ export const metadata: Metadata = getAppMetadata(
 
 export default function WorldTimeZonesPage() {
   return (
-    <main className={clsx(styles["main"], CONTENT_PAGE_MAIN_CLASS)}>
+    <div className={clsx(styles["main"], CONTENT_PAGE_MAIN_CLASS)}>
       <div
         className={clsx(
           CONTENT_PAGE_CONTAINER_CLASS,
-          "tw-mx-auto tw-w-full tw-max-w-[90rem] sm:tw-pt-10"
+          "tw-mx-auto tw-w-full tw-max-w-[90rem] [overflow-wrap:anywhere] sm:tw-pt-10"
         )}
       >
         <WorldTimeZonesExplorer />
       </div>
-    </main>
+    </div>
   );
 }

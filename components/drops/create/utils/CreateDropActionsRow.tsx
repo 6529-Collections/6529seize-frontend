@@ -83,10 +83,10 @@ export default function CreateDropActionsRow({
           }}
           disabled={disabled}
           type="button"
-          className="tw-flex tw-cursor-pointer tw-items-center tw-border-0 tw-bg-transparent tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-50"
+          className="tw-flex tw-min-h-11 tw-cursor-pointer tw-items-center tw-border-0 tw-bg-transparent tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
         >
           <svg
-            className="-tw-mr-0.5 tw-size-4 tw-flex-shrink-0"
+            className="-tw-me-0.5 tw-size-4 tw-flex-shrink-0"
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
@@ -115,7 +115,7 @@ export default function CreateDropActionsRow({
               strokeLinejoin="round"
             />
           </svg>
-          <span className="tw-ml-2 tw-whitespace-nowrap tw-text-sm tw-font-medium">
+          <span className="tw-ms-2 tw-whitespace-nowrap tw-text-sm tw-font-medium">
             {t(
               locale,
               isStormMode

@@ -51,21 +51,6 @@
           "title": "Search identities"
         },
         {
-          "operationId": "getTopCommunityMembers",
-          "slug": "get-top-community-members",
-          "title": "List community members"
-        },
-        {
-          "operationId": "getCommunityMembers",
-          "slug": "get-community-members",
-          "title": "Search community members"
-        },
-        {
-          "operationId": "getIdentityActivity",
-          "slug": "get-identity-activity",
-          "title": "Get an identity's daily drops"
-        },
-        {
           "operationId": "getProfileActivityLogs",
           "slug": "get-profile-activity-logs",
           "title": "Read the activity log"

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useInView } from "@/hooks/useInView";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatInteger, formatNumber } from "@/i18n/format";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useCompetition } from "@/contexts/CompetitionContext";
 import { useDecisionVoters } from "@/hooks/competitions/useDecisionVotes";
@@ -76,7 +76,7 @@ function Voter({
         className="tw-flex tw-min-w-0 tw-items-center tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-900 tw-py-3"
       >
         <span className="tw-w-5 tw-shrink-0 tw-text-xs tw-font-medium tw-tabular-nums tw-text-iron-400">
-          {position}
+          {formatInteger(locale, position)}
         </span>
         <div className="tw-flex tw-min-h-11 tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1">
           <span className="tw-text-xs tw-text-iron-400">
@@ -85,7 +85,7 @@ function Voter({
           <button
             type="button"
             aria-label={t(locale, "competitions.retryVoterProfile", {
-              rank: position,
+              rank: formatInteger(locale, position),
             })}
             disabled={query.isFetching}
             onClick={() => void query.refetch()}
@@ -96,7 +96,9 @@ function Voter({
         </div>
         <div className="tw-flex tw-max-w-[45%] tw-shrink-0 tw-flex-wrap tw-items-baseline tw-justify-end tw-gap-x-1.5 tw-text-right">
           <span className="tw-break-all tw-text-sm tw-font-semibold tw-tabular-nums tw-text-iron-100">
-            {formatNumberWithCommas(voter.credit_spent)}
+            {formatNumber(locale, voter.credit_spent, {
+              maximumFractionDigits: 20,
+            })}
           </span>
           <span className="tw-text-xs tw-leading-5 tw-text-iron-400">
             {WAVE_VOTING_LABELS[creditType]} {t(locale, "waves.myVotes.total")}

@@ -12,6 +12,7 @@ import {
 import { getLocaleDictionary } from "@/i18n/localeDictionaries";
 import {
   DEFAULT_LOCALE,
+  MESSAGE_LOCALES,
   SUPPORTED_LOCALES,
   isSupportedLocale,
   normalizeLocale,
@@ -212,7 +213,7 @@ describe("frontend i18n helpers", () => {
       "Date de mint :"
     );
     expect(t("es-ES", "theMemes.detail.live.artwork.mintDateLabel")).toBe(
-      "Fecha de mint:"
+      "Fecha de acuñación:"
     );
     expect(t("de-DE", "theMemes.detail.live.artwork.mintDateLabel")).toBe(
       "Mint-Datum:"
@@ -577,6 +578,7 @@ describe("frontend i18n helpers", () => {
     expect(formatDecimalString("de-DE", "-0.000000000000000001")).toBe(
       "-0,000000000000000001"
     );
+    expect(formatDecimalString("ne-NP", "+0.0012300")).toBe("+०.००१२३००");
     expect(formatDecimalString("en-US", "+0")).toBe("+0");
     expect(formatDecimalString("en-US", null)).toBe("—");
   });
@@ -689,19 +691,7 @@ describe("frontend i18n helpers", () => {
     );
   });
 
-  it.each([
-    "de-DE",
-    "es-ES",
-    "fr-FR",
-    "pt-BR",
-    "en-GB",
-    "zh-Hans",
-    "zh-Hant",
-    "ja-JP",
-    "ko-KR",
-    "tr-TR",
-    "ru-RU",
-  ] as const)(
+  it.each(MESSAGE_LOCALES.filter((locale) => locale !== "en-US"))(
     "preserves the shared search keys and parameters in %s",
     (locale) => {
       const messages = getLocaleDictionary(locale);

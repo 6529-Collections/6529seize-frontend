@@ -1,8 +1,12 @@
 import Link from "next/link";
 
-import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t, tRich } from "@/i18n/messages";
+import {
+  ReportLabel,
+  ReportCount,
+  ReportSummary,
+  ReportNavigation,
+  ReportActivity,
+} from "./TechReportControls";
 
 import {
   FOLLOW_THE_REPO_WAVE_URL,
@@ -18,14 +22,11 @@ const stripMarkdownTitle = (markdown: string): string =>
 export default function TechReportPage({
   report = TECH_WEEKLY_PR_REPORT,
 }: Readonly<{ report?: TechWeeklyPrReport }>) {
-  const locale = DEFAULT_LOCALE;
   const reportTotal = getTechReportTotal(report);
-  const formattedReportTotal = formatInteger(locale, reportTotal);
-  const formattedRepoCount = formatInteger(locale, report.repos.length);
 
   return (
     <article
-      lang={locale}
+      lang="en-US"
       className="tw-flex tw-flex-col tw-gap-10 tw-text-iron-200"
     >
       <header className="tw-pb-2">
@@ -33,7 +34,7 @@ export default function TechReportPage({
           href="/about/tech"
           className="hover:tw-text-primary-200 tw-mb-5 tw-inline-flex tw-text-sm tw-font-semibold tw-text-primary-300 tw-no-underline"
         >
-          Back to Tech
+          <ReportLabel name="back" />
         </Link>
         <p className="tw-mb-2 tw-text-xs tw-font-semibold tw-uppercase tw-leading-4 tw-text-iron-400">
           {report.dateLabel}
@@ -44,45 +45,32 @@ export default function TechReportPage({
         <div className="tw-grid tw-gap-6 lg:tw-grid-cols-[minmax(0,1fr)_18rem]">
           <div>
             <p className="tw-mb-4 tw-max-w-4xl tw-text-base tw-leading-7 tw-text-iron-300">
-              {report.description} The source reports are preserved below and
-              grouped by repository.
+              {report.description} <ReportLabel name="source" />
             </p>
             <p className="tw-mb-0 tw-text-sm tw-leading-6 tw-text-iron-400">
-              {tRich(locale, "about.tech.report.liveActivity", {
-                followTheRepo: (
-                  <a
-                    href={FOLLOW_THE_REPO_WAVE_URL}
-                    key="follow-the-repo"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="hover:tw-text-primary-200 tw-rounded-sm tw-font-semibold tw-text-primary-300 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-950"
-                  >
-                    {t(locale, "about.tech.index.followTheRepo")}
-                  </a>
-                ),
-              })}
+              <ReportActivity href={FOLLOW_THE_REPO_WAVE_URL} />
             </p>
           </div>
           <dl className="tw-mb-0 tw-grid tw-grid-cols-3 tw-gap-0 tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 lg:tw-grid-cols-1">
             <div className="tw-border-r tw-border-solid tw-border-iron-800 tw-p-4 lg:tw-border-b lg:tw-border-r-0">
               <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-leading-4 tw-text-iron-400">
-                {t(locale, "about.tech.report.total")}
+                <ReportLabel name="total" />
               </dt>
               <dd className="tw-mb-0 tw-mt-1 tw-text-2xl tw-font-semibold tw-leading-none tw-text-iron-50">
-                {formattedReportTotal}
+                <ReportCount value={reportTotal} />
               </dd>
             </div>
             <div className="tw-border-r tw-border-solid tw-border-iron-800 tw-p-4 lg:tw-border-b lg:tw-border-r-0">
               <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-leading-4 tw-text-iron-400">
-                {t(locale, "about.tech.report.repos")}
+                <ReportLabel name="repos" />
               </dt>
               <dd className="tw-mb-0 tw-mt-1 tw-text-2xl tw-font-semibold tw-leading-none tw-text-iron-50">
-                {formattedRepoCount}
+                <ReportCount value={report.repos.length} />
               </dd>
             </div>
             <div className="tw-p-4">
               <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-leading-4 tw-text-iron-400">
-                {t(locale, "about.tech.report.daily")}
+                <ReportLabel name="daily" />
               </dt>
               <dd className="tw-mb-0 tw-mt-1 tw-text-2xl tw-font-semibold tw-leading-none tw-text-iron-50">
                 14:00
@@ -101,14 +89,17 @@ export default function TechReportPage({
             id="report-toc-heading"
             className="tw-mb-3 tw-text-2xl tw-font-semibold tw-text-iron-50"
           >
-            In This Report
+            <ReportLabel name="contents" />
           </h2>
           <p className="tw-mb-0 tw-max-w-4xl tw-text-sm tw-leading-6 tw-text-iron-300">
-            {t(locale, "about.tech.report.tocDescription")}
+            <ReportLabel name="toc" />
           </p>
         </div>
-        <nav aria-label="Report repositories">
-          <ol className="tw-mb-0 tw-list-none tw-divide-y tw-divide-iron-800 tw-p-0">
+        <ReportNavigation>
+          <ol
+            lang="en-US"
+            className="tw-mb-0 tw-list-none tw-divide-y tw-divide-iron-800 tw-p-0"
+          >
             {report.repos.map((repo, index) => (
               <li key={repo.key}>
                 <a
@@ -123,15 +114,13 @@ export default function TechReportPage({
                     {repo.focus}
                   </span>
                   <span className="tw-text-sm tw-text-iron-400 md:tw-text-right">
-                    {t(locale, "about.tech.report.prCount", {
-                      count: formatInteger(locale, repo.prCount),
-                    })}
+                    <ReportCount value={repo.prCount} showUnit />
                   </span>
                 </a>
               </li>
             ))}
           </ol>
-        </nav>
+        </ReportNavigation>
       </section>
 
       {report.repos.map((repo) => (
@@ -150,11 +139,11 @@ export default function TechReportPage({
                   {repo.name}
                 </h2>
                 <p className="tw-mb-0 tw-text-sm tw-leading-6 tw-text-iron-400">
-                  {t(locale, "about.tech.report.repoSummary", {
-                    focus: repo.focus,
-                    count: formatInteger(locale, repo.prCount),
-                    stateSummary: repo.stateSummary,
-                  })}
+                  <ReportSummary
+                    count={repo.prCount}
+                    focus={repo.focus}
+                    stateSummary={repo.stateSummary}
+                  />
                 </p>
               </div>
               <a
@@ -163,7 +152,7 @@ export default function TechReportPage({
                 rel="noreferrer"
                 className="hover:tw-text-primary-200 tw-text-sm tw-font-semibold tw-text-primary-300"
               >
-                View repository
+                <ReportLabel name="view" />
               </a>
             </div>
           </header>

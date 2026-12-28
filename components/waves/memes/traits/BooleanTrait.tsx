@@ -131,6 +131,7 @@ export const BooleanTrait: React.FC<BooleanTraitProps> = React.memo(
       <TraitWrapper
         label={label}
         isBoolean={true}
+        readOnly={readOnly}
         className={className}
         error={error}
         id={`field-${field}`}
@@ -141,7 +142,7 @@ export const BooleanTrait: React.FC<BooleanTraitProps> = React.memo(
             disabled={readOnly}
             aria-pressed={Boolean(traits[field])}
             onClick={handleYesClick}
-            className={`yes-button tw-rounded-md tw-border-0 tw-px-3.5 tw-py-1.5 tw-text-[11px] tw-font-semibold tw-shadow-sm tw-ring-1 tw-ring-inset tw-transition-all ${
+            className={`yes-button tw-rounded-md tw-border-0 tw-px-3.5 tw-py-1.5 tw-text-[11px] tw-font-semibold tw-shadow-sm tw-ring-1 tw-ring-inset tw-transition-all focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 ${
               traits[field]
                 ? "tw-bg-primary-400/30 tw-text-primary-300 tw-ring-primary-400/60"
                 : "tw-bg-iron-800/50 tw-text-iron-400 tw-ring-iron-700/50"
@@ -154,7 +155,7 @@ export const BooleanTrait: React.FC<BooleanTraitProps> = React.memo(
             disabled={readOnly}
             aria-pressed={traits[field] === false}
             onClick={handleNoClick}
-            className={`no-button tw-rounded-md tw-border-0 tw-px-3.5 tw-py-1.5 tw-text-[11px] tw-font-semibold tw-shadow-sm tw-ring-1 tw-ring-inset tw-transition-all ${
+            className={`no-button tw-rounded-md tw-border-0 tw-px-3.5 tw-py-1.5 tw-text-[11px] tw-font-semibold tw-shadow-sm tw-ring-1 tw-ring-inset tw-transition-all focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 ${
               traits[field] === false
                 ? "tw-bg-primary-400/30 tw-text-primary-300 tw-ring-primary-400/60"
                 : "tw-bg-iron-800/50 tw-text-iron-400 tw-ring-iron-700/50"

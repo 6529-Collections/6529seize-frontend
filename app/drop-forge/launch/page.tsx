@@ -11,9 +11,9 @@ const LAUNCH = DROP_FORGE_SECTIONS.LAUNCH;
 
 export default function DropForgeLaunchPage() {
   return (
-    <main className={styles["main"]}>
+    <div className={styles["main"]}>
       <DropForgeLaunchPageClient />
-    </main>
+    </div>
   );
 }
 

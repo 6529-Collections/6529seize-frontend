@@ -3,6 +3,7 @@
  */
 import { createWalletClient, custom, toHex, type Address } from "viem";
 import { mainnet } from "viem/chains";
+import { publicEnv } from "@/config/env";
 import {
   buildAppGrantTypedData,
   appGrantTimes,
@@ -219,7 +220,6 @@ const decisionMessage = (
 ) =>
   buildCompetitionSignatureMessage({
     action,
-    audience: "api.6529.io",
     actorProfileId: "profile-1",
     actorWallet: wallet,
     waveId: "wave-1",
@@ -229,7 +229,7 @@ const decisionMessage = (
     configVersion: 3,
     payload: { votes: 5 },
     nonce: NONCE,
-    issuedAt: NOW_MS,
+    issuedAt: Date.now(),
   });
 
 const refusalOf = (text: string) => {
@@ -238,6 +238,49 @@ const refusalOf = (text: string) => {
 };
 
 describe("describeWalletRequest: messages (allow-list)", () => {
+  describe("message timing", () => {
+    beforeEach(() => {
+      jest.useFakeTimers({ now: NOW_MS });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it("allows up to five minutes of future clock skew for a drop", () => {
+      const text = dropMessage();
+      jest.setSystemTime(NOW_MS - 300_001);
+      expect(refusalOf(text)).toBe("unknown-message");
+      jest.setSystemTime(NOW_MS - 300_000);
+      expect(refusalOf(text)).toBeNull();
+    });
+
+    it.each(["VOTE_SET", "ENTRY_CREATE"] as const)(
+      "accepts %s starting at its issue time",
+      (action) => {
+        const text = decisionMessage(action);
+        jest.setSystemTime(NOW_MS - 1);
+        expect(refusalOf(text)).toBe("unknown-message");
+        jest.setSystemTime(NOW_MS);
+        expect(refusalOf(text)).toBeNull();
+      }
+    );
+
+    it("stops accepting drops and decisions at their exact expiry", () => {
+      const messages = [
+        dropMessage(),
+        decisionMessage("VOTE_SET"),
+        decisionMessage("ENTRY_CREATE"),
+      ];
+      jest.setSystemTime(NOW_MS + 299_999);
+      for (const text of messages) expect(refusalOf(text)).toBeNull();
+      jest.setSystemTime(NOW_MS + 300_000);
+      for (const text of messages) {
+        expect(refusalOf(text)).toBe("unknown-message");
+      }
+    });
+  });
+
   it("allows the structured drop signature this app builds", () => {
     const text = dropMessage();
     expect(describeWalletRequest(messageRequest(text), ORIGIN)).toEqual({
@@ -267,6 +310,34 @@ describe("describeWalletRequest: messages (allow-list)", () => {
         content: null,
       },
     });
+  });
+
+  it("checks the API host and port for drops, votes and entries", () => {
+    const original = publicEnv.API_ENDPOINT;
+    try {
+      publicEnv.API_ENDPOINT = "https://API.example.org:8443/api";
+      const messages = [
+        dropMessage(),
+        decisionMessage("VOTE_SET"),
+        decisionMessage("ENTRY_CREATE"),
+      ];
+      for (const text of messages) {
+        expect(text).toContain("api.example.org:8443");
+        expect(refusalOf(text)).toBeNull();
+      }
+
+      for (const endpoint of [
+        "https://other.example.org:8443/api",
+        "https://api.example.org/api",
+      ]) {
+        publicEnv.API_ENDPOINT = endpoint;
+        for (const text of messages) {
+          expect(refusalOf(text)).toBe("unknown-message");
+        }
+      }
+    } finally {
+      publicEnv.API_ENDPOINT = original;
+    }
   });
 
   it("shows content only when it hashes to what the message commits to", () => {

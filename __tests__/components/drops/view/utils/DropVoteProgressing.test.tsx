@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import { render, screen } from "@testing-library/react";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 
@@ -19,11 +20,25 @@ jest.mock("react-tooltip", () => ({
 jest.mock("@fortawesome/react-fontawesome", () => ({
   FontAwesomeIcon: () => <svg data-testid="icon" />,
 }));
-jest.mock("@/helpers/Helpers", () => ({
-  formatNumberWithCommas: (n: number) => String(n),
-}));
 
 describe("DropVoteProgressing", () => {
+  it("keeps full precision in a localized tooltip when the label is compact", () => {
+    render(
+      <RouteLanguageContext.Provider value="de-DE">
+        <DropVoteProgressing
+          current={1}
+          projected={12_345.67895}
+          projectedLabel="12,3K"
+          tooltipLabel="Votes"
+        />
+      </RouteLanguageContext.Provider>
+    );
+    expect(screen.getByText("12,3K")).toBeInTheDocument();
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
+      "Votes: 12.345,67895"
+    );
+  });
+
   it("returns null when invalid values", () => {
     const { container } = render(
       <DropVoteProgressing current={null as any} projected={5} />
@@ -54,9 +69,7 @@ describe("DropVoteProgressing", () => {
     expect(container).not.toContainElement(tooltip);
     expect(tooltip.parentElement).toBe(document.body);
     expect(tooltip.style.zIndex).toBe("1000002");
-    expect(tooltip).toHaveTextContent(
-      "Projected vote count at result time: 2"
-    );
+    expect(tooltip).toHaveTextContent("Projected vote count at result time: 2");
   });
 
   it("keeps a modal projection separate from the same totals behind it", () => {
@@ -106,7 +119,7 @@ describe("DropVoteProgressing", () => {
 
     expect(screen.getByText("2K")).toBeInTheDocument();
     expect(screen.getByRole("tooltip")).toHaveTextContent(
-      "Realtime votes given: 2000"
+      "Realtime votes given: 2,000"
     );
   });
 });

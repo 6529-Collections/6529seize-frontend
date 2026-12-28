@@ -1,4 +1,4 @@
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-drop-controls";
 import { Tooltip } from "react-tooltip";
@@ -11,10 +11,11 @@ export default function CreateDropContentMissingMetadataWarning({
 }) {
   const locale = useBrowserLocale();
 
-  const TYPE_LABELS: Record<ApiWaveRequiredMetadata["type"], string> = {
-    STRING: "text",
-    NUMBER: "number",
+  const requiredLabel: Record<ApiWaveRequiredMetadata["type"], MessageKey> = {
+    STRING: "waveDropControls.metadata.requiredText",
+    NUMBER: "waveDropControls.metadata.requiredNumber",
   };
+
   return (
     <>
       <div
@@ -52,8 +53,7 @@ export default function CreateDropContentMissingMetadataWarning({
         <ul>
           {missingMetadata.map((metadata, i) => (
             <li key={`missing-metadata-tooltip-${i}`}>
-              &quot;{metadata.name}&quot; is required (type:{" "}
-              {TYPE_LABELS[metadata.type]})
+              {t(locale, requiredLabel[metadata.type], { name: metadata.name })}
             </li>
           ))}
         </ul>

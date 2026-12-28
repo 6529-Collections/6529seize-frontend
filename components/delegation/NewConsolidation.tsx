@@ -7,6 +7,7 @@ import { DELEGATION_CONTRACT, NEVER_DATE } from "@/constants/constants";
 import { isValidEthAddress } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/delegation-forms";
 import { t } from "@/i18n/messages";
 import { DelegationCenterSection } from "@/types/enums";
 import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
@@ -105,10 +106,10 @@ export default function NewConsolidationComponent(props: Readonly<Props>) {
   function validate() {
     const newErrors: string[] = [];
     if (!newDelegationCollection || newDelegationCollection === "0") {
-      newErrors.push("Missing or invalid Collection");
+      newErrors.push(t(locale, "delegation.register.error.collection"));
     }
     if (!newDelegationToAddress || !isValidEthAddress(newDelegationToAddress)) {
-      newErrors.push("Missing or invalid Address");
+      newErrors.push(t(locale, "delegation.register.error.address"));
     } else if (
       (props.subdelegation &&
         newDelegationToAddress.toUpperCase() ===
@@ -116,7 +117,7 @@ export default function NewConsolidationComponent(props: Readonly<Props>) {
       (!props.subdelegation &&
         newDelegationToAddress.toUpperCase() === props.address.toUpperCase())
     ) {
-      newErrors.push("Invalid Address - cannot delegate to your own wallet");
+      newErrors.push(t(locale, "delegation.register.error.ownWallet"));
     }
 
     return newErrors;
@@ -124,9 +125,12 @@ export default function NewConsolidationComponent(props: Readonly<Props>) {
 
   return (
     <DelegationFormShell
-      title={`Register Consolidation${
-        props.subdelegation ? " as Delegation Manager" : ""
-      }`}
+      title={t(
+        locale,
+        props.subdelegation
+          ? "delegationForms.consolidation.asManager"
+          : "profileDisplay.actionRegisterConsolidation"
+      )}
       description={t(locale, "profileDisplay.helpRegisterOwnershipLink")}
       closeTitle={t(locale, "profileDisplay.NewConsolidation.consolidation")}
       onHide={props.onHide}
@@ -163,9 +167,12 @@ export default function NewConsolidationComponent(props: Readonly<Props>) {
         <DelegationFormRow>
           <DelegationFormLabel
             title={addressLabel}
-            tooltip={`Address ${
-              props.subdelegation ? `executing` : `registering`
-            } the consolidation`}
+            tooltip={t(
+              locale,
+              props.subdelegation
+                ? "delegationForms.consolidation.execute"
+                : "delegationForms.consolidation.register"
+            )}
           />
           <DelegationFormField>
             <DelegationAddressDisabledInput
@@ -183,15 +190,17 @@ export default function NewConsolidationComponent(props: Readonly<Props>) {
         />
         <DelegationFormDelegateAddressFormGroup
           setAddress={setNewDelegationToAddress}
-          title="Consolidating With"
+          title={t(locale, "delegationForms.consolidation.with")}
           tooltip={t(locale, "profileDisplay.actionConsolidateWithAddress")}
         />
         <DelegationFormRow>
           <div className="tw-flex tw-items-center tw-rounded-lg tw-bg-iron-950 tw-p-3 tw-text-sm tw-leading-6 tw-text-iron-300 sm:tw-col-span-12">
-            Note: For TDH Consolidation use either &apos;Any Collection&apos; or
-            &apos;The Memes&apos;
+            {t(locale, "delegationForms.consolidation.note", {
+              collection: t(locale, "delegationForms.anyCollection"),
+            })}
             <Link
               href={`/safe-collecting/faq/register-consolidation`}
+              aria-label={t(locale, "delegationForms.consolidation.learn")}
               target="_blank"
               rel="noopener noreferrer"
             >

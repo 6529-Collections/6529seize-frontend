@@ -1,3 +1,24 @@
+export function getAdminSigningError(
+  error: Error | null | undefined
+): string | undefined {
+  const first = error?.message.split(".")[0];
+  return first === "" ? undefined : first;
+}
+
+export function getAdminResponseError(payload: unknown): string | undefined {
+  if (
+    typeof payload !== "object" ||
+    payload === null ||
+    !("error" in payload)
+  ) {
+    return undefined;
+  }
+  const message = payload.error;
+  return typeof message === "string" && message.length > 0
+    ? message
+    : undefined;
+}
+
 export function printAdminErrors(errors: string[]) {
   const occurrences = new Map<string, number>();
 

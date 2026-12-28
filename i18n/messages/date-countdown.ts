@@ -1,11 +1,19 @@
 type DateCountdownMessageName =
   | "days.one"
+  | "days.few"
+  | "days.many"
   | "days.other"
   | "hours.one"
+  | "hours.few"
+  | "hours.many"
   | "hours.other"
   | "minutes.one"
+  | "minutes.few"
+  | "minutes.many"
   | "minutes.other"
   | "seconds.one"
+  | "seconds.few"
+  | "seconds.many"
   | "seconds.other"
   | "timeLeft.seconds"
   | "timeLeft.minutesSeconds"
@@ -34,6 +42,39 @@ const sameInEveryLocale = (value: string): DateCountdownTranslations => [
   value,
 ];
 
+// These five built-in dictionaries share wording for few, many and other.
+// The sitewide catalog supplies distinct forms where needed.
+const pluralUnits = {
+  days: [
+    "{count} days",
+    "{count} days",
+    "{count} jours",
+    "{count} días",
+    "{count} Tage",
+  ],
+  hours: [
+    "{count} hours",
+    "{count} hours",
+    "{count} heures",
+    "{count} horas",
+    "{count} Stunden",
+  ],
+  minutes: [
+    "{count} minutes",
+    "{count} minutes",
+    "{count} minutes",
+    "{count} minutos",
+    "{count} Minuten",
+  ],
+  seconds: [
+    "{count} seconds",
+    "{count} seconds",
+    "{count} secondes",
+    "{count} segundos",
+    "{count} Sekunden",
+  ],
+} as const;
+
 // Units are chosen with the locale's plural rules, so every supported locale
 // carries its own forms. The time-left sentences list only the units shown;
 // minutes and seconds are joined with "and", larger units with commas.
@@ -45,13 +86,9 @@ const DATE_COUNTDOWN_MESSAGE_VALUES = {
     "{count} día",
     "{count} Tag",
   ],
-  "days.other": [
-    "{count} days",
-    "{count} days",
-    "{count} jours",
-    "{count} días",
-    "{count} Tage",
-  ],
+  "days.few": pluralUnits.days,
+  "days.many": pluralUnits.days,
+  "days.other": pluralUnits.days,
   "hours.one": [
     "{count} hour",
     "{count} hour",
@@ -59,13 +96,9 @@ const DATE_COUNTDOWN_MESSAGE_VALUES = {
     "{count} hora",
     "{count} Stunde",
   ],
-  "hours.other": [
-    "{count} hours",
-    "{count} hours",
-    "{count} heures",
-    "{count} horas",
-    "{count} Stunden",
-  ],
+  "hours.few": pluralUnits.hours,
+  "hours.many": pluralUnits.hours,
+  "hours.other": pluralUnits.hours,
   "minutes.one": [
     "{count} minute",
     "{count} minute",
@@ -73,13 +106,9 @@ const DATE_COUNTDOWN_MESSAGE_VALUES = {
     "{count} minuto",
     "{count} Minute",
   ],
-  "minutes.other": [
-    "{count} minutes",
-    "{count} minutes",
-    "{count} minutes",
-    "{count} minutos",
-    "{count} Minuten",
-  ],
+  "minutes.few": pluralUnits.minutes,
+  "minutes.many": pluralUnits.minutes,
+  "minutes.other": pluralUnits.minutes,
   "seconds.one": [
     "{count} second",
     "{count} second",
@@ -87,13 +116,9 @@ const DATE_COUNTDOWN_MESSAGE_VALUES = {
     "{count} segundo",
     "{count} Sekunde",
   ],
-  "seconds.other": [
-    "{count} seconds",
-    "{count} seconds",
-    "{count} secondes",
-    "{count} segundos",
-    "{count} Sekunden",
-  ],
+  "seconds.few": pluralUnits.seconds,
+  "seconds.many": pluralUnits.seconds,
+  "seconds.other": pluralUnits.seconds,
   "timeLeft.seconds": sameInEveryLocale("{seconds}"),
   "timeLeft.minutesSeconds": [
     "{minutes} and {seconds}",
@@ -158,7 +183,12 @@ function buildDateCountdownMessages(
 }
 
 export const EN_US_DATE_COUNTDOWN_MESSAGES = buildDateCountdownMessages(0);
-export const EN_GB_DATE_COUNTDOWN_MESSAGES = buildDateCountdownMessages(1);
+// The UK catalog inherits these unused plural categories from US English.
+export const EN_GB_DATE_COUNTDOWN_MESSAGES = Object.fromEntries(
+  Object.entries(buildDateCountdownMessages(1)).filter(
+    ([key]) => !key.endsWith(".few") && !key.endsWith(".many")
+  )
+);
 export const FR_FR_DATE_COUNTDOWN_MESSAGES = buildDateCountdownMessages(2);
 export const ES_ES_DATE_COUNTDOWN_MESSAGES = buildDateCountdownMessages(3);
 export const DE_DE_DATE_COUNTDOWN_MESSAGES = buildDateCountdownMessages(4);

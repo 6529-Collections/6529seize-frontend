@@ -2,9 +2,11 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -12,6 +14,7 @@ import {
   type Ref,
 } from "react";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
+import { useHorizontalTabs } from "@/components/common/useHorizontalTabs";
 import { TabCountBadge } from "@/components/common/TabCountBadge";
 import TabButton from "@/components/common/TabButton";
 import {
@@ -20,8 +23,10 @@ import {
   type UnderlineTabInactiveTone,
 } from "@/components/common/underlineTabStyles";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
+import { useSeizeSettingsOptional } from "@/contexts/SeizeSettingsContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import MobileTabsScrollControls from "../MobileTabsScrollControls";
 
 const TAB_LAYOUT =
   "tw-flex tw-min-h-11 tw-min-w-11 tw-flex-none tw-items-center tw-justify-center tw-gap-1 tw-px-2 tw-text-center tw-text-sm tw-leading-4";
@@ -52,9 +57,27 @@ interface PhoneWaveTabsProps {
   readonly settingsKey?: string | undefined;
 }
 
+function useRetryFocus() {
+  const pending = useRef(false);
+  return useMemo(
+    () => ({
+      remember(button: HTMLButtonElement) {
+        pending.current = document.activeElement === button;
+      },
+      take() {
+        const shouldRestore = pending.current;
+        pending.current = false;
+        return shouldRestore;
+      },
+    }),
+    []
+  );
+}
+
 interface WaveSectionsOpen {
   readonly isOpen: boolean;
   readonly setIsOpen: (open: boolean) => void;
+  readonly restoreRetryFocus: ReturnType<typeof useRetryFocus>;
 }
 
 const WaveSectionsOpenContext = createContext<WaveSectionsOpen | null>(null);
@@ -71,12 +94,28 @@ export function WaveSectionsOpenProvider({
   readonly children: ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const value = useMemo(() => ({ isOpen, setIsOpen }), [isOpen]);
+  const restoreRetryFocus = useRetryFocus();
+  const value = useMemo(
+    () => ({ isOpen, setIsOpen, restoreRetryFocus }),
+    [isOpen, restoreRetryFocus]
+  );
   return (
     <WaveSectionsOpenContext.Provider value={value}>
       {children}
     </WaveSectionsOpenContext.Provider>
   );
+}
+
+/** Resets shared sheet state when the caller stops rendering PhoneWaveTabs. */
+export function useResetWaveSectionsOpen(reset: boolean) {
+  const shared = useContext(WaveSectionsOpenContext);
+  const isOpen = shared?.isOpen ?? false;
+  const setIsOpen = shared?.setIsOpen;
+  useEffect(() => {
+    if (reset && isOpen) {
+      setIsOpen?.(false);
+    }
+  }, [reset, isOpen, setIsOpen]);
 }
 
 function TabBadge({ tab }: { readonly tab: PhoneWaveTab }) {
@@ -120,6 +159,7 @@ export default function PhoneWaveTabs({
 }: PhoneWaveTabsProps) {
   const shared = useContext(WaveSectionsOpenContext);
   const [ownOpen, setOwnOpen] = useState(false);
+  const [reserveControls, setReserveControls] = useState(false);
   const setIsOpen = shared?.setIsOpen ?? setOwnOpen;
   const rowRef = useRef<HTMLDivElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
@@ -127,6 +167,33 @@ export default function PhoneWaveTabs({
   const locale = useBrowserLocale();
   const more = t(locale, "wave.navigation.more");
   const sections = t(locale, "wave.navigation.waveSections");
+  const retry = useSeizeSettingsOptional()?.initialLoadRetry;
+  // A successful settings read can swap the entire row for Main Stage.
+  // Ref cleanup sees the focused button immediately before its removal.
+  const ownRetryFocus = useRetryFocus();
+  const restoreRetryFocus = shared?.restoreRetryFocus ?? ownRetryFocus;
+  const retryRef = useCallback(
+    (button: HTMLButtonElement | null) => {
+      if (!button) return;
+      return () => {
+        restoreRetryFocus.remember(button);
+      };
+    },
+    [restoreRetryFocus]
+  );
+  useLayoutEffect(() => {
+    if (!restoreRetryFocus.take()) return;
+    const row = rowRef.current;
+    if (retry || !row || document.activeElement !== document.body) return;
+    const target =
+      row.querySelector<HTMLButtonElement>(
+        '[aria-selected="true"], [aria-current="true"]'
+      ) ??
+      row.querySelector<HTMLButtonElement>("[data-wave-phone-more]") ??
+      row.querySelector<HTMLButtonElement>("[data-wave-tab-value]");
+    target?.focus();
+  }, [restoreRetryFocus, retry]);
+
   const everyday = primaryKeys.flatMap((key) => {
     const tab = tabs.find((option) => option.key === key);
     return tab ? [tab] : [];
@@ -154,6 +221,10 @@ export default function PhoneWaveTabs({
   }, [sharedOpen, secondary.length, closeShared]);
   const isOpen = (shared ? sharedOpen : ownOpen) && secondary.length > 0;
   const activeSecondary = secondary.find((tab) => tab.key === activeKey);
+  const tabProps = useHorizontalTabs(
+    activeSecondary ? [...primary, activeSecondary] : primary,
+    activeKey
+  );
   const overflowTabId = activeSecondary?.panelId
     ? `${dialogId}-tab`
     : undefined;
@@ -179,12 +250,22 @@ export default function PhoneWaveTabs({
       '[aria-selected="true"], [aria-current="true"]'
     );
     const label = active?.querySelector<HTMLElement>("[data-wave-tab-label]");
-    const revealActiveTab = () => {
-      active?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const revealTab = () => {
+      // Keyboard focus can move ahead of selection. Keep it in view on reflow.
+      const target = row.querySelector<HTMLElement>(":focus-visible") ?? active;
+      target?.scrollIntoView({ block: "nearest", inline: "nearest" });
       positionIndicator(indicator, row, label);
     };
-    revealActiveTab();
-    const observer = new ResizeObserver(revealActiveTab);
+    revealTab();
+    const observer = new ResizeObserver(() => {
+      // Measure the whole strip so the buttons never cause their own overflow.
+      if (row.parentElement) {
+        setReserveControls(
+          hasTabPanels && row.scrollWidth > row.parentElement.clientWidth + 2
+        );
+      }
+      revealTab();
+    });
     observer.observe(row);
     if (label) observer.observe(label);
     row
@@ -193,17 +274,17 @@ export default function PhoneWaveTabs({
       )
       .forEach((tab) => observer.observe(tab));
     return () => observer.disconnect();
-  }, [activeKey, activeSecondary?.label, rowLayout]);
+  }, [activeKey, activeSecondary?.label, hasTabPanels, rowLayout]);
 
   return (
-    <>
+    <div className="tw-flex tw-w-full tw-min-w-0 tw-items-center tw-gap-1">
       <span id={`${dialogId}-description`} hidden>
         {sections}
       </span>
-      <div className="tw-flex tw-w-full tw-min-w-0 tw-items-center tw-gap-1">
+      <div className="tw-relative tw-flex tw-min-w-0 tw-flex-1">
         <div
           ref={rowRef}
-          className="tw-relative tw-flex tw-min-w-0 tw-flex-1 tw-scroll-px-px tw-items-stretch tw-gap-1 tw-overflow-x-auto tw-overflow-y-hidden tw-overscroll-x-contain tw-pr-px tw-scrollbar-none"
+          className={`tw-relative tw-flex tw-min-w-0 tw-flex-1 tw-scroll-px-px tw-items-stretch tw-gap-1 tw-overflow-x-auto tw-overflow-y-hidden tw-overscroll-x-contain tw-pr-px tw-scrollbar-none ${reserveControls ? "tw-mx-11" : ""}`}
           data-wave-phone-tabs=""
         >
           <div
@@ -233,7 +314,9 @@ export default function PhoneWaveTabs({
                   className={`${TAB_LAYOUT} ${getUnderlineTabClasses({ active: selected, externalIndicator: true, inactiveTone })}`}
                   onClick={tab.onSelect}
                   onPointerEnter={tab.onIntent}
-                  onFocus={tab.onIntent}
+                  {...(tab.panelId
+                    ? tabProps(tab.key, tab.onIntent)
+                    : { onFocus: tab.onIntent })}
                 >
                   {tab.leadingIcon}
                   <span className={TAB_LABEL} data-wave-tab-label="">
@@ -261,6 +344,9 @@ export default function PhoneWaveTabs({
               ref={settingsRef}
               type="button"
               role={overflowTabId ? "tab" : undefined}
+              {...(overflowTabId && activeSecondary
+                ? tabProps(activeSecondary.key)
+                : {})}
               aria-selected={overflowTabId ? true : undefined}
               aria-haspopup="dialog"
               aria-describedby={`${dialogId}-description`}
@@ -289,8 +375,28 @@ export default function PhoneWaveTabs({
             style={{ opacity: 0 }}
           />
         </div>
-        {trailingAction}
+        {hasTabPanels && <MobileTabsScrollControls scrollerRef={rowRef} />}
       </div>
+      {retry && (
+        <button
+          ref={retryRef}
+          type="button"
+          aria-busy={retry.pending}
+          aria-disabled={retry.pending}
+          className="tw-min-h-11 tw-min-w-11 tw-max-w-[40%] tw-break-words tw-rounded-md tw-px-2 tw-text-sm tw-font-medium tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+          onClick={retry.onRetry}
+        >
+          <bdi dir="auto" className="tw-block tw-text-xs tw-text-iron-300">
+            {sections}
+          </bdi>{" "}
+          <bdi dir="auto" className="tw-block">
+            {retry.pending
+              ? t(locale, "common.loading")
+              : t(locale, "common.retry")}
+          </bdi>
+        </button>
+      )}
+      {trailingAction}
       {secondary.length > 0 && (
         <MobileWrapperDialog
           id={dialogId}
@@ -329,6 +435,6 @@ export default function PhoneWaveTabs({
           </div>
         </MobileWrapperDialog>
       )}
-    </>
+    </div>
   );
 }

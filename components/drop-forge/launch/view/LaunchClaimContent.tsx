@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import Link from "next/link";
 import { DropForgeMetadataUpdateSection } from "@/components/drop-forge/launch/view/airdrop-sections";
 import {
@@ -21,16 +24,17 @@ function DropForgeCraftClaimPrompt({
   claimId,
   primaryStatus,
 }: Readonly<{ claimId: number; primaryStatus: LaunchClaimPrimaryStatus }>) {
+  const locale = useBrowserLocale();
   return (
     <p className="tw-mb-0 tw-text-base tw-leading-snug tw-text-white">
       {primaryStatus?.key === "publishing"
-        ? "Publishing to Arweave: "
-        : "Finish crafting this claim before launching: "}
+        ? t(locale, "dropForge.feedback.publishingPrefix")
+        : t(locale, "dropForge.feedback.finishCraft")}{" "}
       <Link
         href={`/drop-forge/craft/${claimId}`}
         className="hover:tw-text-primary-200 tw-text-primary-300 tw-no-underline"
       >
-        Craft #{claimId}
+        {t(locale, "dropForge.feedback.craftLink", { id: claimId })}
       </Link>
     </p>
   );

@@ -204,20 +204,9 @@ function createE2eeSandboxApi({ corsHeaders }) {
     };
   }
 
-  function communityMember(user) {
-    const wallet = wallets.get(user.key);
-    return {
-      profile_id: user.profileId,
-      handle: user.key,
-      normalised_handle: user.key,
-      primary_wallet: wallet,
-      display: user.key,
-      tdh: 1,
-      level: 1,
-      cic_rating: 0,
-      wallet,
-      pfp: null,
-    };
+  // What GET /identities returns for a user its `search` finds.
+  function searchedIdentity(user) {
+    return { ...identity(user), tdh: 1 };
   }
 
   function reset(body) {
@@ -508,15 +497,15 @@ function createE2eeSandboxApi({ corsHeaders }) {
       reply(res, 200, identity(user));
       return true;
     }
-    if (pathname === "/api/community-members") {
-      const query = (url.searchParams.get("param") || "").trim().toLowerCase();
-      const members =
+    if (pathname === "/api/identities") {
+      const query = (url.searchParams.get("search") || "").trim().toLowerCase();
+      const identities =
         query.length >= 3
           ? registeredUsers()
               .filter((user) => user.key.includes(query))
-              .map(communityMember)
+              .map(searchedIdentity)
           : [];
-      reply(res, 200, members);
+      reply(res, 200, identities);
       return true;
     }
     return false;

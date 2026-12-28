@@ -1,5 +1,6 @@
 "use client";
 
+import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { ReactNode } from "react";
 import {
@@ -302,6 +303,7 @@ export default function AiDownloadContent({
   readonly commit: string | null;
 }) {
   const locale = useBrowserLocale();
+  useSetTitle(t(locale, "ai.meta.download.title"));
   const installers = release
     ? groupAiReleaseFiles(release, locale).installers
     : [];

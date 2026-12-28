@@ -379,7 +379,7 @@ function ProfileCmsBuilderWorkspace({
   };
 
   return (
-    <main
+    <div
       lang={locale}
       className="tailwind-scope tw-min-h-[100dvh] tw-bg-iron-950 tw-text-iron-100"
     >
@@ -743,7 +743,7 @@ function ProfileCmsBuilderWorkspace({
           </details>
         </aside>
       </div>
-    </main>
+    </div>
   );
 }
 

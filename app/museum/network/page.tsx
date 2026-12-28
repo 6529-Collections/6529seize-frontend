@@ -1,3 +1,4 @@
+import { museumText } from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { JsonLd } from "@/components/museum/catalogue/JsonLd";
@@ -53,13 +54,13 @@ function HomeUnavailable() {
         id="museum-home-title"
         className="tw-m-0 tw-text-4xl tw-font-semibold tw-leading-[1.02] tw-tracking-[-0.02em] tw-text-iron-50 sm:tw-text-5xl"
       >
-        {MUSEUM_NAME}
+        {museumText("museum.catalogue.home.title")}
       </h1>
       <p className="tw-m-0 tw-mt-5 tw-text-lg tw-leading-8 tw-text-iron-300">
-        {t(locale, "museum.catalogue.home.unavailable")}{" "}
+        {museumText("museum.catalogue.home.unavailable")}{" "}
         {/* A full reload asks the registry again. */}
         <a href={museumRoutes.home} className={TEXT_LINK}>
-          {t(locale, "museum.catalogue.home.retry")}
+          {museumText("museum.catalogue.home.retry")}
         </a>
       </p>
     </section>

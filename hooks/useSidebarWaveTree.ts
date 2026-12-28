@@ -2,6 +2,8 @@
 
 import type { MinimalWave } from "@/contexts/wave/hooks/useEnhancedWavesListCore";
 import { compareSubwavesForDisplay } from "@/helpers/waves/subwave-activity.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
 import { useCallback, useMemo, useState } from "react";
 
 type SidebarWaveDepth = 0 | 1;
@@ -116,7 +118,10 @@ export const readPersistedExpandedParentIds = (): readonly string[] => {
   );
 };
 
-const buildSubwavesByParentId = (waves: readonly MinimalWave[]) => {
+const buildSubwavesByParentId = (
+  waves: readonly MinimalWave[],
+  locale: SupportedLocale
+) => {
   const map = new Map<string, MinimalWave[]>();
 
   for (const wave of waves) {
@@ -130,7 +135,7 @@ const buildSubwavesByParentId = (waves: readonly MinimalWave[]) => {
   }
 
   for (const subwaves of map.values()) {
-    subwaves.sort(compareSubwavesForDisplay);
+    subwaves.sort((a, b) => compareSubwavesForDisplay(a, b, locale));
   }
 
   return map;
@@ -244,6 +249,7 @@ export function useSidebarWaveTree({
   onParentExpand,
   showExpandedSubwaves = true,
 }: UseSidebarWaveTreeOptions) {
+  const locale = useBrowserLocale();
   const [initialExpansionState] =
     useState<SidebarWaveTreeExpansionState>(readExpansionState);
   const [expansionState, setExpansionState] = useState(initialExpansionState);
@@ -262,8 +268,8 @@ export function useSidebarWaveTree({
   );
 
   const subwavesByParentId = useMemo(
-    () => buildSubwavesByParentId(waves),
-    [waves]
+    () => buildSubwavesByParentId(waves, locale),
+    [waves, locale]
   );
   const loadingParentWaveIds = useMemo(
     () => new Set(loadingSubwaveParentIds),

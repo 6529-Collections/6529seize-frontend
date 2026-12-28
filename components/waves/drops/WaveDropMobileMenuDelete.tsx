@@ -13,6 +13,7 @@ import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import {
   chainWriteDetails,
   chainWriteFailure,
+  withdrawalPendingMessage,
 } from "@/components/chain-waves/chainWavesErrorMessage";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
 import {
@@ -96,7 +97,10 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
       }
       // Sent, in no block yet: it may still land.
       if (error instanceof ChainEntryPendingError) {
-        setToast({ message: error.message, type: "warning" });
+        setToast({
+          message: withdrawalPendingMessage(locale, error.message),
+          type: "warning",
+        });
         return;
       }
       // The 6529 Network's reason in plain words, with no second line;
@@ -111,7 +115,12 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
         ),
         description:
           chainIdentityPointer(locale, error) ??
-          chainWriteFailure(locale, error, "Please try again.", "withdrawal"),
+          chainWriteFailure(
+            locale,
+            error,
+            t(locale, "common.pleaseTryAgain"),
+            "withdrawal"
+          ),
         details: chainWriteDetails(error),
       });
     },

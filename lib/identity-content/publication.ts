@@ -1,4 +1,8 @@
 import type { Hex } from "viem";
+import {
+  isAuthSessionForProfile,
+  isDirectProfileAuthSession,
+} from "@/components/auth/auth-session-scope";
 import type { ApiIdentityContentCapabilities } from "@/generated/models/ApiIdentityContentCapabilities";
 import type { ApiIdentityContentDocumentUpload } from "@/generated/models/ApiIdentityContentDocumentUpload";
 import {
@@ -16,7 +20,10 @@ import {
   commonApiPost,
   getStructuredApiErrorStatus,
 } from "@/services/api/common-api";
-import { getWalletAddress, getWalletRole } from "@/services/auth/auth.utils";
+import {
+  getConnectedWalletAccounts,
+  getWalletAddress,
+} from "@/services/auth/auth.utils";
 import { contentCidOf } from "./contentCid";
 import { IMAGE_MAX_BYTES, imageTypeOf } from "./imageBytes";
 import { t } from "@/i18n/messages";
@@ -67,6 +74,28 @@ function base64(bytes: Uint8Array) {
   return btoa(parts.join(""));
 }
 
+function canUpload(wallet: Hex): boolean {
+  const address = wallet.toLowerCase();
+  if (getWalletAddress()?.toLowerCase() !== address) return false;
+  const account = getConnectedWalletAccounts().find(
+    (candidate) => candidate.address.toLowerCase() === address
+  );
+  // A direct sign-in can carry the owner's profile ID. Check both the saved
+  // account and the token the request will use in case the session changed.
+  return (
+    isDirectProfileAuthSession({
+      authRole: account?.role,
+      profileId: account?.profileId,
+      hasActiveProxy: false,
+    }) &&
+    isAuthSessionForProfile({
+      address,
+      profileId: account?.profileId,
+      proxyProfileId: null,
+    })
+  );
+}
+
 async function store(
   ctx: PublicationContext,
   kind: "documents" | "images",
@@ -77,10 +106,7 @@ async function store(
   const data = base64(bytes);
   const body: ApiIdentityContentImageUpload | ApiIdentityContentDocumentUpload =
     kind === "images" ? { content_type: Mime.Webp, data } : { data };
-  if (
-    getWalletAddress()?.toLowerCase() !== wallet.toLowerCase() ||
-    getWalletRole()
-  ) {
+  if (!canUpload(wallet)) {
     throw new ChainOperationError(
       "stated",
       t(locale, "chainIdentity.profile.signIn")

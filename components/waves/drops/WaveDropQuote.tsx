@@ -214,7 +214,7 @@ function WaveDropQuoteBody({
             {drop && waveHref && (
               <Link
                 href={waveHref}
-                className="tw-block tw-rounded-sm tw-text-xs tw-leading-4 tw-text-iron-400 tw-no-underline tw-transition tw-duration-300 tw-ease-out [overflow-wrap:anywhere] hover:tw-text-iron-300 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+                className="tw-block tw-min-h-6 tw-rounded-sm tw-text-xs tw-leading-6 tw-text-iron-400 tw-no-underline tw-transition tw-duration-300 tw-ease-out [overflow-wrap:anywhere] hover:tw-text-iron-300 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
               >
                 {drop.wave.name}
               </Link>

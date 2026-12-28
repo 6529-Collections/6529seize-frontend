@@ -7,7 +7,7 @@ import userEvent from "@testing-library/user-event";
 const DEFAULT_MESSAGES: Record<OnchainTransactionModalStatus, string> = {
   confirm_wallet: "Confirm in your wallet",
   submitted: "Transaction Submitted",
-  success: "Transaction Successful!",
+  success: "Transaction successful",
   error: "Transaction failed",
 };
 

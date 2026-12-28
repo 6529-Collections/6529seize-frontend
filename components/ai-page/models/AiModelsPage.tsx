@@ -4,7 +4,7 @@ import {
   getAiModelSections,
   type AiModelSection,
 } from "@/lib/ai-page/models";
-import AiModelCard from "./AiModelCard";
+import { getModelCardData } from "./modelCardData";
 import AiModelsContent, { type AiSectionData } from "./AiModelsContent";
 function viewSection(section: AiModelSection): AiSectionData {
   return {
@@ -41,13 +41,8 @@ export default function AiModelsPage({
 }) {
   const counts = getAiModelCounts();
   const sections = getAiModelSections();
-  const cards = Object.fromEntries(
-    sections.flatMap((section) =>
-      section.models.map((model) => [
-        model.id,
-        <AiModelCard key={model.id} model={model} />,
-      ])
-    )
+  const cards = sections.flatMap((section) =>
+    section.models.map(getModelCardData)
   );
   return (
     <AiModelsContent

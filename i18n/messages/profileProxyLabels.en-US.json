@@ -5,5 +5,13 @@
   "profileProxy.dontShowAgain": "Don't show again",
   "profileProxy.profileNameMenuHint": "To switch users, select the arrow next to your profile name in the menu.",
   "profileProxy.profilePicture": "Profile Picture",
-  "profileProxy.proxy": "Proxy"
+  "profileProxy.proxy": "Proxy",
+  "profileProxy.createProxyFailed": "Couldn't create this proxy.",
+  "profileProxy.createActionFailed": "Couldn't create this proxy action.",
+  "profileProxy.updateActionFailed": "Couldn't update this action.",
+  "profileProxy.statusUpdated": "Action status updated.",
+  "profileProxy.endTimeUpdated": "Action end time updated.",
+  "profileProxy.updateEndTimeFailed": "Couldn't update the action end time.",
+  "profileProxy.creditUpdated": "Action credit updated.",
+  "profileProxy.updateCreditFailed": "Couldn't update the action credit."
 }

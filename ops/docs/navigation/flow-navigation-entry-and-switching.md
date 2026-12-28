@@ -9,27 +9,58 @@ context-aware `Back`).
 ## Choose a display language
 
 1. Open `Language` just above your profile or `Connect Wallet` at the bottom
-   of the left sidebar. Look for a flag with `Beta` underneath. The expanded
-   sidebar also shows the current language. In a mobile browser, open the
-   menu from the header first. The native app drawer does not have this control.
-2. Choose a language from the list. Each option shows a flag and the
-   language’s native name.
+   of the sidebar. Look for a flag or globe with `Beta` underneath. The expanded
+   sidebar also shows the current language. In the mobile app or a mobile browser,
+   open the menu from the header first.
+2. Choose a language by its native name beside the flag or globe.
+   `Automatic` comes first. The list sorts names alphabetically within
+   each writing system. A thin line marks the change from one writing system
+   to the next. Changing languages moves the checkmark and keeps the list in
+   the same order.
 
 With a keyboard, tab to `Language` and press Enter. Use the arrow keys to
 move through the list and Enter to select. Escape closes the list and
 returns focus to the button.
 
-Your choice normally carries over to your next visit in this browser.
+Your choice normally carries over when you reopen the app or revisit the site
+in the same browser.
 If the browser can’t save your choice, it applies only in this tab. The
 selector shows no warning. After a reload, the site uses the last saved
 choice it can read or returns to automatic matching.
 
+In languages other than English, select the translation icon at the top
+of the sidebar or mobile header to read the beta notice. Before signing,
+voting or sending funds, check the details in English. The notice lets you
+switch to US English. Press Escape to close it without changing languages.
+
 Choose `Automatic (browser language)` to follow your browser preferences.
 The site uses the first supported match, or US English if none match.
 
-You can choose US or UK English, Spanish, German, French, Brazilian
-Portuguese, Japanese, Korean, Simplified or Traditional Chinese, Russian
-or Turkish.
+The list has 76 languages and regional variants plus `Automatic`.
+Look for Euskara for Basque, Lietuvių for Lithuanian, Cymraeg for Welsh or Norsk bokmål for Norwegian Bokmål.
+The sidebar moves to the right when you choose Arabic (العربية),
+Hebrew (עברית), Persian (فارسی) or Urdu (اردو).
+
+The choices below are grouped by their English names.
+
+- **A–D**. Afrikaans, Albanian, Arabic, Armenian, Assamese, Azerbaijani, Basque, Bengali,
+  Bosnian, Bulgarian, Burmese, Catalan, Chinese (Simplified), Chinese
+  (Traditional), Croatian, Czech, Danish and Dutch.
+- **E–K**. English (UK), English (US), Estonian, Filipino, Finnish, French,
+  Galician, Georgian, German, Greek, Gujarati, Hebrew, Hindi, Hungarian, Icelandic,
+  Indonesian, Italian, Japanese, Javanese, Kannada, Kazakh, Korean and Kyrgyz.
+- **L–R**. Lao, Latvian, Lithuanian, Macedonian, Malay, Malayalam, Maltese, Marathi,
+  Mongolian (Cyrillic), Nepali, Norwegian Bokmål, Odia, Persian, Polish, Portuguese
+  (Brazil), Punjabi, Romanian and Russian.
+- **S–Z**. Serbian (Cyrillic), Sinhala, Slovak, Slovenian, Spanish, Swahili,
+  Swedish, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu, Uzbek, Vietnamese, Welsh
+  and Zulu.
+
+On the Terms of Service, privacy, cookie, copyright, license and dispute
+resolution pages, the original text opens in English. If you use another
+language and a translation is available, choose `Read translation` below
+the heading. Choose `View English original` to switch back. This changes
+only the document you are reading. It leaves your site language in place.
 
 On pages that support a language choice in the URL, `locale` accepts
 `en-US`, `en-GB`, `fr-FR`, `es-ES` and `de-DE`. These values take priority
@@ -41,6 +72,10 @@ and header search uses Japanese.
 The web sidebar and the About and Tools indexes use your display language
 where translations exist. A link can open an article in English even when
 the link label appears in your preferred language.
+
+The Network Museum (`/museum/network`) uses your display language for
+navigation, search and translated guide text. Artwork titles and original
+records keep their published wording.
 
 Some pages start in English while translations load. If loading fails, the
 previous language or US English can stay on screen. Some labels, articles and

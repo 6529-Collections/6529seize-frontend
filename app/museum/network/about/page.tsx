@@ -1,3 +1,7 @@
+import {
+  museumDay,
+  museumText,
+} from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -6,7 +10,6 @@ import { isAddress, type Address } from "viem";
 import { MuseumMarkdown } from "@/components/museum/MuseumMarkdown";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
-import { museumDate } from "@/components/museum/catalogue/museumDate";
 import { TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -83,7 +86,7 @@ function IdeaFrame({
   id,
   heading,
   children,
-}: Readonly<{ id: string; heading: string; children: ReactNode }>) {
+}: Readonly<{ id: string; heading: ReactNode; children: ReactNode }>) {
   return (
     <section aria-labelledby={id} className="tw-mt-14 tw-max-w-3xl">
       <h2 id={id} className={IDEA_HEADING}>
@@ -109,11 +112,11 @@ function IdeaSection({
   children?: ReactNode;
 }>) {
   return (
-    <IdeaFrame id={id} heading={t(locale, heading)}>
+    <IdeaFrame id={id} heading={museumText(heading)}>
       <div className="tw-space-y-5">
         {paragraphs.map((key) => (
           <p key={key} className={PROSE}>
-            {t(locale, key, params)}
+            {museumText(key, params)}
           </p>
         ))}
       </div>
@@ -130,7 +133,7 @@ function PracticalFrame({
   id,
   heading,
   children,
-}: Readonly<{ id: string; heading: string; children: ReactNode }>) {
+}: Readonly<{ id: string; heading: ReactNode; children: ReactNode }>) {
   return (
     <section aria-labelledby={id} className="tw-mt-10 tw-max-w-[34rem]">
       <h2 id={id} className={PRACTICAL_HEADING}>
@@ -147,7 +150,7 @@ function PracticalSection({
   children,
 }: Readonly<{ id: string; heading: MessageKey; children: ReactNode }>) {
   return (
-    <PracticalFrame id={id} heading={t(locale, heading)}>
+    <PracticalFrame id={id} heading={museumText(heading)}>
       {children}
     </PracticalFrame>
   );
@@ -169,7 +172,7 @@ function PracticalLayer({ children }: Readonly<{ children: ReactNode }>) {
 function TermRow({
   term,
   children,
-}: Readonly<{ term: string; children: ReactNode }>) {
+}: Readonly<{ term: ReactNode; children: ReactNode }>) {
   return (
     <li className={`${SMALL_PROSE} tw-pl-1`}>
       <strong className="tw-font-semibold tw-text-iron-100">{term}</strong>{" "}
@@ -182,7 +185,7 @@ function TermItem({
   term,
   children,
 }: Readonly<{ term: MessageKey; children: ReactNode }>) {
-  return <TermRow term={t(locale, term)}>{children}</TermRow>;
+  return <TermRow term={museumText(term)}>{children}</TermRow>;
 }
 
 const WAYS: readonly { term: MessageKey; body: MessageKey }[] = [
@@ -213,10 +216,10 @@ function SignersUnavailable() {
   return (
     <div className="tw-mt-6 tw-flex tw-max-w-3xl tw-flex-wrap tw-items-center tw-gap-4 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-4 tw-py-4 sm:tw-px-6">
       <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
-        {t(locale, "museum.catalogue.about.page.signers.failed")}
+        {museumText("museum.catalogue.about.page.signers.failed")}
       </p>
       <a href={museumRoutes.about} className={TEXT_LINK}>
-        {t(locale, "museum.catalogue.about.page.signers.retry")}
+        {museumText("museum.catalogue.about.page.signers.retry")}
       </a>
     </div>
   );
@@ -229,7 +232,7 @@ function Signers({ safe }: Readonly<{ safe: Address | null }>) {
 function WaveLink() {
   return (
     <Link href={MUSEUM_WAVE_URL} className={TEXT_LINK}>
-      {t(locale, "museum.catalogue.about.page.wave")}
+      {museumText("museum.catalogue.about.page.wave")}
     </Link>
   );
 }
@@ -245,7 +248,7 @@ function TakePart() {
         />
       </TermItem>
       <TermItem term="museum.catalogue.about.page.takePart.memeCard.term">
-        {t(locale, "museum.catalogue.about.page.takePart.memeCard.body")}
+        {museumText("museum.catalogue.about.page.takePart.memeCard.body")}
       </TermItem>
       <TermItem term="museum.catalogue.about.page.takePart.offer.term">
         <RichMessage
@@ -254,10 +257,10 @@ function TakePart() {
         />
       </TermItem>
       <TermItem term="museum.catalogue.about.page.takePart.openCall.term">
-        {t(locale, "museum.catalogue.about.page.takePart.openCall.body")}
+        {museumText("museum.catalogue.about.page.takePart.openCall.body")}
       </TermItem>
       <TermItem term="museum.catalogue.about.page.takePart.build.term">
-        {t(locale, "museum.catalogue.about.page.takePart.build.body")}
+        {museumText("museum.catalogue.about.page.takePart.build.body")}
       </TermItem>
     </ul>
   );
@@ -268,7 +271,7 @@ type WorksGroups = ReturnType<typeof howTheMuseumWorks>;
 function WorksGroupItem({ group }: Readonly<{ group: WorksGroups[number] }>) {
   return (
     <TermItem term={group.term}>
-      {t(locale, group.body)} <WorksLinks links={group.links} />
+      {museumText(group.body)} <WorksLinks links={group.links} />
     </TermItem>
   );
 }
@@ -287,7 +290,7 @@ function HowTheMuseumWorks({ groups }: Readonly<{ groups: WorksGroups }>) {
 function InvitationFigure({
   by,
   children,
-}: Readonly<{ by: string | null; children: ReactNode }>) {
+}: Readonly<{ by: ReactNode; children: ReactNode }>) {
   return (
     <figure className="tw-m-0 tw-mt-16 tw-max-w-3xl tw-border-x-0 tw-border-y-0 tw-border-l-2 tw-border-solid tw-border-primary-400 tw-pl-6 sm:tw-pl-8">
       <blockquote className="tw-m-0">{children}</blockquote>
@@ -315,13 +318,13 @@ function DraftAbout({
     <>
       <header className="tw-max-w-3xl">
         <h1 className={TITLE}>
-          {t(locale, "museum.catalogue.about.page.title")}
+          {museumText("museum.catalogue.about.page.title")}
         </h1>
         <p className={`${LEAD} tw-mt-6`}>
-          {t(locale, "museum.catalogue.about.page.lead")}
+          {museumText("museum.catalogue.about.page.lead")}
         </p>
         <p className={`${LEAD} tw-mt-5 tw-font-semibold`}>
-          {t(locale, "museum.catalogue.about.page.leadClose")}
+          {museumText("museum.catalogue.about.page.leadClose")}
         </p>
       </header>
 
@@ -393,10 +396,10 @@ function DraftAbout({
       />
 
       <InvitationFigure
-        by={t(locale, "museum.catalogue.about.page.invitationBy")}
+        by={museumText("museum.catalogue.about.page.invitationBy")}
       >
         <p className={QUOTE}>
-          {t(locale, "museum.catalogue.about.page.invitation")}
+          {museumText("museum.catalogue.about.page.invitation")}
         </p>
       </InvitationFigure>
 
@@ -416,7 +419,7 @@ function DraftAbout({
           <ul className={PRACTICAL_LIST}>
             {WAYS.map((way) => (
               <TermItem key={way.term} term={way.term}>
-                {t(locale, way.body)}
+                {museumText(way.body)}
               </TermItem>
             ))}
           </ul>
@@ -433,7 +436,7 @@ function DraftAbout({
           heading="museum.catalogue.about.page.images.heading"
         >
           <p className={SMALL_PROSE}>
-            {t(locale, "museum.catalogue.about.page.images.p1")}
+            {museumText("museum.catalogue.about.page.images.p1")}
           </p>
           <ImagesLinks />
         </PracticalSection>
@@ -442,7 +445,7 @@ function DraftAbout({
           heading="museum.catalogue.about.page.check.heading"
         >
           <p className={SMALL_PROSE}>
-            {t(locale, "museum.catalogue.about.page.check.p1")}
+            {museumText("museum.catalogue.about.page.check.p1")}
           </p>
           <CheckLinks catalogue={catalogue} />
         </PracticalSection>
@@ -464,8 +467,7 @@ function DraftAbout({
               params={{
                 wave: <WaveLink />,
                 // Plain words: the Museum's site carries no GitHub links.
-                issue: t(
-                  locale,
+                issue: museumText(
                   "museum.catalogue.about.page.corrections.issue"
                 ),
               }}
@@ -504,10 +506,27 @@ function StatementText({
 function StatementHeader({
   layout,
   reading,
-}: Readonly<{ layout: StatementLayout; reading: Reading }>) {
+  published,
+}: Readonly<{
+  layout: StatementLayout;
+  reading: Reading;
+  published: CatalogueAboutText["text"]["published"];
+}>) {
+  const date = museumDay(published);
   return (
     <header className="tw-max-w-3xl">
       <h1 className={TITLE}>{layout.title}</h1>
+      {date === null ? null : (
+        <p className="tw-m-0 tw-mt-4 tw-text-sm tw-leading-6 tw-text-iron-400">
+          <time dateTime={published ?? undefined}>{date}</time>
+          {" · "}
+          <Link href={museumRoutes.faq} prefetch={false} className={TEXT_LINK}>
+            {museumText("museum.catalogue.shell.footer.faqLink")}
+          </Link>
+          <br />
+          {museumText("museum.catalogue.faq.museum.provenance.p3")}
+        </p>
+      )}
       <StatementText
         markdown={layout.lead}
         className={`${LEAD_MARKDOWN} tw-mt-6`}
@@ -628,7 +647,7 @@ function StatementSource({
   statement,
 }: Readonly<{ statement: CatalogueAboutText }>) {
   const published = statement.text.published;
-  const date = museumDate(published);
+  const date = museumDay(published);
   const title = (
     <Link href={statement.href} prefetch={false} className={TEXT_LINK}>
       {statement.title}
@@ -678,7 +697,11 @@ function StatementAbout({
   const groups = howTheMuseumWorks(catalogue);
   return (
     <>
-      <StatementHeader layout={layout} reading={reading} />
+      <StatementHeader
+        layout={layout}
+        reading={reading}
+        published={statement.text.published}
+      />
       {layout.idea.map((section) => (
         <IdeaFrame key={section.id} id={section.id} heading={section.heading}>
           <StatementText
@@ -752,11 +775,11 @@ export default async function MuseumAboutPage() {
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
           {
-            label: t(locale, "museum.catalogue.about.title"),
+            labelKey: "museum.catalogue.about.title",
             href: museumRoutes.about,
           },
         ]}

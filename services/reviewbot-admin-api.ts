@@ -269,6 +269,10 @@ export type ReviewbotRuntimeStatus = z.infer<typeof runtimeStatusSchema>;
 export type ReviewbotJobEvents = z.infer<typeof jobEventsSchema>;
 export type ReviewbotRunClaims = z.infer<typeof runClaimsSchema>;
 
+export type ReviewbotAdminFailure =
+  | { readonly kind: "http"; readonly status: number }
+  | { readonly kind: "invalid" | "load" };
+
 export type ReviewbotAdminEndpoint<T> =
   | {
       readonly status: "ok";
@@ -276,6 +280,7 @@ export type ReviewbotAdminEndpoint<T> =
     }
   | {
       readonly status: "unavailable";
+      readonly failure: ReviewbotAdminFailure;
       readonly message: string;
     };
 
@@ -587,6 +592,7 @@ async function requestAdminEndpoint<Schema extends z.ZodTypeAny>({
     if (!response.ok) {
       return {
         status: "unavailable",
+        failure: { kind: "http", status: response.status },
         message: `6529bot admin endpoint returned HTTP ${response.status}.`,
       };
     }
@@ -596,6 +602,7 @@ async function requestAdminEndpoint<Schema extends z.ZodTypeAny>({
     if (!parsed.success) {
       return {
         status: "unavailable",
+        failure: { kind: "invalid" },
         message: "6529bot admin endpoint returned an unexpected shape.",
       };
     }
@@ -607,6 +614,7 @@ async function requestAdminEndpoint<Schema extends z.ZodTypeAny>({
   } catch {
     return {
       status: "unavailable",
+      failure: { kind: "load" },
       message: "6529bot admin endpoint could not be loaded.",
     };
   } finally {

@@ -3,10 +3,13 @@
 import { useRef, useId, useState } from "react";
 import type { Hex } from "viem";
 import {
-  CHAIN_HINT_CLASS,
-  CHAIN_INPUT_CLASS,
-  CHAIN_LABEL_CLASS,
-} from "@/components/chain-identity/chainIdentityUi";
+  WRAP_BUTTON,
+  ACTIONS,
+  ROW_FORM,
+  INPUT,
+  LABEL,
+  HELP,
+} from "@/components/user/proxy/proxyStyles";
 import Button from "@/components/utils/button/Button";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -131,9 +134,12 @@ export default function ProxyTdhRowActions({
   const ids = { date: `${formId}-date`, note: `${formId}-note` };
 
   return (
-    <div className="tw-mt-2">
-      <div className="tw-flex tw-flex-wrap tw-gap-2">
+    <>
+      <div
+        className={`${ACTIONS} tw-flex tw-flex-wrap tw-gap-2 @[68rem]/proxy:tw-justify-end`}
+      >
         <Button
+          className={WRAP_BUTTON}
           variant="secondary"
           size="sm"
           disabled={write.locked}
@@ -143,7 +149,8 @@ export default function ProxyTdhRowActions({
           {t(locale, "proxyTdh.end.action")}
         </Button>
         <Button
-          variant="secondary"
+          className={WRAP_BUTTON}
+          variant={editing ? "filterSelected" : "secondary"}
           size="sm"
           disabled={write.locked}
           ref={dateToggle}
@@ -159,7 +166,8 @@ export default function ProxyTdhRowActions({
         </Button>
         {canRate && (
           <Button
-            variant="secondary"
+            className={WRAP_BUTTON}
+            variant={rating ? "filterSelected" : "secondary"}
             size="sm"
             disabled={write.locked}
             ref={rateToggle}
@@ -190,52 +198,54 @@ export default function ProxyTdhRowActions({
       )}
       {editing && (
         <form
-          className="tw-mt-3 tw-space-y-2"
+          className={`${ROW_FORM} tw-col-span-full`}
           onSubmit={(event) => {
             event.preventDefault();
             setEnd();
           }}
         >
-          <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-            {t(locale, "proxyTdh.endSet.rule")}
-          </p>
-          <label htmlFor={ids.date} className={CHAIN_LABEL_CLASS}>
-            {t(locale, "proxyTdh.endSet.label")}
-          </label>
-          <input
-            id={ids.date}
-            disabled={write.locked}
-            type="date"
-            className={CHAIN_INPUT_CLASS}
-            value={dateText}
-            min={range === null ? undefined : dateOfDay(range.least)}
-            max={range === null ? undefined : dateOfDay(range.most)}
-            aria-describedby={ids.note}
-            onChange={(event) => setDateText(event.target.value)}
-          />
-          <p id={ids.note} className={CHAIN_HINT_CLASS} aria-live="polite">
-            {dateHint(locale, side, range, dateNote)}
-          </p>
-          <div className="tw-flex tw-gap-2">
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              disabled={newDay === null || write.locked}
-            >
-              {t(locale, "proxyTdh.endSet.submit")}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
+          <p className={HELP}>{t(locale, "proxyTdh.endSet.rule")}</p>
+          <div className="tw-min-w-0">
+            <label htmlFor={ids.date} className={LABEL}>
+              {t(locale, "proxyTdh.endSet.label")}
+            </label>
+            <input
+              id={ids.date}
               disabled={write.locked}
-              onClick={() => {
-                setEditing(false);
-                dateToggle.current?.focus();
-              }}
-            >
-              {t(locale, "proxyTdh.endSet.cancel")}
-            </Button>
+              type="date"
+              className={`${INPUT} sm:tw-max-w-xs`}
+              value={dateText}
+              min={range === null ? undefined : dateOfDay(range.least)}
+              max={range === null ? undefined : dateOfDay(range.most)}
+              aria-describedby={ids.note}
+              onChange={(event) => setDateText(event.target.value)}
+            />
+            <p id={ids.note} className={`${HELP} tw-mt-2`} aria-live="polite">
+              {dateHint(locale, side, range, dateNote)}
+            </p>
+            <div className="tw-mt-4 tw-flex tw-flex-wrap tw-gap-2">
+              <Button
+                className={WRAP_BUTTON}
+                type="submit"
+                variant="primary"
+                size="sm"
+                disabled={newDay === null || write.locked}
+              >
+                {t(locale, "proxyTdh.endSet.submit")}
+              </Button>
+              <Button
+                className={WRAP_BUTTON}
+                variant="secondary"
+                size="sm"
+                disabled={write.locked}
+                onClick={() => {
+                  setEditing(false);
+                  dateToggle.current?.focus();
+                }}
+              >
+                {t(locale, "proxyTdh.endSet.cancel")}
+              </Button>
+            </div>
           </div>
         </form>
       )}
@@ -249,7 +259,7 @@ export default function ProxyTdhRowActions({
           onCancel={write.cancel}
         />
       )}
-    </div>
+    </>
   );
 }
 

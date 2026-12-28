@@ -7,7 +7,10 @@ import { editRefusalOf } from "@/lib/chain-waves/entryEdit";
 import { resolveLatestEntry } from "@/lib/chain-waves/entryGateway";
 import { EDIT_RESULT_SOON } from "@/lib/chain-waves/entryWriters";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
-import { EDIT_WORDS } from "./chainEntryEditWords";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
+import { entryEditWords } from "./chainEntryEditWords";
 import { editRefusalWords } from "./chainWavesErrorMessage";
 
 /**
@@ -24,7 +27,8 @@ export async function chainEntryEditRoute(
   client: QueryClient,
   dropId: string,
   wallet: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): Promise<"chain" | "imported"> {
   const entry = await resolveLatestEntry(dropId, signal);
   if (entry.origin !== "native") {
@@ -38,7 +42,10 @@ export async function chainEntryEditRoute(
   if (ruleVersion === null) {
     // A read that failed isn't the chain refusing edits: trying again can
     // help. Nothing is made or signed.
-    throw new ChainOperationError("rejected", EDIT_WORDS.networkUnread);
+    throw new ChainOperationError(
+      "rejected",
+      entryEditWords(locale).networkUnread
+    );
   }
   const refusal = editRefusalOf({
     ruleVersion,
@@ -53,7 +60,8 @@ export async function chainEntryEditRoute(
     const words =
       refusal === "RESULT_PENDING" && decision?.due !== true
         ? EDIT_RESULT_SOON
-        : (editRefusalWords(refusal) ?? "This entry can't be edited now.");
+        : (editRefusalWords(refusal) ??
+          t(DEFAULT_LOCALE, "chainIdentity.waves.refusal.edit.UNAVAILABLE"));
     throw new ChainOperationError("rejected", words, refusal);
   }
   return "chain";

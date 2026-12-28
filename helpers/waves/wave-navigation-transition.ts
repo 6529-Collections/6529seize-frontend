@@ -1,8 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { runPhoneNavigationMotion } from "@/lib/motion/phone-navigation-registry";
-import { spring } from "framer-motion";
-import { MOTION_SPRINGS } from "@/lib/motion/springs";
+import { CONVERSATION_SPRING } from "@/lib/motion/conversation-spring";
 
 // The app shell acknowledges the committed screen before the browser captures it.
 // This keeps the outgoing list (including its scroll position) visible during the handoff.
@@ -50,19 +49,8 @@ let navigatingWithoutAdditionalMotion = false;
 let swipeHandoffPending = false;
 
 function setConversationSpring(root: HTMLElement) {
-  // Clip the near-invisible spring tail so browser snapshots are released promptly.
-  const generator = spring({
-    ...MOTION_SPRINGS.spatial.default,
-    keyframes: [0, 1],
-  });
-  const samples = [0];
-  let time = 0;
-  do {
-    time += 16;
-    samples.push(Math.min(1, Math.max(0, generator.next(time).value)));
-  } while (samples.at(-1)! < 0.999 && time < 1000);
-  samples[samples.length - 1] = 1;
-  root.style.setProperty("--wave-navigation-duration", `${time}ms`);
+  const { samples, duration } = CONVERSATION_SPRING;
+  root.style.setProperty("--wave-navigation-duration", `${duration}ms`);
   root.style.setProperty(
     "--wave-navigation-easing",
     `linear(${samples.join(",")})`
@@ -268,6 +256,7 @@ export function runWaveNavigationTransition(
   let transition: ViewTransition;
   let stopped = false;
   let superseded = false;
+  let navigationStarted = false;
   try {
     transition = document.startViewTransition(async () => {
       if (superseded) return;
@@ -279,6 +268,7 @@ export function runWaveNavigationTransition(
       // screen underneath that snapshot, rather than sliding into an empty shell.
       swipe?.surface.style.removeProperty("transform");
       swipe?.surface.style.removeProperty("will-change");
+      navigationStarted = true;
       if (swipe) navigateWithoutAdditionalMotion(navigate);
       else navigate();
       await committed;
@@ -298,7 +288,18 @@ export function runWaveNavigationTransition(
   };
   // A route interruption must never leave the app waiting for a screen that cannot commit.
   const skipMotion = () => skip(false);
-  const cancelNavigation = () => skip();
+  const onPopState = () => {
+    // The chat's own Back action can reach the inbox through router.back().
+    // Keep that capture until the destination commits.
+    if (
+      navigationStarted &&
+      typeof target !== "string" &&
+      !enteringConversation &&
+      globalThis.location.pathname === target.pathname
+    )
+      return;
+    skip();
+  };
   const viewportWidth = window.innerWidth;
   const stopForWidthChange = () => {
     if (window.innerWidth !== viewportWidth) skipMotion();
@@ -333,7 +334,7 @@ export function runWaveNavigationTransition(
   reducedMotion.addEventListener("change", skipMotion, { once: true });
   if (capturesWholePage) {
     document.addEventListener("pointerdown", skipMotion, { capture: true });
-    window.addEventListener("popstate", cancelNavigation);
+    window.addEventListener("popstate", onPopState);
     window.addEventListener("resize", stopForWidthChange);
   }
   const cleanup = () => {
@@ -342,7 +343,7 @@ export function runWaveNavigationTransition(
     reducedMotion.removeEventListener("change", skipMotion);
     if (capturesWholePage) {
       document.removeEventListener("pointerdown", skipMotion, true);
-      window.removeEventListener("popstate", cancelNavigation);
+      window.removeEventListener("popstate", onPopState);
       window.removeEventListener("resize", stopForWidthChange);
     }
     swipe?.onFinish?.();

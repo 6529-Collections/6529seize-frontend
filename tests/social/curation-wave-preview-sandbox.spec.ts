@@ -18,6 +18,9 @@ const WAVE = "00000000-0000-4000-8000-000000000529";
 const NAME =
   "A profile wave with a long name for artwork and quiet conversations";
 
+// Compile the Wave route before timing the first badge interaction on a fresh dev server.
+test.use({ devRoutes: [`/waves/${WAVE}`] });
+
 type Bounds = { x: number; y: number; width: number; height: number };
 
 function expectPointerInside(before: Bounds | null, after: Bounds | null) {
@@ -837,9 +840,9 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
         "One tablet representative"
       );
       const badge = await installPreview(page, baseURL, { tiles: 1 });
-      expect(await page.evaluate(() => window.innerWidth)).toBeGreaterThanOrEqual(
-        1024
-      );
+      expect(
+        await page.evaluate(() => window.innerWidth)
+      ).toBeGreaterThanOrEqual(1024);
       await badge.tap();
       const card = page.getByRole("dialog").filter({
         has: page.getByRole("button", { name: "Close", exact: true }),

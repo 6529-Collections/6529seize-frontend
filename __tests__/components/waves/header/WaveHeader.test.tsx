@@ -1,4 +1,5 @@
 import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { formatInteger } from "@/i18n/format";
 import { act, render, screen, within } from "@testing-library/react";
@@ -348,6 +349,41 @@ describe("WaveHeader", () => {
     expect(within(stats).getByText("Wave REP")).toBeInTheDocument();
     expect(within(stats).getByText("494.1K")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Wave REP/i })).toBeNull();
+  });
+
+  it.each<[MessageLocale, number, string]>([
+    ["cs-CZ", 0, "Příspěvků"],
+    ["cs-CZ", 1, "Příspěvek"],
+    ["cs-CZ", 2, "Příspěvky"],
+    ["cs-CZ", 4, "Příspěvky"],
+    ["cs-CZ", 5, "Příspěvků"],
+    ["cs-CZ", 22, "Příspěvků"],
+    ["sk-SK", 3, "Príspevky"],
+    ["sk-SK", 5, "Príspevkov"],
+    ["pl-PL", 12, "Postów"],
+    ["pl-PL", 22, "Posty"],
+    ["uk-UA", 12, "Дописів"],
+    ["uk-UA", 22, "Дописи"],
+    ["bs-Latn-BA", 24, "Objave"],
+    ["sr-Cyrl-RS", 24, "Објаве"],
+    ["hr-HR", 12, "Objava"],
+    ["hr-HR", 22, "Objave"],
+    ["ro-RO", 19, "Postări"],
+    ["ro-RO", 20, "de postări"],
+    ["en-GB", 2, "Posts"],
+  ])("shows the %s post label for %i", (locale, count, label) => {
+    wrapper({
+      ...baseWave,
+      contributors_overview: [{ contributor_identity: "a" }],
+      metrics: { drops_count: count },
+    });
+    try {
+      act(() => setLanguagePreference(locale));
+      const number = formatInteger(locale, count);
+      expect(screen.getByText(label).textContent).toBe(`${number} ${label}`);
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("updates post counts, trust stats and REP in place when the language changes", () => {

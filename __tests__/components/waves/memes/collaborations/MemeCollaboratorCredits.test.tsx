@@ -14,8 +14,10 @@ jest.mock("@/components/utils/tooltip/UserProfileTooltipWrapper", () => ({
 }));
 jest.mock("@/components/user/utils/UserCICAndLevel", () => ({
   __esModule: true,
-  UserCICAndLevelSize: { SMALL: "SMALL" },
-  default: ({ level }: { level: number }) => <span>Level {level}</span>,
+  UserCICAndLevelSize: { SMALL: "SMALL", COMPACT: "COMPACT" },
+  default: ({ level, size }: { level: number; size: string }) => (
+    <span data-size={size}>Level {level}</span>
+  ),
 }));
 jest.mock("@/components/waves/drops/DropAuthorBadges", () => ({
   DropAuthorBadges: ({
@@ -36,7 +38,12 @@ const collaborator = {
   display: "Custom credit name",
   pfp: "https://example.com/avatar.png",
 };
-function mount(size: "default" | "compact" = "compact") {
+function mount(
+  props: Omit<
+    React.ComponentProps<typeof MemeCollaboratorCredits>,
+    "collaborators"
+  > = {}
+) {
   return render(
     <QueryClientProvider
       client={
@@ -48,7 +55,7 @@ function mount(size: "default" | "compact" = "compact") {
           collaborator,
           { ...collaborator, id: "C", handle: "artistC" },
         ]}
-        size={size}
+        {...props}
       />
     </QueryClientProvider>
   );
@@ -64,7 +71,7 @@ it.each(["default", "compact"] as const)(
       level: 21,
       classification: ApiProfileClassification.Pseudonym,
     }));
-    mount(size);
+    mount({ size });
     const list = screen.getByRole("list", { name: "Collaborators" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
     for (const handle of ["artistB", "artistC"]) {
@@ -76,12 +83,39 @@ it.each(["default", "compact"] as const)(
     await waitFor(() =>
       expect(screen.getAllByText("Level 21")).toHaveLength(2)
     );
+    for (const level of screen.getAllByText("Level 21")) {
+      expect(level).toHaveAttribute(
+        "data-size",
+        size === "compact" ? "COMPACT" : "SMALL"
+      );
+    }
     expect(screen.getByText(`Badges B ${size}`)).toBeVisible();
     expect(screen.getByText(`Badges C ${size}`)).toBeVisible();
     expect(list.querySelectorAll("img")).toHaveLength(2);
     expect(screen.queryByText("Custom credit name")).not.toBeInTheDocument();
   }
 );
+it("keeps the stacked home credits at their original avatar and level sizes", async () => {
+  jest.mocked(commonApiFetch).mockResolvedValue({
+    id: "B",
+    handle: "artistB",
+    level: 21,
+    classification: ApiProfileClassification.Pseudonym,
+  });
+  mount({ layout: "stacked" });
+  expect(await screen.findByText("Level 21")).toHaveAttribute(
+    "data-size",
+    "SMALL"
+  );
+  expect(screen.getByText("Badges B compact")).toBeVisible();
+  const link = screen.getByRole("link", { name: "artistB" });
+  expect(link.firstElementChild).toHaveClass(
+    "tw-h-7",
+    "tw-w-7",
+    "tw-rounded-lg"
+  );
+});
+
 it("keeps all profile links and avatars when enrichment fails, without inventing badges", async () => {
   jest.mocked(commonApiFetch).mockRejectedValue(new Error("unavailable"));
   mount();

@@ -13,13 +13,17 @@ import {
   NEW_MESSAGE_ROUTE,
 } from "@/helpers/navigation.helpers";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
+import { usePhoneNavigationScreen } from "@/contexts/PhoneNavigationScreenContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
 function HeaderActionButtonsContent() {
-  const pathname = usePathname();
+  const currentPathname = usePathname();
   // react-doctor-disable-next-line react-doctor/nextjs-no-use-search-params-without-suspense
-  const searchParams = useSearchParams();
+  const currentSearchParams = useSearchParams();
+  const retainedScreen = usePhoneNavigationScreen();
+  const pathname = retainedScreen?.pathname ?? currentPathname;
+  const searchParams = retainedScreen?.searchParams ?? currentSearchParams;
   const { openWave, openDirectMessage, isApp } = useCreateModalState();
   const locale = useBrowserLocale();
   const unifiedCompose = isE2eeEnabled();

@@ -111,7 +111,12 @@ export default function CollectSaveRule({
                   assetKey={target.asset_key}
                   locale={locale}
                 />{" "}
-                · {marketAmount(target.maximum_unit_price_wei, MARKET_ZERO)}{" "}
+                ·{" "}
+                {marketAmount(
+                  target.maximum_unit_price_wei,
+                  MARKET_ZERO,
+                  locale
+                )}{" "}
                 {t(locale, "collect.rules.perItem")}
               </li>
             ))}
@@ -121,8 +126,16 @@ export default function CollectSaveRule({
           </p>
           <p className="tw-m-0 tw-text-sm tw-text-iron-300">
             {t(locale, "collect.rules.limits", {
-              total: marketAmount(review.max_total_cost_wei, MARKET_ZERO),
-              gas: marketAmount(review.max_gas_reserve_wei, MARKET_ZERO),
+              total: marketAmount(
+                review.max_total_cost_wei,
+                MARKET_ZERO,
+                locale
+              ),
+              gas: marketAmount(
+                review.max_gas_reserve_wei,
+                MARKET_ZERO,
+                locale
+              ),
               actions: review.max_actions,
             })}
           </p>

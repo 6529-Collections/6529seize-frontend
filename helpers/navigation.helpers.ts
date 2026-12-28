@@ -111,6 +111,11 @@ export function isEncryptedDevicesPhoneEntry(
 export const getEncryptedConversationRoute = (group: string): string =>
   `${ENCRYPTED_MESSAGES_ROUTE}/${encodeURIComponent(group)}`;
 
+/** Group handles are 32 bytes encoded as 0x-prefixed hex. */
+export function getEncryptedRouteGroup(group: string | undefined) {
+  return group && /^0x[0-9a-f]{64}$/i.test(group) ? group.toLowerCase() : null;
+}
+
 export const isEncryptedMessagesPathname = (
   pathname: string | null | undefined
 ): boolean =>

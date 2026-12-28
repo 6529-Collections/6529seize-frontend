@@ -293,7 +293,12 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
         title: t(locale, "waves.streamControls.poll.voteFailed"),
         description:
           chainIdentityPointer(locale, error) ??
-          chainWriteFailure(locale, error, "Please try again.", "ballot"),
+          chainWriteFailure(
+            locale,
+            error,
+            t(locale, "common.pleaseTryAgain"),
+            "ballot"
+          ),
         details: chainWriteDetails(error),
       });
     },
@@ -506,6 +511,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
   const expandedOptionNo = scopedState.expandedOptionNo;
   const voteOptionGroupName = `drop-poll-${poll.id}`;
   const submitButtonLabel = getPollSubmitLabel({
+    locale,
     isPending: voteMutation.isPending,
     hasVoted,
   });
@@ -537,7 +543,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
     >
       <PollCardHeader
         title={t(locale, "waves.composer.actions.poll")}
-        status={getPollClosingLabel(poll)}
+        status={getPollClosingLabel(poll, locale)}
         open={poll.is_open}
       />
 

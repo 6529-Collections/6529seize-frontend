@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import NextgenCollectionMintingPlan from "@/components/nextGen/collections/collectionParts/mint/NextgenCollectionMintingPlan";
 
 jest.mock("next/dynamic", () => () => () => <div data-testid="pdf" />);
@@ -80,6 +81,22 @@ describe("NextgenCollectionMintingPlan", () => {
         expect.arrayContaining(["1", "2"])
       );
     });
+  });
+
+  it("translates unavailable phase dates and preserves the original phase name", async () => {
+    render(<NextgenCollectionMintingPlan collection={collection} />);
+    await screen.findAllByText("0x1");
+    expect(screen.getAllByText("N/A")).toHaveLength(4);
+    try {
+      act(() => setLanguagePreference("de-DE"));
+      expect(await screen.findAllByText("Nicht verfügbar")).toHaveLength(4);
+      expect(
+        screen.getByRole("heading", { name: "Phase1" })
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/Nicht verfügbar UTC/)).not.toBeInTheDocument();
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("labels phase start and end times as UTC", async () => {

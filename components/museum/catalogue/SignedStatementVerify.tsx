@@ -1,9 +1,9 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/museum-catalogue";
 import { CheckCircleIcon, XCircleIcon } from "@heroicons/react/24/outline";
 import { useRef, useState } from "react";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
   checkSignedStatement,
@@ -11,8 +11,6 @@ import {
   type SignedText,
 } from "./signedStatementCheck";
 import { QUIET_BUTTON } from "./styles";
-
-const locale = DEFAULT_LOCALE;
 
 type VerifyState =
   | { readonly kind: "idle" }
@@ -28,7 +26,11 @@ const TONE: Readonly<Record<VerifyState["kind"], string>> = {
 };
 
 /** The result of a check as one plain sentence. */
-function signatureCheckText(check: SignatureCheck, signerName: string): string {
+function signatureCheckText(
+  check: SignatureCheck,
+  signerName: string,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   switch (check.kind) {
     case "match":
       return t(locale, "museum.catalogue.shell.statement.match", {
@@ -43,12 +45,16 @@ function signatureCheckText(check: SignatureCheck, signerName: string): string {
   }
 }
 
-function stateText(state: VerifyState, signerName: string): string {
+function stateText(
+  state: VerifyState,
+  signerName: string,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   if (state.kind === "idle") return "";
   if (state.kind === "checking") {
     return t(locale, "museum.catalogue.shell.statement.checking");
   }
-  return signatureCheckText(state, signerName);
+  return signatureCheckText(state, signerName, locale);
 }
 
 interface SignedStatementVerifyProps extends SignedText {
@@ -66,6 +72,8 @@ export function SignedStatementVerify({
   signer,
   signerName,
 }: SignedStatementVerifyProps) {
+  const locale = useBrowserLocale();
+
   const [state, setState] = useState<VerifyState>({ kind: "idle" });
   const running = useRef(false);
 
@@ -78,7 +86,7 @@ export function SignedStatementVerify({
     setState(result);
   };
 
-  const text = stateText(state, signerName);
+  const text = stateText(state, signerName, locale);
   const tone = TONE[state.kind];
 
   return (

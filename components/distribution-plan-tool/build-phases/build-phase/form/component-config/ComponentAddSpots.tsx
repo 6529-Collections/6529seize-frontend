@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/distribution-plan-actions";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
@@ -32,7 +33,7 @@ export default function ComponentAddSpots({
   const onAddSpots = () => {
     if (typeof maxMints !== "number") {
       setToasts({
-        messages: ["Enter a max mint count."],
+        messages: [t(locale, "distributionPlanActions.enterMintLimit")],
         type: "error",
       });
       return;
@@ -40,7 +41,7 @@ export default function ComponentAddSpots({
 
     if (typeof maxMints === "number" && maxMints < 1) {
       setToasts({
-        messages: ["Max mint count must be greater than 0."],
+        messages: [t(locale, "distributionPlanActions.positiveMintLimit")],
         type: "error",
       });
       return;

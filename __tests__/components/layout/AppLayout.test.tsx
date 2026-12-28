@@ -1,5 +1,6 @@
 import { PULL_TO_REFRESH_TRANSFORM_ROOT_ATTRIBUTE } from "@/helpers/pull-to-refresh.helpers";
 import { EditingDropProvider } from "@/contexts/EditingDropContext";
+import MessagesRouteLoading from "@/components/messages/MessagesRouteLoading";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 
@@ -129,6 +130,7 @@ jest.mock("@/hooks/useDeepLinkNavigation", () => ({
   useDeepLinkNavigation: jest.fn(),
 }));
 jest.mock("next/navigation", () => ({
+  useRouter: () => ({ back: jest.fn(), replace: jest.fn() }),
   redirect: (href: string) => mockRedirect(href),
   useParams: () => ({}),
   usePathname: () => usePathname(),
@@ -263,6 +265,49 @@ describe("AppLayout", () => {
     expect(appWrapper.style.getPropertyValue(headerReserveProperty)).toBe(
       "0px"
     );
+  });
+
+  it.each([true, false])(
+    "keeps Back available while a phone chat loads (inside layout %s)",
+    (insideLayout) => {
+      mockPhoneWidth = true;
+      mockIsApp = true;
+      usePathname.mockReturnValue(`/messages/encrypted/0x${"a".repeat(64)}`);
+      renderWithProvider(
+        <AppLayout>
+          <MessagesRouteLoading native insideLayout={insideLayout} />
+        </AppLayout>
+      );
+
+      expect(screen.getByRole("status")).toHaveTextContent("Loading chat…");
+      expect(
+        screen.getByRole("link", { name: "Back to messages" })
+      ).toHaveAttribute("href", "/messages");
+      expect(screen.queryByTestId("header")).not.toBeInTheDocument();
+    }
+  );
+
+  it("keeps the chat and its unsent draft mounted when the phone rotates", () => {
+    mockPhoneWidth = true;
+    mockIsApp = true;
+    usePathname.mockReturnValue(`/messages/encrypted/0x${"a".repeat(64)}`);
+    const chat = () => (
+      <EditingDropProvider>
+        <AppLayout>
+          <textarea aria-label="Message" />
+        </AppLayout>
+      </EditingDropProvider>
+    );
+    const { rerender } = render(chat());
+    const composer = screen.getByRole("textbox");
+    fireEvent.change(composer, { target: { value: "Unsent reply" } });
+
+    for (const phone of [false, true]) {
+      mockPhoneWidth = phone;
+      rerender(chat());
+      expect(screen.getByRole("textbox")).toBe(composer);
+      expect(composer).toHaveValue("Unsent reply");
+    }
   });
 
   it("keeps the app header on an encrypted chat link when messaging is unavailable", () => {

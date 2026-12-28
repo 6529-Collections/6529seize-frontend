@@ -54,12 +54,14 @@ function Account({
   open,
   long = false,
   links = true,
+  compact = false,
 }: {
   readonly locale: SupportedLocale;
   readonly account: Hex;
   readonly open: boolean;
   readonly long?: boolean;
   readonly links?: boolean;
+  readonly compact?: boolean;
 }) {
   const identity = useIdentityOf(account, open);
   const handle = identity.data?.handle ?? null;
@@ -74,7 +76,14 @@ function Account({
     );
   }
   const short = (
-    <span className="tw-font-mono" title={account}>
+    <span
+      className={
+        compact
+          ? "tw-font-medium tw-tabular-nums tw-text-iron-100"
+          : "tw-font-mono"
+      }
+      title={account}
+    >
       {shortHex(account)}
     </span>
   );
@@ -103,12 +112,14 @@ export function Part({
   open,
   long = false,
   links = true,
+  compact = false,
 }: {
   readonly locale: SupportedLocale;
   readonly part: RecordPart;
   readonly open: boolean;
   readonly long?: boolean;
   readonly links?: boolean;
+  readonly compact?: boolean;
 }): ReactNode {
   if (typeof part === "string") {
     return part;
@@ -121,6 +132,7 @@ export function Part({
         open={open}
         long={long}
         links={links}
+        compact={compact}
       />
     );
   }
@@ -139,6 +151,7 @@ export function Part({
               part={value}
               open={open}
               links={links}
+              compact={compact}
             />,
           ])
         )
@@ -160,10 +173,12 @@ export function RecordSentence({
   locale,
   model,
   open,
+  compact = false,
 }: {
   readonly locale: SupportedLocale;
   readonly model: RecordModel;
   readonly open: boolean;
+  readonly compact?: boolean;
 }) {
   const nobody = model.byValidators
     ? "transactions.records.sentence.validator"
@@ -172,18 +187,23 @@ export function RecordSentence({
     model.who === null ? (
       t(locale, nobody)
     ) : (
-      <Part locale={locale} part={model.who} open={open} />
+      <Part locale={locale} part={model.who} open={open} compact={compact} />
     );
   const what = (
     <Part
       locale={locale}
       part={{ words: model.what.key, values: model.what.values }}
       open={open}
+      compact={compact}
     />
   );
   return (
     <p
-      className="tw-m-0 tw-break-words tw-text-base tw-leading-7 tw-text-iron-100"
+      className={
+        compact
+          ? "tw-m-0 tw-break-words tw-text-sm tw-leading-6 tw-text-iron-300"
+          : "tw-m-0 tw-break-words tw-text-base tw-leading-7 tw-text-iron-100"
+      }
       data-sentence={model.outcome}
     >
       {tRich<ReactNode>(locale, SENTENCE[model.outcome], { who, what }).map(

@@ -1,11 +1,13 @@
 "use client";
 
 import Button from "@/components/utils/button/Button";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 export default function UserSettingsSave({
   loading,
   disabled,
-  title = "Save",
+  title,
   responsiveWidthClassName = "sm:tw-w-auto",
   compact = false,
 }: {
@@ -15,6 +17,7 @@ export default function UserSettingsSave({
   readonly responsiveWidthClassName?: string | undefined;
   readonly compact?: boolean;
 }) {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-flex tw-justify-end">
       <Button
@@ -27,7 +30,7 @@ export default function UserSettingsSave({
         hideChildrenWhenLoading
         className={responsiveWidthClassName}
       >
-        {title}
+        {title ?? t(locale, "common.save")}
       </Button>
     </div>
   );

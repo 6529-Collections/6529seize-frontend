@@ -1,6 +1,6 @@
-import "@/i18n/namespaces/wave-stream-controls";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-link-previews";
 import { t } from "@/i18n/messages";
+import type { SupportedLocale } from "@/i18n/locales";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -16,6 +16,7 @@ interface MarketplaceFullFooterProps {
   readonly resolvedPreviewHref: ResolvedPreviewHref;
   readonly displayTitle: string;
   readonly ctaAriaLabel: string;
+  readonly locale: SupportedLocale;
   readonly hideActions: boolean;
   readonly hidePriceAction: boolean;
   readonly hasPrice: boolean;
@@ -29,6 +30,7 @@ export default function MarketplaceFullFooter({
   resolvedPreviewHref,
   displayTitle,
   ctaAriaLabel,
+  locale,
   hideActions,
   hidePriceAction,
   hasPrice,
@@ -36,8 +38,6 @@ export default function MarketplaceFullFooter({
   priceCurrencyText,
   marketplaceBrand,
 }: MarketplaceFullFooterProps) {
-  const locale = useBrowserLocale();
-
   const { href: resolvedHref, target, rel } = resolvedPreviewHref;
   const hasMarketplaceBrand = marketplaceBrand !== null;
 
@@ -71,8 +71,8 @@ export default function MarketplaceFullFooter({
                 {hasMarketplaceBrand && (
                   <Image
                     src={marketplaceBrand.logoSrc}
-                    alt={t(locale, "waveStreamControls.logoForName", {
-                      name: `${marketplaceBrand.displayName}`,
+                    alt={t(locale, "waves.linkPreview.marketplace.logo", {
+                      name: marketplaceBrand.displayName,
                     })}
                     width={14}
                     height={14}

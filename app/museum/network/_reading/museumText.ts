@@ -1,6 +1,5 @@
 import { isoDay, museumDate } from "@/components/museum/catalogue/museumDate";
-import { formatList } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { layoutOnchainText } from "@/lib/museum/onchain/textLayout";
 import { splitLeadingFields } from "./editorialFields";
 
@@ -65,18 +64,25 @@ type ListSegment<T> =
  * The locale's list ("A, B and C") as segments, so each item can be
  * rendered as a link between the locale's separators.
  */
-export function listSegments<T>(items: readonly T[]): ListSegment<T>[] {
-  const placeholders = items.map((_, index) => `\u0001${index}\u0002`);
-  const formatted = formatList(locale, placeholders);
+export function listSegments<T>(
+  items: readonly T[],
+  language: MessageLocale = DEFAULT_LOCALE,
+  label: (item: T) => string = String
+): ListSegment<T>[] {
+  // Some conjunctions depend on the next word, e.g. Spanish “e” before “Iris”.
+  const parts = new Intl.ListFormat(language, {
+    type: "conjunction",
+    style: "long",
+  }).formatToParts(items.map(label));
   const segments: ListSegment<T>[] = [];
-  for (const part of formatted.split(/(\u0001\d+\u0002)/u)) {
-    if (part === "") continue;
-    const index = /^\u0001(\d+)\u0002$/u.exec(part)?.[1];
-    const item = index === undefined ? undefined : items[Number(index)];
-    if (index !== undefined && item !== undefined) {
-      segments.push({ kind: "item", item, index: Number(index) });
+  let index = 0;
+  for (const part of parts) {
+    if (part.type === "literal") {
+      segments.push({ kind: "text", text: part.value });
     } else {
-      segments.push({ kind: "text", text: part });
+      const item = items[index];
+      if (item !== undefined) segments.push({ kind: "item", item, index });
+      index++;
     }
   }
   return segments;

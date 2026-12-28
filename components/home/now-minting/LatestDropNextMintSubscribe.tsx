@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { useAuth } from "@/components/auth/Auth";
 import {
   getCanonicalNextMintNumber,
@@ -118,10 +119,15 @@ function getToggleTooltipLabel({
     Number.isFinite(subscribedCount) &&
     subscribedCount > 0
   ) {
-    const manageTooltipKey: MessageKey =
-      subscribedCount === 1
-        ? "home.mintSubscriptions.tooltip.manage.one"
-        : "home.mintSubscriptions.tooltip.manage.many";
+    const manageTooltipKey: MessageKey = selectCountKey(
+      locale,
+      subscribedCount,
+      {
+        one: "home.mintSubscriptions.tooltip.manage.one",
+        other: "home.mintSubscriptions.tooltip.manage.many",
+        few: "home.mintSubscriptions.tooltip.manage.few",
+      }
+    );
 
     return t(locale, manageTooltipKey, {
       count: formatNumber(locale, subscribedCount, {
@@ -225,6 +231,24 @@ export default function LatestDropNextMintSubscribe(
       subscribedCount = finalStatus?.subscribed_count;
     }
   }
+  const eligibility = shouldQueryUpcomingStatus
+    ? upcomingStatus?.eligibility
+    : undefined;
+  const requestLabel =
+    subscribed &&
+    subscribedCount !== undefined &&
+    eligibility !== undefined &&
+    eligibility > 0 &&
+    subscribedCount > eligibility
+      ? t(locale, "home.mintSubscriptions.aboveEligibility", {
+          requested: formatNumber(locale, subscribedCount, {
+            maximumFractionDigits: 0,
+          }),
+          eligible: formatNumber(locale, eligibility, {
+            maximumFractionDigits: 0,
+          }),
+        })
+      : undefined;
   const subscriptionsCount = useMemo(() => {
     return tokenCount?.token_id === tokenId ? tokenCount.count : undefined;
   }, [tokenId, tokenCount]);
@@ -282,9 +306,10 @@ export default function LatestDropNextMintSubscribe(
       profileSubscriptionsActionLabel={coverageActionLabel}
       subscribed={subscribed}
       subscribedCount={subscribedCount}
+      requestLabel={requestLabel}
       subscriptionsCount={subscriptionsCount}
       subscriptionsCountLoading={subscriptionsCountLoading}
-      tooltipLabel={tooltipLabel}
+      tooltipLabel={requestLabel ?? tooltipLabel}
     />
   );
 }

@@ -163,6 +163,13 @@ describe("CmsSiteRenderer", () => {
 
     await user.tab();
     expect(screen.getByRole("button", { name: "Previous" })).toHaveFocus();
+    expect(firstWork.closest("[inert]")).not.toBeNull();
+    const next = screen.getByRole("button", { name: "Next" });
+    await user.click(next);
+    expect(next).toHaveFocus();
+    await user.keyboard("{ArrowLeft}");
+    expect(next).toHaveFocus();
+    await user.tab({ shift: true });
     await user.tab({ shift: true });
     expect(closeButton).toHaveFocus();
 
@@ -185,6 +192,7 @@ describe("CmsSiteRenderer", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(firstWork).toHaveFocus();
+    expect(firstWork.closest("[inert]")).toBeNull();
 
     await user.click(firstWork);
     const reopenedDialog = screen.getByRole("dialog", {
@@ -204,7 +212,11 @@ describe("CmsSiteRenderer", () => {
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-    await user.click(screen.getByTestId("cms-art-lightbox-backdrop"));
+    const backdrop = screen.getByTestId("cms-art-lightbox-backdrop");
+    await user.pointer({ target: backdrop, keys: "[MouseLeft>]" });
+    expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+    await user.pointer({ target: backdrop, keys: "[/MouseLeft]" });
+    expect(firstWork).toHaveFocus();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

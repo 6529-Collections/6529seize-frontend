@@ -46,7 +46,7 @@ export default function NetworkIdentityRoute() {
   }
   if (handle === undefined && hydrated && slow) {
     return (
-      <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
+      <div className={NETWORK_REFERENCE_PAGE_CLASSES}>
         <h1 className={NETWORK_PAGE_TITLE_CLASSES}>
           {t(locale, "chainIdentity.title")}
         </h1>
@@ -65,11 +65,11 @@ export default function NetworkIdentityRoute() {
         >
           {t(locale, "chainIdentity.retry")}
         </Button>
-      </main>
+      </div>
     );
   }
   return (
-    <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
+    <div className={NETWORK_REFERENCE_PAGE_CLASSES}>
       <h1 className={NETWORK_PAGE_TITLE_CLASSES}>
         {t(locale, "chainIdentity.title")}
       </h1>
@@ -85,6 +85,6 @@ export default function NetworkIdentityRoute() {
             : "chainIdentity.opening"
         )}
       </p>
-    </main>
+    </div>
   );
 }

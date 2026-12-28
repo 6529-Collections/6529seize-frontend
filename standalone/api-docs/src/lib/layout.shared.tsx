@@ -1,4 +1,5 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
+import { DocsLabel } from "@/components/docs-label";
 import { withBasePath } from "@/lib/base-path";
 
 export function baseOptions(): BaseLayoutProps {
@@ -13,9 +14,11 @@ export function baseOptions(): BaseLayoutProps {
             alt="6529"
             width={28}
             height={28}
-            className="size-7"
+            className="size-7 shrink-0"
           />
-          <span className="font-semibold tracking-tight">API docs</span>
+          <span className="font-semibold tracking-tight [overflow-wrap:anywhere]">
+            <DocsLabel name="apiDocs.title" />
+          </span>
         </span>
       ),
       url: "/",
@@ -23,7 +26,7 @@ export function baseOptions(): BaseLayoutProps {
     themeSwitch: { enabled: false },
     links: [
       {
-        text: "Full reference (Swagger)",
+        text: <DocsLabel name="apiDocs.reference" />,
         url: "https://api.6529.io/docs/",
         external: true,
       },

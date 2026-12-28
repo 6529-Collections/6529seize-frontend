@@ -70,7 +70,11 @@ test("a holder can shorten a grant or check a rating at phone width @auth @local
     if (path === "/v1/status")
       return answer({
         ready: true,
-        head: { network: TX_NETWORK, height: 2411, root: "0x" + root.repeat(32) },
+        head: {
+          network: TX_NETWORK,
+          height: 2411,
+          root: "0x" + root.repeat(32),
+        },
         finalized: { height: 2408 },
       });
     if (path.startsWith("/v1/identities/")) {
@@ -90,7 +94,9 @@ test("a holder can shorten a grant or check a rating at phone width @auth @local
     }
     if (path.startsWith("/v1/ptdh/grants/"))
       return answer(
-        path === "/v1/ptdh/grants/by-grantee/" + me ? [{ ...grant, endDay }] : []
+        path === "/v1/ptdh/grants/by-grantee/" + me
+          ? [{ ...grant, endDay }]
+          : []
       );
     return route.fulfill({ status: 503, headers, json: {} });
   });
@@ -99,7 +105,9 @@ test("a holder can shorten a grant or check a rating at phone width @auth @local
     page.getByRole("button", { name: "Grant proxy TDH" })
   ).toBeVisible();
   const held = page.getByTestId("proxy-tdh-holds");
-  await held.getByRole("button", { name: /Change when a proxy ends/ }).click();
+  const change = held.getByRole("button", { name: /Change when a proxy ends/ });
+  await change.click();
+  await expect(change).toHaveAttribute("aria-expanded", "true");
   const date = held.getByLabel("Ends on", { exact: true });
   await expect(date).toHaveAttribute(
     "max",
@@ -129,7 +137,13 @@ test("a holder can shorten a grant or check a rating at phone width @auth @local
     new Date((grant.endDay - 2) * 86400000).toISOString().slice(0, 10)
   );
   await expect(submit).toBeEnabled();
-  await held.getByRole("button", { name: /Rate on behalf of/ }).click();
+  const rate = held.getByRole("button", { name: /Rate on behalf of/ });
+  await rate.click();
+  await expect(rate).toHaveAttribute("aria-expanded", "true");
+  await expect(change).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    held.getByRole("group", { name: /Rate on behalf of/ })
+  ).toBeVisible();
   await expect(date).toHaveCount(0);
   await held.getByLabel("Identity handle or wallet address").fill("alice");
   await expect(
@@ -229,7 +243,7 @@ for (const width of [390, 1440]) {
       const to = form.getByLabel("To", { exact: true });
       await expect(to).toHaveValue("proxyguest");
       await expect(to).not.toBeEditable();
-      const scopes = form.getByRole("group", { name: "For", exact: true });
+      const scopes = form.getByRole("radiogroup", { name: "For", exact: true });
       await expect(scopes.getByRole("radio")).toHaveCount(7);
       await expect(scopes.getByRole("radio", { checked: true })).toHaveCount(0);
       const all = scopes.getByRole("radio", { name: "Everything" });
@@ -237,16 +251,45 @@ for (const width of [390, 1440]) {
       await all.focus();
       await all.press("Space");
       await expect(all).toBeChecked();
+      await all.press("ArrowRight");
+      await expect(all).not.toBeChecked();
+      await page.keyboard.press("ArrowLeft");
+      await expect(all).toBeChecked();
+      await expect(all).toBeFocused();
       await expect(all).toHaveAccessibleDescription(
         /Everything covers every use/
       );
-      await expect(scopes.getByRole("note")).toContainText(
+      await expect(form.getByRole("note")).toContainText(
         "Everything covers every use"
       );
       await expectNoHorizontalOverflow(page);
-      await form.getByRole("button", { name: "Close" }).click();
+      const close = form.getByRole("button", { name: "Close" });
+      await expect(close).toHaveAttribute("title", "Close");
+      await expect(close).toHaveText("");
+      await close.click();
       await expect(trigger).toBeFocused();
       expect(writes).toEqual([]);
     }
   );
 }
+
+test("the network page keeps its own grant entry and returns focus on close @auth @local-only", async ({
+  page,
+}) => {
+  const writes: string[] = [];
+  await answerGrantReads(page, writes);
+  await page.goto("/network/proxy-tdh");
+  const trigger = page.getByRole("button", {
+    name: "Grant proxy TDH",
+    exact: true,
+  });
+  await trigger.click();
+  const form = page.getByTestId("proxy-tdh-grant-form");
+  await expect(
+    form.getByRole("heading", { name: "Grant proxy TDH" })
+  ).toBeFocused();
+  await expect(form.getByLabel("To", { exact: true })).toBeEditable();
+  await form.getByRole("button", { name: "Close" }).click();
+  await expect(trigger).toBeFocused();
+  expect(writes).toEqual([]);
+});

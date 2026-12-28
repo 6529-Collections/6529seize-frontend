@@ -1,5 +1,5 @@
 import type { ApiWaveDecisionWinner } from "@/generated/models/ApiWaveDecisionWinner";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -24,7 +24,7 @@ export default function WaveWinnersDropHeaderTotalVotes({
       }`}
     >
       <span className={`tw-font-medium ${voteStyle}`}>
-        {formatNumberWithCommas(winner.drop.rating)}
+        {formatVoteNumber(locale, winner.drop.rating)}
       </span>
       <span className="tw-whitespace-nowrap tw-font-normal tw-text-iron-400">
         {WAVE_VOTING_LABELS[winner.drop.wave.voting_credit_type]}{" "}

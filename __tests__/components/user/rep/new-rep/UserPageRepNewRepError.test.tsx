@@ -32,3 +32,14 @@ test("can hide the abuse-filter details for local validation errors", () => {
   expect(screen.getByText("Use at least 3 characters.")).toBeInTheDocument();
   expect(screen.queryByText(/AI filter/)).not.toBeInTheDocument();
 });
+
+test.each([
+  ["category", "That category name won't work"],
+  ["save", "Couldn't update this REP rating."],
+  ["wallet", "Check your connected wallet"],
+] as const)("heads a %s error with its own title", (field, title) => {
+  render(
+    <UserPageRepNewRepError field={field} msg="oops" closeError={jest.fn()} />
+  );
+  expect(screen.getByRole("heading")).toHaveTextContent(title);
+});

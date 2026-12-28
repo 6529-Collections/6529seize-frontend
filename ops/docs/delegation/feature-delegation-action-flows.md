@@ -244,6 +244,9 @@ wallet, in a safe order.
 
 ## Failure and Recovery
 
+- If you switch accounts or disconnect on a registration or primary-address
+  form, the transaction dialog closes. A transaction you already sent can
+  still confirm. Check the original wallet’s activity before trying again.
 - If submit does not proceed, fix every item under `Errors` and resubmit.
 - If chain mismatch appears, switch wallet chain and submit again.
 - If the wallet can submit but simulation fails due lock state, unlock the

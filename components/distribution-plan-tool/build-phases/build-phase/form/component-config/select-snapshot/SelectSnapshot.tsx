@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/distribution-plan-actions";
 import { useContext, useState } from "react";
 import DistributionPlanSecondaryText from "@/components/distribution-plan-tool/common/DistributionPlanSecondaryText";
 import ComponentConfigNextBtn from "../ComponentConfigNextBtn";
@@ -27,6 +30,7 @@ export default function SelectSnapshot({
   onClose: () => void;
   isLoading: boolean;
 }) {
+  const locale = useBrowserLocale();
   const { setToasts } = useContext(DistributionPlanToolContext);
 
   const [selectedSnapshot, setSelectedSnapshot] =
@@ -35,7 +39,7 @@ export default function SelectSnapshot({
   const onAddSnapshot = async () => {
     if (!selectedSnapshot) {
       setToasts({
-        messages: ["Select a snapshot."],
+        messages: [t(locale, "distributionPlanActions.selectSnapshot")],
         type: "error",
       });
       return;
@@ -51,9 +55,9 @@ export default function SelectSnapshot({
     <div className="tw-px-6 tw-pb-6 tw-pt-4">
       <BuildPhaseFormConfigModalTitle title={title} onClose={onClose} />
       <DistributionPlanSecondaryText>
-        First, select a snapshot to include in this group.
+        {t(locale, "distributionPlanActions.chooseSnapshot")}
         <br />
-        You can add more snapshots later.
+        {t(locale, "distributionPlanActions.moreSnapshotsLater")}
       </DistributionPlanSecondaryText>
 
       <div className="tw-mt-6">

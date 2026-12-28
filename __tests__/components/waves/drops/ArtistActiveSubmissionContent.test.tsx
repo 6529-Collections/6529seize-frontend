@@ -9,6 +9,11 @@ import { createMockDrop } from "@/__tests__/utils/editDropTestUtils";
 import { useSubmissionDrops } from "@/hooks/useUserArtSubmissions";
 import { mockDefaultTimeZone } from "@/__tests__/utils/timeZoneHydration";
 
+let mockLocale = "en-US";
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => mockLocale,
+}));
+
 // Mock dependencies
 const mockPush = jest.fn();
 const mockUseSearchParams = jest.fn(() => new URLSearchParams());
@@ -108,6 +113,7 @@ describe("ArtistActiveSubmissionContent", () => {
   };
 
   beforeEach(() => {
+    mockLocale = "en-US";
     jest.clearAllMocks();
     mockUseSearchParams.mockReturnValue(new URLSearchParams());
     // Reset to default mock state with submissions
@@ -366,6 +372,26 @@ describe("ArtistActiveSubmissionContent", () => {
     );
 
     expect(mockOnClose).toHaveBeenCalled();
+  });
+
+  it("formats submission dates in the selected language", () => {
+    mockLocale = "de-DE";
+    const restoreZone = mockDefaultTimeZone("UTC");
+    try {
+      renderWithProviders(<ArtistActiveSubmissionContent {...defaultProps} />);
+      expect(
+        screen.getByText(
+          new Intl.DateTimeFormat("de-DE", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(Date.UTC(2022, 0, 1))
+        )
+      ).toBeInTheDocument();
+    } finally {
+      restoreZone();
+    }
   });
 
   // The submissions are created at 2022-01-01T00:00Z and 2022-01-02T00:00Z.

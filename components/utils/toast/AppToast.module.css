@@ -33,6 +33,7 @@
 }
 
 .toastBody {
+  min-width: 0;
   margin: 0;
   padding: 0;
 }
@@ -44,6 +45,8 @@
 
 .toastContent {
   display: grid;
+  flex: 1;
+  min-width: 0;
   grid-template-columns: 20px minmax(0, 1fr);
   align-items: start;
   gap: 12px;
@@ -78,6 +81,7 @@
 
 .description {
   margin-top: 3px;
+  overflow-wrap: anywhere;
   color: #cbd5e1;
   font-size: 0.85rem;
   line-height: 1.4;
@@ -93,6 +97,10 @@
 
 .action {
   display: inline-flex;
+  min-width: 24px;
+  min-height: 24px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   margin-top: 10px;
   cursor: pointer;
   align-items: center;
@@ -119,6 +127,7 @@
 
 .closeButton {
   display: inline-flex;
+  flex-shrink: 0;
   width: 40px;
   height: 40px;
   margin: 3px 3px 0 0;

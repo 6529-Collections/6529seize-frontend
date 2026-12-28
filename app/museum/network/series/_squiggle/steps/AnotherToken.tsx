@@ -1,5 +1,5 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   useEffect,
   useEffectEvent,
@@ -9,12 +9,9 @@ import {
   type FormEvent,
 } from "react";
 import { QUIET_BUTTON } from "@/components/museum/catalogue/styles";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { LAST_TOKEN, parseTokenNumber, whole } from "./stepModel";
-
-const locale = DEFAULT_LOCALE;
 
 export interface StepToken {
   readonly id: number;
@@ -41,6 +38,8 @@ export function AnotherToken({
   resolve: (id: number) => Promise<StepToken | null>;
   onToken: (token: StepToken) => void;
 }>) {
+  const locale = useBrowserLocale();
+
   const [value, setValue] = useState("");
   const [problem, setProblem] = useState<Problem>(null);
   // Busy from the start while the address's token is looked up.
@@ -101,7 +100,7 @@ export function AnotherToken({
     void show(id);
   }
 
-  const max = whole(LAST_TOKEN);
+  const max = whole(LAST_TOKEN, locale);
 
   return (
     <section aria-labelledby={headingId} className="tw-min-w-0">
@@ -137,7 +136,7 @@ export function AnotherToken({
               problem === null ? hintId : `${hintId} ${problemId}`
             }
             aria-invalid={problem === "range" ? true : undefined}
-            className="tw-min-h-11 tw-w-36 tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-px-3 tw-text-base tw-tabular-nums tw-text-iron-50 focus-visible:tw-border-primary-400 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+            className="tw-min-h-11 tw-w-36 tw-max-w-full tw-rounded-md tw-border tw-border-solid tw-border-iron-500 tw-bg-iron-950 tw-px-3 tw-text-base tw-tabular-nums tw-text-iron-50 focus-visible:tw-border-primary-400 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
           />
         </div>
         <button type="submit" disabled={busy} className={QUIET_BUTTON}>

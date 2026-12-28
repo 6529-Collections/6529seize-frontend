@@ -11,6 +11,7 @@ import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
+import "@/i18n/namespaces/identity-signing";
 import { isSenior, joinStart } from "@/lib/chain-identity/controlChanges";
 import { chainGateway, type ChainIdentity } from "@/lib/chain-identity/gateway";
 import { identityRemove } from "@/lib/chain-identity/identityOps";
@@ -34,10 +35,12 @@ import { shortWallet, walletSigner } from "@/lib/chain-identity/signers";
 import ChainActionStatus from "./ChainActionStatus";
 import ChainStartedJoin from "./ChainStartedJoin";
 import ChainWaitingChanges from "./ChainWaitingChanges";
+import { WalletJoinSteps, WalletJoinWarning } from "./WalletJoinSteps";
 import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
   CHAIN_LABEL_CLASS,
+  WALLET_TOOL_BUTTON_CLASS,
   ChainSection,
   shortHex,
 } from "./chainIdentityUi";
@@ -354,65 +357,113 @@ export default function ChainIdentityWallets({
     });
   };
 
+  const addBlockClass = compact
+    ? "tw-mt-3 tw-rounded-xl tw-bg-iron-950 tw-p-4 sm:tw-p-5"
+    : "tw-mt-5 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-4";
+  const showSteps = compact && addReads === "in" && addBodyKey !== null;
+  const underRules = addBodyKey === "chainIdentity.wallets.addBodyUnderRules";
+  const wait =
+    addReads === "in" && waits !== null && waitDate !== null
+      ? {
+          count: waits.seniors,
+          days: waitDaysText(locale, waits.delayMs),
+          date: waitDate,
+        }
+      : null;
+  const leaveHint = mayLeave && leaveHintText !== null && (
+    <p
+      id="chain-identity-leave-hint"
+      className={
+        compact && canLeave
+          ? "tw-mb-0 tw-mt-0.5 tw-max-w-[72ch] tw-text-pretty tw-text-xxs tw-text-iron-400"
+          : CHAIN_HINT_CLASS
+      }
+    >
+      {leaveHintText}
+    </p>
+  );
+
   return (
     <ChainSection
       id="chain-identity-wallets"
+      walletTools={!!compact}
       heading={compact?.heading ?? t(locale, "chainIdentity.wallets.heading")}
       body={t(locale, bodyKeyOf(rules, control.data))}
     >
-      <ul className="tw-m-0 tw-list-none tw-space-y-2 tw-p-0">
-        {identity.wallets.map((item) => (
-          <li
-            key={item}
-            className="tw-flex tw-items-center tw-justify-between tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.06] tw-px-3 tw-py-2"
-          >
-            <span className="tw-min-w-0 tw-font-mono tw-text-sm tw-text-iron-200">
-              {/* A full address may break anywhere; a short one and the
-                  tags never do. */}
-              <span
-                className={compact ? "tw-whitespace-nowrap" : "tw-break-all"}
-                title={compact ? item : undefined}
+      <ul
+        className={
+          compact
+            ? "tw-mb-0 tw-mt-3 tw-list-none tw-divide-y tw-divide-solid tw-divide-white/[0.06] tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-1 sm:tw-px-5"
+            : "tw-m-0 tw-list-none tw-space-y-2 tw-p-0"
+        }
+      >
+        {identity.wallets.map((item) => {
+          const showLeave = canLeave && sameWallet(item, wallet);
+          return (
+            <li
+              key={item}
+              className={
+                compact
+                  ? "tw-grid tw-grid-cols-1 tw-items-center tw-gap-3 tw-border-0 tw-py-3.5 @lg/tools:tw-gap-x-8 @[344px]/tools:tw-grid-cols-[minmax(0,1fr)_auto]"
+                  : "tw-flex tw-items-center tw-justify-between tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.06] tw-px-3 tw-py-2"
+              }
+            >
+              <div
+                className={
+                  compact
+                    ? "tw-min-w-0"
+                    : "tw-min-w-0 tw-font-mono tw-text-sm tw-text-iron-200"
+                }
               >
-                {compact ? shortWallet(item) : item}
-              </span>
-              {tagged(item) && sameWallet(item, wallet) && (
+                {/* A full address may break anywhere; a short one and the
+                  tags never do. */}
                 <span
-                  className="tw-ml-2 tw-inline-block tw-whitespace-nowrap tw-font-sans tw-text-xs tw-text-iron-400"
-                  data-wallet-tag=""
+                  className={
+                    compact
+                      ? "tw-whitespace-nowrap tw-text-sm tw-font-medium tw-tabular-nums tw-text-iron-100"
+                      : "tw-break-all"
+                  }
+                  title={compact ? item : undefined}
                 >
-                  {t(locale, "chainIdentity.wallets.current")}
+                  {compact ? shortWallet(item) : item}
                 </span>
-              )}
-              {tagged(item) &&
-                control.data?.decides &&
-                isSenior(control.data, item) && (
+                {tagged(item) && sameWallet(item, wallet) && (
                   <span
                     className="tw-ml-2 tw-inline-block tw-whitespace-nowrap tw-font-sans tw-text-xs tw-text-iron-400"
                     data-wallet-tag=""
                   >
-                    {t(locale, "chainIdentity.wallets.longStanding")}
+                    {t(locale, "chainIdentity.wallets.current")}
                   </span>
                 )}
-            </span>
-            {canLeave && sameWallet(item, wallet) && (
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={leave.busy || leave.state.kind === "confirm"}
-                aria-describedby="chain-identity-leave-hint"
-                onClick={startLeave}
-              >
-                {t(locale, "chainIdentity.wallets.leave")}
-              </Button>
-            )}
-          </li>
-        ))}
+                {tagged(item) &&
+                  control.data?.decides &&
+                  isSenior(control.data, item) && (
+                    <span
+                      className="tw-ml-2 tw-inline-block tw-whitespace-nowrap tw-font-sans tw-text-xs tw-text-iron-400"
+                      data-wallet-tag=""
+                    >
+                      {t(locale, "chainIdentity.wallets.longStanding")}
+                    </span>
+                  )}
+                {compact && showLeave && leaveHint}
+              </div>
+              {showLeave && (
+                <Button
+                  className={compact ? WALLET_TOOL_BUTTON_CLASS : undefined}
+                  variant="secondary"
+                  size="sm"
+                  disabled={leave.busy || leave.state.kind === "confirm"}
+                  aria-describedby="chain-identity-leave-hint"
+                  onClick={startLeave}
+                >
+                  {t(locale, "chainIdentity.wallets.leave")}
+                </Button>
+              )}
+            </li>
+          );
+        })}
       </ul>
-      {mayLeave && leaveHintText !== null && (
-        <p id="chain-identity-leave-hint" className={CHAIN_HINT_CLASS}>
-          {leaveHintText}
-        </p>
-      )}
+      {(!compact || !canLeave) && leaveHint}
       <ChainActionStatus
         state={confirmWhileAllowed(
           shownBeforeHandOff(leave.state, leaveHandedOff),
@@ -435,19 +486,29 @@ export default function ChainIdentityWallets({
         />
       )}
 
-      <div
-        className={
-          addBlockEmpty
-            ? undefined
-            : "tw-mt-5 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-4"
-        }
-      >
+      <div className={addBlockEmpty ? undefined : addBlockClass}>
         {!addBlockEmpty && (
-          <h3 className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100">
+          <h3
+            className={
+              compact
+                ? "tw-m-0 tw-text-sm tw-font-medium tw-text-iron-100"
+                : "tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100"
+            }
+          >
             {t(locale, "chainIdentity.wallets.addHeading")}
           </h3>
         )}
-        {addReads === "in" && addBodyKey !== null && (
+        {showSteps && (
+          <p className="tw-mb-0 tw-mt-0.5 tw-max-w-[72ch] tw-text-pretty tw-text-xxs tw-text-iron-400">
+            {t(
+              locale,
+              underRules
+                ? "chainIdentity.wallets.addLeadUnderRules"
+                : "chainIdentity.wallets.addLead"
+            )}
+          </p>
+        )}
+        {!compact && addReads === "in" && addBodyKey !== null && (
           <p className="tw-mb-3 tw-mt-1.5 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
             {tRich(locale, addBodyKey, {
               time: joinWindow(locale),
@@ -465,17 +526,19 @@ export default function ChainIdentityWallets({
             })}
           </p>
         )}
-        {addReads === "in" && waits !== null && waitDate !== null && (
+        {!showSteps && wait && (
           <p className="tw-mb-3 tw-mt-0 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-200">
-            {t(locale, "chainIdentity.wallets.joinWaits", {
-              count: waits.seniors,
-              days: waitDaysText(locale, waits.delayMs),
-              date: waitDate,
-            })}
+            {t(locale, "chainIdentity.wallets.joinWaits", wait)}
           </p>
         )}
         {started.length > 0 && (
-          <ul className="tw-mb-4 tw-mt-0 tw-list-none tw-space-y-3 tw-p-0">
+          <ul
+            className={
+              compact
+                ? "tw-mb-0 tw-mt-4 tw-list-none tw-space-y-3 tw-p-0"
+                : "tw-mb-4 tw-mt-0 tw-list-none tw-space-y-3 tw-p-0"
+            }
+          >
             {started.map((item) => (
               <ChainStartedJoin
                 key={item.txId}
@@ -497,26 +560,49 @@ export default function ChainIdentityWallets({
           <>
             <label
               htmlFor="chain-identity-join-wallet"
-              className={CHAIN_LABEL_CLASS}
+              className={
+                compact
+                  ? "tw-mb-1.5 tw-mt-4 tw-block tw-text-xxs tw-font-medium tw-text-iron-300"
+                  : CHAIN_LABEL_CLASS
+              }
             >
               {t(locale, "chainIdentity.wallets.addLabel")}
             </label>
-            <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-items-center">
+            <div
+              className={
+                compact
+                  ? "tw-flex tw-flex-col tw-gap-2 @lg/tools:tw-flex-row"
+                  : "tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-items-center"
+              }
+            >
               <input
                 id="chain-identity-join-wallet"
-                className={`${CHAIN_INPUT_CLASS} tw-font-mono sm:tw-max-w-md`}
+                className={
+                  compact
+                    ? "tw-h-11 tw-w-full tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.15] tw-bg-black/25 tw-px-3 tw-text-base tw-text-white placeholder:tw-text-iron-500 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 disabled:tw-cursor-not-allowed disabled:tw-text-iron-500 @lg/tools:tw-h-10 @lg/tools:tw-max-w-md @lg/tools:tw-text-sm"
+                    : `${CHAIN_INPUT_CLASS} tw-font-mono sm:tw-max-w-md`
+                }
                 value={joining}
                 autoComplete="off"
                 spellCheck={false}
                 placeholder={t(locale, "chainIdentity.addressPlaceholder")}
                 disabled={join.busy || join.state.kind === "confirm"}
                 aria-invalid={typed !== "" && !canJoin}
-                aria-describedby="chain-identity-join-hint"
+                aria-describedby={
+                  showSteps
+                    ? "chain-identity-join-hint chain-identity-join-warning chain-identity-join-steps"
+                    : "chain-identity-join-hint"
+                }
                 onChange={(event) => setJoining(event.target.value)}
               />
               <Button
                 variant="primary"
                 size="md"
+                className={
+                  compact
+                    ? "!tw-h-auto tw-min-h-11 tw-max-w-full !tw-whitespace-normal tw-py-1 @lg/tools:tw-min-h-10"
+                    : undefined
+                }
                 disabled={
                   !canJoin || join.busy || join.state.kind === "confirm"
                 }
@@ -528,7 +614,9 @@ export default function ChainIdentityWallets({
             <p
               id="chain-identity-join-hint"
               aria-live="polite"
-              className={CHAIN_HINT_CLASS}
+              className={
+                compact ? `${CHAIN_HINT_CLASS} empty:tw-mt-0` : CHAIN_HINT_CLASS
+              }
             >
               {readinessText}
             </p>
@@ -537,6 +625,7 @@ export default function ChainIdentityWallets({
         {addReads === "in" && joinHint !== null && (
           <p className={CHAIN_HINT_CLASS}>{joinHint}</p>
         )}
+        {showSteps && <WalletJoinWarning underRules={underRules} />}
         <ChainActionStatus
           state={joinShown}
           note={
@@ -553,6 +642,7 @@ export default function ChainIdentityWallets({
           }}
           onCancel={join.cancel}
         />
+        {showSteps && <WalletJoinSteps underRules={underRules} wait={wait} />}
       </div>
     </ChainSection>
   );

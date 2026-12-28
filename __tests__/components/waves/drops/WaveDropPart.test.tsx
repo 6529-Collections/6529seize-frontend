@@ -51,7 +51,7 @@ describe("WaveDropPart", () => {
       media: [],
       attachments: [],
     }));
-    return { id, parts } as ExtendedDrop;
+    return { id, serial_no: 41, parts } as ExtendedDrop;
   }
 
   const mockSinglePartDrop = makeDrop("drop-1", "Single part content");
@@ -85,6 +85,9 @@ describe("WaveDropPart", () => {
     return container;
   };
 
+  const getOpenButton = () =>
+    screen.getByRole("button", { name: "Open Drop #41" });
+
   beforeEach(() => {
     jest.clearAllMocks();
     jest.useFakeTimers();
@@ -112,6 +115,7 @@ describe("WaveDropPart", () => {
       );
 
       const readFull = screen.getByRole("button", { name: /Read full:/ });
+      expect(screen.queryByRole("button", { name: /^Open Drop #/ })).toBeNull();
       expect(readFull.closest('[role="button"]')).toBeNull();
       await user.click(readFull);
       expect(mockOnDropContentClick).toHaveBeenCalledTimes(1);
@@ -148,10 +152,7 @@ describe("WaveDropPart", () => {
     it("applies correct CSS classes for clickable drops", () => {
       render(<WaveDropPart {...defaultProps} />);
 
-      const containers = screen.getAllByRole("button");
-      const dropContainer = containers.find((el) =>
-        el.className.includes("tw-cursor-pointer")
-      );
+      const dropContainer = getDropContainer();
       expect(dropContainer).toHaveClass("tw-cursor-pointer");
       expect(dropContainer).not.toHaveClass("tw-cursor-default");
     });
@@ -165,15 +166,26 @@ describe("WaveDropPart", () => {
       expect(container?.className).not.toContain("tw-cursor-pointer");
     });
 
-    it("applies correct accessibility attributes for clickable drops", () => {
+    it("keeps the open action, inline link and quote button separate in tab order", async () => {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
       render(<WaveDropPart {...defaultProps} />);
 
-      const containers = screen.getAllByRole("button");
-      const dropContainer = containers.find((el) =>
-        el.className.includes("tw-cursor-pointer")
-      );
-      expect(dropContainer).toHaveAttribute("role", "button");
-      expect(dropContainer).toHaveAttribute("tabIndex", "0");
+      const open = getOpenButton();
+      const link = screen.getByRole("link", { name: "Visit artist" });
+      const quote = screen.getByRole("button", { name: "Quote" });
+      expect(open).toHaveAttribute("type", "button");
+      expect(open).toHaveAttribute("lang", "en-US");
+      expect(open).not.toHaveAccessibleDescription();
+      expect(open).not.toContainElement(link);
+      expect(open).not.toContainElement(quote);
+      expect(getDropContainer()).not.toHaveAttribute("role", "button");
+      expect(getDropContainer()).not.toHaveAttribute("tabindex");
+      await user.tab();
+      expect(open).toHaveFocus();
+      await user.tab();
+      expect(link).toHaveFocus();
+      await user.tab();
+      expect(quote).toHaveFocus();
     });
 
     it("does not apply accessibility attributes for temporary drops", () => {
@@ -182,10 +194,18 @@ describe("WaveDropPart", () => {
       const container = getDropContainer();
       expect(container).not.toHaveAttribute("role");
       expect(container).not.toHaveAttribute("tabIndex");
+      expect(screen.queryByRole("button", { name: /^Open Drop #/ })).toBeNull();
     });
   });
 
   describe("Click Handling", () => {
+    it("handles assistive activation of the open action exactly once", () => {
+      render(<WaveDropPart {...defaultProps} />);
+      fireEvent.click(getOpenButton(), { detail: 0 });
+      expect(mockOnDropContentClick).toHaveBeenCalledTimes(1);
+      expect(mockOnDropContentClick).toHaveBeenCalledWith(mockSinglePartDrop);
+    });
+
     it("allows an embedded link to handle Enter and click without opening its parent", async () => {
       const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
       render(<WaveDropPart {...defaultProps} />);
@@ -241,6 +261,7 @@ describe("WaveDropPart", () => {
       expect(mockOnDropContentClick).not.toHaveBeenCalled();
       expect(container).not.toHaveAttribute("role", "button");
       expect(container).not.toHaveAttribute("tabindex");
+      expect(screen.queryByRole("button", { name: /^Open Drop #/ })).toBeNull();
 
       rerender(<WaveDropPart {...defaultProps} />);
       fireEvent.click(container);
@@ -291,7 +312,7 @@ describe("WaveDropPart", () => {
         </div>
       );
 
-      fireEvent.keyDown(getDropContainer(), { key: "Enter" });
+      fireEvent.keyDown(getOpenButton(), { key: "Enter" });
 
       expect(mockOnDropContentClick).toHaveBeenCalledWith(mockSinglePartDrop);
       expect(parentOnKeyDown).not.toHaveBeenCalled();
@@ -306,11 +327,11 @@ describe("WaveDropPart", () => {
         </div>
       );
 
-      const keyDown = createEvent.keyDown(getDropContainer(), {
+      const keyDown = createEvent.keyDown(getOpenButton(), {
         cancelable: true,
         key: " ",
       });
-      fireEvent(getDropContainer(), keyDown);
+      fireEvent(getOpenButton(), keyDown);
 
       expect(mockOnDropContentClick).toHaveBeenCalledWith(mockSinglePartDrop);
       expect(keyDown.defaultPrevented).toBe(true);
@@ -320,11 +341,7 @@ describe("WaveDropPart", () => {
     it("does not call onDropContentClick for other keys", () => {
       render(<WaveDropPart {...defaultProps} />);
 
-      const containers = screen.getAllByRole("button");
-      const dropContainer = containers.find((el) =>
-        el.className.includes("tw-cursor-pointer")
-      );
-      fireEvent.keyDown(dropContainer!, { key: "Escape" });
+      fireEvent.keyDown(getOpenButton(), { key: "Escape" });
 
       expect(mockOnDropContentClick).not.toHaveBeenCalled();
     });
@@ -387,10 +404,7 @@ describe("WaveDropPart", () => {
     it("triggers long press after timeout", () => {
       render(<WaveDropPart {...defaultProps} />);
 
-      const containers = screen.getAllByRole("button");
-      const container = containers.find((el) =>
-        el.className.includes("tw-cursor-pointer")
-      )!;
+      const container = getDropContainer();
 
       fireEvent.touchStart(container, {
         touches: [{ clientX: 100, clientY: 100 }],
@@ -464,10 +478,7 @@ describe("WaveDropPart", () => {
     it("cancels long press on touch move beyond threshold", () => {
       render(<WaveDropPart {...defaultProps} />);
 
-      const containers = screen.getAllByRole("button");
-      const container = containers.find((el) =>
-        el.className.includes("tw-cursor-pointer")
-      )!;
+      const container = getDropContainer();
 
       fireEvent.touchStart(container, {
         touches: [{ clientX: 100, clientY: 100 }],
@@ -493,10 +504,7 @@ describe("WaveDropPart", () => {
     it("cancels long press on touch end", () => {
       render(<WaveDropPart {...defaultProps} />);
 
-      const containers = screen.getAllByRole("button");
-      const container = containers.find((el) =>
-        el.className.includes("tw-cursor-pointer")
-      )!;
+      const container = getDropContainer();
 
       fireEvent.touchStart(container, {
         touches: [{ clientX: 100, clientY: 100 }],
@@ -532,10 +540,7 @@ describe("WaveDropPart", () => {
     it("handles touch cancel like touch end", () => {
       render(<WaveDropPart {...defaultProps} />);
 
-      const containers = screen.getAllByRole("button");
-      const container = containers.find((el) =>
-        el.className.includes("tw-cursor-pointer")
-      )!;
+      const container = getDropContainer();
 
       fireEvent.touchStart(container, {
         touches: [{ clientX: 100, clientY: 100 }],

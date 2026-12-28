@@ -109,29 +109,35 @@ jest.mock(
     __esModule: true,
     default: ({
       profile,
+      header,
       walletDetails,
       walletBadge,
       walletOpenDetails,
       countLabel,
     }: {
       profile: { wallets: { wallet: string }[] };
+      header: { title: React.ReactNode; total: React.ReactNode };
       walletDetails?: (wallet: string) => React.ReactNode;
       walletBadge?: (wallet: string) => React.ReactNode;
       walletOpenDetails?: (wallet: string) => React.ReactNode;
       countLabel?: React.ReactNode;
     }) => (
-      <ul data-count-label={countLabel ?? ""}>
-        {profile.wallets.map(({ wallet }) => (
-          <li key={wallet} data-wallet={wallet}>
-            <span data-badge="">{walletBadge?.(wallet)}</span>
-            {/* As the row does: a body only for details it is given. */}
-            {walletDetails?.(wallet) == null ? null : (
-              <div data-details="">{walletDetails(wallet)}</div>
-            )}
-            {walletOpenDetails?.(wallet)}
-          </li>
-        ))}
-      </ul>
+      <>
+        {header.title}
+        {header.total}
+        <ul data-count-label={countLabel ?? ""}>
+          {profile.wallets.map(({ wallet }) => (
+            <li key={wallet} data-wallet={wallet}>
+              <span data-badge="">{walletBadge?.(wallet)}</span>
+              {/* As the row does: a body only for details it is given. */}
+              {walletDetails?.(wallet) == null ? null : (
+                <div data-details="">{walletDetails(wallet)}</div>
+              )}
+              {walletOpenDetails?.(wallet)}
+            </li>
+          ))}
+        </ul>
+      </>
     ),
   })
 );
@@ -231,7 +237,9 @@ describe("UserPageWallets", () => {
   it("shows the total and each wallet's $fake6529, holdings and what waits", () => {
     signedInAs(null);
     render(<UserPageWallets profile={apiIdentity("northlight")} />);
-    expect(screen.getByText("15,680.50 $fake6529")).toBeInTheDocument();
+    expect(document.querySelector("[data-wallets-total]")).toHaveTextContent(
+      /^15,680\.50 \$fake6529$/
+    );
     expect(screen.getByText("12,480.50")).toBeInTheDocument();
     expect(screen.getByText("3,200.00")).toBeInTheDocument();
     expect(screen.getByText("0.00")).toBeInTheDocument();
@@ -397,7 +405,8 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
       identityBalance: 5_000_000_000_000_000_000n,
       ruleVersion: 3,
     });
-    expect(screen.getByText("12,480.50")).toBeInTheDocument();
+    expect(balances).toContainElement(screen.getByTestId("fees"));
+    expect(screen.getAllByText("12,480.50")).toHaveLength(2);
   });
 
   it("waits for the fee settings before showing $fake6529 for fees", () => {

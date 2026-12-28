@@ -1,4 +1,6 @@
-import { render, fireEvent, screen } from "@testing-library/react";
+import { act, render, fireEvent, screen } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import UserSettingsImgSelectFile from "@/components/user/settings/UserSettingsImgSelectFile";
@@ -56,6 +58,43 @@ describe("UserSettingsImgSelectFile", () => {
     expect(setFile).not.toHaveBeenCalled();
   });
 
+  it.each([
+    {
+      compact: false,
+      english: "Upload profile picture",
+      spanish: "Subir foto de perfil",
+    },
+    { compact: true, english: "Upload image", spanish: "Subir imagen" },
+  ])(
+    "updates the file input and validation toast after switching language (compact: $compact)",
+    async ({ compact, english, spanish }) => {
+      await loadLocaleMessages("es-ES");
+      render(
+        <UserSettingsImgSelectFile
+          compact={compact}
+          imageToShow={null}
+          setFile={setFile}
+        />,
+        { wrapper: Wrapper }
+      );
+      const input = screen.getByLabelText(english);
+      expect(screen.getByText(english)).toBeVisible();
+      try {
+        act(() => setLanguagePreference("es-ES"));
+        expect(screen.getByLabelText(spanish)).toBe(input);
+        expect(screen.getByText(spanish)).toBeVisible();
+        const file = new File(["text"], "example.txt", { type: "text/plain" });
+        fireEvent.change(input, { target: { files: [file] } });
+        const title = t("es-ES", "profileDisplay.controls.unsupportedFileType");
+        expect(title).not.toBe("This file type is not supported.");
+        expect(setToast).toHaveBeenCalledWith({ type: "error", title });
+        expect(setFile).not.toHaveBeenCalled();
+      } finally {
+        act(() => setLanguagePreference(null));
+      }
+    }
+  );
+
   it("rejects invalid file type", async () => {
     const { container } = render(
       <UserSettingsImgSelectFile imageToShow={null} setFile={setFile} />,
@@ -69,7 +108,7 @@ describe("UserSettingsImgSelectFile", () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(setToast).toHaveBeenCalledWith({
       type: "error",
-      message: "This file type is not supported.",
+      title: "This file type is not supported.",
     });
     expect(setFile).not.toHaveBeenCalled();
   });

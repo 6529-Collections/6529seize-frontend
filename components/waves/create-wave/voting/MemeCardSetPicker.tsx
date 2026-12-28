@@ -1,5 +1,7 @@
 "use client";
 
+import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import "@/i18n/namespaces/wave-stream-controls";
 import type { SupportedLocale } from "@/i18n/locales";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -433,14 +435,19 @@ export default function MemeCardSetPicker({
           locale,
           "waves.creationSettings.memeCard.validation.max"
         )}
-        placeholder="The Memes"
+        placeholder={t(locale, "theMemes.title")}
         variant="flat"
         hideSelectionSummaryWhenEmpty
       />
 
       <div className="tw-text-sm tw-text-iron-300">
-        {selectedTokenIds.length.toLocaleString()} Meme card
-        {selectedTokenIds.length === 1 ? "" : "s"} selected
+        {t(
+          locale,
+          selectPluralCategory(locale, selectedTokenIds.length) === "one"
+            ? "waveStreamControls.remaining.selectedCards.one"
+            : "waveStreamControls.remaining.selectedCards.other",
+          { count: formatInteger(locale, selectedTokenIds.length) }
+        )}
       </div>
 
       {displayedMessages.map((message) => (

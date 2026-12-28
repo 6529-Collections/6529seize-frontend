@@ -1,10 +1,11 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { type FocusEvent, useRef, useState } from "react";
 import { useClickAway, useKeyPressEvent } from "react-use";
 import GroupCreateIdentitiesSearchItems, {
   GROUP_IDENTITY_MIN_SEARCH_LENGTH,
-  type CommunityMemberSearchSort,
   type GroupCreateIdentitiesSearchAppearance,
   type GroupCreateIdentitiesSearchResultsLayout,
 } from "./GroupCreateIdentitiesSearchItems";
@@ -15,14 +16,13 @@ export default function GroupCreateIdentitiesSearch({
   selectedWallets,
   onIdentitySelect,
   placeholder = " ",
-  label = "Identity",
+  label,
   hideLabel = false,
   inputClassName = "",
   iconClassName = "",
   resultsLayout = "popover",
   appearance = "default",
   inputAppearance,
-  sort,
 }: {
   readonly selectedWallets: string[];
   readonly onIdentitySelect: (identity: CommunityMemberMinimal) => void;
@@ -34,8 +34,8 @@ export default function GroupCreateIdentitiesSearch({
   readonly resultsLayout?: GroupCreateIdentitiesSearchResultsLayout | undefined;
   readonly appearance?: GroupCreateIdentitiesSearchAppearance | undefined;
   readonly inputAppearance?: GroupCreateIdentitiesSearchAppearance | undefined;
-  readonly sort?: CommunityMemberSearchSort | undefined;
 }) {
+  const locale = useBrowserLocale();
   const isModalInput = (inputAppearance ?? appearance) === "modal";
   const [isOpen, setIsOpen] = useState(false);
   const [searchCriteria, setSearchCriteria] = useState<string | null>(null);
@@ -112,7 +112,7 @@ export default function GroupCreateIdentitiesSearch({
             hideLabel ? "tw-sr-only" : ""
           }`}
         >
-          {label}
+          {label ?? t(locale, "user.profile.tabs.identity")}
         </label>
       </div>
       <GroupCreateIdentitiesSearchItems
@@ -122,7 +122,6 @@ export default function GroupCreateIdentitiesSearch({
         selectedWallets={selectedWallets}
         resultsLayout={resultsLayout}
         appearance={appearance}
-        sort={sort}
       />
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { FallbackImage } from "@/components/common/FallbackImage";
 import { useState } from "react";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -89,6 +90,7 @@ export default function UserPageHeaderBanner({
   /** The profile document's banner; 6529.io's own banner where it is null. */
   readonly content?: BannerContent | null;
 }) {
+  const locale = useBrowserLocale();
   const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
   const banner1Color =
     content?.colors?.[0] ??
@@ -112,7 +114,10 @@ export default function UserPageHeaderBanner({
       />
       {content?.image?.kind === "blocked" ? (
         <p className="tw-absolute tw-bottom-3 tw-right-4 tw-z-10 tw-m-0 tw-rounded-md tw-bg-black/60 tw-px-2 tw-py-1 tw-text-xs tw-font-medium tw-text-iron-200 sm:tw-right-6 md:tw-right-8">
-          {getUserProfileHeaderMessage("user.profileHeader.banner.notShown")}
+          {getUserProfileHeaderMessage(
+            locale,
+            "user.profileHeader.banner.notShown"
+          )}
         </p>
       ) : null}
       <div className="tw-pointer-events-none tw-absolute tw-inset-0 tw-ring-1 tw-ring-inset tw-ring-white/5 md:tw-hidden" />
@@ -124,6 +129,7 @@ export default function UserPageHeaderBanner({
           onClick={() => setIsEditOpen(true)}
           className="tw-absolute tw-inset-0 tw-z-10 tw-hidden tw-h-full tw-w-full tw-border-none tw-bg-transparent tw-p-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-2px] focus-visible:tw-outline-primary-400 sm:tw-block"
           aria-label={getUserProfileHeaderMessage(
+            locale,
             "user.profileHeader.banner.edit",
             { name: profileLabel }
           )}

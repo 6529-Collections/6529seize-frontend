@@ -1,4 +1,7 @@
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import { formatNumber } from "@/i18n/format";
 import useIsMobileDevice from "@/hooks/isMobileDevice";
 import React from "react";
 import { Tooltip } from "react-tooltip";
@@ -9,16 +12,16 @@ interface MemeDropTraitProps {
   readonly dropId?: string | undefined;
 }
 
-const convertValue = (value: string) => {
+const convertValue = (locale: SupportedLocale, value: string) => {
   if (value === "true") {
-    return "Yes";
+    return t(locale, "common.yes");
   }
   if (value === "false") {
-    return "No";
+    return t(locale, "common.no");
   }
 
   if (!isNaN(Number(value))) {
-    return formatNumberWithCommas(Number(value));
+    return formatNumber(locale, Number(value), { maximumFractionDigits: 20 });
   }
 
   return value;
@@ -29,8 +32,9 @@ const MemeDropTrait: React.FC<MemeDropTraitProps> = ({
   value,
   dropId,
 }) => {
+  const locale = useBrowserLocale();
   const isMobile = useIsMobileDevice();
-  const convertedValue = convertValue(value);
+  const convertedValue = convertValue(locale, value);
   const tooltipId = dropId
     ? `meme-drop-trait-${dropId}-${label}`
     : `meme-drop-trait-${label}`;

@@ -22,6 +22,7 @@ import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useMentionAliases } from "@/hooks/useMentionAliases";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
+import { compareLocalized } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import {
   createMentionAlias,
@@ -181,8 +182,11 @@ export default function UserPageMentionShortcuts({
   });
 
   const sortedAliases = useMemo(
-    () => [...aliases].sort((a, b) => a.alias.localeCompare(b.alias)),
-    [aliases]
+    () =>
+      [...aliases].sort((a, b) =>
+        compareLocalized(locale, a.alias, b.alias, {})
+      ),
+    [aliases, locale]
   );
   const visibleAliases = sortedAliases.slice(0, VISIBLE_QUICK_TAGS);
   const hiddenAliasCount = sortedAliases.length - visibleAliases.length;

@@ -385,6 +385,20 @@ describe("Museum isolated remaining runner", () => {
     ).toBe(1);
   });
 
+  it("reserves swap only on ephemeral hosted Linux Museum jobs before checkout", () => {
+    const steps = workflow.jobs["app-checks"].steps;
+    expect(steps[0].name).toBe(
+      "Reserve temporary memory for hosted Museum checks"
+    );
+    expect(steps[0].if).toBe(
+      "runner.environment == 'github-hosted' && runner.os == 'Linux' && startsWith(matrix.lane, 'playwright-museum-')"
+    );
+    expect(steps[0].run).toContain("free_kib >= 18 * 1024 * 1024");
+    expect(steps[0].run).toContain("mktemp /museum-swap.");
+    expect(steps[0].run).toContain("bs=1M count=4096");
+    expect(steps[1].name).toBe("Checkout code");
+  });
+
   it("retains the aggregate deadline, gate ordering and cancellation cleanup", () => {
     expect(workflowRun).toContain("timeout --signal=TERM --kill-after=30s 10m");
     expect(workflowRun).toContain(

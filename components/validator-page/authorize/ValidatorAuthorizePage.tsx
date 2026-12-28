@@ -6,6 +6,7 @@ import { useRef, useState, type ReactNode } from "react";
 
 import { ABOUT_CARD_CLASS_NAME } from "@/components/about/AboutLayout";
 import ContinueInBrowserNotice from "@/components/desktop/ContinueInBrowserNotice";
+import { useSetTitle } from "@/contexts/TitleContext";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatList, formatPercent } from "@/i18n/format";
@@ -573,13 +574,12 @@ function AuthorizeBody() {
 /** 6529.io/validator/authorize: a phone signs a validator's authorization. */
 export default function ValidatorAuthorizePage() {
   const locale = useBrowserLocale();
+  const title = t(locale, "validator.authorize.page.title");
+  useSetTitle(`${title} | 6529 Validator`);
   return (
     <ValidatorPageFrame>
       <div className="tw-mx-auto tw-max-w-md tw-pt-2 sm:tw-pt-10">
-        <ValidatorPageHeader
-          eyebrow="6529 Validator"
-          title={t(locale, "validator.authorize.page.title")}
-        />
+        <ValidatorPageHeader eyebrow="6529 Validator" title={title} />
         <AuthorizeBody />
       </div>
     </ValidatorPageFrame>

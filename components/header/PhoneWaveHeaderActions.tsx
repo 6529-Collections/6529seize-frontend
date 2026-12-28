@@ -30,7 +30,7 @@ import type { HeaderWaveDropAction } from "@/contexts/HeaderContext";
 import { useWaveInformation } from "@/contexts/WaveInformationContext";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { useCountdown } from "@/hooks/useCountdown";
+import { useCountdownState } from "@/hooks/useCountdown";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { t } from "@/i18n/messages";
 import HeaderSearchButton from "./header-search/HeaderSearchButton";
@@ -47,14 +47,15 @@ function CompactHeaderSubmitButton({
 }: {
   readonly action: HeaderWaveDropAction;
 }) {
+  const locale = useBrowserLocale();
   const deadlineDescriptionId = useId();
   const endTime = action.submissionEndTime ?? null;
-  useCountdown(endTime);
+  const { now } = useCountdownState(endTime);
   const zone = useDisplayTimeZone();
-  const urgency = getMemesSubmissionUrgency(endTime);
+  const urgency = getMemesSubmissionUrgency(endTime, now);
   const deadlineMessage =
     urgency && endTime !== null
-      ? getMemesSubmissionDeadlineMessage(urgency, endTime, zone)
+      ? getMemesSubmissionDeadlineMessage(urgency, endTime, zone, locale)
       : undefined;
   return (
     <Button

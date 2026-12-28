@@ -106,9 +106,14 @@ describe("/provenance/deploy", () => {
     expect(
       screen.getAllByRole("link", { name: "Open the deploy wizard" })[0]
     ).toHaveAttribute("href", "/provenance/deploy/wizard");
-    expect(
-      screen.getByText(/forge script script\/Deploy\.s\.sol --sig "predict/u)
-    ).toBeInTheDocument();
+    const commands = screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: "Commands for the second person",
+    });
+    expect(commands).toHaveAttribute("readonly");
+    expect(commands.tabIndex).toBe(0);
+    expect(commands.value).toMatch(
+      /forge script script\/Deploy\.s\.sol --sig "predict/u
+    );
     expect(String(guideMetadata.description)).toContain("from the wizard");
   });
 });

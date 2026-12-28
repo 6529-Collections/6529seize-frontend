@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { HeaderProvider } from "@/contexts/HeaderContext";
 
@@ -72,6 +72,19 @@ describe("SmallScreenLayout", () => {
     expect(
       await screen.findByRole("button", { name: "Open menu" })
     ).toBeInTheDocument();
+  });
+
+  it("lets keyboard users skip the fallback navigation", () => {
+    render(
+      <HeaderProvider>
+        <SmallScreenLayout>child</SmallScreenLayout>
+      </HeaderProvider>
+    );
+    const skip = screen.getByRole("link", { name: "Skip to main content" });
+    const main = screen.getByRole("main");
+    expect(skip).toHaveAttribute("href", "#" + main.id);
+    fireEvent.click(skip);
+    expect(main).toHaveFocus();
   });
 
   it("still renders header on non-home page", async () => {

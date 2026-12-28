@@ -73,6 +73,25 @@ describe("AnimationSection file picker", () => {
     expect(click.mock.instances[0]).toHaveAttribute("type", "file");
   });
 
+  it("links the URL error to the field and clears it on edit", () => {
+    renderAnimation(null);
+    fireEvent.click(screen.getByRole("button", { name: "Add animation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Paste link" }));
+    const field = screen.getByRole("textbox", {
+      name: "IPFS or Arweave URL (GLB or HTML)",
+    });
+    const apply = screen.getByRole("button", { name: "Use link" });
+    fireEvent.click(apply);
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field).toHaveAccessibleDescription("Enter a link");
+    fireEvent.change(field, { target: { value: "https://example.com/video" } });
+    expect(field).not.toHaveAttribute("aria-invalid");
+    expect(field).not.toHaveAttribute("aria-describedby");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    fireEvent.click(apply);
+    expect(field).toHaveAccessibleDescription(/valid IPFS or Arweave URL/);
+  });
+
   it("keeps paste-link and cancel available when replacing an animation", () => {
     const click = jest.spyOn(HTMLInputElement.prototype, "click");
     renderAnimation("https://example.com/animation.mp4");

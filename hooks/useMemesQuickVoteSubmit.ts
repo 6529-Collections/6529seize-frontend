@@ -18,15 +18,17 @@ import { withViewerVote } from "@/lib/chain-waves/optimistic";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { chainWriteFailure } from "@/components/chain-waves/chainWavesErrorMessage";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/quick-vote";
+import "@/i18n/namespaces/wave-drop-controls";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TypeOptions } from "react-toastify";
 
 const DEFAULT_DROP_RATE_CATEGORY = "Rep";
-// Shown where a vote the wallet prompt declined was queued.
-const NOTHING_SENT = "Nothing was sent.";
 
 type SetToast = (options: {
   readonly message?: string | ReactNode;
@@ -121,30 +123,33 @@ const getQueuedRatingAppliedAmount = ({
  * link to the identity page when that page takes changes.
  */
 const getQueuedRatingFailureToast = (
+  locale: MessageLocale,
   error: unknown,
   message: string
 ): Parameters<SetToast>[0] => {
   const chainReason =
-    chainIdentityPointer(DEFAULT_LOCALE, error) ??
-    chainWriteFailure(DEFAULT_LOCALE, error, "");
+    chainIdentityPointer(locale, error) ??
+    chainWriteFailure(locale, error, "");
   return chainReason === ""
     ? { message, type: "error" }
     : {
         type: "error",
-        title: "Couldn't submit your vote.",
+        title: t(locale, "waves.dropControls.dropVoting.submitFailed"),
         description: chainReason,
       };
 };
 
 const getQueuedRatingErrorMessage = ({
   error,
+  locale,
   type,
 }: {
   readonly error: unknown;
+  readonly locale: MessageLocale;
   readonly type: QueuedRating["type"];
 }): string => {
   // The 6529 Network's reason in plain words, for a quick vote sent there.
-  const chainReason = chainWriteFailure(DEFAULT_LOCALE, error, "");
+  const chainReason = chainWriteFailure(locale, error, "");
   if (chainReason !== "") {
     return chainReason;
   }
@@ -157,8 +162,8 @@ const getQueuedRatingErrorMessage = ({
   }
 
   return type === "skip"
-    ? "Quick vote couldn't skip that meme."
-    : "Quick vote couldn't submit that vote.";
+    ? t(locale, "memes.quickVote.skipFailed")
+    : t(locale, "memes.quickVote.voteFailed");
 };
 
 type RatingMutationInput = {
@@ -172,6 +177,7 @@ const flushMemesQuickVoteRatings = async ({
   chainVoteFor,
   isRuntimeActive,
   isFlushingRef,
+  locale,
   onRatingFailure,
   onRatingSuccess,
   queuedDropIdsRef,
@@ -185,6 +191,7 @@ const flushMemesQuickVoteRatings = async ({
   readonly chainVoteFor: (drop: ExtendedDrop) => ChainVote | null;
   readonly isRuntimeActive: () => boolean;
   readonly isFlushingRef: RefValue<boolean>;
+  readonly locale: MessageLocale;
   readonly onRatingFailure: UseMemesQuickVoteSubmitOptions["onRatingFailure"];
   readonly onRatingSuccess: UseMemesQuickVoteSubmitOptions["onRatingSuccess"];
   readonly queuedDropIdsRef: RefValue<Set<string>>;
@@ -226,7 +233,7 @@ const flushMemesQuickVoteRatings = async ({
         if (!isRuntimeActive()) return;
 
         if (!success) {
-          throw new Error("Quick vote couldn't verify your session.");
+          throw new Error(t(locale, "memes.quickVote.sessionFailed"));
         }
 
         const response = await ratingMutation.mutateAsync({
@@ -257,13 +264,14 @@ const flushMemesQuickVoteRatings = async ({
         // an error to show.
         const declined = isUserRejectedSigningError(error);
         const message = declined
-          ? NOTHING_SENT
+          ? t(locale, "memes.quickVote.nothingSent")
           : getQueuedRatingErrorMessage({
               error,
+              locale,
               type: queuedRating.type,
             });
         if (isRuntimeActive() && !declined) {
-          setToast(getQueuedRatingFailureToast(error, message));
+          setToast(getQueuedRatingFailureToast(locale, error, message));
         }
         onRatingFailure(
           queuedRating.drop,
@@ -348,6 +356,7 @@ export const useMemesQuickVoteSubmit = ({
   onRatingQueued,
   onRatingSuccess,
 }: UseMemesQuickVoteSubmitOptions): UseMemesQuickVoteSubmitResult => {
+  const locale = useBrowserLocale();
   const isMountedRef = useRef(false);
   useEffect(() => {
     isMountedRef.current = true;
@@ -397,6 +406,7 @@ export const useMemesQuickVoteSubmit = ({
       chainVoteFor,
       isRuntimeActive: () => isMountedRef.current,
       isFlushingRef,
+      locale,
       onRatingFailure,
       onRatingSuccess,
       queuedDropIdsRef,
@@ -410,6 +420,7 @@ export const useMemesQuickVoteSubmit = ({
   }, [
     chainVoteFor,
     isFlushingRef,
+    locale,
     onRatingFailure,
     onRatingSuccess,
     queuedDropIdsRef,

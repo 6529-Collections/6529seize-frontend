@@ -44,7 +44,7 @@ export default function AppsPage() {
   useSetTitle(t(locale, "apps.metadata.title"));
 
   return (
-    <main
+    <div
       className={`tailwind-scope ${ABOUT_PAGE_BOUNDARY_CLASS_NAME} tw-bg-black tw-text-iron-50`}
     >
       <AboutContentsDropdown
@@ -154,7 +154,7 @@ export default function AppsPage() {
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

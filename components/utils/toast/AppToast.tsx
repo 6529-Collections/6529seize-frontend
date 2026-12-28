@@ -1,7 +1,10 @@
 "use client";
+import "@/i18n/namespaces/interface-feedback";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { localizeSanitizedError } from "@/i18n/localizeSanitizedError";
+import type { MessageLocale } from "@/i18n/locales";
+import { t, type MessageKey } from "@/i18n/messages";
 import "react-toastify/dist/ReactToastify.css";
 
 import {
@@ -55,12 +58,12 @@ type NormalizedAppToast = Required<Pick<AppToastInput, "type">> &
     readonly description?: ReactNode | undefined;
   };
 
-const DEFAULT_TITLES: Record<string, string> = {
-  success: "Done.",
-  error: "Something needs attention.",
-  warning: "Please check this.",
-  info: "Heads up.",
-  default: "Update.",
+const DEFAULT_TITLES: Record<string, MessageKey> = {
+  success: "interface.feedback.done",
+  error: "interface.feedback.attention",
+  warning: "interface.feedback.check",
+  info: "interface.feedback.headsUp",
+  default: "interface.feedback.update",
 };
 
 const css = (className: string): string => styles[className] ?? className;
@@ -102,7 +105,10 @@ const ToastIcon = ({ type }: { readonly type: TypeOptions }) => {
   return <InformationCircleIcon aria-hidden="true" />;
 };
 
-const normalizeAppToast = (input: AppToastInput): NormalizedAppToast => {
+const normalizeAppToast = (
+  input: AppToastInput,
+  locale: MessageLocale
+): NormalizedAppToast => {
   if (input.title) {
     return {
       ...input,
@@ -118,6 +124,7 @@ const normalizeAppToast = (input: AppToastInput): NormalizedAppToast => {
       ? getFriendlyToastContent({
           message: messageText,
           type: input.type,
+          locale,
         })
       : null;
 
@@ -126,8 +133,8 @@ const normalizeAppToast = (input: AppToastInput): NormalizedAppToast => {
     title:
       friendly?.title ??
       (messageText !== null
-        ? normalizeToastText(messageText)
-        : (DEFAULT_TITLES[input.type] ?? DEFAULT_TITLES["default"]!)),
+        ? normalizeToastText(messageText, locale)
+        : t(locale, DEFAULT_TITLES[input.type] ?? "interface.feedback.update")),
     description:
       input.description ??
       friendly?.description ??
@@ -137,8 +144,13 @@ const normalizeAppToast = (input: AppToastInput): NormalizedAppToast => {
 };
 
 export const AppToastContent = ({ toast: input }: { toast: AppToastInput }) => {
-  const toastContent = normalizeAppToast(input);
+  const locale = useBrowserLocale();
+  const toastContent = normalizeAppToast(input, locale);
   const action = toastContent.action;
+  const displayText = (value: ReactNode) =>
+    toastContent.type === "error" && typeof value === "string"
+      ? localizeSanitizedError(locale, value)
+      : value;
 
   return (
     <div className={css("toastContent")}>
@@ -146,12 +158,16 @@ export const AppToastContent = ({ toast: input }: { toast: AppToastInput }) => {
         <ToastIcon type={toastContent.type} />
       </span>
       <div className={css("text")}>
-        <div className={css("title")}>{toastContent.title}</div>
+        <div className={css("title")}>{displayText(toastContent.title)}</div>
         {toastContent.description && (
-          <div className={css("description")}>{toastContent.description}</div>
+          <div className={css("description")}>
+            {displayText(toastContent.description)}
+          </div>
         )}
         {toastContent.details && (
-          <div className={css("details")}>{toastContent.details}</div>
+          <div className={css("details")}>
+            {displayText(toastContent.details)}
+          </div>
         )}
         {action?.href && (
           <a

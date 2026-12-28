@@ -1,8 +1,16 @@
 import { WaveScoreTransparencyPage } from "@/components/waves/discovery/WaveScoreTransparencyPage";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { fetchWaveById, searchWavesByName } from "@/services/api/waves-v2-api";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { t } from "@/i18n/messages";
 
 jest.mock("@/contexts/TitleContext", () => ({
   __esModule: true,
@@ -127,6 +135,143 @@ describe("WaveScoreTransparencyPage", () => {
     });
   });
 
+  it("uses localized score examples, percentages and an accessible REP midpoint", () => {
+    const view = render(<WaveScoreTransparencyPage />);
+    try {
+      const input = screen.getByRole("textbox", { name: "Wave name or URL" });
+      expect(input).toHaveAttribute(
+        "placeholder",
+        "Memes-Chat or https://6529.io/waves/..."
+      );
+      expect(
+        screen.getByRole("img", {
+          name: "Wave REP component curve from negative REP to positive REP",
+        })
+      ).toHaveAccessibleDescription("0 REP = 50");
+      act(() => saveLanguagePreference("fr-FR"));
+      expect(input).toHaveAttribute(
+        "placeholder",
+        t("fr-FR", "waveDiscoveryScore.labels.inputExample", {
+          name: "Memes-Chat",
+          url: "https://6529.io/waves/...",
+        })
+      );
+      expect(screen.getByText("35 %")).toBeVisible();
+      expect(
+        screen.getByText(
+          t("fr-FR", "waveDiscoveryScore.labels.qualityThreshold", {
+            threshold: 25,
+          })
+        )
+      ).toBeVisible();
+      expect(fetchWaveByIdMock).not.toHaveBeenCalled();
+    } finally {
+      view.unmount();
+      saveLanguagePreference(null);
+    }
+  });
+
+  it("updates the result, announcement and Markdown in place without another lookup", async () => {
+    Object.defineProperty(window.navigator, "clipboard", {
+      configurable: true,
+      value: clipboardMock,
+    });
+    const view = render(
+      <WaveScoreTransparencyPage initialReturnTo={`/waves/${WAVE_ID}`} />
+    );
+    try {
+      fireEvent.change(screen.getByLabelText("Wave name or URL"), {
+        target: { value: WAVE_ID },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Score" }));
+      const result = await screen.findByRole("region", { name: "Test Wave" });
+      expect(result).not.toHaveAttribute("aria-live");
+      act(() => saveLanguagePreference("fr-FR"));
+      const back = t("fr-FR", "waveScore.navigation.back.wave");
+      expect(back).not.toBe("Back to wave");
+      expect(screen.getByRole("link", { name: back })).toHaveAttribute(
+        "href",
+        `/waves/${WAVE_ID}`
+      );
+      expect(
+        screen.getByText(
+          t("fr-FR", "waveDiscoveryScore.labels.resultLoaded", {
+            waveName: wave.name,
+            score: 83,
+          })
+        )
+      ).toHaveAttribute("role", "status");
+      expect(
+        screen.getByText(t("fr-FR", "waveDiscoveryScore.labels.creatorScore"))
+      ).toBeInTheDocument();
+      expect(fetchWaveByIdMock).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: t(
+            "fr-FR",
+            "waves.discoveryScore.results.copyMarkdownAccessibleLabel"
+          ),
+        })
+      );
+      await waitFor(() => expect(writeTextMock).toHaveBeenCalledTimes(1));
+      expect(writeTextMock).toHaveBeenCalledWith(
+        expect.stringContaining(
+          t("fr-FR", "waveDiscoveryScore.labels.analysisHeading", {
+            waveName: wave.name,
+          })
+        )
+      );
+      expect(writeTextMock).toHaveBeenCalledWith(
+        expect.stringContaining("REP de Wave")
+      );
+      expect(writeTextMock).toHaveBeenCalledWith(
+        expect.stringContaining("clamp(78 / 25, 0, 1) = 1")
+      );
+      expect(writeTextMock).toHaveBeenCalledWith(
+        expect.stringContaining(`/waves/${WAVE_ID}`)
+      );
+      expect(
+        await screen.findByText(t("fr-FR", "waveDiscoveryScore.labels.copied"))
+      ).toBeInTheDocument();
+    } finally {
+      view.unmount();
+      saveLanguagePreference(null);
+    }
+  });
+
+  it("retains API error text while local validation tracks locale changes", async () => {
+    const view = render(<WaveScoreTransparencyPage />);
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Score" }));
+      act(() => saveLanguagePreference("fr-FR"));
+      expect(screen.getByRole("alert").textContent).toBe(
+        t("fr-FR", "waves.discoveryScore.calculator.enterReference")
+      );
+      fetchWaveByIdMock.mockRejectedValueOnce(new Error("API error 401"));
+      fireEvent.change(
+        screen.getByLabelText(
+          t("fr-FR", "waves.discoveryScore.calculator.inputLabel")
+        ),
+        {
+          target: { value: WAVE_ID },
+        }
+      );
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: t("fr-FR", "waves.discoveryScore.calculator.submit"),
+        })
+      );
+      await screen.findByText("API error 401");
+      act(() => saveLanguagePreference("en-US"));
+      expect(screen.getByRole("alert")).toHaveTextContent("API error 401");
+      expect(fetchWaveByIdMock).toHaveBeenCalledTimes(1);
+    } finally {
+      view.unmount();
+      saveLanguagePreference(null);
+    }
+  });
+
   it("returns to the source wave and exposes share actions for the calculated analysis", async () => {
     const user = userEvent.setup();
     Object.defineProperty(window.navigator, "clipboard", {
@@ -169,9 +314,11 @@ describe("WaveScoreTransparencyPage", () => {
       )
     );
     expect(writeTextMock).toHaveBeenCalledWith(
-      expect.stringContaining("- Wave REP: 1,256,529 raw -> 87 component")
+      expect.stringContaining("- Wave REP: 1,256,529 raw → 87 component")
     );
-    expect(screen.getByText("Markdown analysis copied.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Markdown analysis copied.")
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
         name: "Download wave score analysis screenshot",

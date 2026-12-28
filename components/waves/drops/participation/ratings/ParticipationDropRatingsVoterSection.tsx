@@ -2,7 +2,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { Tooltip } from "react-tooltip";
 import Link from "next/link";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import type { RatingsSectionProps, RatingsData } from "./types";
@@ -63,7 +63,7 @@ export default function ParticipationDropRatingsVoterSection({
                   positionStrategy="fixed"
                   style={TOOLTIP_STYLES}
                 >
-                  {raterLabel} • {formatNumberWithCommas(rater.rating)}{" "}
+                  {raterLabel} • {formatVoteNumber(locale, rater.rating)}{" "}
                   {WAVE_VOTING_LABELS[drop.wave.voting_credit_type]}
                 </Tooltip>
               </div>

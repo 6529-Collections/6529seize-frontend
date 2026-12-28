@@ -1,16 +1,25 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   PROFILE_MESSAGE_PREFILL_PARAM,
   setE2eeComposePrefill,
 } from "@/components/e2ee/e2eeComposePrefill";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import NewMessagePageClient from "@/components/messages/NewMessagePageClient";
 import type { ReactNode } from "react";
 import CreateDirectMessage from "@/components/waves/create-dm/CreateDirectMessage";
+import DirectMessageRecipients from "@/components/waves/create-dm/DirectMessageRecipients";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
+import { loadLocaleMessages } from "@/i18n/messages";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 import { createDirectMessageWave } from "@/helpers/waves/waves.helpers";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 import { LEGACY_DM_DELETION_AT } from "@/components/e2ee/legacy/legacyDmRetention";
@@ -61,6 +70,9 @@ jest.mock("@/services/api/common-api", () => {
     getStructuredApiErrorCode: actual.getStructuredApiErrorCode,
   };
 });
+jest.mock("@/services/api/identity-search-api", () => ({
+  searchIdentities: jest.fn(),
+}));
 jest.mock("@/helpers/waves/waves.helpers", () => ({
   createDirectMessageWave: jest.fn(),
 }));
@@ -115,7 +127,7 @@ beforeEach(() => {
   mockProfileId = "viewer";
   mockSearchParams = new URLSearchParams();
   jest.mocked(isE2eeEnabled).mockReturnValue(false);
-  jest.mocked(commonApiFetch).mockResolvedValue([alice, bob, self]);
+  jest.mocked(searchIdentities).mockResolvedValue([alice, bob, self]);
   jest
     .mocked(createDirectMessageWave)
     .mockResolvedValue({ id: "dm-1" } as Awaited<
@@ -268,12 +280,80 @@ it("keeps the chosen recipient in the unified composer when they need an unencry
   }
 });
 
+it("mirrors recipient spacing and isolates names and wallets in Arabic", async () => {
+  await loadLocaleMessages("ar");
+  const user = userEvent.setup();
+  const walletOnly = person("wallet", "0xDEF", {
+    handle: null,
+    normalised_handle: null,
+    display: null,
+  });
+  jest.mocked(searchIdentities).mockResolvedValue([walletOnly]);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouteLanguageContext.Provider value="ar">
+        <div dir="rtl">
+          <DirectMessageRecipients
+            selected={[alice, walletOnly]}
+            onToggle={jest.fn()}
+            onRemove={jest.fn()}
+            disabled={false}
+          />
+        </div>
+      </RouteLanguageContext.Provider>
+    </QueryClientProvider>
+  );
+  const input = screen.getByRole("textbox", { name: "إلى:" });
+  expect(screen.getByText("إلى:")).toHaveClass("tw-me-0.5");
+  const name = screen.getByText("alice");
+  expect(name).toHaveAttribute("dir", "auto");
+  expect(name.parentElement).toHaveClass("tw-ps-1");
+  expect(screen.getByText("0xDEF")).toHaveAttribute("dir", "ltr");
+  expect(screen.getByRole("button", { name: "إزالة alice" })).toBeEnabled();
+
+  await user.type(input, "0xd");
+  const list = await screen.findByRole("list", { name: "الأشخاص" });
+  const row = within(list).getByRole("button", { name: /0xDEF/ });
+  expect(row).toHaveClass("tw-text-start");
+  expect(row).toHaveAttribute("aria-pressed", "true");
+  const match = within(row).getByText("0xD");
+  expect(match.closest("bdi")).toHaveAttribute("dir", "ltr");
+});
+
+it("returns focus to search on Escape without selecting a result", async () => {
+  const user = userEvent.setup();
+  const onToggle = jest.fn();
+  const onRemove = jest.fn();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <DirectMessageRecipients
+        selected={[]}
+        onToggle={onToggle}
+        onRemove={onRemove}
+        disabled={false}
+        dismissibleResults
+      />
+    </QueryClientProvider>
+  );
+  const input = screen.getByRole("textbox", { name: "To:" });
+  await user.type(input, "ali");
+  const result = await screen.findByRole("button", { name: /alice Level/ });
+  await user.tab();
+  expect(result).toHaveFocus();
+  await user.keyboard("{Escape}");
+  expect(result).not.toBeInTheDocument();
+  expect(input).toHaveFocus();
+  expect(input).toHaveValue("ali");
+  expect(onToggle).not.toHaveBeenCalled();
+  expect(onRemove).not.toHaveBeenCalled();
+});
+
 it("keeps results after blur, toggles recipients, and removes the last chip with Backspace", async () => {
   const user = userEvent.setup();
   const { input } = setup();
   expect(screen.getByRole("button", { name: "Message" })).toBeDisabled();
   await user.type(input, "al");
-  expect(commonApiFetch).not.toHaveBeenCalled();
+  expect(searchIdentities).not.toHaveBeenCalled();
   await user.type(input, "i");
   const row = await screen.findByRole("button", { name: /alice Level/ });
   fireEvent.blur(input);
@@ -308,11 +388,8 @@ it("preserves self-selection feedback, ranked search, group creation and navigat
     message: "You are already included in this direct message.",
     type: "info",
   });
-  expect(commonApiFetch).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      endpoint: "community-members",
-      params: { param: "ali", only_profile_owners: "true", sort: "level" },
-    })
+  expect(searchIdentities).toHaveBeenLastCalledWith(
+    expect.objectContaining({ search: "ali", onlyProfileOwners: true })
   );
   await user.click(screen.getByRole("button", { name: /alice Level/ }));
   await user.click(screen.getByRole("button", { name: "bob Level 10" }));
@@ -326,7 +403,7 @@ it("preserves self-selection feedback, ranked search, group creation and navigat
 
 it("treats wallet aliases and case variants as the same selected recipient", async () => {
   jest
-    .mocked(commonApiFetch)
+    .mocked(searchIdentities)
     .mockResolvedValue([
       alice,
       person("alice-alias", "0x222", { primary_wallet: "0xabc" }),
@@ -421,7 +498,7 @@ it("prevents duplicate creation and locks recipient editing while submitting", a
 
 it("shows empty and failed search states with retry", async () => {
   jest
-    .mocked(commonApiFetch)
+    .mocked(searchIdentities)
     .mockResolvedValueOnce([])
     .mockRejectedValueOnce(new Error("Unavailable"))
     .mockResolvedValue([alice]);

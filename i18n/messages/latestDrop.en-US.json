@@ -11,5 +11,7 @@
   "latestDrop.mint": "Mint",
   "latestDrop.nextDrop": "Next Drop",
   "latestDrop.noImage": "No image",
-  "latestDrop.upcoming": "Upcoming"
+  "latestDrop.upcoming": "Upcoming",
+  "home.comingUp.leading": "LEADING",
+  "home.comingUp.place": "{rank} PLACE"
 }

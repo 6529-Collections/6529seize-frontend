@@ -60,6 +60,7 @@ jest.mock("@/components/waves/create-wave/services/waveGroupService", () => ({
 }));
 jest.mock("@/services/api/common-api", () => ({
   commonApiPost: jest.fn(),
+  getStructuredApiErrorStatus: jest.fn(),
 }));
 jest.mock("@/services/api/wave-group-validation-api", () => ({
   validateWaveGroups: jest.fn(),
@@ -336,6 +337,25 @@ describe("Create Wave once new waves are made on the 6529 Network", () => {
     expect(result.current.submitting).toBe(false);
   });
 
+  it.each([
+    ["Failed", undefined],
+    ["timeout", "Request timed out. Please try again."],
+  ] as const)(
+    "shows only useful details for %s",
+    async (message, expectedDetails) => {
+      requestAuth.mockRejectedValueOnce(new Error(message));
+      const { result } = render();
+      await act(() => result.current.onComplete());
+      expect(setToast).toHaveBeenCalledWith({
+        type: "error",
+        title: "Couldn't create this wave.",
+        description: "Please try again.",
+        details: expectedDetails,
+      });
+      expect(mockCreate).not.toHaveBeenCalled();
+    }
+  );
+
   it("keeps 6529.io's own path in 6529 Desktop while new waves aren't made on the chain", async () => {
     mockInDesktop = true;
     mockOnChain = false;
@@ -482,5 +502,64 @@ describe("Create Wave once new waves are made on the 6529 Network", () => {
     await act(() => result.current.onComplete());
     expect(mockCreate).not.toHaveBeenCalled();
     expect(getAdminGroupId).toHaveBeenCalled();
+  });
+});
+
+describe("Copy wave link on the Your wave is ready toast", () => {
+  const writeText = jest.fn(async () => undefined);
+  const desktopWindow = window as unknown as {
+    api?: unknown;
+    nativeAuth?: unknown;
+  };
+
+  beforeEach(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+  });
+
+  afterEach(() => {
+    delete desktopWindow.api;
+    delete desktopWindow.nativeAuth;
+  });
+
+  const copyFromToast = async () => {
+    mockCreate.mockResolvedValue({ kind: "made", waveId: WAVE, opened: true });
+    const { result } = render();
+    await act(() => result.current.onComplete());
+    const toast = setToast.mock.calls.at(-1)?.[0];
+    expect(toast).toMatchObject({
+      title: "Your wave is ready",
+      action: { label: "Copy wave link" },
+    });
+    await act(async () => {
+      toast.action.onClick();
+      await Promise.resolve();
+    });
+  };
+
+  it("copies a link on the page's origin in a browser", async () => {
+    await copyFromToast();
+
+    expect(writeText).toHaveBeenCalledWith(`http://localhost/waves/${WAVE}`);
+    expect(setToast).toHaveBeenLastCalledWith({
+      type: "success",
+      message: "Link copied",
+    });
+  });
+
+  it("copies a link on the public site in 6529 Desktop", async () => {
+    mockInDesktop = true;
+    mockSignsNetwork.mockReturnValue(true);
+    desktopWindow.api = { openExternal: jest.fn() };
+    desktopWindow.nativeAuth = { sessionLogin: jest.fn() };
+
+    await copyFromToast();
+
+    expect(window.location.origin).toBe("http://localhost");
+    expect(writeText).toHaveBeenCalledWith(
+      `https://test.6529.io/waves/${WAVE}`
+    );
   });
 });

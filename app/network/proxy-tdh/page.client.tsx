@@ -30,7 +30,7 @@ export default function ProxyTdhNetworkPage() {
   useSetTitle(t(locale, "proxyTdh.network.pageTitle"));
 
   return (
-    <main className={NETWORK_REFERENCE_BLACK_PAGE_CLASSES}>
+    <div className={NETWORK_REFERENCE_BLACK_PAGE_CLASSES}>
       <div className="tw-w-full">
         <AboutContentsDropdown
           className={NETWORK_REFERENCE_DROPDOWN_ROW_CLASSES}
@@ -65,7 +65,7 @@ export default function ProxyTdhNetworkPage() {
           ))}
         </article>
       </div>
-    </main>
+    </div>
   );
 }
 

@@ -2,6 +2,8 @@
 
 import { CheckIcon, ClipboardDocumentIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 export type ChecksumCopyText = {
   readonly copy: string;
@@ -18,6 +20,7 @@ export default function CopyChecksumButton({
   /** What is copied, for screen readers: "SHA-256 of <file>". */
   readonly label: string;
 }) {
+  const locale = useBrowserLocale();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -37,7 +40,9 @@ export default function CopyChecksumButton({
     }
   };
 
-  const action = copied ? (text?.copied ?? "Copied") : (text?.copy ?? "Copy");
+  const action = copied
+    ? (text?.copied ?? t(locale, "common.copied"))
+    : (text?.copy ?? t(locale, "common.copy"));
 
   return (
     <button

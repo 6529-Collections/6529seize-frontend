@@ -1,6 +1,7 @@
+import { selectCountKey } from "@/i18n/count-key";
 import { safeLocalStorage } from "@/helpers/safeLocalStorage";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
   getAuthJwt,
@@ -17,7 +18,6 @@ import type {
 
 const SESSION_UPGRADE_REMINDER_STORAGE_KEY =
   "6529-session-v2-upgrade-reminders";
-export const AUTH_MODAL_LOCALE = DEFAULT_LOCALE;
 export const AUTH_TOKEN_CHANGED_EVENT_NAME = "6529-auth-token-changed";
 const SESSION_UPGRADE_REMINDER_MS = 2 * 60 * 60 * 1000;
 
@@ -220,9 +220,17 @@ export const formatSessionUpgradeTimeLeft = (
   const wholeDays = Math.floor(timeLeftMs / oneDayMs);
 
   if (wholeDays > 3) {
-    return t(locale, "auth.signModal.timeLeft.days.many", {
-      count: formatInteger(locale, wholeDays),
-    });
+    return t(
+      locale,
+      selectCountKey(locale, wholeDays, {
+        one: "auth.signModal.timeLeft.days.one",
+        other: "auth.signModal.timeLeft.days.many",
+        few: "dateCountdown.days.few",
+      }),
+      {
+        count: formatInteger(locale, wholeDays),
+      }
+    );
   }
 
   const wholeHours = Math.floor(timeLeftMs / oneHourMs);
@@ -232,9 +240,11 @@ export const formatSessionUpgradeTimeLeft = (
 
   return t(
     locale,
-    wholeHours === 1
-      ? "auth.signModal.timeLeft.hours.one"
-      : "auth.signModal.timeLeft.hours.many",
+    selectCountKey(locale, wholeHours, {
+      one: "auth.signModal.timeLeft.hours.one",
+      other: "auth.signModal.timeLeft.hours.many",
+      few: "dateCountdown.hours.few",
+    }),
     { count: formatInteger(locale, wholeHours) }
   );
 };

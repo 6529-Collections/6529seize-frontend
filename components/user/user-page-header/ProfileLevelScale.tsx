@@ -3,14 +3,17 @@ import ProfileScoreSplit from "./ProfileScoreSplit";
 import { composition } from "./profileChartModel";
 import { useId, useState, useRef, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatNumber, formatPercent } from "@/i18n/format";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
-import { levelWindow, levelCost, threshold } from "./profileLevelRange";
+import { levelWindow, threshold } from "./profileLevelRange";
 import ProfileLevelExplorer from "./ProfileLevelExplorer";
+import ProfileLevelTooltip from "./ProfileLevelTooltip";
+import { levelPoints } from "./user-page-header.messages";
 
 type Outlet = RefObject<HTMLDivElement | null>;
 type Selection = {
@@ -19,62 +22,6 @@ type Selection = {
   readonly source: HTMLButtonElement;
   readonly host: HTMLDivElement | null;
 };
-
-function StepInsight({
-  level,
-  onOpen,
-}: {
-  readonly level: number;
-  readonly onOpen: (button: HTMLButtonElement, pick: number) => void;
-}) {
-  const locale = useBrowserLocale();
-  const [hint, setHint] = useState(false);
-  const fmt = (n: number) => formatInteger(locale, n);
-  const current = levelCost(level);
-  const prior = levelCost(level - 1);
-  const next = levelCost(level + 1);
-  if (level === 0) return null;
-  const label = t(locale, "identityPage.scale.step", {
-    start: fmt(level - 1),
-    end: fmt(level),
-    count: fmt(current),
-  });
-  function insight() {
-    if (level > 101)
-      return t(locale, "identityPage.scale.growth", {
-        rate: formatPercent(locale, (next - current) / current, 1),
-      });
-    if (level > 1 && current > prior)
-      return t(locale, "identityPage.scale.rose", {
-        before: fmt(prior),
-        after: fmt(current),
-      });
-    if (current === next)
-      return t(locale, "identityPage.scale.equal", { count: fmt(current) });
-    return t(locale, "identityPage.scale.rises", {
-      before: fmt(current),
-      after: fmt(next),
-    });
-  }
-  const text = insight();
-  return (
-    <button
-      type="button"
-      aria-label={t(locale, "identityPage.scale.insight", {
-        insight: text,
-        step: label,
-      })}
-      onFocus={() => setHint(true)}
-      onBlur={() => setHint(false)}
-      onMouseEnter={() => setHint(true)}
-      onMouseLeave={() => setHint(false)}
-      onClick={(e) => onOpen(e.currentTarget, level)}
-      className="tw-block tw-min-h-7 tw-border-0 tw-bg-transparent tw-p-0 tw-text-left tw-text-xs tw-text-iron-200 hover:tw-underline focus-visible:tw-outline focus-visible:tw-outline-primary-300"
-    >
-      {hint ? label : text}
-    </button>
-  );
-}
 
 function LevelRuler({
   share,
@@ -92,15 +39,19 @@ function LevelRuler({
   const id = useId();
   const sequence = useRef(0);
   const range = levelWindow(level, score);
+  function gapToNext(needed: number) {
+    const count = formatInteger(locale, needed);
+    return t(locale, "identityPage.scale.gap", {
+      count: levelPoints(locale, needed, count),
+      level: formatInteger(locale, level + 1),
+    });
+  }
   if (!range) {
     const debt = threshold(1)! - score;
     if (level !== 0 || score >= 0 || !Number.isSafeInteger(debt)) return null;
     return (
-      <span className="tw-text-sm tw-text-iron-100">
-        {t(locale, "identityPage.scale.gap", {
-          count: formatInteger(locale, debt),
-          level: formatInteger(locale, 1),
-        })}
+      <span className="tw-col-span-full tw-text-sm tw-text-iron-100">
+        {gapToNext(debt)}
       </span>
     );
   }
@@ -108,8 +59,18 @@ function LevelRuler({
   const target = threshold(level + 1)!;
   const earned = score - start;
   const step = target - start;
-  const percent = earned / step;
+  const percent = formatPercent(locale, Math.min(0.9999, earned / step), 2);
   const fmt = (n: number) => formatInteger(locale, n);
+  const nextLevel = fmt(level + 1);
+  const points = t(locale, "identityPage.scale.progress", {
+    earned: formatNumber(locale, earned),
+    count: fmt(step),
+  });
+  const progress = tRich(locale, "identityPage.scale.toward", {
+    level: nextLevel,
+    percent: <span key="percent">{percent}</span>,
+    points: <span key="points">{points}</span>,
+  });
   function open(source: HTMLButtonElement, pick: number) {
     sequence.current += 1;
     setSelection({
@@ -133,42 +94,27 @@ function LevelRuler({
       onClose={close}
     />
   );
-  const gap = t(locale, "identityPage.scale.gap", {
-    count: fmt(range.needed),
-    level: fmt(level + 1),
-  });
   return (
     <>
       <ProfileAscent
         level={level}
         score={score}
-        gap={gap}
+        gap={gapToNext(range.needed)}
+        progress={
+          <ProfileLevelTooltip content={progress} place="bottom">
+            <span className="tw-font-medium tw-text-iron-400 tw-underline tw-decoration-iron-500 tw-decoration-dotted tw-underline-offset-4 hover:tw-text-iron-100">
+              {t(locale, "identityPage.scale.progressPercent", { percent })}
+            </span>
+          </ProfileLevelTooltip>
+        }
         share={share}
         expanded={selection !== null}
         panel={id}
         onOpen={open}
       />
-      <div className="tw-mt-1 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-2 tw-text-xs">
-        <span className="tw-text-iron-200">
-          {tRich(locale, "identityPage.scale.toward", {
-            level: fmt(level + 1),
-            percent: (
-              <span key="percent">
-                {formatPercent(locale, Math.min(0.9999, percent), 2)}
-              </span>
-            ),
-            points: (
-              <span key="points">
-                {t(locale, "identityPage.scale.progress", {
-                  earned: formatNumber(locale, earned),
-                  count: fmt(step),
-                })}
-              </span>
-            ),
-          })}
-        </span>
+      <div className="tw-mt-2 tw-flex tw-justify-end tw-text-[13px]">
         <button
-          className="tw-min-h-8 tw-border-0 tw-bg-transparent tw-p-0 tw-font-medium tw-text-primary-300 hover:tw-underline focus-visible:tw-outline focus-visible:tw-outline-primary-300"
+          className="tw-inline-flex tw-min-h-8 tw-items-center tw-gap-2 tw-border-0 tw-bg-transparent tw-p-0 tw-font-medium tw-text-primary-300 hover:tw-underline focus-visible:tw-outline focus-visible:tw-outline-primary-300"
           type="button"
           aria-expanded={selection !== null}
           aria-controls={selection ? id : undefined}
@@ -179,13 +125,15 @@ function LevelRuler({
           {t(
             locale,
             selection
-              ? "identityPage.scale.close"
+              ? "identityPage.scale.closeComparison"
               : "identityPage.scale.explore"
           )}
-          <span aria-hidden="true">{selection ? " ↑" : " ↓"}</span>
+          <ChevronDownIcon
+            aria-hidden="true"
+            className={`tw-size-3.5 tw-stroke-2 ${selection ? "tw-rotate-180" : ""}`}
+          />
         </button>
       </div>
-      <StepInsight level={level} onOpen={open} />
       {selection?.host ? createPortal(explorer, selection.host) : explorer}
     </>
   );
@@ -233,19 +181,26 @@ export default function ProfileLevelScale({
   if (!Number.isSafeInteger(level) || level < 0) return null;
   return (
     <div
-      className="tw-mb-4 tw-w-full tw-min-w-0 tw-tabular-nums tw-text-iron-50 [overflow-wrap:anywhere] lg:tw-col-start-2 lg:tw-row-span-4 lg:tw-row-start-1 lg:tw-mb-0 lg:tw-self-start lg:tw-justify-self-end lg:tw-pt-1"
+      className="tw-mb-4 tw-w-full tw-min-w-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-5 tw-tabular-nums tw-text-iron-50 tw-@container [overflow-wrap:anywhere] lg:tw-col-start-2 lg:tw-row-span-3 lg:tw-row-start-2 lg:tw-mb-0 lg:tw-self-start lg:tw-justify-self-end lg:tw-border-t-0 lg:tw-pt-4"
       data-profile-level=""
     >
       <div className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-3">
-        <strong className="tw-text-xl">
+        <strong className="tw-text-lg tw-tracking-tight sm:tw-text-xl lg:tw-text-2xl">
           {t(locale, "identityPage.ring.captionLevel", {
             level: formatInteger(locale, level),
           })}
         </strong>
         {coherent && (
-          <span className="tw-text-xs">
-            {t(locale, "identityPage.scale.score", {
-              score: formatNumber(locale, score),
+          <span className="tw-ms-auto tw-text-[13px] tw-font-medium tw-text-iron-300">
+            {tRich(locale, "identityPage.scale.desktopScore", {
+              score: (
+                <bdi
+                  key="score"
+                  className="tw-text-sm tw-font-semibold tw-text-iron-50"
+                >
+                  {formatNumber(locale, score)}
+                </bdi>
+              ),
             })}
           </span>
         )}

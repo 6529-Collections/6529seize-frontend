@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { isWalletConnectionResolving } from "@/components/auth/authResolution";
 import AuthLoadingPlaceholder from "@/components/auth/AuthLoadingPlaceholder";
 import { useEffect, useState } from "react";
@@ -47,9 +50,10 @@ import {
 export { printAdminErrors } from "./NextGenAdminErrors";
 
 export default function NextGenAdmin() {
+  const locale = useBrowserLocale();
   const router = useRouter();
   const account = useSeizeConnectContext();
-  useSetTitle("NextGen Admin");
+  useSetTitle(t(locale, "nextgenActions.admin.form.title"));
 
   const {
     permissionsLoading,
@@ -107,7 +111,7 @@ export default function NextGenAdmin() {
           className="tw-rounded-none tw-border-0 tw-bg-white tw-px-5 tw-py-1.5 tw-font-bold tw-text-black hover:tw-bg-[rgb(215,215,215)] disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
           onClick={() => setGlobalFocus(GlobalFocus.CREATE_COLLECTION)}
         >
-          Create Collection
+          {t(locale, "nextgenActions.admin.form.create")}
         </Button>
       )
     );
@@ -120,7 +124,7 @@ export default function NextGenAdmin() {
           className="tw-rounded-none tw-border-0 tw-bg-white tw-px-5 tw-py-1.5 tw-font-bold tw-text-black hover:tw-bg-[rgb(215,215,215)] disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
           onClick={() => setGlobalFocus(GlobalFocus.AIRDROP_TOKENS)}
         >
-          Airdrop Tokens
+          {t(locale, "nextgenActions.admin.form.airdrop")}
         </Button>
       )
     );
@@ -134,7 +138,7 @@ export default function NextGenAdmin() {
           className="tw-rounded-none tw-border-0 tw-bg-white tw-px-5 tw-py-1.5 tw-font-bold tw-text-black hover:tw-bg-[rgb(215,215,215)] disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
           onClick={() => setGlobalFocus(GlobalFocus.UPDATE_IMAGES_ATTRIBUTES)}
         >
-          Update Images and Attributes
+          {t(locale, "nextgenActions.admin.form.updateImages")}
         </Button>
       )
     );
@@ -147,7 +151,7 @@ export default function NextGenAdmin() {
           className="tw-rounded-none tw-border-0 tw-bg-white tw-px-5 tw-py-1.5 tw-font-bold tw-text-black hover:tw-bg-[rgb(215,215,215)] disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
           onClick={() => setGlobalFocus(GlobalFocus.SET_FINAL_SUPPLY)}
         >
-          Set Final Supply
+          {t(locale, "nextgenActions.admin.form.supply")}
         </Button>
       )
     );
@@ -160,7 +164,7 @@ export default function NextGenAdmin() {
           className="tw-rounded-none tw-border-0 tw-bg-white tw-px-5 tw-py-1.5 tw-font-bold tw-text-black hover:tw-bg-[rgb(215,215,215)] disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
           onClick={() => setGlobalFocus(GlobalFocus.INITIALIZE_BURN)}
         >
-          Initialize Burn
+          {t(locale, "nextgenActions.admin.form.initBurn")}
         </Button>
       )
     );
@@ -176,7 +180,7 @@ export default function NextGenAdmin() {
             setGlobalFocus(GlobalFocus.INITIALIZE_EXTERNAL_BURN_SWAP)
           }
         >
-          Initialize External Burn/Swap
+          {t(locale, "nextgenActions.admin.form.initSwap")}
         </Button>
       )
     );
@@ -189,7 +193,7 @@ export default function NextGenAdmin() {
           className="tw-rounded-none tw-border-0 tw-bg-white tw-px-5 tw-py-1.5 tw-font-bold tw-text-black hover:tw-bg-[rgb(215,215,215)] disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
           onClick={() => setGlobalFocus(GlobalFocus.MINT_AND_AUCTION)}
         >
-          Mint & Auction
+          {t(locale, "nextgenActions.admin.form.mintAuction")}
         </Button>
       )
     );
@@ -209,7 +213,7 @@ export default function NextGenAdmin() {
           <Row className="tw-pt-6">
             <Col xs={12}>
               <h4 className="tw-text-base tw-font-bold tw-text-white md:tw-text-lg">
-                COLLECTION ACTIONS
+                {t(locale, "nextgenActions.admin.form.collectionActions")}
               </h4>
             </Col>
             <Col
@@ -269,7 +273,7 @@ export default function NextGenAdmin() {
             setGlobalFocus(GlobalFocus.SET_PRIMARY_AND_SECONDARY_SPLITS)
           }
         >
-          Set Splits
+          {t(locale, "nextgenActions.admin.form.splits")}
         </Button>
       )
     );
@@ -287,7 +291,7 @@ export default function NextGenAdmin() {
             )
           }
         >
-          Propose Primary Addresses and Percentages
+          {t(locale, "nextgenActions.admin.form.proposePrimary")}
         </Button>
       )
     );
@@ -305,7 +309,7 @@ export default function NextGenAdmin() {
             )
           }
         >
-          Propose Secondary Addresses and Percentages
+          {t(locale, "nextgenActions.admin.form.proposeSecondary")}
         </Button>
       )
     );
@@ -321,7 +325,7 @@ export default function NextGenAdmin() {
             setGlobalFocus(GlobalFocus.ACCEPT_ADDRESSES_AND_PERCENTAGES)
           }
         >
-          Accept Addresses and Percentages
+          {t(locale, "nextgenActions.admin.form.acceptAddresses")}
         </Button>
       )
     );
@@ -334,7 +338,7 @@ export default function NextGenAdmin() {
           className="tw-rounded-none tw-border-0 tw-bg-white tw-px-5 tw-py-1.5 tw-font-bold tw-text-black hover:tw-bg-[rgb(215,215,215)] disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
           onClick={() => setGlobalFocus(GlobalFocus.PAY_ARTIST)}
         >
-          Pay Artist
+          {t(locale, "nextgenActions.admin.form.payArtist")}
         </Button>
       )
     );
@@ -352,7 +356,7 @@ export default function NextGenAdmin() {
           <Row className="tw-pt-6">
             <Col xs={12}>
               <h4 className="tw-text-base tw-font-bold tw-text-white md:tw-text-lg">
-                PAY
+                {t(locale, "nextgenActions.admin.form.pay")}
               </h4>
             </Col>
             <Col
@@ -428,7 +432,7 @@ export default function NextGenAdmin() {
             <Row className="tw-pt-6">
               <Col xs={12}>
                 <h4 className="tw-text-base tw-font-bold tw-text-white md:tw-text-lg">
-                  REGISTER / REVOKE ADMINS
+                  {t(locale, "nextgenActions.admin.form.admins")}
                 </h4>
               </Col>
               <Col
@@ -441,7 +445,7 @@ export default function NextGenAdmin() {
                     setGlobalFocus(GlobalFocus.REGISTER_GLOBAL_ADMIN)
                   }
                 >
-                  Global Admins
+                  {t(locale, "nextgenActions.admin.form.globals")}
                 </Button>
                 <Button
                   className="tw-rounded-none tw-border-0 tw-bg-white tw-px-5 tw-py-1.5 tw-font-bold tw-text-black hover:tw-bg-[rgb(215,215,215)] disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
@@ -449,7 +453,7 @@ export default function NextGenAdmin() {
                     setGlobalFocus(GlobalFocus.REGISTER_FUNCTION_ADMIN)
                   }
                 >
-                  Function Admins
+                  {t(locale, "nextgenActions.admin.form.functions")}
                 </Button>
                 <Button
                   className="tw-rounded-none tw-border-0 tw-bg-white tw-px-5 tw-py-1.5 tw-font-bold tw-text-black hover:tw-bg-[rgb(215,215,215)] disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
@@ -457,7 +461,7 @@ export default function NextGenAdmin() {
                     setGlobalFocus(GlobalFocus.REGISTER_COLLECTION_ADMIN)
                   }
                 >
-                  Collection Admins
+                  {t(locale, "nextgenActions.admin.form.collections")}
                 </Button>
               </Col>
             </Row>
@@ -490,7 +494,7 @@ export default function NextGenAdmin() {
             <Row className="tw-pt-6">
               <Col xs={12}>
                 <h4 className="tw-text-base tw-font-bold tw-text-white md:tw-text-lg">
-                  CONTRACT ACTIONS
+                  {t(locale, "nextgenActions.admin.form.contractActions")}
                 </h4>
               </Col>
               <Col
@@ -503,7 +507,7 @@ export default function NextGenAdmin() {
                     className="tw-rounded-none tw-border-0 tw-bg-white tw-px-5 tw-py-1.5 tw-font-bold tw-text-black hover:tw-bg-[rgb(215,215,215)] disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
                     onClick={() => setGlobalFocus(GlobalFocus.ADD_RANDOMIZER)}
                   >
-                    Add Randomizer
+                    {t(locale, "nextgenActions.admin.form.randomizer")}
                   </Button>
                 )}
               </Col>
@@ -532,7 +536,9 @@ export default function NextGenAdmin() {
           <Row className="tw-pt-6">
             <Col xs={12}>
               <h4 className="tw-text-base tw-font-bold tw-text-white md:tw-text-lg">
-                SET DATA
+                {t(locale, "nextgenActions.admin.form.data").toLocaleUpperCase(
+                  locale
+                )}
               </h4>
             </Col>
             <Col
@@ -546,7 +552,7 @@ export default function NextGenAdmin() {
                   className="tw-rounded-none tw-border-0 tw-bg-white tw-px-5 tw-py-1.5 tw-font-bold tw-text-black hover:tw-bg-[rgb(215,215,215)] disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
                   onClick={() => setCollectionFocus(CollectionFocus.SET_DATA)}
                 >
-                  Set Data
+                  {t(locale, "nextgenActions.admin.form.data")}
                 </Button>
               )}
               {(isGlobalAdmin() ||
@@ -556,7 +562,7 @@ export default function NextGenAdmin() {
                   className="tw-rounded-none tw-border-0 tw-bg-white tw-px-5 tw-py-1.5 tw-font-bold tw-text-black hover:tw-bg-[rgb(215,215,215)] disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
                   onClick={() => setCollectionFocus(CollectionFocus.SET_COSTS)}
                 >
-                  Set Costs
+                  {t(locale, "nextgenActions.admin.form.costs")}
                 </Button>
               )}
               {(isGlobalAdmin() ||
@@ -569,7 +575,7 @@ export default function NextGenAdmin() {
                       setCollectionFocus(CollectionFocus.UPLOAD_AL)
                     }
                   >
-                    Upload Allowlist
+                    {t(locale, "nextgenActions.admin.form.upload")}
                   </Button>
                   <Button
                     className="tw-rounded-none tw-border-0 tw-bg-white tw-px-5 tw-py-1.5 tw-font-bold tw-text-black hover:tw-bg-[rgb(215,215,215)] disabled:tw-cursor-not-allowed disabled:tw-opacity-60"
@@ -577,7 +583,7 @@ export default function NextGenAdmin() {
                       setCollectionFocus(CollectionFocus.SET_PHASES)
                     }
                   >
-                    Set Phases
+                    {t(locale, "nextgenActions.admin.form.phases")}
                   </Button>
                 </>
               )}
@@ -614,7 +620,7 @@ export default function NextGenAdmin() {
           <Row className="tw-pt-6">
             <Col xs={12}>
               <h4 className="tw-text-base tw-font-bold tw-text-white md:tw-text-lg">
-                UPDATE COLLECTION
+                {t(locale, "nextgenActions.admin.form.update")}
               </h4>
             </Col>
             <Col
@@ -630,7 +636,7 @@ export default function NextGenAdmin() {
                     setCollectionFocus(CollectionFocus.UPDATE_INFO)
                   }
                 >
-                  Update Info
+                  {t(locale, "nextgenActions.admin.form.info")}
                 </Button>
               )}
               {(isGlobalAdmin() ||
@@ -642,7 +648,7 @@ export default function NextGenAdmin() {
                     setCollectionFocus(CollectionFocus.UPDATE_BASE_URI)
                   }
                 >
-                  Update Base URI
+                  {t(locale, "nextgenActions.admin.form.uri")}
                 </Button>
               )}
               {(isGlobalAdmin() ||
@@ -654,7 +660,7 @@ export default function NextGenAdmin() {
                     setCollectionFocus(CollectionFocus.UPDATE_SCRIPT_BY_INDEX)
                   }
                 >
-                  Update Script By Index
+                  {t(locale, "nextgenActions.admin.form.scriptByIndex")}
                 </Button>
               )}
               {(isGlobalAdmin() ||
@@ -666,7 +672,7 @@ export default function NextGenAdmin() {
                     setCollectionFocus(CollectionFocus.CHANGE_METADATA_VIEW)
                   }
                 >
-                  Change Metadata View
+                  {t(locale, "nextgenActions.admin.form.metadata")}
                 </Button>
               )}
             </Col>
@@ -755,7 +761,7 @@ export default function NextGenAdmin() {
     <Container>
       <Row className="tw-pt-6">
         <Col>
-          <h1>NextGen Admin</h1>
+          <h1>{t(locale, "nextgenActions.admin.form.title")}</h1>
         </Col>
       </Row>
       <Row className="tw-pt-4">

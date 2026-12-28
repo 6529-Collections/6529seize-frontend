@@ -3,6 +3,7 @@
 import type { MouseEvent } from "react";
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
+import { DocsLabel } from "@/components/docs-label";
 import { BASE_PATH } from "@/lib/base-path";
 import {
   getBrowserUrl,
@@ -74,7 +75,7 @@ export function MobileAppBar() {
     `${BASE_PATH}${pathname === "/" ? "" : pathname}`
   );
   const linkClass =
-    "flex min-h-11 items-center rounded-full border border-fd-border bg-fd-card px-4 text-sm font-medium text-fd-foreground shadow-lg";
+    "flex min-h-11 min-w-0 items-center rounded-full border border-fd-border bg-fd-card px-4 py-1 text-sm font-medium text-fd-foreground shadow-lg [overflow-wrap:anywhere]";
 
   return (
     <>
@@ -90,11 +91,11 @@ export function MobileAppBar() {
         className="fixed inset-x-0 bottom-0 z-30 flex justify-center gap-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
         <a href={returnUrl} className={linkClass}>
-          Back to 6529
+          <DocsLabel name="apiDocs.backToApp" />
         </a>
         {browserUrl && (
           <a href={browserUrl} onClick={openInBrowser} className={linkClass}>
-            Open in browser
+            <DocsLabel name="apiDocs.openInBrowser" />
           </a>
         )}
       </nav>

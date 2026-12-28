@@ -63,7 +63,7 @@ export default function NextGenPageClient({
   }, [setTitle]);
 
   return (
-    <main className={`${NEXTGEN_PAGE_FRAME_CLASSNAME} tw-pb-12`}>
+    <div className={`${NEXTGEN_PAGE_FRAME_CLASSNAME} tw-pb-12`}>
       {featuredCollection !== null && featuredCollection.id > 0 ? (
         <>
           <NextGenNavigationHeader view={view} setView={updateView} />
@@ -95,6 +95,6 @@ export default function NextGenPageClient({
           />
         </div>
       )}
-    </main>
+    </div>
   );
 }

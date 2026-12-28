@@ -5,6 +5,7 @@ import {
   loadHistoryPage,
 } from "./history";
 import { asE2eeApiError } from "../api-errors";
+import { confirmOutboxActivity } from "./inbox-activity";
 import type { ApiE2eeNotifyHint, ApiE2eeNotifyKind } from "../api-types";
 import { mediaFromFile, uploadMedia } from "../media";
 import {
@@ -160,7 +161,7 @@ async function enqueue(
       runtime.messages.set(echo.id, echo);
       runtime.dirty.add(echo.id);
     } else if (!isPollEvent(payload)) {
-      applyPayload(runtime, payload, {
+      item.changedTarget = applyPayload(runtime, payload, {
         g: runtime.record.g,
         seq: 0,
         serverTs: payload.ts,
@@ -354,6 +355,7 @@ async function markSent(
   }
   runtime.outbox.delete(item.id);
   runtime.record.sentSeqs.push(sent.seq);
+  confirmOutboxActivity(runtime.record, item, sent.created_at);
   const echo = await loadMessage(ctx, runtime, item.id);
   if (echo && item.payload.t === "msg") {
     echo.pending = false;

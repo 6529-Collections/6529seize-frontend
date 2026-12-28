@@ -15,10 +15,7 @@ import {
   getClaimPrimaryStatus,
   getPrimaryStatusPillClassName,
 } from "@/components/drop-forge/drop-forge-status.helpers";
-import {
-  CRAFT_CLAIMS_PAGE_SIZE,
-  DROP_FORGE_SECTIONS,
-} from "@/components/drop-forge/drop-forge.constants";
+import { CRAFT_CLAIMS_PAGE_SIZE } from "@/components/drop-forge/drop-forge.constants";
 import {
   findBestMatchingLaunchActionName,
   getLaunchListStatus,
@@ -126,9 +123,14 @@ export default function DropForgeClaimsListPageClient({
   const { setToast } = useAuth();
   const { hasWallet, permissionsLoading, canAccessCraft, canAccessLaunchPage } =
     useDropForgePermissions();
-  const section =
-    mode === "launch" ? DROP_FORGE_SECTIONS.LAUNCH : DROP_FORGE_SECTIONS.CRAFT;
-  const { title, description } = section;
+  const title =
+    mode === "launch"
+      ? t(locale, "dropForge.feedback.launchTitle")
+      : t(locale, "dropForge.feedback.craftTitle");
+  const description =
+    mode === "launch"
+      ? t(locale, "dropForge.feedback.launchDescription")
+      : t(locale, "dropForge.feedback.craftDescription");
   const HeaderIcon =
     mode === "launch" ? DropForgeLaunchIcon : DropForgeCraftIcon;
   const hasAccess = mode === "launch" ? canAccessLaunchPage : canAccessCraft;
@@ -156,13 +158,16 @@ export default function DropForgeClaimsListPageClient({
         setData(res);
       } catch (e) {
         if (requestId !== latestRequestId.current) return;
-        const msg = e instanceof Error ? e.message : "Failed to load claims";
+        const msg =
+          e instanceof Error
+            ? e.message
+            : t(locale, "dropForge.feedback.loadClaims");
         setError(msg);
         if (msg.toLowerCase() !== "not authorized") {
           setToast({
             type: "error",
-            title: "Couldn't load claims.",
-            description: "Please try again.",
+            title: t(locale, "dropForge.feedback.loadClaimsTitle"),
+            description: t(locale, "dropForge.pleaseTryAgainDownload"),
             details: msg,
           });
         }
@@ -172,7 +177,7 @@ export default function DropForgeClaimsListPageClient({
         }
       }
     },
-    [setToast]
+    [locale, setToast]
   );
 
   useEffect(() => {
@@ -299,7 +304,11 @@ function ClaimCardContent({
       ? formatInteger(locale, claim.edition_size)
       : "—";
   const metadataLabel = showLaunchFields
-    ? `#${claim.claim_id} | SZN ${getClaimSeason(claim) || "—"} | EDITION SIZE ${editionSize}`
+    ? t(locale, "dropForge.feedback.claimSummary", {
+        id: claim.claim_id,
+        season: getClaimSeason(claim) || "—",
+        editionSize,
+      })
     : `#${claim.claim_id}`;
   return (
     <div className="tw-col-start-1 tw-row-start-1 tw-flex tw-min-w-0 tw-items-stretch tw-gap-2 tw-self-stretch sm:tw-gap-5">
@@ -326,7 +335,12 @@ function ClaimCardContent({
 }
 
 function CraftClaimCard({ claim }: Readonly<{ claim: MintingClaim }>) {
-  const primaryStatus = getClaimPrimaryStatus({ claim, isCraftContext: true });
+  const locale = useBrowserLocale();
+  const primaryStatus = getClaimPrimaryStatus({
+    locale,
+    claim,
+    isCraftContext: true,
+  });
 
   return (
     <Link
@@ -348,6 +362,7 @@ function CraftClaimCard({ claim }: Readonly<{ claim: MintingClaim }>) {
 }
 
 function LaunchClaimCard({ claim }: Readonly<{ claim: MintingClaim }>) {
+  const locale = useBrowserLocale();
   const { contract } = useDropForgeMintingConfig();
   const { claim: manifoldClaim, isFetching: isManifoldClaimFetching } =
     useDropForgeManifoldClaim(claim.claim_id);
@@ -357,6 +372,7 @@ function LaunchClaimCard({ claim }: Readonly<{ claim: MintingClaim }>) {
   const [actionsLoaded, setActionsLoaded] = useState(false);
   const [actionsLoadFailed, setActionsLoadFailed] = useState(false);
   const primaryStatus = getClaimPrimaryStatus({
+    locale,
     claim,
     manifoldClaim: manifoldClaim ?? null,
     isCraftContext: false,
@@ -365,6 +381,7 @@ function LaunchClaimCard({ claim }: Readonly<{ claim: MintingClaim }>) {
   const launchListStatus = actionsLoadFailed
     ? primaryStatus
     : getLaunchListStatus({
+        locale,
         primaryStatus,
         manifoldClaim,
         researchAirdropCompleted,

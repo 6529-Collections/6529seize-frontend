@@ -601,6 +601,26 @@ describe("AppHeader", () => {
     );
   });
 
+  it.each(["/safe-collecting", "/safe-collecting/wallet-checker"])(
+    "offers Back on %s after navigating in the app",
+    (asPath) => {
+      const query = asPath.endsWith("wallet-checker")
+        ? { address: "0xabc" }
+        : {};
+      setup({ asPath, query, canGoBack: true });
+      expect(screen.getByTestId("back")).toBeInTheDocument();
+    }
+  );
+
+  it.each(["/safe-collecting", "/safe-collecting/wallet-checker"])(
+    "keeps the web menu on %s even with navigation history",
+    (asPath) => {
+      useCapacitor.mockReturnValue({ isCapacitor: false });
+      setup({ asPath, canGoBack: true });
+      expect(screen.queryByTestId("back")).not.toBeInTheDocument();
+    }
+  );
+
   it.each(["/collect", "/collect/orders"])(
     "shows native Back on %s when a real origin exists",
     (asPath) => {
@@ -609,13 +629,15 @@ describe("AppHeader", () => {
     }
   );
 
-  it.each(["/collect", "/collect/orders"])(
-    "keeps the menu on a cold native %s visit",
-    (asPath) => {
-      setup({ asPath, canGoBack: false });
-      expect(screen.queryByTestId("back")).not.toBeInTheDocument();
-    }
-  );
+  it.each([
+    "/collect",
+    "/collect/orders",
+    "/safe-collecting",
+    "/safe-collecting/wallet-checker",
+  ])("keeps the menu on a cold native %s visit", (asPath) => {
+    setup({ asPath, canGoBack: false });
+    expect(screen.queryByTestId("back")).not.toBeInTheDocument();
+  });
 
   it.each(["/collect", "/collect/orders"])(
     "preserves the Collected anchor for native %s returns",
@@ -755,7 +777,7 @@ describe("AppHeader", () => {
       asPath: "/waves",
       canGoBack: true,
     });
-    const img = screen.getByRole("img", { name: "pfp" });
+    const img = screen.getByRole("img", { name: "Profile picture" });
     expect(img).toBeInTheDocument();
   });
 
@@ -766,7 +788,7 @@ describe("AppHeader", () => {
       asPath: "/waves",
     });
     expect(
-      getRequestedImageSrc(screen.getByRole("img", { name: "pfp" }))
+      getRequestedImageSrc(screen.getByRole("img", { name: "Profile picture" }))
     ).toContain(scaledAvatarPath(ImageScale.W_AUTO_H_50));
   });
 
@@ -778,7 +800,7 @@ describe("AppHeader", () => {
       asPath: "/waves",
     });
 
-    const img = screen.getByRole("img", { name: "pfp" });
+    const img = screen.getByRole("img", { name: "Profile picture" });
     expect(img).toHaveAttribute(
       "src",
       expect.stringContaining("intern-no-bg.png")

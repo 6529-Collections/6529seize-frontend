@@ -215,7 +215,8 @@ describe("UserPageControl", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("Signing rules")).not.toBeInTheDocument();
     expect(screen.queryByText("Recovery code")).not.toBeInTheDocument();
-    expect(screen.queryByText("Recovery contacts")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Recovery contacts/)).not.toBeInTheDocument();
+    expect(document.querySelectorAll("[data-coming]")).toHaveLength(1);
     expect(screen.getByText("Groups")).toBeInTheDocument();
   });
 });
@@ -254,6 +255,20 @@ describe("UserPageControl with your identity's changes from /network/identity", 
     expect(
       within(delegations!).getByRole("link", { name: /Delegation Center/ })
     ).toHaveAttribute("href", "/safe-collecting");
+    const comingRows = document.querySelectorAll("[data-coming]");
+    expect(comingRows).toHaveLength(2);
+    expect(comingRows[0]).toHaveTextContent("Groups");
+    expect(comingRows[1]).toHaveTextContent(
+      "Recovery contacts for the identity"
+    );
+    expect(
+      screen.getByTestId("session").compareDocumentPosition(delegations!) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      delegations!.compareDocumentPosition(comingRows[0]!) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
     // The key and the delegations come after the rules and the devices.
     const devices = screen.getByText("2 devices act for you");
     expect(

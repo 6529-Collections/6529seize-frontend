@@ -111,7 +111,7 @@ export default function CollectSelectionBar({
                 {total !== null && (
                   <p className="tw-mb-0 tw-mt-1 tw-text-xs tw-text-iron-400">
                     {t(locale, "collect.selection.estimate", {
-                      price: marketAmount(total, MARKET_ZERO),
+                      price: marketAmount(total, MARKET_ZERO, locale),
                     })}
                   </p>
                 )}

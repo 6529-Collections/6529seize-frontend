@@ -4,6 +4,8 @@ import {
 } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCheck } from "@fortawesome/free-solid-svg-icons";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 
@@ -20,9 +22,9 @@ export default function CommonProfileSearchItem({
   readonly isHighlighted?: boolean | undefined;
   readonly id: string;
 }) {
+  const locale = useBrowserLocale();
   const title = profile.display ?? profile.handle ?? profile.wallet;
-  const avatarLabel = title;
-  const avatarAltText = `${avatarLabel} avatar`;
+  const avatarAltText = t(locale, "common.avatar", { name: title });
   const secondaryText =
     [profile.handle, profile.wallet, profile.display].find(
       (value): value is string =>

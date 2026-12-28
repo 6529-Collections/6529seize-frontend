@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext } from "react";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatNumber } from "@/i18n/format";
 import { AuthContext } from "@/components/auth/Auth";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, tRich } from "@/i18n/messages";
@@ -45,7 +45,11 @@ export default function UserPageRepModifyModalRaterStats({
           {t(locale, "rep.categories.edit.availableRep")}
         </span>
         <span className="tw-ml-auto tw-whitespace-nowrap tw-font-medium tw-text-iron-100">
-          {isLoading ? "…" : formatNumberWithCommas(heroAvailableCredit)}
+          {isLoading
+            ? "…"
+            : formatNumber(locale, heroAvailableCredit, {
+                maximumFractionDigits: 20,
+              })}
         </span>
       </div>
       <div className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-4 tw-gap-y-1">
@@ -53,7 +57,9 @@ export default function UserPageRepModifyModalRaterStats({
           {t(locale, "rep.categories.edit.ratingLimit", { category })}
         </span>
         <span className="tw-ml-auto tw-whitespace-nowrap tw-font-medium tw-text-iron-100">
-          {isLoading ? "…" : `+/- ${formatNumberWithCommas(minMaxValues.max)}`}
+          {isLoading
+            ? "…"
+            : `+/- ${formatNumber(locale, minMaxValues.max, { maximumFractionDigits: 20 })}`}
         </span>
       </div>
     </div>

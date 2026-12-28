@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { getMessageLocale, t } from "@/i18n/messages";
 import { useAuth } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import {
@@ -53,7 +55,11 @@ const NotificationsFollowAllBtn: FC<NotificationsFollowAllBtnProps> = ({
     return handles;
   }, [profiles]);
   const allFollowed = handlesToFollow.length === 0;
-  const label = allFollowed ? "Following All" : "Follow All";
+  const locale = useBrowserLocale();
+  const labelKey = allFollowed
+    ? "notifications.followingAll"
+    : "notifications.followAll";
+  const label = t(locale, labelKey);
 
   const onFollowAll = async (): Promise<void> => {
     if (allFollowed) return;
@@ -95,7 +101,7 @@ const NotificationsFollowAllBtn: FC<NotificationsFollowAllBtnProps> = ({
   };
 
   return (
-    <div className="tw-flex tw-items-center tw-gap-x-2">
+    <div className="tw-flex tw-min-w-0 tw-max-w-full tw-items-center tw-gap-x-2">
       <Button
         onClick={onFollowAll}
         disabled={allFollowed}
@@ -104,14 +110,21 @@ const NotificationsFollowAllBtn: FC<NotificationsFollowAllBtnProps> = ({
         variant={allFollowed ? "secondary" : "primary"}
         size={FOLLOW_BUTTON_SIZES[size]}
         aria-label={label}
+        lang={getMessageLocale(locale, labelKey)}
         className={
           allFollowed
-            ? "disabled:!tw-cursor-default disabled:!tw-opacity-100"
-            : undefined
+            ? "!tw-h-auto tw-min-h-9 tw-max-w-full tw-py-1 disabled:!tw-cursor-default disabled:!tw-opacity-100"
+            : "!tw-h-auto tw-min-h-9 tw-max-w-full tw-py-1"
         }
       >
-        {allFollowed ? <FollowBtnCheckIcon /> : <FollowBtnPlusIcon size={size} />}
-        <span>{label}</span>
+        {allFollowed ? (
+          <FollowBtnCheckIcon />
+        ) : (
+          <FollowBtnPlusIcon size={size} />
+        )}
+        <span className="tw-min-w-0 tw-whitespace-normal tw-break-words">
+          {label}
+        </span>
       </Button>
     </div>
   );

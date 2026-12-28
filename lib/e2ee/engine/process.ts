@@ -1,10 +1,15 @@
 import { preparePayload, loadMessage } from "./history";
+import { confirmOutboxActivity, payloadActivity } from "./inbox-activity";
 import type { ApiE2eeLogItem } from "../api-types";
 import { base64ToBytes } from "../bytes";
 import { parseCredentialIdentity } from "../grant";
 import { MlsError } from "../mls-adapter";
-import { decodePayload, isPollEvent } from "../payload";
-import type { WasmProposalSummary, WasmStagedSummary } from "../wasm-types";
+import { decodePayload, isPollEvent, type Payload } from "../payload";
+import type {
+  WasmDecrypted,
+  WasmProposalSummary,
+  WasmStagedSummary,
+} from "../wasm-types";
 import { finalizeOwnCommit } from "./commit";
 import {
   checkpoint,
@@ -64,7 +69,7 @@ async function requiredRemovalAt(
   runtime: GroupRuntime,
   deviceKey: string,
   atMs: number
-): Promise<boolean> {
+): Promise<{ required: boolean; intentional: boolean }> {
   const record = runtime.record;
   const leaving = new Set(record.leaving);
   const badGrants = new Set(record.badGrants);
@@ -91,9 +96,14 @@ async function requiredRemovalAt(
       deviceStatus: status,
     })
   ) {
-    return true;
+    return { required: true, intentional: false };
   }
-  return mayBeIdle(record.activity[deviceKey], atMs);
+  const required = mayBeIdle(record.activity[deviceKey], atMs);
+  // Validation allows for missing history. For the inbox we also know a
+  // recently registered device cannot have spent 60 days idle in this chat.
+  const recent =
+    device !== null && !mayBeIdle({ known: true, at: device.created_at }, atMs);
+  return { required, intentional: !required || recent };
 }
 
 async function requiredRemovals(
@@ -102,16 +112,18 @@ async function requiredRemovals(
   removed: readonly MemberRef[],
   committer: MemberRef,
   atMs: number
-): Promise<Set<string>> {
-  const out = new Set<string>();
+): Promise<{ required: Set<string>; removeMember: boolean }> {
+  const required = new Set<string>();
+  let removeMember = false;
   for (const leaf of removed) {
     const own =
       leaf.profileId !== null && leaf.profileId === committer.profileId;
-    if (!own && (await requiredRemovalAt(ctx, runtime, leaf.deviceKey, atMs))) {
-      out.add(leaf.deviceKey);
-    }
+    if (own) continue;
+    const result = await requiredRemovalAt(ctx, runtime, leaf.deviceKey, atMs);
+    if (result.required) required.add(leaf.deviceKey);
+    removeMember ||= result.intentional;
   }
-  return out;
+  return { required, removeMember };
 }
 
 /** profile id -> wallets in the credentials of its current leaves. */
@@ -229,6 +241,7 @@ async function handleStagedCommit(
   let removed: MemberRef[];
   let committer: MemberRef;
   let required: Set<string>;
+  let removeMember: boolean;
   let senderOk: boolean;
   try {
     committer = {
@@ -242,13 +255,13 @@ async function handleStagedCommit(
       item.created_at
     ));
     removed = await leafRefs(ctx, staged.removed);
-    required = await requiredRemovals(
+    ({ required, removeMember } = await requiredRemovals(
       ctx,
       runtime,
       removed,
       committer,
       item.created_at
-    );
+    ));
     senderOk = await senderLeafOk(ctx, staged, item.created_at);
   } catch (error) {
     mls.rejectStaged(g);
@@ -291,7 +304,8 @@ async function handleStagedCommit(
         },
       ],
       item.seq,
-      item.created_at
+      item.created_at,
+      { removeMember }
     );
     await markGone(ctx, runtime, "removed");
     return;
@@ -329,7 +343,9 @@ async function handleStagedCommit(
     record.rosterCheckNeeded = true;
   }
   await applySummary(ctx, runtime, summary);
-  addNotices(ctx, runtime, notices, item.seq, item.created_at);
+  addNotices(ctx, runtime, notices, item.seq, item.created_at, {
+    removeMember,
+  });
 }
 
 async function handleProposal(
@@ -449,6 +465,7 @@ async function applyOwnPoll(
     pending: false,
     ownPollRoster: roster,
   });
+  if (applied) payloadActivity(runtime.record, payload, item.created_at);
   if (!applied && payload.t === "poll" && !runtime.messages.has(payload.id)) {
     ctx.store.error = "E2EE_SEND_FAILED";
   }
@@ -495,6 +512,7 @@ async function markOutboxSent(
     }
     if (entry.sealed?.data === item.data && !isPollEvent(entry.payload)) {
       runtime.outbox.delete(entry.id);
+      confirmOutboxActivity(runtime.record, entry, item.created_at);
       const message = await loadMessage(ctx, runtime, entry.id);
       if (message && entry.payload.t === "msg") {
         message.pending = false;
@@ -578,10 +596,22 @@ async function processMessageItem(
   if (!payload) {
     return placeholder();
   }
+  await applyReceivedPayload(ctx, runtime, item, decrypted, payload);
+  return payload.id;
+}
+
+async function applyReceivedPayload(
+  ctx: EngineContext,
+  runtime: GroupRuntime,
+  item: ApiE2eeLogItem,
+  decrypted: WasmDecrypted,
+  payload: Payload
+): Promise<void> {
+  const record = runtime.record;
   const senderDeviceKey = decrypted.sender.device_key.toLowerCase();
-  if (!(await preparePayload(ctx, runtime, payload))) return payload.id;
+  if (!(await preparePayload(ctx, runtime, payload))) return;
   const senderProfileId = await profileOfLeaf(ctx, senderDeviceKey);
-  applyPayload(runtime, payload, {
+  const applied = applyPayload(runtime, payload, {
     g: record.g,
     seq: item.seq,
     serverTs: item.created_at,
@@ -593,6 +623,9 @@ async function processMessageItem(
     sig: decrypted.sig ?? null,
     pending: false,
   });
+  if (applied && decrypted.sig_ok) {
+    payloadActivity(record, payload, item.created_at);
+  }
   record.updatedAt = Math.max(record.updatedAt, item.created_at);
   // P60: replying from another device marks the chat read up to the reply.
   if (
@@ -603,7 +636,6 @@ async function processMessageItem(
   ) {
     ctx.readSync?.ownMessage(runtime, item.seq);
   }
-  return payload.id;
 }
 
 export async function processLogItem(

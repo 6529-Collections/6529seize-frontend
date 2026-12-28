@@ -359,8 +359,7 @@ function identityOverview({
   };
 }
 
-const dmRecipientCommunityMember = {
-  wallet: SANDBOX_DM_RECIPIENT_WALLET,
+const dmRecipientIdentity = {
   primary_wallet: SANDBOX_DM_RECIPIENT_WALLET,
   display: "sandbox-recipient.eth",
   handle: SANDBOX_DM_RECIPIENT_HANDLE,
@@ -3190,14 +3189,14 @@ const mockApiPatternReadRoutes = [
   { pattern: /^\/api\/waves\/[^/]+\/curations$/, response: () => [] },
 ];
 
-function handleCommunityMemberRead(pathname, url, res) {
-  if (pathname !== "/api/community-members") {
+function handleIdentitySearchRead(pathname, url, res) {
+  if (pathname !== "/api/identities") {
     return false;
   }
 
-  const query = url.searchParams.get("param") ?? "";
-  const members = query.trim().length >= 3 ? [dmRecipientCommunityMember] : [];
-  return writeJsonResponse(res, members);
+  const query = url.searchParams.get("search") ?? "";
+  const identities = query.trim().length >= 3 ? [dmRecipientIdentity] : [];
+  return writeJsonResponse(res, identities);
 }
 
 function handleTopCommunityMembersRead(pathname, url, res) {
@@ -3453,7 +3452,7 @@ function handleMockApiRead(method, pathname, url, res) {
 
   return (
     handleSharedPostFeedRead(pathname, url, res) ||
-    handleCommunityMemberRead(pathname, url, res) ||
+    handleIdentitySearchRead(pathname, url, res) ||
     handleTopCommunityMembersRead(pathname, url, res) ||
     handleGroupIdentityWalletsRead(pathname, res) ||
     handleGroupRead(pathname, res) ||

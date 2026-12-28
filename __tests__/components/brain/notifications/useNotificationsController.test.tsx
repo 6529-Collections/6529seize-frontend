@@ -1,6 +1,10 @@
+import { getNotificationsTitle } from "@/components/brain/notifications/utils/notificationsTitle";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { act, renderHook } from "@testing-library/react";
 import { useNotificationsController } from "@/components/brain/notifications/hooks/useNotificationsController";
-import { LOAD_TIMEOUT_MESSAGE } from "@/components/brain/notifications/utils/constants";
+
+const LOAD_TIMEOUT_MESSAGE =
+  "Loading notifications is taking longer than expected. Please try again.";
 
 const mockToast = jest.fn();
 const mockQuery = jest.fn();
@@ -106,4 +110,14 @@ it("warns once after a 15-second stall and shows the feed when the retry succeed
   } finally {
     jest.useRealTimers();
   }
+});
+
+it("uses the localized navigation labels for every notification title segment", async () => {
+  await loadLocaleMessages("de-DE");
+  expect(getNotificationsTitle("en-US")).toBe(
+    "Notifications | My Stream | Brain"
+  );
+  expect(getNotificationsTitle("de-DE")).toBe(
+    "Benachrichtigungen | Mein Stream | Brain"
+  );
 });

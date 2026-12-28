@@ -213,7 +213,7 @@ export default function CreateDrop({
 
       if (newIsDropMode && !wave.participation.authenticated_user_eligible) {
         setToast({
-          message: "You are not eligible to drop in this wave",
+          message: t(locale, "waves.composition.dropComposer.dropUnavailable"),
           type: "error",
         });
         return false;

@@ -22,9 +22,6 @@ import {
   type MemesSubmissionTypedData,
 } from "@/services/wallet-signatures/memes-submission-signature";
 
-const DROP_SIGNATURE_FAILED_MESSAGE =
-  "Signature failed. Make sure your wallet is connected and unlocked, and that you are using the wallet linked to your 6529 account. If it still fails, log out of 6529 and log back in, then try again.";
-
 /**
  * Hook for hashing drop data and requesting user signature
  * @returns Object with signDrop function and loading state
@@ -65,7 +62,7 @@ export const useDropSignature = () => {
       });
       if (isStructuredSignaturesEnabled() && !drop.signer_address) {
         setToast({
-          message: DROP_SIGNATURE_FAILED_MESSAGE,
+          message: t(locale, "waveDropControls.signatureFailed"),
           type: "error",
         });
         return { success: false };
@@ -107,7 +104,7 @@ export const useDropSignature = () => {
 
       if (!clientSignature.signature) {
         setToast({
-          message: DROP_SIGNATURE_FAILED_MESSAGE,
+          message: t(locale, "waveDropControls.signatureFailed"),
           type: "error",
         });
         return { success: false };

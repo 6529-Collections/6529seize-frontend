@@ -405,7 +405,7 @@ describe("DateCountdown", () => {
 
   describe("Localization", () => {
     const renderInLocale = async (
-      locale: "fr-FR" | "de-DE",
+      locale: "fr-FR" | "de-DE" | "ru-RU",
       now: Date,
       futureDate: Date
     ) => {
@@ -430,6 +430,68 @@ describe("DateCountdown", () => {
         screen.getByText("1 jour, 1 heure et 0 seconde")
       ).toBeInTheDocument();
       languages.mockRestore();
+    });
+
+    it("uses Russian few forms for each displayed unit", async () => {
+      const now = new Date(2024, 0, 1, 0, 0, 0);
+      const languages = await renderInLocale(
+        "ru-RU",
+        now,
+        new Date(now.getTime() + (2 * 86_400 + 3 * 3600 + 24 * 60 + 22) * 1000)
+      );
+      try {
+        expect(
+          screen.getByText("2 дня, 3 часа, 24 минуты и 22 секунды")
+        ).toBeInTheDocument();
+        act(() => jest.advanceTimersByTime(1000));
+        expect(
+          screen.getByText("2 дня, 3 часа, 24 минуты и 21 секунда")
+        ).toBeInTheDocument();
+        act(() => jest.advanceTimersByTime(1000));
+        expect(
+          screen.getByText("2 дня, 3 часа, 24 минуты и 20 секунд")
+        ).toBeInTheDocument();
+      } finally {
+        languages.mockRestore();
+      }
+    });
+
+    it("uses full Russian many forms for every countdown unit", async () => {
+      const now = new Date(2024, 0, 1, 0, 0, 0);
+      const languages = await renderInLocale(
+        "ru-RU",
+        now,
+        new Date(now.getTime() + (5 * 86_400 + 11 * 3600 + 14 * 60 + 25) * 1000)
+      );
+      try {
+        expect(
+          screen.getByText("5 дней, 11 часов, 14 минут и 25 секунд")
+        ).toBeInTheDocument();
+      } finally {
+        languages.mockRestore();
+      }
+    });
+
+    it("switches Russian endings through teens, small counts and zero", async () => {
+      const now = new Date(2024, 0, 1, 0, 0, 0);
+      const languages = await renderInLocale(
+        "ru-RU",
+        now,
+        new Date(now.getTime() + 11_000)
+      );
+      try {
+        expect(screen.getByText("11 секунд")).toBeInTheDocument();
+        act(() => jest.advanceTimersByTime(6000));
+        expect(screen.getByText("5 секунд")).toBeInTheDocument();
+        act(() => jest.advanceTimersByTime(3000));
+        expect(screen.getByText("2 секунды")).toBeInTheDocument();
+        act(() => jest.advanceTimersByTime(1000));
+        expect(screen.getByText("1 секунда")).toBeInTheDocument();
+        act(() => jest.advanceTimersByTime(1000));
+        expect(screen.getByText("0 секунд")).toBeInTheDocument();
+      } finally {
+        languages.mockRestore();
+      }
     });
 
     it("formats counts with the locale's number grouping", async () => {

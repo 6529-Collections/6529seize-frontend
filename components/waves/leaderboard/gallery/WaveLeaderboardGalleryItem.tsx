@@ -8,7 +8,7 @@ import VotingModalButton from "@/components/voting/VotingModalButton";
 import { useVotingModalState } from "@/components/voting/useVotingModalState";
 import ParticipationDropVoteDetailsTrigger from "@/components/waves/drops/participation/ratings/ParticipationDropVoteDetailsTrigger";
 import WinnerDropBadge from "@/components/waves/drops/winner/WinnerDropBadge";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { ImageScale } from "@/helpers/image.helpers";
 import {
   ExtendedDrop,
@@ -277,7 +277,8 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
     const votePrefix = isNegativeVote ? "-" : "";
     let voteButtonLabel: string | undefined;
     if (hasUserVoted) {
-      voteButtonLabel = `You: ${votePrefix}${formatNumberWithCommas(
+      voteButtonLabel = `${t(locale, "waves.leaderboard.grid.you")}: ${votePrefix}${formatVoteNumber(
+        locale,
         Math.abs(userVote)
       )} ${votingCreditLabel}`;
     }

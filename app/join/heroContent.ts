@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/join-6529";
 import type { Join6529MessageKey } from "./page.content";
 import type { JoinPageState } from "./page.types";
 

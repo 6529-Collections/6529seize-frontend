@@ -51,7 +51,20 @@ export default function BrowserWalletDetails({
           description.summary
         )}
       </p>
-      {description.statement && (
+      {description.schema === "memesSubmission" && description.statement && (
+        <figure className="tw-m-0 tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm">
+          <figcaption className="tw-font-semibold tw-text-iron-100">
+            {t(locale, "browserConnector.wallet.requesterNotice")}
+          </figcaption>
+          <blockquote
+            dir="auto"
+            className="tw-m-0 tw-mt-1 tw-whitespace-pre-wrap tw-break-words tw-text-iron-200"
+          >
+            {description.statement}
+          </blockquote>
+        </figure>
+      )}
+      {description.schema !== "memesSubmission" && description.statement && (
         <p className="tw-m-0 tw-text-sm tw-text-iron-200">
           {description.statement}
         </p>

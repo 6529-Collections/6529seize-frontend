@@ -354,16 +354,19 @@ export default function OwnWalletTools({
             showHandle={false}
             showId={false}
             heading={t(locale, "identityPage.wallets.feeBalances")}
-          />
-          <ChainIdentityFees
-            wallet={managed}
-            config={config}
-            principalId={own.identity.principalId}
-            currencyAsset={ops.currencyAsset}
-            walletBalance={walletBalance}
-            identityBalance={balances?.identity ?? null}
-            ruleVersion={own.data.ruleVersion}
-            onChanged={ownChanged}
+            feeActions={
+              <ChainIdentityFees
+                walletTools
+                wallet={managed}
+                config={config}
+                principalId={own.identity.principalId}
+                currencyAsset={ops.currencyAsset}
+                walletBalance={walletBalance}
+                identityBalance={balances?.identity ?? null}
+                ruleVersion={own.data.ruleVersion}
+                onChanged={ownChanged}
+              />
+            }
           />
         </OwnChainScope>
       ) : (

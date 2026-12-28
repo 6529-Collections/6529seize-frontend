@@ -6,8 +6,8 @@ import { publicEnv } from "@/config/env";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { getFileInfoFromUrl } from "@/helpers/file.helpers";
 import { resolveIpfsUrlSync } from "@/components/ipfs/IPFSContext";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t, type MessageKey } from "@/i18n/messages";
 import type { ApiAttachment } from "@/generated/models/ApiAttachment";
 import { ApiAttachmentSafetyStatus } from "@/generated/models/ApiAttachmentSafetyStatus";
 import { FIRST_PARTY_MEDIA_RESOLVER_HOSTS } from "@/lib/media/decentralized-media";
@@ -87,17 +87,14 @@ const TRUSTED_BADGE_ICON_SIZE_CLASS_BY_SIZE = {
   default: "tw-h-2.5 tw-w-2.5",
   compact: "tw-h-[9px] tw-w-[9px]",
 } as const;
-const CSV_PREVIEW_TIMEOUT_MESSAGE =
-  "CSV preview timed out. Please download the file.";
-const CSV_PREVIEW_SIZE_MESSAGE =
-  "CSV preview exceeds the browser size limit. Please download the file.";
-export const ATTACHMENT_LOCALE = DEFAULT_LOCALE;
+const CSV_PREVIEW_LOAD_FAILED = "__CSV_PREVIEW_LOAD_FAILED__";
 
 export function TrustedAttachmentBadge({
   size = "default",
 }: {
   readonly size?: "default" | "compact";
 }) {
+  const locale = useBrowserLocale();
   const isMobile = useIsMobileDevice();
   const { hasTouchScreen } = useDeviceInfo();
   const id = useId();
@@ -108,7 +105,7 @@ export function TrustedAttachmentBadge({
   const describedById = showTooltip && isTooltipOpen ? tooltipId : undefined;
   const buttonSizeClassName = TRUSTED_BADGE_BUTTON_SIZE_CLASS_BY_SIZE[size];
   const iconSizeClassName = TRUSTED_BADGE_ICON_SIZE_CLASS_BY_SIZE[size];
-  const badgeLabel = t(ATTACHMENT_LOCALE, "attachment.safety.badge");
+  const badgeLabel = t(locale, "attachment.safety.badge");
 
   return (
     <>
@@ -117,7 +114,7 @@ export function TrustedAttachmentBadge({
         onMouseEnter={() => setIsTooltipOpen(true)}
         onMouseLeave={() => setIsTooltipOpen(false)}
         className={`${TRUSTED_BADGE_BUTTON_CLASS} ${buttonSizeClassName}`}
-        aria-label={t(ATTACHMENT_LOCALE, "attachment.safety.ariaLabel")}
+        aria-label={t(locale, "attachment.safety.ariaLabel")}
         aria-describedby={describedById}
         {...(dataTooltipId && { "data-tooltip-id": dataTooltipId })}
       >
@@ -286,7 +283,7 @@ async function fetchCsvPreviewText(
 ): Promise<string> {
   const response = await fetch(url, { signal });
   if (!response.ok) {
-    throw new Error("Unable to load CSV preview.");
+    throw new Error(CSV_PREVIEW_LOAD_FAILED);
   }
   return readCsvPreviewText(
     response,
@@ -296,25 +293,32 @@ async function fetchCsvPreviewText(
   );
 }
 
+type CsvPreviewError =
+  | { readonly key: MessageKey }
+  | { readonly detail: string };
+
 function resolveCsvPreviewErrorMessage(
   err: unknown,
   aborted: boolean,
   didTimeout: boolean,
   didExceedSize: boolean
-): string | undefined {
+): CsvPreviewError | undefined {
   if (aborted) {
     if (didTimeout) {
-      return CSV_PREVIEW_TIMEOUT_MESSAGE;
+      return { key: "dropMedia.csv.timeout" };
     }
     if (didExceedSize) {
-      return CSV_PREVIEW_SIZE_MESSAGE;
+      return { key: "dropMedia.csv.sizeExceeded" };
     }
     return undefined;
   }
   if (err instanceof Error && err.message === CSV_PREVIEW_SIZE_EXCEEDED) {
-    return CSV_PREVIEW_SIZE_MESSAGE;
+    return { key: "dropMedia.csv.sizeExceeded" };
   }
-  return err instanceof Error ? err.message : "Unable to load CSV.";
+  if (!(err instanceof Error)) return { key: "dropMedia.csv.loadFailed" };
+  if (err.message === CSV_PREVIEW_LOAD_FAILED)
+    return { key: "dropMedia.csv.previewFailed" };
+  return err.message ? { detail: err.message } : undefined;
 }
 
 export const ATTACHMENT_DOWNLOAD_FETCH_TIMEOUT_MS = 120_000;
@@ -365,10 +369,13 @@ export function getAttachmentRenderType(
   return "unknown";
 }
 
-export function getAttachmentLabel(renderType: AttachmentRenderType): string {
+export function getAttachmentLabel(
+  renderType: AttachmentRenderType,
+  locale: SupportedLocale
+): string {
   if (renderType === "pdf") return "PDF";
   if (renderType === "csv") return "CSV";
-  return "File";
+  return t(locale, "dropMedia.attachmentPreview.file");
 }
 
 export function getFallbackExtension(renderType: AttachmentRenderType): string {
@@ -496,7 +503,7 @@ function parseCsvPreview(text: string): string[][] {
 export function CsvAttachmentPreview({ url }: { readonly url: string }) {
   const locale = useBrowserLocale();
   const [rows, setRows] = useState<string[][] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<CsvPreviewError | null>(null);
 
   useEffect(() => {
     setRows(null);
@@ -553,7 +560,7 @@ export function CsvAttachmentPreview({ url }: { readonly url: string }) {
   if (error) {
     return (
       <div className="tw-rounded-b-lg tw-border tw-border-t-0 tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-4 tw-text-sm tw-text-iron-300">
-        {error}
+        {"key" in error ? t(locale, error.key) : error.detail}
       </div>
     );
   }

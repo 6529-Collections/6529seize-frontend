@@ -167,7 +167,7 @@ const QuickReactButton: React.FC<{
   if (isMobile) {
     return (
       <IconButton
-        type="submit"
+        type="button"
         layout="drop-reaction-mobile"
         onClick={handleClick}
         disabled={!canReact}
@@ -184,7 +184,7 @@ const QuickReactButton: React.FC<{
       disabled={!canReact}
     >
       <IconButton
-        type="submit"
+        type="button"
         layout="drop-reaction"
         onClick={handleClick}
         disabled={!canReact}

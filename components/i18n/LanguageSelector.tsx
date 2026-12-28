@@ -7,7 +7,9 @@ import {
   DROPDOWN_PANEL_SURFACE_CLASSES,
 } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { compareLocalized } from "@/i18n/format";
 import { MESSAGE_LOCALES } from "@/i18n/locales";
+import { textDirection } from "@/i18n/direction";
 import { getMessageLocale, t } from "@/i18n/messages";
 import {
   Listbox,
@@ -25,7 +27,25 @@ import {
   type LanguageSelectorProps,
 } from "./useLanguageControl";
 
-const choices = ["auto", ...MESSAGE_LOCALES] as const;
+// Keep names in the same place when the reader changes the interface language.
+// Sort a copy so the registry keeps its language matching priority.
+const languages = [...MESSAGE_LOCALES];
+languages.sort((left, right) =>
+  compareLocalized("en-US", autonyms[left], autonyms[right])
+);
+
+// Group adjacent scripts without reordering names or inserting listbox items.
+const scripts = languages.map((locale) => {
+  if (typeof Intl.Locale !== "function") return undefined;
+  const script = new Intl.Locale(locale).maximize().script;
+  return script === "Hans" || script === "Hant" ? "Hani" : script;
+});
+const scriptStarts: ReadonlySet<string> = new Set(
+  languages.filter(
+    (_, index) => index > 0 && scripts[index] !== scripts[index - 1]
+  )
+);
+const choices = ["auto", ...languages] as const;
 type LanguageChoice = (typeof choices)[number];
 
 function chooseLanguage(choice: LanguageChoice) {
@@ -36,8 +56,12 @@ function chooseLanguage(choice: LanguageChoice) {
 
 export default function LanguageSelector({
   openOnMount = false,
+  inAppDrawer = false,
   ...props
-}: LanguageSelectorProps & { readonly openOnMount?: boolean }) {
+}: LanguageSelectorProps & {
+  readonly openOnMount?: boolean;
+  readonly inAppDrawer?: boolean;
+}) {
   const {
     locale,
     preference,
@@ -97,6 +121,8 @@ export default function LanguageSelector({
           </button>
         </ListboxButton>
         <ListboxOptions
+          lang={locale}
+          dir={textDirection(locale)}
           anchor="top start"
           modal={false}
           onKeyDown={(event) => {
@@ -106,7 +132,9 @@ export default function LanguageSelector({
           className={clsx(
             DROPDOWN_PANEL_SURFACE_CLASSES,
             DROPDOWN_LISTBOX_FOCUS_CLASSES,
-            "tailwind-scope tw-z-[100] tw-max-h-[min(24rem,60dvh)] tw-w-[min(17rem,calc(100vw-1.5rem))] tw-overflow-y-auto tw-overscroll-contain tw-p-1 tw-text-sm tw-text-iron-100 [--anchor-gap:0.375rem] [--anchor-padding:0.75rem]"
+            // The app drawer sits at 1010. Its portaled options must receive taps above it.
+            inAppDrawer ? "tw-z-[1011]" : "tw-z-[100]",
+            "tailwind-scope tw-max-h-[min(24rem,60dvh)] tw-w-[min(17rem,calc(100vw-1.5rem))] tw-overflow-y-auto tw-overscroll-contain tw-p-1 tw-text-sm tw-text-iron-100 [--anchor-gap:0.375rem] [--anchor-padding:max(0.75rem,var(--desktop-top-inset,0px))]"
           )}
         >
           {choices.map((choice) => (
@@ -117,9 +145,17 @@ export default function LanguageSelector({
               lang={choice === "auto" ? automaticLanguage : choice}
               className={clsx(
                 DROPDOWN_OPTION_SURFACE_CLASSES,
+                scriptStarts.has(choice) && "tw-relative tw-mt-2",
                 "tw-flex tw-min-h-11 tw-cursor-pointer tw-items-center tw-gap-3 tw-px-3 tw-py-2 data-[focus]:tw-outline data-[focus]:tw-outline-2 data-[focus]:-tw-outline-offset-2 data-[focus]:tw-outline-primary-300"
               )}
             >
+              {scriptStarts.has(choice) && (
+                <span
+                  aria-hidden="true"
+                  data-language-divider=""
+                  className="tw-pointer-events-none tw-absolute tw-inset-x-3 -tw-top-[5px] tw-h-px tw-bg-iron-600/50"
+                />
+              )}
               {choice === "auto" ? (
                 <GlobeAltIcon
                   aria-hidden="true"
@@ -128,9 +164,14 @@ export default function LanguageSelector({
               ) : (
                 <LanguageFlag locale={choice} />
               )}
-              <span className="tw-min-w-0 tw-flex-1 tw-break-words">
+              <bdi
+                dir={textDirection(
+                  choice === "auto" ? automaticLanguage : choice
+                )}
+                className="tw-min-w-0 tw-flex-1 tw-break-words"
+              >
                 {choice === "auto" ? automatic : autonyms[choice]}
-              </span>
+              </bdi>
               {load && choice === requested && (
                 <span
                   lang={getMessageLocale(locale, optionKey)}

@@ -6,7 +6,8 @@ import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import Link from "next/link";
 import Image from "next/image";
 import type { DropContentPresentation } from "@/components/waves/drops/dropContentPresentation";
-import { cicToType, formatNumberWithCommas } from "@/helpers/Helpers";
+import { cicToType } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { CICType } from "@/entities/IProfile";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
@@ -191,7 +192,7 @@ export const WaveSmallLeaderboardTopThreeDrop: React.FC<
                     ></path>
                   </svg>
                   <span className="tw-text-xs tw-font-medium">
-                    {formatNumberWithCommas(drop.rating)}
+                    {formatVoteNumber(locale, drop.rating)}
                   </span>
                   <DropVoteProgressing
                     current={drop.rating}

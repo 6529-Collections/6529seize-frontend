@@ -1,5 +1,8 @@
+import type { DelegationToastState } from "@/components/delegation/DelegationToast";
 import { DelegationCenterSection } from "@/types/enums";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { t } from "@/i18n/messages";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { type ComponentProps, type ReactNode } from "react";
 
 jest.mock("next/image", () => ({
@@ -27,7 +30,29 @@ jest.mock("@/components/delegation/NewDelegation", () => {
   };
 });
 jest.mock("@/components/delegation/NewSubDelegation", () => () => <div />);
-jest.mock("@/components/delegation/NewConsolidation", () => () => <div />);
+jest.mock("@/components/delegation/NewConsolidation", () => {
+  return function MockConsolidation({
+    onSetToast,
+  }: {
+    readonly onSetToast: (toast: DelegationToastState) => void;
+  }) {
+    return (
+      <>
+        {(["confirm_wallet", "submitted"] as const).map((status) => (
+          <button
+            type="button"
+            key={status}
+            onClick={() =>
+              onSetToast({ status, title: "Register Consolidation" })
+            }
+          >
+            {status}
+          </button>
+        ))}
+      </>
+    );
+  };
+});
 jest.mock("@/components/delegation/NewAssignPrimaryAddress", () => () => (
   <div />
 ));
@@ -114,6 +139,43 @@ describe("DelegationCenterMenu links", () => {
     mockIsSafeWallet = false;
     mockIsConnected = true;
     mockShowMoveNotice = false;
+  });
+
+  it("switches menu and disconnected wallet instructions in place", async () => {
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    mockIsConnected = false;
+    const { rerender } = render(<Menu {...props} />);
+    try {
+      act(() => setLanguagePreference("fr-FR"));
+      const nav = screen.getByRole("navigation", {
+        name: t("fr-FR", "safeCollecting.menuLabel"),
+      });
+      fireEvent.click(
+        within(nav).getByRole("button", {
+          name: t("fr-FR", "profileDisplay.headingWalletChecker"),
+        })
+      );
+      expect(props.setActiveSection).toHaveBeenCalledWith(
+        DelegationCenterSection.CHECKER
+      );
+      rerender(
+        <Menu
+          {...props}
+          section={DelegationCenterSection.REGISTER_DELEGATION}
+        />
+      );
+      expect(
+        screen.getByRole("heading", {
+          name: t("fr-FR", "delegationForms.connect.delegation.title"),
+        })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(t("fr-FR", "delegationForms.connect.delegation.body"))
+      ).toBeInTheDocument();
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("shows the NFTDelegation notice under a FAQ article's header, not above the menu", async () => {
@@ -273,6 +335,48 @@ describe("DelegationCenterMenu links", () => {
       screen.getByRole("textbox", { name: "Mock delegation address" })
     ).toHaveValue("");
   });
+
+  it.each([
+    ["submitted", "switch"],
+    ["confirm_wallet", "disconnect"],
+    ["submitted", "restore"],
+  ] as const)(
+    "retires a %s dialog when the wallet begins a %s",
+    async (status, transition) => {
+      const { default: Menu } =
+        await import("@/components/delegation/DelegationCenterMenu");
+      const form = () => (
+        <Menu
+          {...props}
+          section={DelegationCenterSection.REGISTER_CONSOLIDATION}
+        />
+      );
+      const { rerender } = render(form());
+      fireEvent.click(screen.getByRole("button", { name: status }));
+      const dialog = screen.getByRole("dialog", {
+        name: "Register Consolidation",
+      });
+      mockConnectedAddress = "0xABC";
+      rerender(form());
+      expect(dialog).toBeInTheDocument();
+
+      if (transition === "switch") mockConnectedAddress = "0xdef";
+      if (transition === "disconnect") mockIsConnected = false;
+      if (transition === "restore") mockWalletPending = true;
+      rerender(form());
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+      mockConnectedAddress = "0xabc";
+      mockIsConnected = true;
+      mockWalletPending = false;
+      rerender(form());
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "confirm_wallet" }));
+      expect(
+        screen.getByRole("dialog", { name: "Register Consolidation" })
+      ).toBeInTheDocument();
+    }
+  );
 
   it("keeps the guided consolidation flow mounted while signers switch wallets", async () => {
     const mod = await import("@/components/delegation/DelegationCenterMenu");

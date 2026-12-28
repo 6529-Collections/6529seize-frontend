@@ -1,6 +1,11 @@
 "use client";
+import "@/i18n/namespaces/delegation-forms";
 import "@/i18n/namespaces/profile-display";
 
+import {
+  delegationUseCaseLabel,
+  delegationCollectionLabel,
+} from "./delegation-labels";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useEnsResolution } from "@/hooks/useEnsResolution";
@@ -104,7 +109,7 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
   function validate(submittedAtMs?: number) {
     const newErrors: string[] = [];
     if (!delegationToAddress || !isValidEthAddress(delegationToAddress)) {
-      newErrors.push("Missing or invalid New Address");
+      newErrors.push(t(locale, "delegationForms.error.newAddress"));
     }
     const expiryError = showExpiryCalendar
       ? getDelegationExpiryError(
@@ -117,22 +122,22 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
       newErrors.push(expiryError);
     }
     if (showTokensInput && !delegationToken) {
-      newErrors.push("Missing or invalid Token ID");
+      newErrors.push(t(locale, "delegation.register.error.tokenId"));
     }
 
     return newErrors;
   }
 
-  let recordLabel = "Delegation";
+  let title = t(locale, "delegationForms.update.delegation");
   if (props.delegation.use_case === CONSOLIDATION_USE_CASE.use_case) {
-    recordLabel = "Consolidation";
+    title = t(locale, "delegationForms.update.consolidation");
   } else if (props.delegation.use_case === SUB_DELEGATION_USE_CASE.use_case) {
-    recordLabel = "Delegation Manager";
+    title = t(locale, "delegationForms.update.manager");
   }
 
   return (
     <DelegationFormShell
-      title={`Update ${recordLabel}`}
+      title={title}
       description={t(
         locale,
         "profileDisplay.descriptionReplaceDelegateDetails"
@@ -169,7 +174,10 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
             <DelegationFormInput
               aria-label={t(locale, "profileDisplay.labelCollection")}
               type="text"
-              value={`${props.collection.display}`}
+              value={delegationCollectionLabel(
+                locale,
+                props.collection.display
+              )}
               disabled
             />
           </DelegationFormField>
@@ -185,7 +193,10 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
               <DelegationFormInput
                 aria-label={t(locale, "profileDisplay.labelUseCase")}
                 type="text"
-                value={`#${props.delegation.use_case} - ${props.delegation.display}`}
+                value={t(locale, "delegation.register.useCase.option", {
+                  number: props.delegation.use_case,
+                  name: delegationUseCaseLabel(locale, props.delegation),
+                })}
                 disabled
               />
             </DelegationFormField>
@@ -222,7 +233,7 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
           <DelegationFormField span={8}>
             <DelegationFormInput
               aria-label={t(locale, "profileDisplay.labelNewDelegateAddress")}
-              placeholder="Delegate to - 0x... or ENS"
+              placeholder={t(locale, "delegationForms.update.placeholder")}
               type="text"
               value={delegationToInput}
               onChange={(e) => {

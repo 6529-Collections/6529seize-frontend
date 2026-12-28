@@ -7,6 +7,8 @@ import { ApiProfileClassification } from "@/generated/models/ApiProfileClassific
 import { ApiWaveCreditScope } from "@/generated/models/ApiWaveCreditScope";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import { DropSize } from "@/helpers/waves/drop.helpers";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { t } from "@/i18n/messages";
 import { commonApiPost } from "@/services/api/common-api";
 import { act, renderHook } from "@testing-library/react";
 
@@ -206,6 +208,28 @@ describe("useDropLinkPreviewToggleControl", () => {
       );
       expect(result.current?.canToggle).toBe(true);
     });
+  });
+
+  it("follows the language and the current visibility without changing previews", () => {
+    const view = renderHook(
+      (hidden: boolean) => useDropLinkPreviewToggleControl(createDrop(hidden)),
+      { initialProps: false }
+    );
+    try {
+      expect(view.result.current?.label).toBe("Hide link previews");
+      act(() => saveLanguagePreference("de-DE"));
+      expect(view.result.current?.label).toBe(
+        t("de-DE", "waves.dropControls.dropActions.hideLinkPreviews")
+      );
+      view.rerender(true);
+      expect(view.result.current?.label).toBe(
+        t("de-DE", "waves.dropControls.dropActions.showLinkPreviews")
+      );
+      expect(mockedCommonApiPost).not.toHaveBeenCalled();
+    } finally {
+      view.unmount();
+      saveLanguagePreference(null);
+    }
   });
 
   it("posts desired state and reconciles optimistic state from response", async () => {

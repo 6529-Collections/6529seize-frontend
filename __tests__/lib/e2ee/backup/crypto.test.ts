@@ -17,6 +17,8 @@ import {
 import { BackupError } from "@/lib/e2ee/backup/errors";
 import { startE2eeBackup } from "@/lib/e2ee/backup";
 import {
+  type BackupGroupRecord,
+  type BackupSegment,
   decodeSegment,
   mergeSegments,
   packSegments,
@@ -255,6 +257,36 @@ describe("E2EE backup envelope and chunks", () => {
       utf8Encode(JSON.stringify({ v: 2, groups: [{}], messages: [{ id: 1 }] }))
     );
     expect(bad).toMatchObject({ groups: [], messages: [] });
+  });
+
+  it("keeps the latest activity when a stale or older client backs up later", () => {
+    const segment = (
+      epoch: number,
+      lastActivityAt?: number
+    ): BackupSegment => ({
+      v: 2,
+      at: epoch,
+      groups: [{ g: "g", epoch, lastActivityAt } as BackupGroupRecord],
+      messages: [],
+    });
+    const segments = [segment(1, 50), segment(2, 20), segment(3)];
+    expect(mergeSegments(segments).groups[0]).toMatchObject({
+      epoch: 3,
+      lastActivityAt: 50,
+    });
+    expect(
+      mergeSegments([...segments, segment(4, 60)]).groups[0]?.lastActivityAt
+    ).toBe(60);
+    for (const invalid of [1e17, 100.5, 8_640_000_000_000_001]) {
+      const bad = segment(5, invalid);
+      expect(mergeSegments([bad]).groups[0]?.lastActivityAt).toBeUndefined();
+      expect(mergeSegments([...segments, bad]).groups[0]?.lastActivityAt).toBe(
+        50
+      );
+      expect(mergeSegments([bad, ...segments]).groups[0]?.lastActivityAt).toBe(
+        50
+      );
+    }
   });
 
   it("carries read positions; the highest per chat wins on merge (P60 §5)", () => {

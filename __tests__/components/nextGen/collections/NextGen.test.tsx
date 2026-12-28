@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import NextGen, {
   DistributionLink,
 } from "@/components/nextGen/collections/NextGen";
@@ -43,6 +44,40 @@ const collection: any = {
 };
 
 describe("NextGen component", () => {
+  it.each([
+    [
+      "en-US",
+      "NextGen is an on-chain generative art NFT contract. It is also a tool to support the ambitious aspirations of the 6529 community in the areas of art experimentation and decentralized social organization.",
+    ],
+    [
+      "en-GB",
+      "NextGen is an on-chain generative art NFT contract. It is also a tool to support the ambitious aspirations of the 6529 community in the areas of art experimentation and decentralised social organisation.",
+    ],
+  ] as const)(
+    "uses %s spelling only in the NextGen summary",
+    (locale, summary) => {
+      render(
+        <RouteLanguageContext.Provider value={locale}>
+          <NextGen
+            collection={{
+              ...collection,
+              name: "Network Organization",
+              artist: "Decentralized",
+            }}
+            setView={jest.fn()}
+          />
+        </RouteLanguageContext.Provider>
+      );
+      expect(screen.getByText(summary, { exact: true })).toBeVisible();
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Network Organization" })
+      ).toBeVisible();
+      expect(
+        screen.getByRole("link", { name: "by Decentralized" })
+      ).toHaveAttribute("href", "/0x1");
+    }
+  );
+
   it("calls setView when Learn More clicked", async () => {
     window.scrollTo = jest.fn();
     const setView = jest.fn();

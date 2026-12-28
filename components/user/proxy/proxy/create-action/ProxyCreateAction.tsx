@@ -82,8 +82,8 @@ export default function ProxyCreateAction({
     onError: (error) => {
       setToast({
         type: "error",
-        title: "Couldn't create this proxy action.",
-        description: "Please try again.",
+        title: t(locale, "profileProxy.createActionFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     },

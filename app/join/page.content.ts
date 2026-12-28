@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/join-6529";
 import type { MessageKey } from "@/i18n/messages";
 
 export type Join6529MessageKey = Extract<MessageKey, `join6529.${string}`>;

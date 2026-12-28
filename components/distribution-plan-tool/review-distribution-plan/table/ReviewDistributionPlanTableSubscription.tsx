@@ -1,4 +1,6 @@
 "use client";
+import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/distribution-plan-actions";
 import { ApiDropForgeJobStatusEnum as JobStatus } from "@/generated/models/ApiDropForgeJob";
 import { useContext, useState } from "react";
 import type { AllowlistDescription } from "@/components/allowlist-tool/allowlist-tool.types";
@@ -185,7 +187,9 @@ function ManualSubscriptionLinks({
   const { setToast } = useContext(AuthContext);
   const [downloading, setDownloading] = useState(false);
   const isPublic = phase.phaseId === PUBLIC_SUBSCRIPTIONS_PHASE_ID;
-  const label = isPublic ? "Public Subscriptions" : "Subscription Lists";
+  const label = isPublic
+    ? t(uiLocale, "distributionPlanActions.publicSubscriptions")
+    : t(uiLocale, "distributionPlanActions.subscriptionLists");
   const contract = MEMES_CONTRACT;
 
   const handleDownload = async () => {
@@ -196,7 +200,8 @@ function ManualSubscriptionLinks({
         tokenId,
         plan.id,
         isPublic ? "public" : phase.id,
-        isPublic ? "public" : phase.name
+        isPublic ? "public" : phase.name,
+        uiLocale
       );
       setToast({
         type: downloadResponse.success ? "success" : "error",
@@ -238,7 +243,8 @@ const download = async (
   tokenId: string,
   planId: string,
   phaseId: string,
-  phaseName: string
+  phaseName: string,
+  locale: SupportedLocale
 ) => {
   return await commonApiFetch<SubscriptionResult>({
     endpoint: `subscriptions/allowlists/${contract}/${tokenId}/${planId}/${phaseId}`,
@@ -247,13 +253,15 @@ const download = async (
       processResults(phaseName, response);
       return {
         success: true,
-        message: "Subscription lists downloaded.",
+        message: t(locale, "distributionPlanActions.listsDownloaded"),
       };
     })
     .catch((error) => {
       return {
         success: false,
-        message: getToastErrorDetails(error) ?? "Download failed.",
+        message:
+          getToastErrorDetails(error) ??
+          t(locale, "distributionPlanActions.downloadFailed"),
       };
     });
 };

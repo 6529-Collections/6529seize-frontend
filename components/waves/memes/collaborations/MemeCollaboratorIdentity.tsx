@@ -18,9 +18,11 @@ import { getIdentityQueryOptions } from "@/services/api/identity-query";
 export function MemeCollaboratorIdentity({
   collaborator,
   size,
+  dense = false,
 }: {
   readonly collaborator: ApiMemeCollaboratorProfile;
   readonly size: "default" | "compact";
+  readonly dense?: boolean;
 }) {
   const tooltipId = useId();
   // Share the normal profile query cache across cards and details.
@@ -38,16 +40,19 @@ export function MemeCollaboratorIdentity({
   if (typeof liveHandle === "string" && liveHandle.length > 0)
     handle = liveHandle;
   const compact = size === "compact";
+  const avatarSize = compact ? ProfileBadgeSize.SMALL : ProfileBadgeSize.MEDIUM;
   return (
-    <div className="tw-flex tw-min-w-0 tw-max-w-full tw-flex-wrap tw-items-center tw-gap-2">
+    <div
+      className={`tw-flex tw-min-w-0 tw-max-w-full tw-flex-wrap tw-items-center ${dense ? "tw-gap-1.5" : "tw-gap-2"}`}
+    >
       <Link
         href={`/${encodeURIComponent(handle)}`}
         onClick={(event) => event.stopPropagation()}
-        className="tw-flex tw-min-w-0 tw-max-w-full tw-items-center tw-gap-2.5 tw-rounded-lg tw-text-iron-50 tw-no-underline hover:tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+        className={`tw-flex tw-min-w-0 tw-max-w-full tw-items-center tw-no-underline hover:tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${dense ? "tw-gap-1.5 tw-rounded tw-text-white" : "tw-gap-2.5 tw-rounded-lg tw-text-iron-50"}`}
       >
         <ProfileAvatar
           pfpUrl={profile?.pfp ?? collaborator.pfp}
-          size={compact ? ProfileBadgeSize.SMALL : ProfileBadgeSize.MEDIUM}
+          size={dense ? "extra-small" : avatarSize}
           alt=""
         />
         <UserProfileTooltipWrapper user={handle}>
@@ -68,11 +73,13 @@ export function MemeCollaboratorIdentity({
         <>
           <UserCICAndLevel
             level={profile.level}
-            size={UserCICAndLevelSize.SMALL}
+            size={
+              dense ? UserCICAndLevelSize.COMPACT : UserCICAndLevelSize.SMALL
+            }
           />
           <DropAuthorBadges
             profile={profile}
-            size={size}
+            size={dense ? "compact" : size}
             tooltipIdPrefix={`collaborator-${tooltipId}`}
           />
         </>

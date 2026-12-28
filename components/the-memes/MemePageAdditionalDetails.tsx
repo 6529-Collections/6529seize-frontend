@@ -2,6 +2,8 @@
 
 import Download, { type DownloadLabels } from "@/components/download/Download";
 import { publicEnv } from "@/config/env";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import {
   normalizeDecentralizedMediaUrl,
@@ -110,6 +112,7 @@ export function ArweaveLinkRow({
   readonly compactMobile?: boolean;
   readonly row: AdditionalDetailsMediaRow;
 }) {
+  const locale = useBrowserLocale();
   const safeExternalUrl = getSafeExternalUrl(row.url);
   const safeDownloadUrl = getSafeDownloadUrl(row.url);
 
@@ -139,7 +142,7 @@ export function ArweaveLinkRow({
           {row.url}
         </span>
       )}
-      <div className="tw-flex tw-w-full tw-items-center tw-justify-start tw-gap-4 md:tw-w-auto md:tw-justify-end">
+      <div className="tw-flex tw-w-full tw-flex-wrap tw-items-center tw-justify-start tw-gap-4 md:tw-w-auto md:tw-justify-end">
         {row.downloadName && safeDownloadUrl && (
           <Download
             href={safeDownloadUrl}
@@ -156,10 +159,13 @@ export function ArweaveLinkRow({
             target="_blank"
             rel="noopener noreferrer"
             aria-label={row.openLabel}
-            className="tw-flex tw-min-h-6 tw-items-center tw-gap-1.5 tw-text-xs tw-font-medium tw-text-iron-500 tw-no-underline tw-transition-colors tw-duration-300 desktop-hover:hover:tw-text-iron-100"
+            className="tw-flex tw-min-h-6 tw-min-w-0 tw-items-center tw-gap-1.5 tw-break-words tw-rounded-sm tw-text-xs tw-font-medium tw-text-iron-400 tw-no-underline tw-transition-colors tw-duration-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-text-iron-100 motion-reduce:tw-transition-none"
           >
-            {row.openText ?? "Open"}
-            <ArrowTopRightOnSquareIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />
+            {row.openText ?? t(locale, "common.open")}
+            <ArrowTopRightOnSquareIcon
+              aria-hidden="true"
+              className="tw-h-4 tw-w-4 tw-flex-shrink-0"
+            />
           </Link>
         )}
       </div>

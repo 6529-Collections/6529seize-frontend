@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ApiWaveCreditScope } from "@/generated/models/ApiWaveCreditScope";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
@@ -22,6 +22,8 @@ import TimeWeightedVoting from "./TimeWeightedVoting";
 import type { TimeWeightedVotingConfig } from "./types";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import type { MessageLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-creation-settings";
 import CreateWaveAdvancedSection from "../utils/CreateWaveAdvancedSection";
 import CreateWaveStepHeader from "../utils/CreateWaveStepHeader";
 import { DECISION_EDITOR_MOBILE_STYLES } from "../utils/createWaveFormStyles";
@@ -35,12 +37,6 @@ const VOTING_TYPES_ORDER: Record<ApiWaveCreditType, number | undefined> = {
   [ApiWaveCreditType.Xtdh]: undefined,
 };
 
-const TIME_WEIGHTED_DURATION_ERROR =
-  "This interval is longer than the wave duration. Choose a shorter interval, extend the wave end date, or clear the end date.";
-const APPROVAL_THRESHOLD_TIME_INVALID_ERROR =
-  "Enter a whole number greater than 0, or leave blank for immediate approval.";
-const APPROVAL_THRESHOLD_TIME_DURATION_ERROR =
-  "This time is longer than the wave duration. Choose a shorter time, extend the wave end date, or clear the end date.";
 const DEFAULT_APPROVAL_THRESHOLD_TIME_MS = 60 * 1000;
 
 const ADVANCED_VOTING_ERRORS = new Set<CREATE_WAVE_VALIDATION_ERROR>([
@@ -64,15 +60,19 @@ const CHAIN_VOTING_TYPES: ReadonlySet<ApiWaveCreditType> = new Set([
   ApiWaveCreditType.Rep,
 ]);
 
-const getCreateWaveVotingLabel = (votingType: ApiWaveCreditType): string => {
+const getCreateWaveVotingLabel = (
+  locale: MessageLocale,
+  votingType: ApiWaveCreditType
+): string => {
   if (votingType === ApiWaveCreditType.CardSetTdh) {
-    return "Memes TDH";
+    return t(locale, "waveCreationSettings.voting.memesTdh");
   }
 
   return WAVE_VOTING_LABELS[votingType];
 };
 
 const getApprovalThresholdTimeErrorMessage = (
+  locale: MessageLocale,
   errors: CREATE_WAVE_VALIDATION_ERROR[]
 ): string | undefined => {
   if (
@@ -80,7 +80,7 @@ const getApprovalThresholdTimeErrorMessage = (
       CREATE_WAVE_VALIDATION_ERROR.APPROVAL_THRESHOLD_TIME_EXCEEDS_WAVE_DURATION
     )
   ) {
-    return APPROVAL_THRESHOLD_TIME_DURATION_ERROR;
+    return t(locale, "waveCreationSettings.voting.approvalDuration");
   }
 
   if (
@@ -88,7 +88,7 @@ const getApprovalThresholdTimeErrorMessage = (
       CREATE_WAVE_VALIDATION_ERROR.APPROVAL_THRESHOLD_TIME_INVALID
     )
   ) {
-    return APPROVAL_THRESHOLD_TIME_INVALID_ERROR;
+    return t(locale, "waveCreationSettings.voting.approvalInvalid");
   }
 
   return undefined;
@@ -104,9 +104,9 @@ function CreditScopePreview({
   const accentClass = isSelected ? "tw-bg-primary-400/80" : "tw-bg-iron-650";
   const connectorClass = isSelected ? "tw-bg-primary-500/30" : "tw-bg-iron-700";
   const sharedConnectorClasses = [
-    "-tw-right-1.5 tw-left-1/2 sm:-tw-right-2",
-    "-tw-right-1.5 tw-left-0 sm:-tw-right-2",
-    "tw-left-0 tw-right-1/2",
+    "-tw-end-1.5 tw-start-1/2 sm:-tw-end-2",
+    "-tw-end-1.5 tw-start-0 sm:-tw-end-2",
+    "tw-end-1/2 tw-start-0",
   ] as const;
   const creditPool = (
     <span className="tw-flex tw-h-3 tw-w-9 tw-items-center tw-gap-0.5 tw-rounded-full tw-bg-iron-800 tw-px-1">
@@ -210,7 +210,7 @@ function CreateWaveCreditScopeSelect({
   return (
     <fieldset className="tw-mt-6 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/5 tw-px-0 tw-pb-0 tw-pt-6">
       <legend
-        className={`tw-mb-3 tw-mt-0 tw-block tw-pr-4 tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-100 ${DECISION_EDITOR_MOBILE_STYLES.heading}`}
+        className={`tw-mb-3 tw-mt-0 tw-block tw-pe-4 tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-100 ${DECISION_EDITOR_MOBILE_STYLES.heading}`}
       >
         {t(locale, "waves.create.voting.scope.legend")}
       </legend>
@@ -219,10 +219,11 @@ function CreateWaveCreditScopeSelect({
       >
         {creditScopeOptions.map((option) => {
           const isSelected = creditScope === option.scope;
+          const optionId = `create-wave-credit-scope-${option.scope}`;
           return (
             <label
               key={option.scope}
-              className={`tw-group tw-min-w-0 tw-cursor-pointer tw-rounded-xl tw-border tw-border-solid tw-p-2 tw-transition tw-duration-300 tw-ease-out focus-within:tw-ring-2 focus-within:tw-ring-inset focus-within:tw-ring-primary-400 sm:tw-p-3 ${
+              className={`tw-group tw-min-w-0 tw-cursor-pointer tw-rounded-xl tw-border tw-border-solid tw-p-2 tw-transition tw-duration-300 tw-ease-out focus-within:tw-ring-2 focus-within:tw-ring-inset focus-within:tw-ring-primary-400 motion-reduce:tw-transition-none sm:tw-p-3 ${
                 isSelected
                   ? "tw-border-primary-500/60 tw-bg-iron-900 tw-shadow-inner"
                   : "tw-border-white/5 tw-bg-iron-900/60 hover:tw-border-white/10 hover:tw-bg-iron-900"
@@ -236,24 +237,25 @@ function CreateWaveCreditScopeSelect({
                 className={`tw-flex tw-items-start tw-gap-2 sm:tw-gap-3 ${DECISION_EDITOR_MOBILE_STYLES.optionContent}`}
               >
                 <input
-                  id={`create-wave-credit-scope-${option.scope}`}
+                  id={optionId}
                   type="radio"
                   name="create-wave-credit-scope"
                   checked={isSelected}
-                  aria-label={option.label}
+                  aria-labelledby={`${optionId}-label`}
+                  aria-describedby={`${optionId}-description`}
                   onChange={() => onCreditScopeChange(option.scope)}
                   className="tw-peer tw-sr-only"
                 />
                 <span
                   aria-hidden="true"
-                  className={`tw-mt-0.5 tw-flex tw-size-4 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-transition tw-duration-300 tw-ease-out ${
+                  className={`tw-mt-0.5 tw-flex tw-size-4 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-transition tw-duration-300 tw-ease-out motion-reduce:tw-transition-none ${
                     isSelected
                       ? "tw-border-primary-400 tw-bg-primary-500/10"
                       : "tw-border-iron-600 tw-bg-transparent group-hover:tw-border-iron-500"
                   } ${DECISION_EDITOR_MOBILE_STYLES.optionRadio}`}
                 >
                   <span
-                    className={`tw-size-2 tw-rounded-full tw-bg-primary-400 tw-transition tw-duration-200 ${
+                    className={`tw-size-2 tw-rounded-full tw-bg-primary-400 tw-transition tw-duration-200 motion-reduce:tw-transition-none ${
                       isSelected ? "tw-scale-100" : "tw-scale-0"
                     }`}
                   />
@@ -262,6 +264,7 @@ function CreateWaveCreditScopeSelect({
                   className={`tw-min-w-0 tw-whitespace-normal ${DECISION_EDITOR_MOBILE_STYLES.optionText}`}
                 >
                   <span
+                    id={`${optionId}-label`}
                     className={`tw-flex tw-min-h-4 tw-items-center tw-text-sm tw-font-semibold ${
                       isSelected
                         ? "tw-text-white"
@@ -271,6 +274,7 @@ function CreateWaveCreditScopeSelect({
                     {option.label}
                   </span>
                   <span
+                    id={`${optionId}-description`}
                     className={`tw-mt-1 tw-block tw-min-h-8 tw-text-xs tw-font-normal tw-leading-4 ${
                       isSelected ? "tw-text-iron-300" : "tw-text-iron-400"
                     } ${DECISION_EDITOR_MOBILE_STYLES.helper}`}
@@ -351,6 +355,7 @@ export default function CreateWaveVoting({
   readonly onTimeWeightedChange: (config: TimeWeightedVotingConfig) => void;
 }) {
   const locale = useBrowserLocale();
+  const titleId = useId();
   const [approvalHoldModeOverride, setApprovalHoldModeOverride] =
     useState<CreateWaveApprovalHoldMode | null>(null);
 
@@ -361,13 +366,13 @@ export default function CreateWaveVoting({
   const timeWeightedErrorMessage = errors.includes(
     CREATE_WAVE_VALIDATION_ERROR.TIME_WEIGHTED_VOTING_INTERVAL_EXCEEDS_WAVE_DURATION
   )
-    ? TIME_WEIGHTED_DURATION_ERROR
+    ? t(locale, "waveCreationSettings.voting.intervalDuration")
     : undefined;
   const approvalThresholdError = errors.includes(
     CREATE_WAVE_VALIDATION_ERROR.APPROVAL_THRESHOLD_REQUIRED
   );
   const approvalThresholdTimeErrorMessage =
-    getApprovalThresholdTimeErrorMessage(errors);
+    getApprovalThresholdTimeErrorMessage(locale, errors);
   const showVotingSettings = waveType !== ApiWaveType.Chat;
   const hasAdvancedError = errors.some((error) =>
     ADVANCED_VOTING_ERRORS.has(error)
@@ -407,6 +412,7 @@ export default function CreateWaveVoting({
   return (
     <div>
       <CreateWaveStepHeader
+        titleId={titleId}
         title={t(
           locale,
           waveType === ApiWaveType.Chat
@@ -424,6 +430,7 @@ export default function CreateWaveVoting({
       )}
       <fieldset
         disabled={lockVotingCredits}
+        aria-labelledby={titleId}
         aria-describedby={
           lockVotingCredits ? "create-wave-voting-credits-locked" : undefined
         }
@@ -444,7 +451,7 @@ export default function CreateWaveVoting({
                 disabled={false}
                 variant="subtle"
                 name="create-wave-credit-type"
-                ariaLabel={getCreateWaveVotingLabel(votingType)}
+                ariaLabel={getCreateWaveVotingLabel(locale, votingType)}
                 onChange={onTypeChange}
               >
                 <span
@@ -454,7 +461,7 @@ export default function CreateWaveVoting({
                       : "tw-text-iron-300 group-hover:tw-text-white"
                   } ${DECISION_EDITOR_MOBILE_STYLES.optionTitle}`}
                 >
-                  {getCreateWaveVotingLabel(votingType)}
+                  {getCreateWaveVotingLabel(locale, votingType)}
                 </span>
               </CommonBorderedRadioButton>
             ))}

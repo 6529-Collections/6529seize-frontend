@@ -70,6 +70,7 @@ export default function UserPageProfileWaveContent({
     refetch: refetchDrops,
   } = order;
   const state = resolveProfileCurationViewState({
+    locale,
     areCurationsError,
     areCurationsLoading,
     canManageOwnOfficialWave,

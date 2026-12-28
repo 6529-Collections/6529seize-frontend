@@ -9,6 +9,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/collection-controls";
 import { AuthContext } from "../auth/Auth";
 import { useSeizeConnectContext } from "../auth/SeizeConnectContext";
 import RecipientSelector from "../common/RecipientSelector";
@@ -119,8 +120,8 @@ export default function ManifoldMintingConnect(
           selectedWallet={selectedFrenWallet}
           onProfileSelect={setSelectedFrenProfile}
           onWalletSelect={setSelectedFrenWallet}
-          label="Mint For"
-          placeholder="Search by handle, ens or wallet"
+          label={t(locale, "collectionControls.mint.recipient")}
+          placeholder={t(locale, "collectionControls.mint.search")}
         />
       </div>
     );
@@ -140,7 +141,7 @@ export default function ManifoldMintingConnect(
           onProfileSelect={noopProfileSelection}
           onWalletSelect={setSelectedMintForMeWallet}
           showLabel={false}
-          label="Choose destination wallet"
+          label={t(locale, "collectionControls.mint.destination")}
           allowProfileChange={false}
           disableSingleWalletSelection={true}
           showSelectedProfileCard={false}

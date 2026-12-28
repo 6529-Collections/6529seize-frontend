@@ -48,7 +48,10 @@ export function NftTokenList({
               label: t(locale, "common.remove"),
               onClick: onRemove,
               getAriaLabel: (tokenLabel: string) =>
-                `Remove token ${tokenLabel}`,
+                t(locale, "tokenPicker.removeToken", {
+                  remove: t(locale, "common.remove"),
+                  token: tokenLabel,
+                }),
               className: isFlat
                 ? "tw-h-9 tw-rounded-lg tw-border-white/10 tw-px-3 tw-text-xs tw-font-semibold"
                 : undefined,

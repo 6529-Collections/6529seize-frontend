@@ -10,6 +10,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import AuthorBadgeButton, {
   type AuthorBadgeSize,
@@ -23,7 +24,26 @@ import useDeviceInfo from "@/hooks/useDeviceInfo";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import { SIDEBAR_MOBILE_BREAKPOINT } from "@/constants/sidebar";
 import type { CurationPreviewHoverLayout } from "./curation-preview/types";
-import { CurationWavePreviewCard } from "./CurationWavePreviewCard";
+
+function PreviewLoading() {
+  const locale = useBrowserLocale();
+  return (
+    <output
+      lang={locale}
+      className="tw-block tw-p-4 tw-text-sm tw-text-iron-300"
+    >
+      {t(locale, "waves.loadingWaves")}
+    </output>
+  );
+}
+
+const CurationWavePreviewCard = dynamic(
+  () =>
+    import("./CurationWavePreviewCard").then(
+      (mod) => mod.CurationWavePreviewCard
+    ),
+  { loading: PreviewLoading }
+);
 
 interface CurationWaveBadgeProps {
   readonly waveId: string;

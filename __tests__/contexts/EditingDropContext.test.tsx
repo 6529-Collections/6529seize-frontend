@@ -2,7 +2,13 @@ import {
   EditingDropProvider,
   useEditingDrop,
 } from "@/contexts/EditingDropContext";
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from "@testing-library/react";
 
 function EditingDropHarness() {
   const { editingDropId, setEditingDropId } = useEditingDrop();
@@ -20,6 +26,22 @@ function EditingDropHarness() {
 }
 
 describe("EditingDropContext", () => {
+  it("only closes the session that saved, even after reopening the same drop", () => {
+    const { result } = renderHook(useEditingDrop, {
+      wrapper: EditingDropProvider,
+    });
+    act(() => result.current.setEditingDropId("drop-1"));
+    const finishFirst = result.current.finishEditingDrop;
+    act(() => result.current.setEditingDropId("drop-2"));
+    act(() => finishFirst());
+    expect(result.current.editingDropId).toBe("drop-2");
+    act(() => result.current.setEditingDropId("drop-1"));
+    act(() => finishFirst());
+    expect(result.current.editingDropId).toBe("drop-1");
+    act(() => result.current.finishEditingDrop());
+    expect(result.current.editingDropId).toBeNull();
+  });
+
   it("starts with no editing drop", () => {
     render(
       <EditingDropProvider>

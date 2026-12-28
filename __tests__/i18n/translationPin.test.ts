@@ -4,6 +4,7 @@ import path from "node:path";
 import { getLocaleDictionary } from "@/i18n/localeDictionaries";
 import { MESSAGE_LOCALES } from "@/i18n/locales";
 import { EN_US_MESSAGES } from "@/i18n/messages/en-US.complete";
+import { searchTimeZones } from "@/lib/display-time-zone/timeZoneSearch";
 
 type Text = Readonly<Record<string, string>>;
 type Registry = Readonly<Record<string, Text>>;
@@ -28,12 +29,22 @@ const pin = JSON.parse(
   fs.readFileSync(path.join(folder, "translation-lock.json"), "utf8")
 ) as { revision: string };
 
-it("serves the pinned US, UK and ten translated dictionaries without an external checkout", () => {
+it("serves the pinned dictionaries for every language without an external checkout", () => {
   const registry: Record<string, Text> = {};
   for (const locale of MESSAGE_LOCALES) {
     const messages =
       locale === "en-US" ? EN_US_MESSAGES : getLocaleDictionary(locale);
     if (!messages) throw new Error("Missing dictionary " + locale);
+    if (locale !== "en-GB") {
+      for (const key of [
+        "languageNotice.title",
+        "languageNotice.warning",
+        "languageNotice.english",
+      ] as const) {
+        expect(messages[key]).toEqual(expect.any(String));
+        expect(messages[key]?.trim()).toBeTruthy();
+      }
+    }
     registry[locale] = messages;
   }
   expect(
@@ -41,10 +52,13 @@ it("serves the pinned US, UK and ten translated dictionaries without an external
   ).toEqual(pin);
 });
 
-it("uses the corrected French zone prompt and preserves its interpolation", () => {
+it("preserves the French prompt placeholder and suggests searchable time zones", () => {
+  const zones = ["Europe/Lisbon"];
+  expect(searchTimeZones("Lisbon", zones)).toEqual(zones);
+  expect(searchTimeZones("Europe/Lisbon", zones)).toEqual(zones);
   const french = getLocaleDictionary("fr-FR");
   expect(french?.["displayTimeZone.search.empty"]).toBe(
-    "Aucun fuseau ne correspond à «\u00a0{query}\u00a0». Essayez une ville comme Lisbonne ou un fuseau comme Europe/Lisbon."
+    "Aucun fuseau ne correspond à « {query} ». Essayez le nom anglais d’une ville, comme Lisbon, ou un fuseau, comme Europe/Lisbon."
   );
 });
 
@@ -68,6 +82,14 @@ it("keeps UK overrides separate and checks placeholder names and counts", () => 
     expect(() =>
       checkLocale(source, "en-GB", { "a.message": value })
     ).toThrow();
+  }
+});
+
+it("rejects untranslated IDs and invisible or damaged text even with a fresh pin", () => {
+  for (const value of ["a.message", "\u200B", "Envoy\uFFFD"]) {
+    expect(() =>
+      checkLocale({ "a.message": "Sent" }, "fr-FR", { "a.message": value })
+    ).toThrow(/a\.message/);
   }
 });
 

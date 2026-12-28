@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { E2eeDmHistory } from "@/components/e2ee/conversation/E2eeDmHistory";
+import { MESSAGE_LOCALES, type MessageLocale } from "@/i18n/locales";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import {
   ALICE_ID,
   conversation,
@@ -9,6 +11,10 @@ import {
 } from "./fakeE2eeEngine";
 
 const mockPush = jest.fn();
+let mockLocale: MessageLocale = "en-US";
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => mockLocale,
+}));
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 const dm = (g: string, status: "active" | "left") =>
   conversation({
@@ -22,7 +28,35 @@ const dm = (g: string, status: "active" | "left") =>
         : [],
   });
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  mockLocale = "en-US";
+  jest.clearAllMocks();
+});
+
+it.each(MESSAGE_LOCALES)(
+  "labels both undated histories in %s",
+  async (locale) => {
+    mockLocale = locale;
+    await loadLocaleMessages(locale);
+    const old = { ...dm("old", "left"), updatedAt: 0 };
+    const current = { ...dm("current", "active"), updatedAt: 0 };
+    render(
+      <E2eeDmHistory
+        conversation={old}
+        conversations={[old, current]}
+        selfProfileId={SELF_ID}
+        engine={createFakeE2eeEngine()}
+      />
+    );
+    const options = screen.getAllByRole("option");
+    expect(options).toHaveLength(2);
+    for (const option of options) {
+      expect(option).toHaveTextContent(t(locale, "common.unavailable"));
+      expect(option).not.toHaveTextContent(/1970|1969|\{date\}/);
+    }
+    expect(options[0]!.textContent).not.toBe(options[1]!.textContent);
+  }
+);
 
 it("keeps an old deep link readable and offers the current chat without creating another", () => {
   const old = dm("old", "left");

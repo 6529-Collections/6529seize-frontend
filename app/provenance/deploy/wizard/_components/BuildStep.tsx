@@ -1,6 +1,8 @@
 "use client";
 
 import "@/i18n/namespaces/provenance-wizard";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useId } from "react";
 import type { Address, Hex } from "viem";
 import { REGISTRY_RELEASE, RELEASE_LINKS } from "@/lib/provenance-deploy/build";
@@ -16,7 +18,6 @@ import {
   CommandBlock,
   Message,
   StepCard,
-  tr,
   ValueRow,
   type Async,
   type StepState,
@@ -58,6 +59,7 @@ function SecondCheck({
   onSecondAck: (value: boolean) => void;
   onSecondWho: (text: string) => void;
 }>) {
+  const locale = useBrowserLocale();
   const id = useId();
   return (
     <section
@@ -65,16 +67,16 @@ function SecondCheck({
       className="tw-flex tw-flex-col tw-gap-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-4"
     >
       <h3 id={`${id}-second`} className={H3}>
-        {tr("provenance.wizard.second.heading")}
+        {t(locale, "provenance.wizard.second.heading")}
       </h3>
-      <p className={SMALL}>{tr("provenance.wizard.second.body")}</p>
-      <p className={SMALL}>{tr("provenance.wizard.second.needs")}</p>
+      <p className={SMALL}>{t(locale, "provenance.wizard.second.body")}</p>
+      <p className={SMALL}>{t(locale, "provenance.wizard.second.needs")}</p>
       <CommandBlock
-        label={tr("provenance.wizard.second.commands")}
+        label={t(locale, "provenance.wizard.second.commands")}
         lines={recomputeCommands(owner, salt)}
       />
       {testnet ? (
-        <p className={HINT}>{tr("provenance.wizard.second.optional")}</p>
+        <p className={HINT}>{t(locale, "provenance.wizard.second.optional")}</p>
       ) : null}
       <label className="tw-flex tw-items-start tw-gap-3 tw-text-sm tw-text-iron-100">
         <input
@@ -83,12 +85,12 @@ function SecondCheck({
           checked={secondAck}
           onChange={(event) => onSecondAck(event.target.checked)}
         />
-        {tr("provenance.wizard.second.ack")}
+        {t(locale, "provenance.wizard.second.ack")}
       </label>
       {secondAck ? (
         <div className="tw-flex tw-flex-col tw-gap-1">
           <label htmlFor={`${id}-who`} className={LABEL}>
-            {tr("provenance.wizard.second.who")}
+            {t(locale, "provenance.wizard.second.who")}
           </label>
           <input
             id={`${id}-who`}
@@ -100,7 +102,7 @@ function SecondCheck({
             aria-describedby={`${id}-who-hint`}
           />
           <p id={`${id}-who-hint`} className={HINT}>
-            {tr("provenance.wizard.second.whoHint")}
+            {t(locale, "provenance.wizard.second.whoHint")}
           </p>
         </div>
       ) : null}
@@ -133,13 +135,15 @@ export default function BuildStep({
   onSecondAck: (value: boolean) => void;
   onSecondWho: (text: string) => void;
 }>) {
+  const locale = useBrowserLocale();
   const matches =
     code.status === "done" &&
     code.value.hash.toLowerCase() ===
       REGISTRY_RELEASE.creationCodeHash.toLowerCase();
   const verdict = (ok: boolean) => ({
     ok,
-    text: tr(
+    text: t(
+      locale,
       ok ? "provenance.wizard.build.matches" : "provenance.wizard.build.differs"
     ),
   });
@@ -147,16 +151,18 @@ export default function BuildStep({
     <StepCard
       id="build"
       number={5}
-      heading={tr("provenance.wizard.build.heading")}
+      heading={t(locale, "provenance.wizard.build.heading")}
       state={state}
     >
       <p className={SMALL}>
-        {tr("provenance.wizard.build.body", { tag: REGISTRY_RELEASE.tag })}
+        {t(locale, "provenance.wizard.build.body", {
+          tag: REGISTRY_RELEASE.tag,
+        })}
       </p>
       <div aria-live="polite">
         {code.status === "busy" ? (
           <Message tone="notice">
-            {tr("provenance.wizard.build.loading")}
+            {t(locale, "provenance.wizard.build.loading")}
           </Message>
         ) : null}
         {code.status === "error" ? (
@@ -164,7 +170,8 @@ export default function BuildStep({
         ) : null}
         {code.status === "done" ? (
           <Message tone={matches ? "success" : "stop"}>
-            {tr(
+            {t(
+              locale,
               matches
                 ? "provenance.wizard.build.ok"
                 : "provenance.wizard.build.mismatch",
@@ -175,30 +182,30 @@ export default function BuildStep({
       </div>
       <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-2">
         <ValueRow
-          label={tr("provenance.wizard.build.release")}
+          label={t(locale, "provenance.wizard.build.release")}
           value={`${REGISTRY_RELEASE.tag} · ${REGISTRY_RELEASE.commit}`}
         />
         {code.status === "done" ? (
           <ValueRow
-            label={tr("provenance.wizard.build.creation")}
+            label={t(locale, "provenance.wizard.build.creation")}
             value={code.value.hash}
             verdict={verdict(matches)}
           />
         ) : null}
         <ValueRow
-          label={tr("provenance.wizard.build.runtime")}
+          label={t(locale, "provenance.wizard.build.runtime")}
           value={REGISTRY_RELEASE.runtimeCodeHash}
-          hint={tr("provenance.wizard.build.runtimeHint")}
+          hint={t(locale, "provenance.wizard.build.runtimeHint")}
         />
         {initHash === null ? null : (
           <ValueRow
-            label={tr("provenance.wizard.build.init")}
+            label={t(locale, "provenance.wizard.build.init")}
             value={initHash}
           />
         )}
         {predicted === null ? null : (
           <ValueRow
-            label={tr("provenance.wizard.build.address")}
+            label={t(locale, "provenance.wizard.build.address")}
             value={predicted}
           />
         )}
@@ -210,7 +217,7 @@ export default function BuildStep({
           rel="noopener noreferrer"
           className={LINK}
         >
-          {tr("provenance.wizard.build.snapshot")}
+          {t(locale, "provenance.wizard.build.snapshot")}
         </a>
         <a
           href={RELEASE_LINKS.security}
@@ -218,7 +225,7 @@ export default function BuildStep({
           rel="noopener noreferrer"
           className={LINK}
         >
-          {tr("provenance.wizard.build.security")}
+          {t(locale, "provenance.wizard.build.security")}
         </a>
       </p>
       {owner === null || salt === null ? null : (

@@ -53,6 +53,15 @@ type BrowserGlobal = typeof globalThis & {
   readonly window?: Window;
 };
 
+function getMenuAnchor(trigger: HTMLElement) {
+  const rect = trigger.getBoundingClientRect();
+  const rtl = getComputedStyle(trigger).direction === "rtl";
+  const edge = rtl
+    ? trigger.ownerDocument.documentElement.clientWidth - rect.left
+    : rect.right;
+  return { start: edge + 12, top: rect.top, height: rect.height };
+}
+
 const getBrowserWindow = (): Window | undefined =>
   (globalThis as BrowserGlobal).window;
 
@@ -82,7 +91,7 @@ const WebSidebarNav = React.forwardRef<
   const [manualCollapsedKeys, setManualCollapsedKeys] = useState<string[]>([]);
   const [openSubmenuKey, setOpenSubmenuKey] = useState<string | null>(null);
   const [submenuAnchor, setSubmenuAnchor] = useState<{
-    left: number;
+    start: number;
     top: number;
     height: number;
   } | null>(null);
@@ -133,13 +142,8 @@ const WebSidebarNav = React.forwardRef<
       clearHoverOpenTimer();
       clearHoverCloseTimer();
 
-      const rect = trigger.getBoundingClientRect();
       setOpenSubmenuKey(sectionKey);
-      setSubmenuAnchor({
-        left: rect.right + 12,
-        top: rect.top,
-        height: rect.height,
-      });
+      setSubmenuAnchor(getMenuAnchor(trigger));
       setSubmenuTrigger(trigger);
       setSubmenuFocusRequest((previous) => (focusFirstItem ? previous + 1 : 0));
     },
@@ -293,14 +297,9 @@ const WebSidebarNav = React.forwardRef<
   useEffect(() => {
     if (isCollapsed && submenuTrigger) {
       const updateAnchor = () => {
-        const rect = submenuTrigger.getBoundingClientRect();
-        const nextAnchor = {
-          left: rect.right + 12,
-          top: rect.top,
-          height: rect.height,
-        };
+        const nextAnchor = getMenuAnchor(submenuTrigger);
         setSubmenuAnchor((previous) =>
-          previous?.left === nextAnchor.left &&
+          previous?.start === nextAnchor.start &&
           previous.top === nextAnchor.top &&
           previous.height === nextAnchor.height
             ? previous
@@ -356,7 +355,7 @@ const WebSidebarNav = React.forwardRef<
             section={openSection}
             pathname={pathname}
             onClose={closeSubmenu}
-            leftOffset={submenuAnchor.left}
+            startOffset={submenuAnchor.start}
             anchorTop={submenuAnchor.top}
             anchorHeight={submenuAnchor.height}
             triggerElement={submenuTrigger}

@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { tRich } from "@/i18n/messages";
 import type { Transaction } from "@/entities/ITransaction";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { getWalletActivityMessage } from "../../wallet-activity.messages";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import { formatAddress, getProfileTargetRoute } from "@/helpers/Helpers";
 import { TransactionType } from "./UserPageStatsActivityWalletTableRow";
@@ -10,25 +14,36 @@ import { USER_PAGE_TAB_IDS } from "@/components/user/layout/userTabs.config";
 
 export default function UserPageStatsActivityWalletTableRowSecondAddress({
   transaction,
+  locale = DEFAULT_LOCALE,
   type,
 }: {
   readonly transaction: Transaction;
+  readonly locale?: SupportedLocale | undefined;
   readonly type: TransactionType;
 }) {
   const pathname = usePathname();
 
-  const TYPE_TO_ACTION: Record<TransactionType, string> = {
-    [TransactionType.AIRDROPPED]: "to",
-    [TransactionType.RECEIVED_AIRDROP]: "from",
-    [TransactionType.SEIZED]: "",
-    [TransactionType.SEIZED_TO]: "to",
-    [TransactionType.SALE]: "to",
-    [TransactionType.PURCHASE]: "from",
-    [TransactionType.TRANSFER_IN]: "from",
-    [TransactionType.TRANSFER_OUT]: "to",
-    [TransactionType.BURNED]: "",
-    [TransactionType.RECEIVED_BURN]: "from",
+  const directions: Record<
+    TransactionType,
+    "fromAddress" | "toAddress" | null
+  > = {
+    [TransactionType.AIRDROPPED]: "toAddress",
+    [TransactionType.RECEIVED_AIRDROP]: "fromAddress",
+    [TransactionType.SEIZED]: null,
+    [TransactionType.SEIZED_TO]: "toAddress",
+    [TransactionType.SALE]: "toAddress",
+    [TransactionType.PURCHASE]: "fromAddress",
+    [TransactionType.TRANSFER_IN]: "fromAddress",
+    [TransactionType.TRANSFER_OUT]: "toAddress",
+    [TransactionType.BURNED]: null,
+    [TransactionType.RECEIVED_BURN]: "fromAddress",
   };
+  const direction = directions[type];
+  const unknown = getWalletActivityMessage(
+    "user.collected.stats.walletActivity.unknownAddress",
+    undefined,
+    locale
+  );
 
   const getWalletDisplayAndAddress = (): {
     display: string;
@@ -44,7 +59,7 @@ export default function UserPageStatsActivityWalletTableRowSecondAddress({
           display:
             transaction.from_display ??
             formatAddress(transaction.from_address) ??
-            "unknown",
+            unknown,
           address: transaction.from_address,
         };
       case TransactionType.AIRDROPPED:
@@ -56,7 +71,7 @@ export default function UserPageStatsActivityWalletTableRowSecondAddress({
           display:
             transaction.to_display ??
             formatAddress(transaction.to_address) ??
-            "unknown",
+            unknown,
           address: transaction.to_address,
         };
       default:
@@ -75,15 +90,24 @@ export default function UserPageStatsActivityWalletTableRowSecondAddress({
     defaultPath: USER_PAGE_TAB_IDS.COLLECTED,
   });
 
+  const link = (
+    <Link
+      key="address"
+      href={path}
+      className="tw-font-medium tw-text-iron-300 tw-transition-colors tw-duration-200 hover:tw-text-iron-100"
+    >
+      {display}
+    </Link>
+  );
   return (
-    <span className="tw-inline-flex tw-space-x-1">
-      <span className="tw-font-normal tw-text-iron-300">{TYPE_TO_ACTION[type]}</span>
-      <Link
-        href={path}
-        className="tw-text-iron-300 tw-transition-colors tw-duration-200 hover:tw-text-iron-100"
-      >
-        {display}
-      </Link>
+    <span className="tw-inline-flex tw-gap-x-1 tw-font-normal tw-text-iron-300">
+      {direction
+        ? tRich<ReactNode>(
+            locale,
+            `user.collected.stats.walletActivity.${direction}`,
+            { address: link }
+          )
+        : link}
     </span>
   );
 }

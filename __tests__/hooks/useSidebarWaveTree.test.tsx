@@ -1,10 +1,16 @@
 import { act, renderHook } from "@testing-library/react";
 import { createMockMinimalWave } from "@/__tests__/utils/mockFactories";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useSidebarWaveTree } from "@/hooks/useSidebarWaveTree";
 import type { MinimalWave } from "@/contexts/wave/hooks/useEnhancedWavesListCore";
 
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
+
 describe("useSidebarWaveTree", () => {
   beforeEach(() => {
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
     globalThis.localStorage.clear();
     globalThis.sessionStorage.clear();
   });
@@ -37,6 +43,27 @@ describe("useSidebarWaveTree", () => {
       newDropsCount: createNewDropsCount(200),
     }),
   ];
+
+  it("reorders only matching activity and creation ties on a language switch", () => {
+    const child = (id: string, name: string) =>
+      createMockMinimalWave({ id, name, parentWaveId: "root" });
+    const tied = [
+      createMockMinimalWave({ id: "root", hasSubwaves: true }),
+      child("c", "nzo"),
+      child("b", "ñaa"),
+      child("a", "ñaa"),
+    ];
+    const { result, rerender } = renderHook(() =>
+      useSidebarWaveTree({ waves: tied, activeWaveId: "c" })
+    );
+    const keys = () =>
+      getTreeRowKeys(result.current.getRows(result.current.topLevelWaves));
+
+    expect(keys()).toEqual(["root", "root:a", "root:b", "root:c"]);
+    jest.mocked(useBrowserLocale).mockReturnValue("es-ES");
+    rerender();
+    expect(keys()).toEqual(["root", "root:c", "root:a", "root:b"]);
+  });
 
   it("keeps manual expansion in memory and sorts expanded subwaves by latest activity", () => {
     const onParentExpand = jest.fn();

@@ -9,7 +9,9 @@ import WaveDropPartDrop from "./WaveDropPartDrop";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { ImageScale } from "@/helpers/image.helpers";
 import type { DropContentPresentation } from "./dropContentPresentation";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useLongPressClickSuppression from "@/hooks/useLongPressClickSuppression";
+import { getMessageLocale, t } from "@/i18n/messages";
 import { isDropCardSurfaceClick } from "./isDropCardSurfaceClick";
 
 interface WaveDropPartProps {
@@ -92,14 +94,10 @@ const WaveDropPart: React.FC<WaveDropPartProps> = memo(
       !isEditing &&
       proposalCardTextFooter !== null &&
       proposalCardTextFooter !== undefined;
-    // The inline action owns keyboard activation without a nested button.
+    // A proposal's inline action already owns keyboard activation.
     const isContentButton = isInteractive && !hasProposalCardTextFooter;
-    let contentRole: "button" | "presentation" | undefined;
-    if (isContentButton) {
-      contentRole = "button";
-    } else if (hasProposalCardTextFooter) {
-      contentRole = "presentation";
-    }
+    const locale = useBrowserLocale();
+    const openButton = useRef<HTMLButtonElement>(null);
 
     const longPressTimeout = useRef<NodeJS.Timeout | null>(null);
     const touchStartX = useRef(0);
@@ -173,9 +171,7 @@ const WaveDropPart: React.FC<WaveDropPartProps> = memo(
     };
 
     const handleClick = (
-      event:
-        | React.MouseEvent<HTMLDivElement>
-        | React.KeyboardEvent<HTMLDivElement>
+      event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLDivElement>
     ) => {
       const selection = globalThis.getSelection?.() ?? null;
       if (selection?.toString()) {
@@ -190,7 +186,7 @@ const WaveDropPart: React.FC<WaveDropPartProps> = memo(
     const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (
         !isInteractive ||
-        event.target !== event.currentTarget ||
+        event.target !== openButton.current ||
         event.defaultPrevented
       )
         return;
@@ -219,14 +215,26 @@ const WaveDropPart: React.FC<WaveDropPartProps> = memo(
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
-        className={`touch-select-none tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300 ${
+        className={`touch-select-none tw-relative tw-no-underline ${
           isInteractive ? "tw-cursor-pointer" : "tw-cursor-default"
         }`}
-        role={contentRole}
-        data-horizontal-swipe-content={isContentButton ? "true" : undefined}
-        tabIndex={isContentButton ? 0 : undefined}
+        role={isContentButton ? "group" : undefined}
         onKeyDown={isContentButton ? handleKeyDown : undefined}
+        data-horizontal-swipe-content={isContentButton ? "true" : undefined}
       >
+        {/* Leave hit testing to the surface so links, selection and gestures work. */}
+        {isContentButton && (
+          <button
+            type="button"
+            lang={getMessageLocale(locale, "waves.openNumberedDrop")}
+            aria-label={t(locale, "waves.openNumberedDrop", {
+              number: drop.serial_no,
+            })}
+            onClick={handleClick}
+            ref={openButton}
+            className="tw-pointer-events-none tw-absolute tw-inset-0 tw-z-10 tw-m-0 tw-h-full tw-w-full tw-border-0 tw-bg-transparent tw-p-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300"
+          />
+        )}
         <div className="tw-relative tw-overflow-hidden">
           <WaveDropPartDrop
             drop={drop}

@@ -17,6 +17,7 @@ import MyStreamWaveTabsLeaderboard, {
   WaveLeaderboardTabOptions,
 } from "../my-stream/MyStreamWaveTabsLeaderboard";
 import PhoneWaveTabs, {
+  WaveSectionsOpenProvider,
   type PhoneWaveTab,
 } from "../my-stream/tabs/PhoneWaveTabs";
 import { useLayout } from "../my-stream/layout/LayoutContext";
@@ -554,14 +555,20 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
     ) : null;
   let phoneTabs: React.ReactNode = null;
   if (phoneWaveLayout && !isWaveNavigationLoading) {
-    phoneTabs =
-      wave && showSharedCompetitionTabs ? (
-        <WaveLeaderboardTabOptions wave={wave} activeView={effectiveActiveView}>
-          {renderPhoneTabs}
-        </WaveLeaderboardTabOptions>
-      ) : (
-        renderPhoneTabs()
-      );
+    phoneTabs = (
+      <WaveSectionsOpenProvider key={waveId}>
+        {wave && showSharedCompetitionTabs ? (
+          <WaveLeaderboardTabOptions
+            wave={wave}
+            activeView={effectiveActiveView}
+          >
+            {renderPhoneTabs}
+          </WaveLeaderboardTabOptions>
+        ) : (
+          renderPhoneTabs()
+        )}
+      </WaveSectionsOpenProvider>
+    );
   }
 
   return (

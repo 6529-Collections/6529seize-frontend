@@ -8,9 +8,15 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/profile-display";
 import "@/i18n/namespaces/wave-discovery-score";
 import "@/i18n/namespaces/wave-feedback";
+import "@/i18n/namespaces/wave-drop-controls";
 
 type WaveCount =
   | "profileDisplay.wavePosts"
+  | "profileDisplay.curations.sourcePosts"
+  | "waves.dropControls.artistProfile.submissions"
+  | "waves.dropControls.artistProfile.mintedMemes"
+  | "waves.dropControls.artistProfile.artworks"
+  | "waves.dropControls.waveActivity.showing"
   | "waveDiscoveryScore.drops"
   | "waveFeedback.schedule.decisions"
   | "waveFeedback.outcomeCount";
@@ -18,7 +24,8 @@ type WaveCount =
 export function formatWaveCount(
   locale: MessageLocale,
   family: WaveCount,
-  value: number
+  value: number,
+  options?: { readonly useGrouping: boolean }
 ): string {
   const category = selectPluralCategory(locale, value);
   const form =
@@ -26,6 +33,7 @@ export function formatWaveCount(
       ? category
       : "other";
   const count =
+    options?.useGrouping === false ||
     family === "waveFeedback.schedule.decisions" ||
     family === "waveFeedback.outcomeCount"
       ? formatNumber(locale, value, { useGrouping: false })

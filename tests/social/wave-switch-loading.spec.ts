@@ -249,6 +249,15 @@ for (const { app, emptyDescription } of [
       const pending = page.getByTestId("wave-pending");
       await expect(pending).toBeVisible();
       await expect(pending.getByRole("status")).toHaveText(`Loading ${NAME}…`);
+      if (!mobile) {
+        // A second click while the request is pending must leave it selected.
+        await choose(NAME);
+        await expectUrlState(
+          page,
+          (url) => url.pathname === `/waves/${TARGET}`
+        );
+        await expect(pending).toBeVisible();
+      }
       await expect(chat).toHaveCount(0);
       await expectAxeClean(page, { include: ['[data-testid="wave-pending"]'] });
       await expectNoHorizontalOverflow(page);
@@ -318,6 +327,17 @@ for (const { app, emptyDescription } of [
         path: testInfo.outputPath("cold-wave-ready.png"),
       });
       expect((await coldPaints()).empty).toBe(0);
+
+      if (!mobile) {
+        const editor = chat.getByRole("textbox", { name: "Write a message" });
+        const draft = "Keep this draft in the open Wave";
+        await editor.fill(draft);
+        const currentUrl = page.url();
+        await choose(NAME);
+        await expect(page).toHaveURL(currentUrl);
+        await expect(editor).toHaveText(draft);
+        await editor.fill("");
+      }
 
       // A repeat visit must use cached data immediately, even if the network is
       // unavailable. No timer or minimum duration may force the pending shell.

@@ -31,7 +31,7 @@ export default async function AboutPage(props: Readonly<Props>) {
   const isMemes = aboutSection === AboutSection.MEMES;
 
   return (
-    <main className={`tailwind-scope ${ABOUT_PAGE_SURFACE_CLASS_NAME}`}>
+    <div className={`tailwind-scope ${ABOUT_PAGE_SURFACE_CLASS_NAME}`}>
       {isMemes ? (
         <About section={AboutSection.MEMES} />
       ) : (
@@ -43,7 +43,7 @@ export default async function AboutPage(props: Readonly<Props>) {
           </Row>
         </Container>
       )}
-    </main>
+    </div>
   );
 }
 

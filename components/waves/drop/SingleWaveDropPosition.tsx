@@ -1,5 +1,8 @@
+"use client";
+
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
-import { formatOrdinal } from "@/helpers/format.helpers";
+import { formatRank } from "@/helpers/formatRank";
 import { faTrophy } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { FC } from "react";
@@ -37,14 +40,14 @@ const TrophyOnlyBadge: FC<{ rank: number }> = ({ rank }) => {
 
   return (
     <div
-      className="tw-flex tw-items-center tw-rounded-md tw-font-medium tw-whitespace-nowrap -tw-mt-0.5"
+      className="-tw-mt-0.5 tw-flex tw-items-center tw-whitespace-nowrap tw-rounded-md tw-font-medium"
       style={{
         backgroundColor: bgColor,
         color: accentColor,
         border: `1px solid ${accentColor}30`,
       }}
     >
-      <span className="tw-px-2 tw-py-1 tw-text-xs tw-flex tw-items-center">
+      <span className="tw-flex tw-items-center tw-px-2 tw-py-1 tw-text-xs">
         <FontAwesomeIcon
           icon={faTrophy}
           className="tw-size-2.5 tw-flex-shrink-0"
@@ -54,7 +57,11 @@ const TrophyOnlyBadge: FC<{ rank: number }> = ({ rank }) => {
   );
 };
 
-const SimpleRankDisplay: FC<{ rank: number; size?: "sm" | "md" }> = ({ rank, size = "sm" }) => {
+const SimpleRankDisplay: FC<{ rank: number; size?: "sm" | "md" }> = ({
+  rank,
+  size = "sm",
+}) => {
+  const locale = useBrowserLocale();
   let color = "";
   switch (rank) {
     case 1:
@@ -76,7 +83,9 @@ const SimpleRankDisplay: FC<{ rank: number; size?: "sm" | "md" }> = ({ rank, siz
   return (
     <div className={`tw-flex tw-items-center tw-gap-1.5 ${color}`}>
       <FontAwesomeIcon icon={faTrophy} className={iconSize} />
-      <span className={`${textSize} tw-font-semibold`}>{formatOrdinal(rank)}</span>
+      <span className={`${textSize} tw-font-semibold`}>
+        {formatRank(locale, rank)}
+      </span>
     </div>
   );
 };

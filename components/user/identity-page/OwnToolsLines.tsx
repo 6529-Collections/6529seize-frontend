@@ -129,12 +129,22 @@ export function OwnToolsConnectLine({ text }: { readonly text: string }) {
  * in lower case as the tab's other lines show wallets, whatever case the
  * connected wallet reports it in.
  */
-export function SigningWallet({ wallet }: { readonly wallet: Hex }) {
+export function SigningWallet({
+  wallet,
+  profileControl = false,
+}: {
+  readonly wallet: Hex;
+  readonly profileControl?: boolean;
+}) {
   const locale = useBrowserLocale();
   const lower = wallet.toLowerCase();
   return (
     <p
-      className="tw-m-0 tw-text-[13px] tw-text-iron-400"
+      className={
+        profileControl
+          ? "tw-m-0 tw-text-meta tw-tabular-nums tw-leading-5 tw-text-iron-400"
+          : "tw-m-0 tw-text-[13px] tw-text-iron-400"
+      }
       data-signing-wallet={lower}
     >
       {t(locale, "identityPage.own.signsWith", {

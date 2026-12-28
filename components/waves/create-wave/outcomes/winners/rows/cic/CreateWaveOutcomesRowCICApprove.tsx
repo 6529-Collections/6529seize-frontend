@@ -1,6 +1,6 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import { formatLargeNumber } from "@/helpers/Helpers";
+import { formatNumber } from "@/i18n/format";
 import type { CreateWaveOutcomeConfig } from "@/types/waves.types";
 import {
   CREATE_WAVE_OUTCOME_ROW_ACTION_CLASSES,
@@ -26,7 +26,11 @@ export default function CreateWaveOutcomesRowCICApprove({
           <p
             className={`${CREATE_WAVE_OUTCOME_ROW_DETAIL_CLASSES} tw-text-nowrap`}
           >
-            {formatLargeNumber(outcome.credit ?? 0)} NIC
+            {formatNumber(locale, outcome.credit ?? 0, {
+              notation: "compact",
+              maximumFractionDigits: 1,
+            })}{" "}
+            NIC
           </p>
         </div>
         <div className="tw-flex tw-min-h-8 tw-items-center tw-justify-end">

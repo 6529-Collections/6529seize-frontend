@@ -1,3 +1,4 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useEffect, useMemo } from "react";
 import { isAddress, parseEther } from "viem";
 import {
@@ -89,6 +90,7 @@ export function useLaunchClaimViewModel({
     payArtistAddressLoading,
     payArtistAddressHasEnsError,
   } = state;
+  const locale = useBrowserLocale();
 
   const artistAirdropSummary = useMemo(
     () => summarizeAirdrops(artistAirdrops),
@@ -103,8 +105,8 @@ export function useLaunchClaimViewModel({
     Number(manifoldClaim?.remaining ?? 0)
   );
   const subscriptionAirdropSectionConfigs = useMemo(() => {
-    return getSubscriptionAirdropSectionConfigs(selectedPhase);
-  }, [selectedPhase]);
+    return getSubscriptionAirdropSectionConfigs(selectedPhase, locale);
+  }, [locale, selectedPhase]);
   const subscriptionAirdropSections = useMemo(
     () =>
       subscriptionAirdropSectionConfigs.map((section) => {
@@ -197,6 +199,7 @@ export function useLaunchClaimViewModel({
       return primaryStatus;
     }
     return getLaunchListStatus({
+      locale,
       primaryStatus,
       manifoldClaim,
       researchAirdropCompleted,
@@ -204,6 +207,7 @@ export function useLaunchClaimViewModel({
       actionsLoaded: mintingClaimActionsLoaded,
     });
   }, [
+    locale,
     primaryStatus,
     manifoldClaim,
     researchAirdropCompleted,
@@ -350,7 +354,8 @@ export function useLaunchClaimViewModel({
   }, [phaseData]);
   const selectedPhaseActionLabel = getSelectedPhaseActionLabel(
     selectedPhase,
-    isInitialized
+    isInitialized,
+    locale
   );
   const claimWritePending = claimWrite.isPending || waitClaimWrite.isLoading;
   const payArtistWritePending =
@@ -446,6 +451,7 @@ export function useLaunchClaimViewModel({
     payArtistResolvedAddressTrimmed as `0x${string}`
   );
   const payArtistAddressError = getPayArtistAddressError({
+    locale,
     payArtistAddressHasEnsError,
     payArtistAddressMissing,
     payArtistAddressLoading,

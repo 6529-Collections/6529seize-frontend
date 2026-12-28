@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/distribution-plan-actions";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
@@ -52,10 +53,12 @@ export default function FinalizeSnapshot({
     <div className="tw-px-6 tw-pb-6 tw-pt-4">
       <BuildPhaseFormConfigModalTitle title={title} onClose={onClose} />
       <DistributionPlanSecondaryText>
-        Here you can see your snapshot configurations.
+        {t(locale, "distributionPlanActions.snapshotSummary")}
         <br />
-        If you would like to add another snapshot, click &ldquo;Add another
-        snapshot&rdquo;, otherwise click &ldquo;Configure Group&rdquo;.
+        {t(locale, "distributionPlanActions.snapshotSummaryNext", {
+          add: t(locale, "emma.plan.addAnotherSnapshot"),
+          configure: t(locale, "emma.plan.configureGroup"),
+        })}
       </DistributionPlanSecondaryText>
       {!!groupSnapshots.length && (
         <div className="tw-mt-6">

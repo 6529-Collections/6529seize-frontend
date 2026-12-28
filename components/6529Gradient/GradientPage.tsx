@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDecimalString, formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/art-browse";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
@@ -33,7 +34,6 @@ import { useSetTitle } from "@/contexts/TitleContext";
 import { CollectedCollectionType } from "@/entities/IProfile";
 import {
   areEqualAddresses,
-  numberWithCommas,
   printMintDate,
   parseNftDescriptionToHtml,
 } from "@/helpers/Helpers";
@@ -71,16 +71,15 @@ const GRADIENT_COLLECTION_START_INDEX = 0;
 const GRADIENT_COLLECTION_END_INDEX = 100;
 const MARKET_TAB_FOCUS = "listings-and-offers";
 
-function formatGradientNumber(value: number, decimals = 100) {
-  return numberWithCommas(Math.round(value * decimals) / decimals);
-}
-
-function formatGradientMarketValue(value: number, decimals = 1000) {
-  if (value <= 0) {
-    return "N/A";
-  }
-
-  return numberWithCommas(Math.round(value * decimals) / decimals);
+function formatGradientNumber(
+  locale: SupportedLocale,
+  value: number,
+  decimals = 100
+) {
+  return formatDecimalString(
+    locale,
+    String(Math.round(value * decimals) / decimals)
+  );
 }
 
 function GradientInfoMetric({
@@ -107,22 +106,25 @@ function GradientInfoMetric({
 }
 
 function GradientMarketMetric({
+  locale,
   label,
   value,
   decimals,
   unit,
 }: {
+  readonly locale: SupportedLocale;
   readonly label: string;
   readonly value: number;
   readonly decimals?: number | undefined;
   readonly unit?: string | undefined;
 }) {
-  const formattedValue = formatGradientMarketValue(value, decimals);
+  const formattedValue =
+    value > 0 ? formatGradientNumber(locale, value, decimals ?? 1000) : null;
 
   return (
     <GradientInfoMetric label={label}>
-      {formattedValue}
-      {unit && formattedValue !== "N/A" && (
+      {formattedValue ?? t(locale, "theMemes.detail.live.market.unavailable")}
+      {unit && formattedValue !== null && (
         <span className="tw-ml-1.5 tw-text-sm tw-font-medium tw-leading-none tw-text-iron-400">
           {unit}
         </span>
@@ -300,8 +302,6 @@ function GradientDetailsPanel({
   readonly collectionCount: number;
   readonly showMarketplaceLinks: boolean;
 }) {
-  const uiLocale2 = useBrowserLocale();
-
   const hasCollectionRank = collectionRank > -1 && collectionCount > -1;
 
   return (
@@ -321,31 +321,34 @@ function GradientDetailsPanel({
         <div className="tw-mt-6 tw-grid tw-grid-cols-2 tw-gap-x-4 tw-gap-y-6 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-6 sm:tw-gap-x-8 md:tw-grid-cols-3 md:tw-gap-x-10">
           <GradientArtistMetric locale={locale} nft={nft} />
           <GradientMetadataLink url={nft.uri} locale={locale} />
-          <GradientInfoMetric label={t(uiLocale2, "artBrowse.mintDate")}>
-            {printMintDate(nft.mint_date)}
+          <GradientInfoMetric label={t(locale, "artBrowse.mintDate")}>
+            {printMintDate(nft.mint_date, locale)}
           </GradientInfoMetric>
         </div>
       </section>
       <section className="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-py-6 md:tw-py-8">
         <div className="tw-grid tw-grid-cols-2 tw-gap-x-4 tw-gap-y-6 sm:tw-gap-x-8 md:tw-grid-cols-3 md:tw-gap-x-10">
           <GradientInfoMetric label="TDH">
-            {formatGradientNumber(nft.boosted_tdh)}
+            {formatGradientNumber(locale, nft.boosted_tdh)}
           </GradientInfoMetric>
           <GradientInfoMetric
             label={t(locale, "theMemes.detail.art.fields.unweightedTdh")}
           >
-            {formatGradientNumber(nft.tdh__raw)}
+            {formatGradientNumber(locale, nft.tdh__raw)}
           </GradientInfoMetric>
           <GradientInfoMetric
             label={t(locale, "artBrowse.details.gradientRankLabel")}
           >
-            {hasCollectionRank ? `${collectionRank}/${collectionCount}` : "..."}
+            {hasCollectionRank
+              ? `${formatInteger(locale, collectionRank)}/${formatInteger(locale, collectionCount)}`
+              : "..."}
           </GradientInfoMetric>
         </div>
       </section>
       <section className="tw-pt-6 md:tw-pt-8">
         <div className="tw-grid tw-grid-cols-2 tw-gap-x-4 tw-gap-y-6 sm:tw-gap-x-8 md:tw-grid-cols-3 md:tw-gap-x-10">
           <GradientMarketMetric
+            locale={locale}
             label={t(locale, "artBrowse.details.tdhRateLabel")}
             value={nft.hodl_rate}
             decimals={100}

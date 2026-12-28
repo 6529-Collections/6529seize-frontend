@@ -25,6 +25,7 @@ import { areEqualAddresses, capitalizeEveryWord } from "@/helpers/Helpers";
 import { compareLocalized, formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/art-browse";
 import { fetchAllPages, fetchUrl } from "@/services/6529api";
 import styles from "./Distribution.module.css";
 
@@ -214,7 +215,7 @@ export default function DistributionPage(props: Readonly<Props>) {
           <div>
             <section
               className={styles["distributionCarousel"]}
-              aria-roledescription="carousel"
+              aria-roledescription={t(locale, "artBrowse.carousel")}
               aria-label={t(locale, "distribution.photos.carousel", {
                 collection: props.header,
                 tokenId: formattedTokenId,
@@ -225,7 +226,7 @@ export default function DistributionPage(props: Readonly<Props>) {
               {distributionPhotos.map((dp, index) => (
                 <div
                   key={dp.id}
-                  className={`tw-transition-opacity tw-duration-300 ${
+                  className={`tw-transition-opacity tw-duration-300 motion-reduce:tw-transition-none ${
                     index === activeDistributionPhotoIndex
                       ? "tw-block tw-opacity-100"
                       : "tw-hidden tw-opacity-0"
@@ -249,7 +250,7 @@ export default function DistributionPage(props: Readonly<Props>) {
                 <>
                   <button
                     type="button"
-                    className="tw-absolute tw-left-0 tw-top-1/2 tw-flex tw-h-10 tw-w-10 -tw-translate-y-1/2 tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-text-4xl tw-leading-none tw-text-white tw-opacity-70 tw-transition-opacity disabled:tw-opacity-30 desktop-hover:hover:tw-opacity-100"
+                    className="tw-absolute tw-left-0 tw-top-1/2 tw-flex tw-h-10 tw-w-10 -tw-translate-y-1/2 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-bg-black/70 tw-text-4xl tw-leading-none tw-text-white tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-white disabled:tw-opacity-30 desktop-hover:hover:tw-bg-black/90 motion-reduce:tw-transition-none"
                     onClick={goToPreviousDistributionPhoto}
                     disabled={activeDistributionPhotoIndex === 0}
                     aria-label={t(locale, "distribution.photos.previous")}
@@ -258,7 +259,7 @@ export default function DistributionPage(props: Readonly<Props>) {
                   </button>
                   <button
                     type="button"
-                    className="tw-absolute tw-right-0 tw-top-1/2 tw-flex tw-h-10 tw-w-10 -tw-translate-y-1/2 tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-text-4xl tw-leading-none tw-text-white tw-opacity-70 tw-transition-opacity disabled:tw-opacity-30 desktop-hover:hover:tw-opacity-100"
+                    className="tw-absolute tw-right-0 tw-top-1/2 tw-flex tw-h-10 tw-w-10 -tw-translate-y-1/2 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-bg-black/70 tw-text-4xl tw-leading-none tw-text-white tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-white disabled:tw-opacity-30 desktop-hover:hover:tw-bg-black/90 motion-reduce:tw-transition-none"
                     onClick={goToNextDistributionPhoto}
                     disabled={
                       activeDistributionPhotoIndex ===
@@ -287,7 +288,7 @@ export default function DistributionPage(props: Readonly<Props>) {
                       >
                         <span
                           aria-hidden="true"
-                          className={`tw-block tw-h-1 tw-w-8 tw-transition-opacity ${
+                          className={`tw-block tw-h-1 tw-w-8 tw-transition-opacity motion-reduce:tw-transition-none ${
                             index === activeDistributionPhotoIndex
                               ? "tw-bg-white tw-opacity-100"
                               : "tw-bg-white tw-opacity-50"

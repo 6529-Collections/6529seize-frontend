@@ -376,7 +376,10 @@ export function sharedConfig(
         "react-native": "./stubs/empty.js",
         "idb-keyval": "./lib/storage/idb-keyval.ts",
         // Browser bundles load non-default locale dictionaries on demand;
-        // server rendering keeps every locale synchronous.
+        // the server only renders explicit route locales. Exclude the other
+        // dictionaries from both server graphs, including their factories.
+        "@/i18n/browserPreferenceDictionaries":
+          "./i18n/browserPreferenceDictionaries.server.ts",
         "@/i18n/localeDictionaries": {
           browser: "./i18n/localeDictionaries.browser.ts",
         },

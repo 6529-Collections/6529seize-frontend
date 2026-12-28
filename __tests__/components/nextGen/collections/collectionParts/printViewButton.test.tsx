@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import NextGenCollectionComponent, {
   printViewButton,
 } from "@/components/nextGen/collections/collectionParts/NextGenCollection";
@@ -38,6 +39,48 @@ jest.mock(
 );
 
 describe("printViewButton", () => {
+  it("localizes the visible view without changing its navigation value", () => {
+    const setView = jest.fn();
+    render(
+      <RouteLanguageContext.Provider value="fr-FR">
+        {printViewButton(
+          NextgenCollectionView.RARITY,
+          NextgenCollectionView.RARITY,
+          setView
+        )}
+        {printViewButton(
+          NextgenCollectionView.RARITY,
+          NextgenCollectionView.TOP_TRAIT_SETS,
+          setView
+        )}
+        {printViewButton(
+          NextgenCollectionView.RARITY,
+          NextgenCollectionView.DISPLAY_CENTER,
+          setView
+        )}
+        {printViewButton(
+          NextgenCollectionView.RARITY,
+          NextgenCollectionView.LISTINGS_AND_OFFERS,
+          setView
+        )}
+      </RouteLanguageContext.Provider>
+    );
+    expect(screen.getByRole("button", { name: "Rareté" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+    expect(
+      screen.getByRole("button", { name: "Centre d’affichage" })
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Annonces et offres" })
+    ).toBeEnabled();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ensembles de traits" })
+    );
+    expect(setView).toHaveBeenCalledWith(NextgenCollectionView.TOP_TRAIT_SETS);
+  });
+
   it("highlights current view and triggers setView on click", () => {
     const setView = jest.fn();
     render(

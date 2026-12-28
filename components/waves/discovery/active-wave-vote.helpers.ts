@@ -1,5 +1,6 @@
+import { selectCountKey } from "@/i18n/count-key";
 import type { ApiActiveWaveVote } from "@/generated/models/ApiActiveWaveVote";
-import { formatDate, formatInteger, selectPluralCategory } from "@/i18n/format";
+import { formatDate, formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
@@ -23,10 +24,11 @@ export function getActiveWaveVoteLabel(
     next_decision_at: decision,
   } = vote;
   if (typeof count === "number") {
-    const key =
-      selectPluralCategory(locale, count) === "one"
-        ? "waves.discovery.activeSubmissions.one"
-        : "waves.discovery.activeSubmissions.other";
+    const key = selectCountKey(locale, count, {
+      one: "waves.discovery.activeSubmissions.one",
+      other: "waves.discovery.activeSubmissions.other",
+      few: "waves.discovery.activeSubmissions.few",
+    });
     return t(locale, key, { count: formatInteger(locale, count) });
   }
   const deadline =

@@ -833,6 +833,38 @@ describe("create, then claim a handle, from rule version 8", () => {
     expect(screen.queryByText(LATER)).not.toBeInTheDocument();
   });
 
+  it("discards a handle confirmation when another wallet of the same identity takes over", async () => {
+    const other = "0x00000000000000000000000000000000000000bb";
+    const identity = {
+      principalId: PRINCIPAL,
+      handle: "tester_one",
+      wallets: [WALLET, other],
+      profile: null,
+      handleClaim: OPEN,
+    };
+    gateway["getIdentityByWallet"]!.mockResolvedValue(identity);
+    const client = new QueryClient();
+    // A cached read lets the second wallet open the same page without a loading step.
+    client.setQueryData(chainIdentityByWalletQuery(other).queryKey, identity);
+    const view = () => (
+      <QueryClientProvider client={client}>
+        <ChainIdentityPage />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(view());
+    await type("tester_two");
+    await waitFor(() => expect(changeButton()).toBeEnabled());
+    fireEvent.click(changeButton());
+    const sign = { name: "Sign with wallet" };
+    expect(await screen.findByRole("button", sign)).toBeInTheDocument();
+
+    mockAddress = other;
+    rerender(view());
+    expect(screen.queryByRole("button", sign)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("New handle")).toHaveValue("");
+    expect(submitAndAwait).not.toHaveBeenCalled();
+  });
+
   it("asks the chain whether this identity may claim the handle, and claims it", async () => {
     withIdentity(OPEN);
     answer({ claimable: true, handleClaim: OPEN });

@@ -22,7 +22,7 @@ export default async function NetworkWaveScorePage({
     : resolvedSearchParams.returnTo;
 
   return (
-    <main className={NETWORK_REFERENCE_BLACK_PAGE_CLASSES}>
+    <div className={NETWORK_REFERENCE_BLACK_PAGE_CLASSES}>
       <div className="tw-w-full">
         <AboutContentsDropdown
           className={NETWORK_REFERENCE_DROPDOWN_ROW_CLASSES}
@@ -34,7 +34,7 @@ export default async function NetworkWaveScorePage({
           <WaveScoreTransparencyPage initialReturnTo={returnToParam ?? null} />
         </article>
       </div>
-    </main>
+    </div>
   );
 }
 

@@ -1,4 +1,5 @@
-import { t } from "@/i18n/messages";
+import { formatNumber } from "@/i18n/format";
+import { t, tRich } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/network-browse";
 import CustomTooltip from "@/components/utils/tooltip/CustomTooltip";
@@ -6,11 +7,7 @@ import type { MetricData } from "@/hooks/useCommunityMetrics";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import {
-  formatCompactNumber,
-  formatNumberWithCommas,
-  formatPercent,
-} from "../utils/formatNumbers";
+import { formatCompactNumber, formatPercent } from "../utils/formatNumbers";
 import MetricSparkline from "./MetricSparkline";
 
 interface MetricCardProps {
@@ -47,6 +44,7 @@ function StatBlock({
   readonly isPrimary?: boolean;
   readonly suffix?: string | undefined;
 }) {
+  const locale = useBrowserLocale();
   const isPositive = changePercent !== null && changePercent >= 0;
   const colorClasses = isPositive
     ? "tw-bg-green/20 tw-text-green"
@@ -62,33 +60,37 @@ function StatBlock({
         {label}
       </p>
       <CustomTooltip
-        content={`${formatNumberWithCommas(currentValue)}${suffix ?? ""}`}
+        content={`${formatNumber(locale, currentValue)}${suffix ?? ""}`}
         placement="top"
       >
         <p
           className={`tw-cursor-default tw-font-bold tw-leading-none tw-text-white ${isPrimary ? "tw-text-4xl" : "tw-text-3xl"}`}
         >
-          {formatCompactNumber(currentValue)}
+          {formatCompactNumber(locale, currentValue)}
           {suffix}
         </p>
       </CustomTooltip>
       <p className="tw-text-xs tw-leading-snug tw-text-iron-500">
-        vs{" "}
-        <CustomTooltip
-          content={`${formatNumberWithCommas(previousValue)}${suffix ?? ""}`}
-          placement="top"
-        >
-          <span className="tw-cursor-default">
-            {formatCompactNumber(previousValue)}
-            {suffix}
-          </span>
-        </CustomTooltip>{" "}
-        {previousLabel}
+        {tRich<ReactNode>(locale, "networkBrowse.metricComparison", {
+          value: (
+            <CustomTooltip
+              key="previousValue"
+              content={`${formatNumber(locale, previousValue)}${suffix ?? ""}`}
+              placement="top"
+            >
+              <span className="tw-cursor-default">
+                {formatCompactNumber(locale, previousValue)}
+                {suffix}
+              </span>
+            </CustomTooltip>
+          ),
+          period: previousLabel,
+        })}
       </p>
       <span
         className={`tw-mt-auto tw-inline-flex tw-min-w-[72px] tw-justify-center tw-rounded tw-px-2 tw-py-0.5 tw-text-sm tw-font-semibold ${badgeClasses}`}
       >
-        {formatPercent(changePercent)}
+        {formatPercent(locale, changePercent)}
       </span>
     </div>
   );

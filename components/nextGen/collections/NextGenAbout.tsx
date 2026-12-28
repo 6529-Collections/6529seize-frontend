@@ -3,6 +3,7 @@
 import "@/i18n/namespaces/nextgen-gallery";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import { formatInteger, formatNumber } from "@/i18n/format";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -35,27 +36,19 @@ export default function NextGenAbout() {
           {t(locale, "nextgen.about.title")}
         </h1>
         <div className="tw-mt-5 [&_p:last-child]:tw-mb-0 [&_p]:tw-mb-4 [&_p]:tw-text-sm [&_p]:tw-leading-6 [&_p]:tw-text-iron-300 sm:[&_p]:tw-text-base sm:[&_p]:tw-leading-7">
-          <p>
-            NextGen is an on-chain generative art NFT contract. It is also a
-            tool to support the ambitious aspirations of the 6529 community in
-            the areas of art experimentation and decentralized social
-            organization.
-          </p>
+          <p>{t(locale, "nextgenGallery.collection.aboutIntro")}</p>
           <p>{t(locale, "nextgenGallery.thesisNftPopularization")}</p>
-          <p>
-            We believe that the classic values of liberal democracies such as
-            human rights and public goods / commons should apply in the digital
-            domain also and that it is important that the digital domain is not
-            exclusively corporate-led.
-          </p>
+          <p>{t(locale, "nextgenGallery.collection.aboutValues")}</p>
           <p>{t(locale, "nextgenGallery.openMetaverseTerminology")}</p>
           <p>
-            Whatever it is called, the desired end-state is 100,000 or 1M or 10M
-            or 100M people organizing some meaningful part of their societal
-            activities through decentralized systems (blockchains and smart
-            contracts). This is what we are trying to build and NextGen is
-            another piece of the infrastructure we consider important for this
-            mission.
+            {t(locale, "nextgenGallery.collection.aboutMission", {
+              hundredThousand: formatInteger(locale, 100000),
+              million: formatNumber(locale, 1e6, { notation: "compact" }),
+              tenMillion: formatNumber(locale, 1e7, { notation: "compact" }),
+              hundredMillion: formatNumber(locale, 1e8, {
+                notation: "compact",
+              }),
+            })}
           </p>
         </div>
       </header>
@@ -76,24 +69,14 @@ export default function NextGenAbout() {
         <AboutSection
           title={t(locale, "nextgen.about.sections.nativeAllowlists")}
         >
-          <p>
-            We believe that allowlists are the best approach for most in-demand
-            mints. They support fairness and transparency in minting
-            allocations, reduce gas costs, and permit both artists and projects
-            to remain in control of their mint price and distribution approach.
-          </p>
+          <p>{t(locale, "nextgenGallery.collection.aboutAllowlists")}</p>
           <p>{t(locale, "nextgenGallery.nativeAllowlistPhases")}</p>
         </AboutSection>
 
         <AboutSection
           title={t(locale, "nextgen.about.sections.nativeDelegation")}
         >
-          <p>
-            We have been a leading voice for wallet safety for a long time and
-            design all our systems to encourage 6529 collectors and community
-            members to use safe practices when interacting with our website and
-            smart contracts.
-          </p>
+          <p>{t(locale, "nextgenGallery.collection.aboutSafety")}</p>
           <p>{t(locale, "nextgenGallery.nftDelegationLaunch")}</p>
           <p>{t(locale, "nextgenGallery.nextgenNativeDelegationMint")}</p>
         </AboutSection>
@@ -101,11 +84,7 @@ export default function NextGenAbout() {
         <AboutSection
           title={t(locale, "nextgen.about.sections.personalization")}
         >
-          <p>
-            The classic approach to a generative mint is that the algorithm is
-            fully randomly (or pseudo-randomly, to be precise) determined at the
-            time of mint. This is a good practice and we are supportive of it.
-          </p>
+          <p>{t(locale, "nextgenGallery.collection.aboutRandomMint")}</p>
           <p>{t(locale, "nextgenGallery.addressInfluencedOutputUsecases")}</p>
           <p>{t(locale, "nextgenGallery.about.examplesIntro")}</p>
           <ul className={LIST_CLASSES}>
@@ -144,12 +123,7 @@ export default function NextGenAbout() {
 
         <AboutSection title={t(locale, "nextgen.about.sections.randomization")}>
           <p>{t(locale, "nextgenGallery.about.randomizationMethods")}</p>
-          <p>
-            Strictly speaking, all commonly used randomization methods are,
-            scientifically speaking, pseudorandom methods but the differences
-            have no practical effect in this context. For the purposes for which
-            they are used for, they are effectively random.
-          </p>
+          <p>{t(locale, "nextgenGallery.collection.aboutRandomness")}</p>
         </AboutSection>
 
         <AboutSection title={t(locale, "nextgen.about.sections.phases")}>
@@ -191,7 +165,7 @@ export default function NextGenAbout() {
           title={t(locale, "nextgen.about.sections.moreInformation")}
         >
           <p>
-            Additional technical information can be found here:{" "}
+            {t(locale, "nextgenGallery.collection.technicalInfo")}{" "}
             <Link
               href="https://seize-io.gitbook.io/nextgen/"
               target="_blank"

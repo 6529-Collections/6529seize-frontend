@@ -1,3 +1,7 @@
+"use client";
+
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ReactNode } from "react";
 
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
@@ -9,7 +13,7 @@ export enum ProfileBadgeSize {
   LARGE = "LARGE",
 }
 
-export type ProfileAvatarSize = ProfileBadgeSize | "extra-large";
+export type ProfileAvatarSize = ProfileBadgeSize | "extra-small" | "extra-large";
 
 interface ProfileAvatarProps {
   readonly pfpUrl: string | null | undefined;
@@ -26,6 +30,7 @@ const AVATAR_SIZE_CLASSES: Record<ProfileAvatarSize, string> = {
   [ProfileBadgeSize.SMALL]: "tw-h-7 tw-w-7",
   [ProfileBadgeSize.MEDIUM]: "tw-h-10 tw-w-10",
   [ProfileBadgeSize.LARGE]: "tw-h-12 tw-w-12",
+  "extra-small": "tw-size-[18px]",
   "extra-large": "tw-size-16",
 };
 
@@ -33,12 +38,14 @@ export default function ProfileAvatar({
   pfpUrl,
   size = ProfileBadgeSize.MEDIUM,
   shape = "rounded",
-  alt = "Profile picture",
+  alt,
   fallbackContent = null,
   imageContent,
 }: ProfileAvatarProps) {
-  const roundedRadius =
-    size === "extra-large" ? "tw-rounded-xl" : "tw-rounded-lg";
+  const locale = useBrowserLocale();
+  let roundedRadius = "tw-rounded-lg";
+  if (size === "extra-small") roundedRadius = "tw-rounded";
+  if (size === "extra-large") roundedRadius = "tw-rounded-xl";
   const radiusClass = shape === "circle" ? "tw-rounded-full" : roundedRadius;
   return (
     <div
@@ -57,7 +64,7 @@ export default function ProfileAvatar({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={getScaledImageUri(pfpUrl, ImageScale.W_AUTO_H_50)}
-                    alt={alt}
+                    alt={alt ?? t(locale, "interface.profilePicture")}
                     className="tw-h-full tw-w-full tw-bg-transparent tw-object-cover"
                   />
                 ))

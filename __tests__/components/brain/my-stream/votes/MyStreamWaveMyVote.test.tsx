@@ -385,6 +385,8 @@ describe("MyStreamWaveMyVote", () => {
       '[data-tooltip-id="format-badge-d1"]'
     );
 
+    expect(mediaBadge).toHaveRole("img");
+    expect(mediaBadge).toHaveAccessibleName("Image - JPEG");
     expect(mediaBadge).toHaveAttribute("tabindex", "0");
     fireEvent.click(mediaBadge!);
     fireEvent.keyDown(mediaBadge!, { key: "Enter" });

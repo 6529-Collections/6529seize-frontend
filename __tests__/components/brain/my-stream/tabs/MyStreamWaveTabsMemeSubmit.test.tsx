@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
 import MyStreamWaveTabsMemeSubmit from "@/components/brain/my-stream/tabs/MyStreamWaveTabsMemeSubmit";
 import { SubmissionStatus } from "@/hooks/useWave";
@@ -14,16 +14,11 @@ jest.mock("@/hooks/useDisplayTimeZone", () => ({
 }));
 
 const useWave = jest.fn();
-const useCountdown = jest.fn();
 
 jest.mock("@/hooks/useWave", () => ({
   useWave: (...args: any[]) => useWave(...args),
   SubmissionStatus: jest.requireActual("../../../../../hooks/useWave")
     .SubmissionStatus,
-}));
-
-jest.mock("@/hooks/useCountdown", () => ({
-  useCountdown: (...args: any[]) => useCountdown(...args),
 }));
 
 const baseInfo = {
@@ -56,8 +51,11 @@ function renderComponent(info: any, iconOnly = false) {
 describe("MyStreamWaveTabsMemeSubmit", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    useCountdown.mockReturnValue("soon");
     mockDisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE;
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   it("opens the closing time from the restricted submission control", async () => {
@@ -232,11 +230,44 @@ describe("MyStreamWaveTabsMemeSubmit", () => {
     ).toHaveAccessibleDescription("You cannot submit at this time");
   });
 
+  it("ticks the badge and urgency together through the deadline", () => {
+    jest.useFakeTimers();
+    const minute = 60_000;
+    const now = Date.now();
+    renderComponent({
+      ...baseInfo,
+      participation: {
+        status: SubmissionStatus.ACTIVE,
+        isEligible: true,
+        hasReachedLimit: false,
+        canSubmitNow: true,
+        isWithinPeriod: true,
+        startTime: now - minute,
+        endTime: now + 65 * minute,
+      },
+    });
+    const button = screen.getByRole("button", { name: /Submit Meme/ });
+    expect(screen.getByText("Closing in 1h 5m")).toHaveClass("tw-bg-amber-700");
+    act(() => {
+      jest.advanceTimersByTime(6 * minute);
+    });
+    expect(screen.getByText("Closing in 59m")).toHaveClass("tw-bg-rose-600");
+    expect(button).toHaveAttribute(
+      "title",
+      expect.stringContaining("less than an hour")
+    );
+    act(() => {
+      jest.advanceTimersByTime(59 * minute);
+    });
+    expect(screen.queryByText(/Closing in/)).toBeNull();
+    expect(button).toHaveAttribute("title", "Submit your art for The Memes");
+  });
+
   it.each([false, true])(
     "renders active state with urgency and remaining badge with iconOnly=%s",
     (iconOnly) => {
+      jest.useFakeTimers();
       const now = Date.now();
-      useCountdown.mockReturnValue("3h");
       const { onSubmit } = renderComponent(
         {
           ...baseInfo,
@@ -257,7 +288,7 @@ describe("MyStreamWaveTabsMemeSubmit", () => {
       const button = screen.getByRole("button", { name: /Submit Meme/ });
       expect(button).toHaveAttribute(
         "title",
-        expect.stringContaining("You have")
+        "You have 2 submissions remaining"
       );
       expect(button).toHaveClass("tw-h-8");
       expect(button).not.toBeDisabled();
@@ -265,16 +296,45 @@ describe("MyStreamWaveTabsMemeSubmit", () => {
         expect(screen.getByText("Submit")).toBeInTheDocument();
       } else {
         expect(screen.getByText("Submit Meme")).toBeInTheDocument();
-        expect(screen.getByText("Closing 3h")).toHaveClass(
+        expect(screen.getByText("Closing in 3h 0m")).toHaveClass(
           "tw-hidden",
           "tw-bg-amber-700"
         );
         expect(screen.getByText("2 Left")).toHaveClass("tw-hidden");
+        act(() => {
+          jest.advanceTimersByTime(5 * 60_000);
+        });
+        expect(screen.getByText("Closing in 2h 55m")).toHaveClass(
+          "tw-bg-amber-700"
+        );
       }
       fireEvent.click(button);
       expect(onSubmit).toHaveBeenCalledTimes(1);
     }
   );
+
+  it("shows one remaining submission and a complete urgent countdown", () => {
+    jest.useFakeTimers();
+    const now = Date.now();
+    renderComponent({
+      ...baseInfo,
+      participation: {
+        status: SubmissionStatus.ACTIVE,
+        isEligible: true,
+        hasReachedLimit: false,
+        remainingSubmissions: 1,
+        canSubmitNow: true,
+        isWithinPeriod: true,
+        startTime: now - 1000,
+        endTime: now + 20 * 60 * 1000,
+      },
+    });
+    expect(screen.getByText("Closing in 20m")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Submit Meme/ })).toHaveAttribute(
+      "title",
+      "You have 1 submission remaining"
+    );
+  });
 
   describe("display time zone", () => {
     // The fields Date#toLocaleString() prints by default.
@@ -344,7 +404,7 @@ describe("MyStreamWaveTabsMemeSubmit", () => {
         screen.getByRole("button", { name: /Submit Meme/ })
       ).toHaveAttribute(
         "title",
-        `Submissions closing soon! Ends on ${inZone(endTime, "UTC")}`
+        `Submissions close soon on ${inZone(endTime, "UTC")}`
       );
     });
   });

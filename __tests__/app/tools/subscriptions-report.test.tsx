@@ -252,7 +252,7 @@ describe("Subscriptions report page", () => {
         </CookieConsentProvider>
       </AuthContext.Provider>
     );
-    expect(container.querySelector("main")).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass("tailwind-scope");
     await waitFor(() => {
       expect(getCardsRemainingUntilEndOf).toHaveBeenCalledWith("szn");
       expect(commonApiFetch).toHaveBeenCalledTimes(4);
@@ -369,6 +369,15 @@ describe("Subscriptions report page", () => {
       "subscriptions-report-upcoming-drops"
     );
     expect(within(upcomingDrops).queryByText("The Memes #700")).toBeNull();
+    expect(
+      within(upcomingDrops).getByText(/Upcoming counts are estimates/)
+    ).toBeVisible();
+    expect(
+      within(activeDrop).queryByText(/Upcoming counts are estimates/)
+    ).toBeNull();
+    expect(
+      within(pastDrops).queryByText(/Upcoming counts are estimates/)
+    ).toBeNull();
     expect(
       within(upcomingDrops).getByText("The Memes #701")
     ).toBeInTheDocument();

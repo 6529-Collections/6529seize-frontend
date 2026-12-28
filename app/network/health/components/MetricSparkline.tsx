@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatDate } from "@/i18n/format";
 import CustomTooltip from "@/components/utils/tooltip/CustomTooltip";
 import { formatCompactNumber } from "../utils/formatNumbers";
 
@@ -7,18 +9,12 @@ interface MetricSparklineProps {
   readonly dates?: number[] | undefined;
 }
 
-function formatDate(timestamp: number): string {
-  return new Date(timestamp).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
-}
-
 export default function MetricSparkline({
   data,
   color,
   dates,
 }: MetricSparklineProps) {
+  const locale = useBrowserLocale();
   if (data.length === 0) return null;
 
   const maxValue = Math.max(...data);
@@ -30,8 +26,8 @@ export default function MetricSparkline({
         const date = dates?.[index];
         const tooltipContent =
           typeof date === "number"
-            ? `${formatDate(date)}: ${formatCompactNumber(value)}`
-            : formatCompactNumber(value);
+            ? `${formatDate(locale, date, { month: "short", day: "numeric" })}: ${formatCompactNumber(locale, value)}`
+            : formatCompactNumber(locale, value);
 
         return (
           <CustomTooltip key={index} content={tooltipContent} placement="top">

@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import Royalties from "@/components/gas-royalties/Royalties";
 import type { ApiCollectionRoyaltyRow } from "@/generated/models/ApiCollectionRoyaltyRow";
@@ -146,6 +147,29 @@ it("renders royalties table when data exists", async () => {
   expect(screen.getByAltText("Meme1")).toBeInTheDocument();
   expect(screen.getByText("Alice")).toBeInTheDocument();
   expect(screen.getAllByText("1.00").length).toBeGreaterThan(0);
+});
+
+it("uses the chosen decimal separator in Meme Lab amounts, percentages and totals", async () => {
+  mockState.collectionFocus = "meme-lab";
+  (fetchUrl as jest.Mock).mockResolvedValue([
+    royaltyRow({
+      volume: 2000,
+      proceeds: 100,
+      artist_take: 25,
+      artist_split: 0.25,
+    }),
+  ]);
+  render(
+    <RouteLanguageContext.Provider value="de-DE">
+      {royaltiesTree()}
+    </RouteLanguageContext.Provider>
+  );
+  expect(await screen.findAllByText("2.000,00")).toHaveLength(2);
+  expect(screen.getAllByText("100,00")).toHaveLength(2);
+  expect(screen.getAllByText("5,00%")).toHaveLength(2);
+  expect(
+    screen.getAllByRole("cell", { name: /25,00\s*\(25,00%\)/ })
+  ).toHaveLength(2);
 });
 
 it("guards effective royalty percentages when volume is zero", async () => {

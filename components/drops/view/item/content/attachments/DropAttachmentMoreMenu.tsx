@@ -12,7 +12,6 @@ import {
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import type { RefObject } from "react";
-import { ATTACHMENT_LOCALE } from "./DropAttachmentDisplay.view";
 
 export function AttachmentMoreMenu({
   isOpen,
@@ -121,9 +120,7 @@ export function AttachmentMoreMenu({
                 aria-hidden="true"
               />
               <span className="tw-text-sm tw-font-medium">
-                {isDownloading
-                  ? t(ATTACHMENT_LOCALE, "media.downloading")
-                  : downloadLabel}
+                {isDownloading ? t(locale, "media.downloading") : downloadLabel}
               </span>
             </button>
             {onShare && (

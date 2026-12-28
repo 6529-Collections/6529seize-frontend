@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { peerTransport } from "@/services/api/api-endpoints";
+import { getStructuredApiErrorStatus } from "@/services/api/common-api";
 import { requestPeerTicket } from "@/services/api/wave-peer";
 import type { PeerAccount } from "./public-account";
 import { peerLogin } from "./public-identity";
@@ -21,10 +22,22 @@ const signed = z
 async function requestReceipt(
   account: PeerAccount,
   challenge: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  onAccessDenied: () => void
 ) {
   const live = () => account.current() && !signal.aborted;
-  const ticket = await requestPeerTicket(account, "read", challenge, signal);
+  // Only the signed-in checkpoint can give us a sign-in hint. The relay
+  // never receives the account session, even when it returns the same status.
+  const ticket = await requestPeerTicket(
+    account,
+    "read",
+    challenge,
+    signal
+  ).catch((error: unknown) => {
+    const status = getStructuredApiErrorStatus(error);
+    if ((status === 401 || status === 403) && live()) onAccessDenied();
+    throw error;
+  });
   if (!live()) return null;
   const response = await fetch(peerTransport.view, {
     method: "POST",
@@ -54,6 +67,7 @@ export function createPeerVerifier(
   const login = peerLogin(account, installation);
   if (!login) return null;
   const { engine, port, start, session, until } = login;
+  let accessDenied = false;
   const host: SiteObserverHost = Object.freeze({
     engine,
     sessionStart: start,
@@ -76,9 +90,21 @@ export function createPeerVerifier(
     arm: port.arm,
     clock: port.clock,
     request: (challenge: string, signal: AbortSignal) =>
-      requestReceipt(account, challenge, signal),
+      requestReceipt(account, challenge, signal, () => {
+        accessDenied = true;
+      }),
   });
-  return createSiteVerifier(installation.pins, host);
+  const verifier = createSiteVerifier(installation.pins, host);
+  if (!verifier) return null;
+  return Object.freeze({
+    observe: verifier.observe,
+    watch: verifier.watch,
+    close: verifier.close,
+    get failure(): "accessDenied" | "clockMismatch" | null {
+      if (accessDenied) return "accessDenied";
+      return verifier.clockMismatch ? "clockMismatch" : null;
+    },
+  });
 }
 
 export interface PeerView extends PublicView {

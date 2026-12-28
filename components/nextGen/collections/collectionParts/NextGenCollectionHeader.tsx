@@ -1,5 +1,6 @@
 "use client";
 import "@/i18n/namespaces/nextgen-gallery";
+import "@/i18n/namespaces/nextgen-actions";
 import type { ReactNode as UiTextNode } from "react";
 
 import DateCountdown from "@/components/date-countdown/DateCountdown";
@@ -19,7 +20,7 @@ import {
 } from "@/components/nextGen/nextgen_helpers";
 import { apiUrl } from "@/services/api/api-endpoints";
 import type { NextGenCollection } from "@/entities/INextgen";
-import { numberWithCommas } from "@/helpers/Helpers";
+import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { tRich, t } from "@/i18n/messages";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
@@ -62,13 +63,14 @@ interface PhaseProps {
 export function NextGenBackToCollectionPageLink(
   props: Readonly<{ collection: NextGenCollection }>
 ) {
+  const locale = useBrowserLocale();
   const pathname = usePathname() || "";
   const isArtPage = COLLECTION_ART_ROUTE_SUFFIXES.some((suffix) =>
     pathname.endsWith(suffix)
   );
   const content = isArtPage
-    ? "Back to collection page"
-    : "Back to collection art";
+    ? t(locale, "nextgenGallery.collection.backPage")
+    : t(locale, "nextgenGallery.collection.backArt");
 
   const link = `/nextgen/collection/${formatNameForUrl(props.collection.name)}${
     isArtPage ? "" : "/art"
@@ -77,7 +79,7 @@ export function NextGenBackToCollectionPageLink(
   return (
     <Link
       href={link}
-      className="tw-flex tw-items-center tw-gap-2 tw-pb-2 tw-pt-2 tw-no-underline"
+      className="tw-flex tw-min-h-11 tw-items-center tw-gap-2 tw-rounded-md tw-pb-2 tw-pt-2 tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
     >
       <FontAwesomeIcon
         icon={faArrowCircleLeft}
@@ -90,6 +92,7 @@ export function NextGenBackToCollectionPageLink(
 }
 
 export function NextGenCountdown(props: Readonly<CountdownProps>) {
+  const locale = useBrowserLocale();
   const { hideNftPurchasing, reservesNftPurchasingSpace } =
     useNftPurchasingVisibility();
   const pathname = usePathname() || "";
@@ -133,9 +136,11 @@ export function NextGenCountdown(props: Readonly<CountdownProps>) {
   function getButtonLabel() {
     if (collectionLoaded) {
       if (collection?.al_type === ApiNextgenMerkleRootAlTypeEnum.ExternalBurn) {
-        return "BURN TO MINT";
+        return t(locale, "nextgenActions.burn.action").toLocaleUpperCase(
+          locale
+        );
       }
-      return "MINT";
+      return t(locale, "nextgenGallery.actionMint").toLocaleUpperCase(locale);
     }
     return <DotLoader />;
   }
@@ -146,7 +151,7 @@ export function NextGenCountdown(props: Readonly<CountdownProps>) {
 
     return (
       <div className="tw-flex tw-w-full tw-flex-col tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950/90 tw-px-5 tw-py-4 tw-text-white tw-shadow-lg">
-        <DateCountdown title={`${title} in`} date={new Date(date * 1000)} />
+        <DateCountdown title={title} date={new Date(date * 1000)} />
         {!hideMintBtn && !hideNftPurchasing && (
           <ButtonLink
             href={`/nextgen/collection/${formatNameForUrl(
@@ -155,7 +160,11 @@ export function NextGenCountdown(props: Readonly<CountdownProps>) {
             variant="primary"
             size="lg"
             fullWidth
-            aria-label={collectionLoaded ? undefined : "Loading mint details"}
+            aria-label={
+              collectionLoaded
+                ? undefined
+                : t(locale, "nextgenGallery.collection.loadingMint")
+            }
           >
             {getButtonLabel()}
           </ButtonLink>
@@ -174,18 +183,41 @@ export function NextGenCountdown(props: Readonly<CountdownProps>) {
   return (
     <>
       {alStatus == Status.UPCOMING &&
-        printCountdown("Allowlist Starting", props.collection.allowlist_start)}
+        printCountdown(
+          t(locale, "nextgenGallery.collection.allowlistStart"),
+          props.collection.allowlist_start
+        )}
       {alStatus == Status.LIVE &&
-        printCountdown("Allowlist Ending", props.collection.allowlist_end)}
+        printCountdown(
+          t(locale, "nextgenGallery.collection.allowlistEnd"),
+          props.collection.allowlist_end
+        )}
       {alStatus != Status.LIVE &&
         alStatus != Status.UPCOMING &&
         publicStatus == Status.UPCOMING &&
-        printCountdown("Public Phase Starting", props.collection.public_start)}
+        printCountdown(
+          t(locale, "nextgenGallery.collection.publicStart"),
+          props.collection.public_start
+        )}
       {publicStatus == Status.LIVE &&
-        printCountdown("Public Phase Ending", props.collection.public_end)}
+        printCountdown(
+          t(locale, "nextgenGallery.collection.publicEnd"),
+          props.collection.public_end
+        )}
     </>
   );
 }
+
+const ALLOWLIST_PHASE = {
+  [Status.UPCOMING]: "nextgenGallery.phase.allowlistUpcoming",
+  [Status.LIVE]: "nextgenGallery.phase.allowlistLive",
+  [Status.COMPLETE]: "nextgenGallery.phase.allowlistComplete",
+} as const;
+const PUBLIC_PHASE = {
+  [Status.UPCOMING]: "nextgenGallery.phase.publicUpcoming",
+  [Status.LIVE]: "nextgenGallery.phase.publicLive",
+  [Status.COMPLETE]: "nextgenGallery.phase.publicComplete",
+} as const;
 
 export function NextGenPhases(props: Readonly<PhaseProps>) {
   const uiLocale = useBrowserLocale();
@@ -225,18 +257,14 @@ export function NextGenPhases(props: Readonly<PhaseProps>) {
         <span
           className={`${PHASE_TAG_BASE_CLASSES} ${getAllowlistClassName()}`}
         >
-          {tRich<UiTextNode>(uiLocale, "nextgenGallery.allowlistPhaseValue", {
-            value: alStatus,
-          })}
+          {t(uiLocale, ALLOWLIST_PHASE[alStatus])}
         </span>
       )}
       {publicStatus !== Status.UNAVAILABLE && (
         <span
           className={`${PHASE_TAG_BASE_CLASSES} ${getPublicStatusClassName()}`}
         >
-          {tRich<UiTextNode>(uiLocale, "nextgenGallery.publicPhaseValue", {
-            value: publicStatus,
-          })}
+          {t(uiLocale, PUBLIC_PHASE[publicStatus])}
         </span>
       )}
     </span>
@@ -244,6 +272,7 @@ export function NextGenPhases(props: Readonly<PhaseProps>) {
 }
 
 export default function NextGenCollectionHeader(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const collectionMintCount = useCollectionMintCount(
     props.collection.id,
@@ -255,6 +284,19 @@ export default function NextGenCollectionHeader(props: Readonly<Props>) {
     Number.isSafeInteger(mintCount) && mintCount >= 0
       ? Math.max(0, props.collection.total_supply - mintCount)
       : 0;
+
+  const { artist, artist_address: artistAddress } = props.collection;
+  const artistCredit = artistAddress ? (
+    <Link
+      key="artist"
+      href={`/${artistAddress}`}
+      className={props.compact ? "tw-font-semibold tw-text-white" : undefined}
+    >
+      {artist}
+    </Link>
+  ) : (
+    artist
+  );
 
   function showMint() {
     if (props.collection.mint_count == props.collection.total_supply) {
@@ -293,10 +335,10 @@ export default function NextGenCollectionHeader(props: Readonly<Props>) {
             : "tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3"
         }
       >
-        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1">
+        <div className="tw-flex tw-min-w-0 tw-max-w-full tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1">
           <NextGenPhases collection={props.collection} available={available} />
           {props.compact && (
-            <span className="tw-whitespace-nowrap tw-text-sm tw-text-iron-300">
+            <span className="tw-break-words tw-text-sm tw-text-iron-300">
               <NextGenMintCountDisplay
                 collection={props.collection}
                 collectionMintCount={collectionMintCount}
@@ -313,13 +355,16 @@ export default function NextGenCollectionHeader(props: Readonly<Props>) {
               }
               target="_blank"
               rel="noopener noreferrer"
-              className="tw-rounded-md focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+              aria-label={t(locale, "drop.media.linkFallback.openAria", {
+                title: "OpenSea",
+              })}
+              className="tw-rounded-md focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
             >
               <Image
                 unoptimized
-                className="tw-rounded-md tw-transition-opacity hover:tw-opacity-75"
+                className="tw-rounded-md tw-transition-opacity hover:tw-opacity-75 motion-reduce:tw-transition-none"
                 src="/opensea.png"
-                alt="opensea"
+                alt="OpenSea"
                 width={32}
                 height={32}
               />
@@ -328,13 +373,16 @@ export default function NextGenCollectionHeader(props: Readonly<Props>) {
               href={getBlurCollectionLink()}
               target="_blank"
               rel="noopener noreferrer"
-              className="tw-rounded-md focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+              aria-label={t(locale, "drop.media.linkFallback.openAria", {
+                title: "Blur",
+              })}
+              className="tw-rounded-md focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
             >
               <Image
                 unoptimized
-                className="tw-rounded-md tw-transition-opacity hover:tw-opacity-75"
+                className="tw-rounded-md tw-transition-opacity hover:tw-opacity-75 motion-reduce:tw-transition-none"
                 src="/blur.png"
-                alt="blur"
+                alt="Blur"
                 width={32}
                 height={32}
               />
@@ -343,13 +391,16 @@ export default function NextGenCollectionHeader(props: Readonly<Props>) {
               href={getMagicEdenCollectionLink()}
               target="_blank"
               rel="noopener noreferrer"
-              className="tw-rounded-md focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+              aria-label={t(locale, "drop.media.linkFallback.openAria", {
+                title: "Magic Eden",
+              })}
+              className="tw-rounded-md focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
             >
               <Image
                 unoptimized
-                className="tw-rounded-md tw-transition-opacity hover:tw-opacity-75"
+                className="tw-rounded-md tw-transition-opacity hover:tw-opacity-75 motion-reduce:tw-transition-none"
                 src="/magiceden.png"
-                alt="magiceden"
+                alt="Magic Eden"
                 width={32}
                 height={32}
               />
@@ -368,13 +419,13 @@ export default function NextGenCollectionHeader(props: Readonly<Props>) {
             <h1 className="tw-m-0 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-white sm:tw-text-3xl">
               {props.collection.name}{" "}
               <span className="tw-text-base tw-font-normal tw-text-iron-200 sm:tw-text-lg">
-                by{" "}
-                <Link
-                  href={`/${props.collection.artist_address}`}
-                  className="tw-font-semibold tw-text-white"
-                >
-                  {props.collection.artist}
-                </Link>
+                {tRich<UiTextNode>(
+                  locale,
+                  "nextgenGallery.collection.byArtist",
+                  {
+                    artist: artistCredit,
+                  }
+                )}
               </span>
             </h1>
           </div>
@@ -389,12 +440,9 @@ export default function NextGenCollectionHeader(props: Readonly<Props>) {
               )}
             </span>
             <span className="tw-text-lg">
-              by{" "}
-              <b>
-                <Link href={`/${props.collection.artist_address}`}>
-                  {props.collection.artist}
-                </Link>
-              </b>
+              {tRich<UiTextNode>(locale, "nextgenGallery.collection.byArtist", {
+                artist: <b key="artist">{artistCredit}</b>,
+              })}
             </span>
             <span className="tw-inline-flex tw-items-center tw-pt-2 tw-text-lg">
               <NextGenMintCountDisplay
@@ -449,22 +497,38 @@ function NextGenMintCountDisplay({
     return (
       <span aria-live="polite">
         {t(locale, "collect.sets.mintUnavailable")}
-        {isLoading && <DotLoader />}
+        {isLoading && (
+          <>
+            <span className="tw-sr-only">{t(locale, "common.loading")}</span>
+            <DotLoader />
+          </>
+        )}
       </span>
     );
   }
 
   return (
     <span>
-      {mintCount > 0 ? numberWithCommas(mintCount) : mintCount} /{" "}
-      {numberWithCommas(collection.total_supply)} minted
-      {available !== null &&
-        available > 0 &&
-        ` | ${numberWithCommas(available)} remaining`}
+      {t(locale, "nextgenGallery.collection.mintedCount", {
+        minted: formatInteger(locale, mintCount),
+        total: formatInteger(locale, collection.total_supply),
+      })}
+      {available !== null && available > 0 && (
+        <>
+          {" | "}
+          {t(locale, "nextgenGallery.collection.remainingCount", {
+            count: formatInteger(locale, available),
+          })}
+        </>
+      )}
+
       {isLoading && (
         <>
           &nbsp;
-          <DotLoader />
+          <>
+            <span className="tw-sr-only">{t(locale, "common.loading")}</span>
+            <DotLoader />
+          </>
         </>
       )}
     </span>

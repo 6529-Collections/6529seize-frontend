@@ -7,6 +7,8 @@ import {
 } from "@testing-library/react";
 import UserPageHeaderEditProfileDesktop from "@/components/user/user-page-header/UserPageHeaderEditProfileDesktop";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 
 const mockLoad = jest.fn();
 
@@ -20,6 +22,31 @@ jest.mock("@/components/user/user-page-header/ProfileEditorDialog", () => {
       </button>
     ),
   };
+});
+
+it("updates the edit trigger in place before opening the editor", async () => {
+  await loadLocaleMessages("es-ES");
+  render(
+    <UserPageHeaderEditProfileDesktop
+      profile={{ id: "owner" } as ApiIdentity}
+      statement={null}
+      defaultBanner1="#000000"
+      defaultBanner2="#ffffff"
+    />
+  );
+  const trigger = screen.getByRole("button", { name: "Edit profile" });
+  trigger.focus();
+  try {
+    act(() => setLanguagePreference("es-ES"));
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveTextContent("Editar");
+    expect(trigger).toHaveAccessibleName("Editar perfil");
+    expect(trigger).toHaveAttribute("title", "Editar perfil");
+    expect(mockLoad).not.toHaveBeenCalled();
+  } finally {
+    act(() => setLanguagePreference(null));
+  }
+  expect(trigger).toHaveAccessibleName("Edit profile");
 });
 
 it("keeps Edit usable on a failed load, discards late opens and restores focus", async () => {

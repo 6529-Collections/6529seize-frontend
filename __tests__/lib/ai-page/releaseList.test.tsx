@@ -24,6 +24,8 @@ const mockPresign = jest.fn(
 // The trusted keys for the list of format 1: the tests add the test key.
 const mockListKeys: FeedSigningKey[] = [];
 
+jest.mock("@/contexts/TitleContext", () => ({ useSetTitle: jest.fn() }));
+
 jest.mock("@/lib/ai-page/releasesBucket", () => ({
   AI_FEED_OBJECT_KEY: "feed/releases.json",
   AI_FEED_SIGNATURE_OBJECT_KEY: "feed/releases.json.sig",

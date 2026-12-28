@@ -107,15 +107,24 @@ links and images do not open or load separately. Long previews end with an
 ellipsis. Custom emojis render inline at a compact size, while code keeps emoji
 shortcodes literal.
 
+Below your pins, chats with the most recent activity come first. Messages,
+reactions, edits, deletions, poll votes and changes people make to the group
+can move a chat up. Safety code changes and device updates stay in the
+timeline and leave the chat's date and position alone. The preview keeps
+showing the latest message. Chats with no known activity date appear last.
+Older chats and backups can lack a reliable date for an edit or reaction.
+In that case, the inbox uses the most recent activity it can date.
+
 Open **Messages** to see all your chats. On desktop, select a chat to move
 the list to the left and open the chat beside it. Choose another chat to switch.
 To expand the list again, select the open chat, use the back arrow or select
 **Messages** in the navigation bar. You can also press **Escape** when focus
 is outside the editor and no menu or dialog is open.
 
-On a phone, the chat fills the screen. The back arrow returns to your place
-in the list. Tap the name or avatar to open **Chat info**, or use the search
-button to search that chat on your device.
+On a phone, the chat fills the screen. You can tap the back arrow to return
+to your place in the list even while the chat loads. Tap the name or avatar
+to open **Chat info**, or use the search button to search that chat on your
+device.
 
 Use the pin icon on a chat row in the encrypted inbox or sidebar to keep the
 chat above unpinned chats. When a row shows a timestamp, the pin sits just to
@@ -302,6 +311,9 @@ Select **Direct Message** on someone’s profile or profile card to open
 chat** for an existing encrypted conversation or **Start chat** for a new one.
 Opening the composer creates no conversation.
 
+When you open a chat from **Messages**, the newest message stays in view
+as earlier messages load. Scroll up to read older messages.
+
 In the 6529 app, tap the back arrow beside the chat avatar or swipe right
 to return to **Messages**. This also works when you open a chat from a
 profile or link. The arrow stays visible on iPad in portrait and landscape.
@@ -427,8 +439,11 @@ appear.
   Their `:name:` shortcodes are preserved in the encrypted message text.
 - In a message's menu, choose a quick reaction or **More reactions** to open
   the full emoji board, including custom emojis. Select an existing reaction
-  to add or remove yours. Emoji choices in encrypted chats do not enter the
-  ordinary chats' frequently-used emoji history.
+  to add or remove yours. On desktop, hover over or focus a reaction to preview
+  who reacted. Press Down Arrow on a focused reaction to open the full
+  **Reactions** list. On a touch screen, press and hold a reaction to open the
+  same list. Emoji choices in encrypted chats do not enter the ordinary chats'
+  frequently-used emoji history.
 - Custom emojis load together as one public collection, independently of the
   messages in a chat. If the collection cannot load, the board keeps standard
   emojis available and offers **Try again**. Custom emojis in messages remain

@@ -1,5 +1,6 @@
+import "@/i18n/namespaces/wave-stream-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatInteger } from "@/i18n/format";
+import { formatDate, formatInteger, formatNumber } from "@/i18n/format";
 import { waveCountLabel } from "@/components/waves/utils/waveCountLabel";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-drop-controls";
@@ -10,7 +11,7 @@ import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import MediaDisplay from "@/components/drops/view/item/content/media/MediaDisplay";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+
 import { Time } from "@/helpers/time";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { convertApiDropToExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -116,10 +117,14 @@ const WinnerTrophyCard: React.FC<{
           <div className="tw-mt-2 tw-flex tw-items-center tw-justify-between tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.08] tw-pt-2.5">
             <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-baseline tw-gap-x-1.5 tw-gap-y-1">
               <span className="tw-text-sm tw-font-semibold tw-tabular-nums tw-text-amber-300">
-                {formatNumberWithCommas(drop.rating)}
+                {formatNumber(uiLocale, drop.rating, {
+                  maximumFractionDigits: 20,
+                })}
               </span>
               <span className="tw-whitespace-nowrap tw-text-sm tw-font-normal tw-text-iron-500">
-                {drop.wave.voting_credit_type} total
+                {t(uiLocale, "waves.leaderboard.voteSummary.total", {
+                  creditType: drop.wave.voting_credit_type,
+                })}
               </span>
             </div>
           </div>
@@ -169,7 +174,9 @@ const WinnerTrophyCard: React.FC<{
                       }}
                     >
                       {voter.profile.handle} -{" "}
-                      {formatNumberWithCommas(voter.rating)}
+                      {formatNumber(uiLocale, voter.rating, {
+                        maximumFractionDigits: 20,
+                      })}
                     </Tooltip>
                   </div>
                 ))}
@@ -190,11 +197,13 @@ const WinnerTrophyCard: React.FC<{
                 className="tw-h-3.5 tw-w-3.5 tw-flex-shrink-0 tw-text-amber-300/80"
               />
               <span>
-                Won on{" "}
-                {new Intl.DateTimeFormat(
-                  undefined,
-                  withDisplayTimeZoneDate(zone, {})
-                ).format(Time.millis(decisionTime).toDate())}
+                {t(uiLocale, "waveStreamControls.remaining.wonOn", {
+                  date: formatDate(
+                    uiLocale,
+                    Time.millis(decisionTime).toDate(),
+                    withDisplayTimeZoneDate(zone, {})
+                  ),
+                })}
               </span>
             </div>
           )}

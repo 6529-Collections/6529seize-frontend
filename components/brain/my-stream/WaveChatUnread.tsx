@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { TabCountBadge } from "@/components/common/TabCountBadge";
 import { useMyStream } from "@/contexts/wave/MyStreamContext";
 import { useWaveUnread } from "@/contexts/wave/WaveUnreadContext";
@@ -27,10 +28,11 @@ export function WaveChatUnreadBadge({ waveId }: { readonly waveId: string }) {
   const wave = useChatUnread(waveId, { ignoreMuted: true });
   const locale = useBrowserLocale();
   const count = wave?.isMuted ? 0 : (wave?.unreadDropsCount ?? 0);
-  const key =
-    new Intl.PluralRules(locale).select(count) === "one"
-      ? "wave.navigation.unreadMessages.one"
-      : "wave.navigation.unreadMessages.other";
+  const key = selectCountKey(locale, count, {
+    one: "wave.navigation.unreadMessages.one",
+    other: "wave.navigation.unreadMessages.other",
+    few: "wave.navigation.unreadMessages.few",
+  });
   // Keep the exact count accessible when the compact visible badge caps at 99+.
   return (
     <TabCountBadge

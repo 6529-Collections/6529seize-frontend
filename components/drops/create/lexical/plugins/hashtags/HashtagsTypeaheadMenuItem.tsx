@@ -1,6 +1,6 @@
-import "@/i18n/namespaces/wave-drop-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import { DROPDOWN_CHECKMARK_CLASSES } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import Image from "next/image";
@@ -27,7 +27,6 @@ export default function HashtagsTypeaheadMenuItem({
   readonly setRefElement: (element: HTMLElement | null) => void;
 }) {
   const locale = useBrowserLocale();
-
   return (
     <li
       tabIndex={-1}
@@ -54,8 +53,8 @@ export default function HashtagsTypeaheadMenuItem({
                   <div className="tw-flex tw-h-full tw-items-center tw-justify-center tw-text-center">
                     <Image
                       src={getScaledImageUri(picture, ImageScale.W_AUTO_H_50)}
-                      alt={t(locale, "waveDropControls.wavePostNftName", {
-                        name: `${name}`,
+                      alt={t(locale, "waveDropControls.hashtag.nftAlt", {
+                        name,
                       })}
                       width={24}
                       height={24}

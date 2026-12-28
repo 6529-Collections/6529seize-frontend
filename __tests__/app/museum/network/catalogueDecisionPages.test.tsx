@@ -1,7 +1,10 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import tallies from "@/__tests__/fixtures/museum-release3/wave-vote-tallies.json";
 import DecisionPage from "@/app/museum/network/decisions/[id]/page";
 import DecisionsPage from "@/app/museum/network/decisions/page";
+import { MuseumLanguage } from "@/components/museum/catalogue/MuseumLanguage";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { tallyOf } from "@/lib/museum/catalogue/observations";
 import type { Rec } from "@/lib/museum/catalogue/recordFields";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
@@ -178,6 +181,89 @@ beforeEach(() => {
 });
 
 describe("decision page", () => {
+  it("keeps the English statement and proposal under translated section headings", async () => {
+    await loadLocaleMessages("de-DE");
+    const original = decision({ decidedBy: "network" });
+    const item = {
+      ...original,
+      statement: "We accept this gift.\n\nThe works will stay together.",
+      text: {
+        ...original.text!,
+        markdown:
+          "# Proposal\n\n## A gift for the collection\n\nAccept all seven works.",
+      },
+    };
+    jest.mocked(getCatalogue).mockResolvedValueOnce({
+      status: "ready",
+      catalogue: { ...catalogue(), decisionById: () => item },
+    });
+    render(
+      <MuseumLanguage className="museum">
+        {await DecisionPage({ params: Promise.resolve({ id: "1" }) })}
+      </MuseumLanguage>
+    );
+    try {
+      act(() => saveLanguagePreference("de-DE"));
+      for (const name of ["Die Entscheidung", "Vorschlag"]) {
+        expect(
+          screen.getByRole("heading", { name }).closest("[lang]")
+        ).toHaveAttribute("lang", "de-DE");
+      }
+      for (const text of [
+        "We accept this gift.",
+        "The works will stay together.",
+        "A gift for the collection",
+        "Accept all seven works.",
+      ]) {
+        expect(screen.getByText(text).closest("[lang]")).toHaveAttribute(
+          "lang",
+          "en-US"
+        );
+      }
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
+  });
+
+  it("adapts linked subjects and punctuation to the translated word order", async () => {
+    await loadLocaleMessages("de-DE");
+    const subjects = [
+      { label: "Centuries", href: "/museum/network/acquisitions/centuries" },
+      { label: "Take the Key!", href: "/museum/network/acquisitions/key" },
+    ];
+    const approval = decision({
+      type: "approval",
+      decidedBy: "museum",
+      acquisitions: subjects,
+    });
+    jest.mocked(getCatalogue).mockResolvedValueOnce({
+      status: "ready",
+      catalogue: { ...catalogue(), decisionById: () => approval },
+    });
+    act(() => saveLanguagePreference("en-US"));
+    try {
+      render(await DecisionPage({ params: Promise.resolve({ id: "1" }) }));
+      const lead = screen.getByText(/the Museum approved/u);
+      const english =
+        "On 18 November 2026 the Museum approved Centuries and Take the Key!";
+      expect(lead.textContent).toBe(english);
+      act(() => saveLanguagePreference("de-DE"));
+      expect(lead.textContent).toBe(
+        "Am 18. November 2026 hat das Museum Centuries und Take the Key! genehmigt."
+      );
+      for (const { label, href } of subjects) {
+        expect(within(lead).getByRole("link", { name: label })).toHaveAttribute(
+          "href",
+          href
+        );
+      }
+      act(() => saveLanguagePreference("en-US"));
+      expect(lead.textContent).toBe(english);
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
+  });
+
   it("opens on what was decided, by whom and when", async () => {
     render(await DecisionPage({ params: Promise.resolve({ id: "1" }) }));
     expect(
@@ -429,13 +515,22 @@ describe("the vote, voter by voter", () => {
     ]);
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows).toHaveLength(25);
+    expect(rows[0]).toHaveClass(
+      "tw-flex",
+      "tw-flex-wrap",
+      "@[19rem]/votes:tw-table-row"
+    );
+    expect(table.querySelector("colgroup")).toHaveClass(
+      "tw-hidden",
+      "@[19rem]/votes:tw-table-column-group"
+    );
     const ruskin = within(rows[0]!).getByRole("rowheader");
     expect(
       within(ruskin).getByRole("link", { name: "Ruskin" })
     ).toHaveAttribute("href", "/Ruskin");
     expect(
       within(ruskin).getByText("26 August 2026, 08:11").parentElement
-    ).toHaveClass("sm:tw-hidden");
+    ).toHaveClass("@[32rem]/votes:tw-hidden");
     expect(cells(rows[0]!)).toEqual([
       "For",
       "26,040,927",
@@ -443,7 +538,7 @@ describe("the vote, voter by voter", () => {
     ]);
     expect(within(rows[0]!).getAllByRole("cell").at(-1)).toHaveClass(
       "tw-hidden",
-      "sm:tw-table-cell"
+      "@[32rem]/votes:tw-table-cell"
     );
     // A vote set late counts in part; what was cast shows under the count.
     const late = within(table)
@@ -454,14 +549,19 @@ describe("the vote, voter by voter", () => {
       "526,707cast 4,195,555",
       "27 August 2026, 15:50",
     ]);
-    // From a tablet's width the cast line keeps its word and figure on one
-    // line, in a TDH column wide enough for an eight-digit cast.
+    // The cast value stays on its own line and can reflow within the
+    // TDH column. At doubled text fixed rem widths left no room for names.
     expect(within(late).getByText("cast 4,195,555")).toHaveClass(
-      "sm:tw-whitespace-nowrap"
+      "tw-block",
+      "tw-whitespace-normal"
     );
-    expect(table.querySelectorAll("col")[2]).toHaveClass(
-      "tw-w-[7.5rem]",
-      "sm:tw-w-[8.5rem]"
+    const columns = table.querySelectorAll("col");
+    expect(columns[1]).toHaveClass("tw-w-[28%]", "@[32rem]/votes:tw-w-[20%]");
+    expect(columns[2]).toHaveClass("tw-w-[38%]", "@[32rem]/votes:tw-w-[26%]");
+    expect(columns[3]).toHaveClass(
+      "tw-hidden",
+      "@[32rem]/votes:tw-table-column",
+      "@[32rem]/votes:tw-w-[30%]"
     );
     // 25 votes: nothing folds away.
     expect(section.querySelector("details")).toBeNull();
@@ -806,6 +906,9 @@ describe("corrections and decisions nothing titles", () => {
     expect(rows[0]).toHaveTextContent(
       "The field now carries the hash of the file's bytes."
     );
+    for (const row of rows) {
+      expect(row.querySelector("p")).toHaveAttribute("lang", "en-US");
+    }
   });
 
   it("tells same-named decisions apart by their dates and says what an untitled one decided", async () => {

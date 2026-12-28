@@ -64,9 +64,6 @@ interface CreateCurationDropContentProps {
   readonly termsSignatureFlowEnabled?: boolean | undefined;
 }
 
-const DEFAULT_HELPER_TEXT =
-  "Use one supported HTTPS URL only, without extra text.";
-
 const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
   activeDrop,
   onCancelReplyQuote,
@@ -81,6 +78,7 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
   const { isApp } = useDeviceInfo();
   const locale = useBrowserLocale();
   const termsId = useId();
+  const examplesId = useId();
   const nativeCompetition = presentationCompetition(wave);
   const termsKey = nativeCompetition
     ? JSON.stringify([
@@ -142,8 +140,8 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
   }, []);
 
   const curationValidation = useMemo(() => {
-    return validateCurationDropInput(urlValue);
-  }, [urlValue]);
+    return validateCurationDropInput(urlValue, locale);
+  }, [urlValue, locale]);
 
   const normalizedCurationUrl = useMemo(() => {
     return normalizeCurationDropInput(urlValue);
@@ -151,9 +149,9 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
 
   const canSubmit = !!normalizedCurationUrl && !submitting && termsAccepted;
   const isInvalid = showLiveValidation && !!curationValidation;
-  const invalidHelperText =
-    curationValidation?.helperText ?? DEFAULT_HELPER_TEXT;
-  const helperText = isInvalid ? invalidHelperText : DEFAULT_HELPER_TEXT;
+  const helperText = isInvalid
+    ? curationValidation.helperText
+    : t(locale, "waveComposition.curation.urlHint");
 
   const getUpdatedDropRequest = useEntryRequestSigner({
     participation: wave.participation,
@@ -343,14 +341,17 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
 
   if (isChatClosed) {
     return (
-      <div className="tw-w-full tw-flex-grow tw-rounded-lg tw-bg-iron-900 tw-p-4 tw-text-center tw-text-sm tw-font-medium tw-text-iron-500">
+      <div className="tw-w-full tw-flex-grow tw-rounded-lg tw-bg-iron-900 tw-p-4 tw-text-center tw-text-sm tw-font-medium tw-text-iron-400">
         {t(locale, "waves.composition.curatedSubmission.waveClosed")}
       </div>
     );
   }
 
   return (
-    <div className="tw-flex-grow">
+    <div
+      lang={locale}
+      className="tw-[overflow-wrap:anywhere] tw-min-w-0 tw-flex-grow"
+    >
       <CreateDropReplyingWrapper
         activeDrop={activeDrop}
         submitting={submitting}
@@ -407,8 +408,8 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
               type="button"
               onClick={() => setIsSupportedUrlsExpanded((current) => !current)}
               aria-expanded={isSupportedUrlsExpanded}
-              aria-controls="leaderboard-supported-urls-panel"
-              className="desktop-hover:hover:tw-text-primary-200 tw-self-start tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-font-semibold tw-text-primary-300 tw-transition"
+              aria-controls={isSupportedUrlsExpanded ? examplesId : undefined}
+              className="tw-min-h-6 tw-self-start tw-rounded tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-font-semibold tw-text-primary-300 tw-transition focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-text-white motion-reduce:tw-transition-none"
             >
               {isSupportedUrlsExpanded
                 ? t(
@@ -422,7 +423,7 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
             </button>
             {isSupportedUrlsExpanded && (
               <div
-                id="leaderboard-supported-urls-panel"
+                id={examplesId}
                 className="tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900/60 tw-p-3"
               >
                 <p className="tw-mb-3 tw-text-sm tw-text-iron-300">
@@ -432,16 +433,18 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
                   )}
                 </p>
                 <ul className="tw-m-0 tw-list-none tw-space-y-2 tw-p-0">
-                  {SUPPORTED_CURATION_URL_EXAMPLES.map(({ label, example }) => (
-                    <li key={`${label}-${example}`} className="tw-space-y-1">
-                      <p className="tw-mb-0 tw-text-xs tw-font-semibold tw-text-iron-100">
-                        {label}
-                      </p>
-                      <code className="tw-block tw-overflow-x-auto tw-rounded-md tw-bg-iron-950 tw-px-2 tw-py-1 tw-text-[11px] tw-text-iron-300">
-                        {example}
-                      </code>
-                    </li>
-                  ))}
+                  {SUPPORTED_CURATION_URL_EXAMPLES.map(
+                    ({ labelKey, example }) => (
+                      <li key={example} className="tw-space-y-1">
+                        <p className="tw-mb-0 tw-text-xs tw-font-semibold tw-text-iron-100">
+                          {t(locale, labelKey)}
+                        </p>
+                        <code className="tw-[overflow-wrap:anywhere] tw-block tw-whitespace-normal tw-rounded-md tw-bg-iron-950 tw-px-2 tw-py-1 tw-text-[11px] tw-text-iron-300">
+                          {example}
+                        </code>
+                      </li>
+                    )
+                  )}
                 </ul>
               </div>
             )}
@@ -464,6 +467,7 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
             variant="primary"
             size="md"
             fullWidth
+            className="!tw-whitespace-normal"
           >
             <span>
               {t(
@@ -475,8 +479,8 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
         </div>
       ) : (
         <div className="tw-flex tw-w-full tw-items-start">
-          <div className="tw-flex tw-w-full tw-items-center tw-gap-x-2 lg:tw-gap-x-3">
-            <div className="tw-w-full tw-flex-grow">
+          <div className="tw-flex tw-w-full tw-min-w-0 tw-items-center tw-gap-x-2 lg:tw-gap-x-3">
+            <div className="tw-w-full tw-min-w-0 tw-flex-grow">
               <CreateCurationDropUrlInput
                 ref={inputRef}
                 value={urlValue}

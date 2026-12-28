@@ -3,10 +3,12 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/network-browse";
+import "@/i18n/namespaces/network-tdh";
+import "@/i18n/namespaces/profile-display";
 import type { MemeSeason } from "@/entities/ISeason";
 import { SortDirection } from "@/entities/ISort";
 import { ApiConsolidatedTdhView } from "@/generated/models/ApiConsolidatedTdhView";
-import { numberWithCommas } from "@/helpers/Helpers";
+import { formatInteger, formatNumber } from "@/i18n/format";
 import clsx from "clsx";
 import { useState } from "react";
 import type { Collector, Content } from "./Leaderboard";
@@ -16,6 +18,7 @@ import {
   formatPercentageFromCounts,
   LeaderboardCardsCollectedSort,
   useFetchLeaderboard,
+  useLeaderboardPage,
 } from "./leaderboard_helpers";
 import { LeaderboardCollector } from "./LeaderboardCollector";
 import LeaderboardFooter from "./LeaderboardDownload";
@@ -69,7 +72,7 @@ export default function LeaderboardCardsCollectedComponent(
   props: Readonly<Props>
 ) {
   const locale = useBrowserLocale();
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useLeaderboardPage(props);
   const [sort, setSort] = useState<{
     sort: LeaderboardCardsCollectedSort;
     sort_direction: SortDirection;
@@ -99,8 +102,12 @@ export default function LeaderboardCardsCollectedComponent(
       return "";
     }
 
-    const tdhChange = ((lead.day_change ?? 0) / lead.tdh) * 100;
-    return ` (${tdhChange.toFixed(2)}%)`;
+    const percent = formatNumber(locale, (lead.day_change ?? 0) / lead.tdh, {
+      style: "percent",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return ` (${percent})`;
   }
 
   function calculateTdhVsCommunity(lead: LeaderboardMetrics) {
@@ -108,7 +115,11 @@ export default function LeaderboardCardsCollectedComponent(
       return "-";
     }
     const tdhChange = (lead.day_change / lead.tdh) * 100;
-    return `${Math.abs(tdhChange / props.globalTdhRateChange).toFixed(2)}x`;
+    const ratio = Math.abs(tdhChange / props.globalTdhRateChange);
+    return `${formatNumber(locale, ratio, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}x`;
   }
 
   if (!leaderboard) {
@@ -146,14 +157,14 @@ export default function LeaderboardCardsCollectedComponent(
                 <span className={styles["totalResults"]}>
                   {props.isLoading && totalResults === 0
                     ? "..."
-                    : `x${totalResults.toLocaleString()}`}
+                    : `x${formatInteger(locale, totalResults)}`}
                 </span>
               </th>
               <th
                 className={clsx(HEADER_CELL_CLASS_NAME, METRIC_CELL_CLASS_NAME)}
               >
                 <span className={HEADER_CONTENT_CLASS_NAME}>
-                  Level&nbsp;
+                  {t(locale, "network.groupFilter.level")}&nbsp;
                   <LeaderboardSort
                     sort_option={LeaderboardCardsCollectedSort.Level}
                     sort={sort}
@@ -165,7 +176,7 @@ export default function LeaderboardCardsCollectedComponent(
                 className={clsx(HEADER_CELL_CLASS_NAME, METRIC_CELL_CLASS_NAME)}
               >
                 <span className={HEADER_CONTENT_CLASS_NAME}>
-                  Cards Collected&nbsp;
+                  {t(locale, "networkBrowse.leaderboard.cardsCollected")}&nbsp;
                   <LeaderboardSort
                     sort_option={LeaderboardCardsCollectedSort.Balance}
                     sort={sort}
@@ -177,7 +188,7 @@ export default function LeaderboardCardsCollectedComponent(
                 className={clsx(HEADER_CELL_CLASS_NAME, METRIC_CELL_CLASS_NAME)}
               >
                 <span className={HEADER_CONTENT_CLASS_NAME}>
-                  Unique Memes&nbsp;
+                  {t(locale, "profileDisplay.uniqueMemes")}&nbsp;
                   <LeaderboardSort
                     sort_option={LeaderboardCardsCollectedSort.UniqueMemes}
                     sort={sort}
@@ -189,7 +200,8 @@ export default function LeaderboardCardsCollectedComponent(
                 className={clsx(HEADER_CELL_CLASS_NAME, METRIC_CELL_CLASS_NAME)}
               >
                 <span className={HEADER_CONTENT_CLASS_NAME}>
-                  Sets&nbsp;
+                  {t(locale, "user.collected.stats.details.tables.column.sets")}
+                  &nbsp;
                   <LeaderboardSort
                     sort_option={LeaderboardCardsCollectedSort.MemesCardsSets}
                     sort={sort}
@@ -213,7 +225,7 @@ export default function LeaderboardCardsCollectedComponent(
                 className={clsx(HEADER_CELL_CLASS_NAME, METRIC_CELL_CLASS_NAME)}
               >
                 <span className={HEADER_CONTENT_CLASS_NAME}>
-                  Daily Change&nbsp;
+                  {t(locale, "network.stats.summary.dailyChange")}&nbsp;
                   <LeaderboardSort
                     sort_option={LeaderboardCardsCollectedSort.DayChange}
                     sort={sort}
@@ -225,7 +237,7 @@ export default function LeaderboardCardsCollectedComponent(
                 className={clsx(HEADER_CELL_CLASS_NAME, METRIC_CELL_CLASS_NAME)}
               >
                 <span className={HEADER_CONTENT_CLASS_NAME}>
-                  vs Network&nbsp;
+                  {t(locale, "networkBrowse.leaderboard.vsNetwork")}&nbsp;
                 </span>
               </th>
             </tr>
@@ -237,7 +249,7 @@ export default function LeaderboardCardsCollectedComponent(
                   <td
                     className={clsx(BODY_CELL_CLASS_NAME, RANK_CELL_CLASS_NAME)}
                   >
-                    {numberWithCommas(index + 1 + (page - 1) * PAGE_SIZE)}
+                    {formatInteger(locale, index + 1 + (page - 1) * PAGE_SIZE)}
                   </td>
                   <td
                     className={clsx(
@@ -268,7 +280,7 @@ export default function LeaderboardCardsCollectedComponent(
                       METRIC_CELL_CLASS_NAME
                     )}
                   >
-                    {numberWithCommas(lead.balance ?? 0)}
+                    {formatInteger(locale, lead.balance ?? 0)}
                   </td>
                   <td
                     className={clsx(
@@ -277,9 +289,9 @@ export default function LeaderboardCardsCollectedComponent(
                     )}
                   >
                     {lead.unique_memes
-                      ? numberWithCommas(lead.unique_memes)
+                      ? formatInteger(locale, lead.unique_memes)
                       : 0}{" "}
-                    / {numberWithCommas(lead.unique_memes_total ?? 0)} (
+                    / {formatInteger(locale, lead.unique_memes_total ?? 0)} (
                     {formatPercentageFromCounts(
                       lead.unique_memes ?? 0,
                       lead.unique_memes_total ?? 0
@@ -292,7 +304,7 @@ export default function LeaderboardCardsCollectedComponent(
                       METRIC_CELL_CLASS_NAME
                     )}
                   >
-                    {numberWithCommas(lead.memes_cards_sets ?? 0)}
+                    {formatInteger(locale, lead.memes_cards_sets ?? 0)}
                   </td>
                   <td
                     className={clsx(
@@ -300,7 +312,7 @@ export default function LeaderboardCardsCollectedComponent(
                       METRIC_CELL_CLASS_NAME
                     )}
                   >
-                    {numberWithCommas(Math.round(lead.tdh ?? 0))}
+                    {formatInteger(locale, Math.round(lead.tdh ?? 0))}
                   </td>
                   <td
                     className={clsx(
@@ -313,7 +325,7 @@ export default function LeaderboardCardsCollectedComponent(
                     ) : (
                       <>
                         {lead.day_change > 0 ? `+` : ``}
-                        {numberWithCommas(lead.day_change)}
+                        {formatInteger(locale, lead.day_change)}
                         {lead.day_change != 0 && (
                           <span className={styles["tdhBoost"]}>
                             {getTDHChange(lead)}

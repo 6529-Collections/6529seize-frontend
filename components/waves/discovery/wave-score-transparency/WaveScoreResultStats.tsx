@@ -4,7 +4,12 @@ import "@/i18n/namespaces/wave-results-panel";
 import { ShieldCheckIcon } from "@heroicons/react/24/outline";
 
 import { ScoreMeter } from "./OverviewPanels";
-import { formatScore, formatWeight, toNumber } from "./scoreUtils";
+import {
+  formatPenalty,
+  formatScore,
+  formatWeight,
+  toNumber,
+} from "./scoreUtils";
 import type { CalculationRow } from "./types";
 
 export function ScoreStat({
@@ -18,17 +23,18 @@ export function ScoreStat({
   readonly icon: typeof ShieldCheckIcon;
   readonly toneClass: string;
 }) {
+  const locale = useBrowserLocale();
   const numericValue = toNumber(value);
   return (
-    <div className="tw-rounded-lg tw-bg-black/25 tw-p-4 tw-ring-1 tw-ring-inset tw-ring-white/10">
+    <div className="tw-min-w-0 tw-break-words tw-rounded-lg tw-bg-black/25 tw-p-4 tw-ring-1 tw-ring-inset tw-ring-white/10">
       <div className="tw-flex tw-items-center tw-justify-between tw-gap-3">
-        <span className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
+        <span className="tw-min-w-0 tw-break-words tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
           {label}
         </span>
         <Icon className="tw-size-4 tw-text-iron-400" aria-hidden="true" />
       </div>
       <div className="tw-mt-3 tw-text-3xl tw-font-semibold tw-text-white">
-        {formatScore(numericValue)}
+        {formatScore(numericValue, locale)}
       </div>
       <div className="tw-mt-3">
         <ScoreMeter value={numericValue} toneClass={toneClass} />
@@ -42,7 +48,7 @@ export function WeightedRow({ row }: { readonly row: CalculationRow }) {
 
   const contribution = row.score * row.weight;
   return (
-    <div className="tw-rounded-lg tw-bg-black/25 tw-p-4 tw-ring-1 tw-ring-inset tw-ring-white/10">
+    <div className="tw-min-w-0 tw-break-words tw-rounded-lg tw-bg-black/25 tw-p-4 tw-ring-1 tw-ring-inset tw-ring-white/10">
       <div className="tw-flex tw-flex-col tw-gap-3 md:tw-flex-row md:tw-items-center md:tw-justify-between">
         <div className="tw-min-w-0">
           <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
@@ -50,7 +56,7 @@ export function WeightedRow({ row }: { readonly row: CalculationRow }) {
               {row.label}
             </h4>
             <span className="tw-rounded-md tw-bg-iron-900 tw-px-2 tw-py-0.5 tw-text-xs tw-text-iron-300">
-              {formatWeight(row.weight)}
+              {formatWeight(row.weight, locale)}
             </span>
           </div>
           <p className="tw-mt-1 tw-text-xs tw-leading-5 tw-text-iron-400">
@@ -64,7 +70,7 @@ export function WeightedRow({ row }: { readonly row: CalculationRow }) {
           />
           <ValueColumn
             label={t(locale, "waveResultsPanel.weightLabel")}
-            value={formatWeight(row.weight)}
+            value={formatWeight(row.weight, locale)}
           />
           <ValueColumn
             label={t(locale, "waveResultsPanel.addsLabel")}
@@ -86,13 +92,14 @@ function ValueColumn({
   readonly label: string;
   readonly value: number | string;
 }) {
+  const locale = useBrowserLocale();
   return (
-    <span>
-      <span className="tw-block tw-text-[10px] tw-font-semibold tw-uppercase tw-text-iron-500">
+    <span className="tw-min-w-0 tw-break-words">
+      <span className="tw-block tw-text-[10px] tw-font-semibold tw-uppercase tw-text-iron-400">
         {label}
       </span>
       <span className="tw-mt-1 tw-block tw-text-sm tw-font-semibold tw-text-white">
-        {typeof value === "number" ? formatScore(value) : value}
+        {typeof value === "number" ? formatScore(value, locale) : value}
       </span>
     </span>
   );
@@ -107,15 +114,16 @@ export function MiniEquation({
   readonly value: number;
   readonly detail: string;
 }) {
+  const locale = useBrowserLocale();
   return (
-    <div className="tw-rounded-lg tw-bg-black/25 tw-p-3 tw-ring-1 tw-ring-inset tw-ring-white/10">
-      <div className="tw-text-[10px] tw-font-semibold tw-uppercase tw-text-iron-500">
+    <div className="tw-min-w-0 tw-break-words tw-rounded-lg tw-bg-black/25 tw-p-3 tw-ring-1 tw-ring-inset tw-ring-white/10">
+      <div className="tw-text-[10px] tw-font-semibold tw-uppercase tw-text-iron-400">
         {label}
       </div>
       <div className="tw-mt-1 tw-text-lg tw-font-semibold tw-text-white">
-        {formatScore(value)}
+        {formatScore(value, locale)}
       </div>
-      <div className="tw-mt-1 tw-text-xs tw-text-iron-500">{detail}</div>
+      <div className="tw-mt-1 tw-text-xs tw-text-iron-400">{detail}</div>
     </div>
   );
 }
@@ -137,15 +145,18 @@ export function FormulaResultPanel({
   }[];
   readonly footer: string;
 }) {
+  const locale = useBrowserLocale();
   return (
-    <div className="tw-rounded-lg tw-bg-iron-950/60 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-white/10">
+    <div className="tw-min-w-0 tw-break-words tw-rounded-lg tw-bg-iron-950/60 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-white/10">
       <div className="tw-flex tw-items-center tw-gap-3">
         <div
-          className={`tw-flex tw-size-9 tw-items-center tw-justify-center tw-rounded-md tw-ring-1 tw-ring-inset ${toneClasses}`}
+          className={`tw-flex tw-size-9 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-md tw-ring-1 tw-ring-inset ${toneClasses}`}
         >
           <Icon className="tw-size-5" aria-hidden="true" />
         </div>
-        <h3 className="tw-text-base tw-font-semibold tw-text-white">{title}</h3>
+        <h3 className="tw-min-w-0 tw-break-words tw-text-base tw-font-semibold tw-text-white">
+          {title}
+        </h3>
       </div>
       <div className="tw-mt-4 tw-space-y-3">
         {rows.map((row) => (
@@ -157,12 +168,12 @@ export function FormulaResultPanel({
               <span className="tw-block tw-text-sm tw-font-medium tw-text-white">
                 {row.label}
               </span>
-              <span className="tw-mt-1 tw-block tw-break-words tw-text-xs tw-text-iron-500">
+              <span className="tw-mt-1 tw-block tw-break-words tw-text-xs tw-text-iron-400">
                 {row.detail}
               </span>
             </span>
             <span className="tw-text-right tw-text-lg tw-font-semibold tw-text-white">
-              {formatScore(row.value)}
+              {formatScore(row.value, locale)}
             </span>
           </div>
         ))}
@@ -181,14 +192,15 @@ export function PenaltyStat({
   readonly label: string;
   readonly value: number;
 }) {
+  const locale = useBrowserLocale();
   const numericValue = toNumber(value);
   return (
-    <div className="tw-rounded-lg tw-bg-black/25 tw-p-3 tw-ring-1 tw-ring-inset tw-ring-white/10">
-      <div className="tw-text-[10px] tw-font-semibold tw-uppercase tw-text-iron-500">
+    <div className="tw-min-w-0 tw-break-words tw-rounded-lg tw-bg-black/25 tw-p-3 tw-ring-1 tw-ring-inset tw-ring-white/10">
+      <div className="tw-text-[10px] tw-font-semibold tw-uppercase tw-text-iron-400">
         {label}
       </div>
       <div className="tw-mt-1 tw-text-xl tw-font-semibold tw-text-white">
-        {formatScore(numericValue)}%
+        {formatPenalty(numericValue, locale)}
       </div>
       <div className="tw-mt-3">
         <ScoreMeter value={numericValue} toneClass="tw-bg-rose-400" />
@@ -207,14 +219,14 @@ export function ConstantStat({
   readonly detail: string;
 }) {
   return (
-    <div className="tw-rounded-lg tw-bg-black/25 tw-p-3 tw-ring-1 tw-ring-inset tw-ring-white/10">
-      <div className="tw-text-[10px] tw-font-semibold tw-uppercase tw-text-iron-500">
+    <div className="tw-min-w-0 tw-break-words tw-rounded-lg tw-bg-black/25 tw-p-3 tw-ring-1 tw-ring-inset tw-ring-white/10">
+      <div className="tw-text-[10px] tw-font-semibold tw-uppercase tw-text-iron-400">
         {label}
       </div>
       <div className="tw-mt-1 tw-text-lg tw-font-semibold tw-text-white">
         {value}
       </div>
-      <div className="tw-mt-1 tw-text-xs tw-leading-5 tw-text-iron-500">
+      <div className="tw-mt-1 tw-text-xs tw-leading-5 tw-text-iron-400">
         {detail}
       </div>
     </div>

@@ -60,16 +60,19 @@ export default function OwnControlChanges({
   }
   return (
     <OwnChainScope ruleVersion={data.ruleVersion}>
-      <ChainIdentitySession
-        wallet={wallet}
-        config={config}
-        principalId={identity.principalId}
-        sessionKey={data.session.data ?? null}
-        pendingKey={data.pendingSession.data ?? null}
-        note={<SigningWallet wallet={wallet} />}
-        onChanged={changed}
-      />
-      <ChainDelegationsLink />
+      <div className="tw-grid tw-grid-cols-1 tw-gap-6 @4xl/tools:tw-grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <ChainIdentitySession
+          profileControl
+          wallet={wallet}
+          config={config}
+          principalId={identity.principalId}
+          sessionKey={data.session.data ?? null}
+          pendingKey={data.pendingSession.data ?? null}
+          note={<SigningWallet wallet={wallet} profileControl />}
+          onChanged={changed}
+        />
+        <ChainDelegationsLink profileControl />
+      </div>
     </OwnChainScope>
   );
 }

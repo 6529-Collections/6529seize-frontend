@@ -1,5 +1,9 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
+import "@/i18n/namespaces/nextgen-gallery";
 import { useEffect, useState } from "react";
 import { FunctionSelectors } from "../nextgen_contracts";
 import NextGenContractWriteStatus from "../NextGenContractWriteStatus";
@@ -44,6 +48,7 @@ const UPDATE_INFO_INDEX = 1000000;
 const UPDATE_BASE_URI_INDEX = 999999;
 
 export default function NextGenAdminUpdateCollection(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
 
   const globalAdmin = useGlobalAdmin(account.address as string);
@@ -171,22 +176,40 @@ export default function NextGenAdminUpdateCollection(props: Readonly<Props>) {
 
   function validateCommonInputs(errors: string[]): void {
     if (!collectionID) {
-      errors.push("Collection id is required");
+      errors.push(t(locale, "nextgenActions.admin.collectionRequired"));
     }
   }
 
   function validateUpdateInfoInputs(errors: string[]): void {
     const requiredFields: { value: string; message: string }[] = [
-      { value: collectionName, message: "Collection name is required" },
-      { value: artist, message: "Artist is required" },
-      { value: description, message: "Description is required" },
-      { value: website, message: "Website is required" },
-      { value: license, message: "License is required" },
-      { value: library, message: "Library is required" },
+      {
+        value: collectionName,
+        message: t(locale, "nextgenActions.admin.form.required.name"),
+      },
+      {
+        value: artist,
+        message: t(locale, "nextgenActions.admin.form.required.artist"),
+      },
+      {
+        value: description,
+        message: t(locale, "nextgenActions.admin.form.required.description"),
+      },
+      {
+        value: website,
+        message: t(locale, "nextgenActions.admin.form.required.website"),
+      },
+      {
+        value: license,
+        message: t(locale, "nextgenActions.admin.form.required.license"),
+      },
+      {
+        value: library,
+        message: t(locale, "nextgenActions.admin.form.required.library"),
+      },
     ];
 
     if (scripts.length === 0) {
-      errors.push("At least one script is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.scripts"));
     }
 
     requiredFields.forEach((field) => {
@@ -196,16 +219,16 @@ export default function NextGenAdminUpdateCollection(props: Readonly<Props>) {
 
   function validateUpdateBaseURI(errors: string[]): void {
     if (!baseURI) {
-      errors.push("Base URI is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.base"));
     }
   }
 
   function validateUpdateScript(errors: string[]): void {
     if (scripts.length !== 1) {
-      errors.push("You need exactly one script");
+      errors.push(t(locale, "nextgenActions.admin.form.required.oneScript"));
     }
     if (scriptIndex === undefined) {
-      errors.push("Script index is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.index"));
     }
   }
 
@@ -229,11 +252,11 @@ export default function NextGenAdminUpdateCollection(props: Readonly<Props>) {
   function getTitle() {
     switch (props.type) {
       case UpdateType.UPDATE_INFO:
-        return "UPDATE INFO";
+        return t(locale, "nextgenActions.admin.form.info");
       case UpdateType.UPDATE_BASE_URI:
-        return "UPDATE BASE URI";
+        return t(locale, "nextgenActions.admin.form.uri");
       case UpdateType.UPDATE_SCRIPT:
-        return "UPDATE SCRIPT";
+        return t(locale, "nextgenActions.admin.form.script");
     }
   }
   return (
@@ -252,37 +275,37 @@ export default function NextGenAdminUpdateCollection(props: Readonly<Props>) {
             {props.type === UpdateType.UPDATE_INFO && (
               <>
                 <NextGenAdminTextFormGroup
-                  title="Collection Name"
+                  title={t(locale, "nextgenActions.admin.form.name")}
                   value={collectionName}
                   setValue={setCollectionName}
                 />
                 <NextGenAdminTextFormGroup
-                  title="Artist"
+                  title={t(locale, "nextgenGallery.token.artistLabel")}
                   value={artist}
                   setValue={setArtist}
                 />
                 <NextGenAdminTextFormGroup
-                  title="Description"
+                  title={t(locale, "common.description")}
                   value={description}
                   setValue={setDescription}
                 />
                 <NextGenAdminTextFormGroup
-                  title="Website"
+                  title={t(locale, "profileCms.header.website")}
                   value={website}
                   setValue={setWebsite}
                 />
                 <NextGenAdminTextFormGroup
-                  title="License"
+                  title={t(locale, "nextgenGallery.details.licenseHeading")}
                   value={license}
                   setValue={setLicense}
                 />
                 <NextGenAdminTextFormGroup
-                  title="Library"
+                  title={t(locale, "nextgenGallery.details.libraryHeading")}
                   value={library}
                   setValue={setLibrary}
                 />
                 <NextGenAdminTextFormGroup
-                  title="Dependency Script"
+                  title={t(locale, "nextgenActions.admin.form.dependency")}
                   value={dependencyScript}
                   setValue={setDependencyScript}
                 />
@@ -291,17 +314,19 @@ export default function NextGenAdminUpdateCollection(props: Readonly<Props>) {
             {(props.type === UpdateType.UPDATE_INFO ||
               props.type === UpdateType.UPDATE_BASE_URI) && (
               <NextGenAdminTextFormGroup
-                title="Base URI"
+                title={t(locale, "nextgenActions.admin.form.base")}
                 value={baseURI}
                 setValue={setBaseURI}
               />
             )}
             {props.type === UpdateType.UPDATE_SCRIPT && (
               <Form.Group className="tw-mb-4">
-                <Form.Label>Script Index</Form.Label>
+                <Form.Label>
+                  {t(locale, "nextgenActions.admin.form.index")}
+                </Form.Label>
                 <Form.Control
                   type="text"
-                  placeholder="...index"
+                  placeholder={t(locale, "nextgenActions.admin.form.indexHint")}
                   value={scriptIndex}
                   onChange={(e) => {
                     const i = e.target.value;
@@ -329,7 +354,7 @@ export default function NextGenAdminUpdateCollection(props: Readonly<Props>) {
               disabled={submitting || loading}
               onClick={() => submit()}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

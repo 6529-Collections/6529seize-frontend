@@ -1,11 +1,21 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ApiSubwavesSort } from "@/generated/models/ApiSubwavesSort";
 import { fetchWaveSubwavesPage } from "@/services/api/waves-v2-api";
 import {
   fetchAllWaveSubwaves,
   getWaveSubwavesQueryKey,
   getWaveSubwavesQueryOptions,
+  useWaveSubwavesMap,
 } from "@/hooks/useWaveSubwaves";
 import type { SidebarWave } from "@/types/waves.types";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderHook } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
+
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
 
 jest.mock("@/services/api/waves-v2-api", () => ({
   fetchWaveSubwavesPage: jest.fn(),
@@ -170,6 +180,33 @@ describe("fetchAllWaveSubwaves", () => {
     });
     expect(subwaves.map((wave) => wave.id)).toEqual(["child-1"]);
   });
+});
+
+it("reorders cached name ties for display without changing the cache or fetching again", () => {
+  const client = new QueryClient();
+  const key = getWaveSubwavesQueryKey("parent-wave");
+  const waves = [
+    createSubwave({ id: "a", name: "ñaa" }),
+    createSubwave({ id: "b", name: "nzo" }),
+  ];
+  client.setQueryData(key, waves);
+  fetchWaveSubwavesPageMock.mockClear();
+  jest.mocked(useBrowserLocale).mockReturnValue("en-US");
+  const { result, rerender } = renderHook(
+    () => useWaveSubwavesMap({ parentWaveIds: ["parent-wave"] }),
+    {
+      wrapper: ({ children }: { readonly children: ReactNode }) =>
+        createElement(QueryClientProvider, { client }, children),
+    }
+  );
+  const ids = () => result.current.subwaves.map((wave) => wave.id);
+  expect(ids()).toEqual(["a", "b"]);
+  jest.mocked(useBrowserLocale).mockReturnValue("es-ES");
+  rerender();
+  expect(ids()).toEqual(["b", "a"]);
+  expect(client.getQueryData(key)).toBe(waves);
+  expect(waves.map((wave) => wave.id)).toEqual(["a", "b"]);
+  expect(fetchWaveSubwavesPageMock).not.toHaveBeenCalled();
 });
 
 describe("subwave query keys", () => {

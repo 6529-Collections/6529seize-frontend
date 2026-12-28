@@ -76,7 +76,7 @@ export default function CreateWaveDraftsSection({
                 </span>
                 <span className="tw-text-xs tw-text-iron-400">
                   {t(locale, "wave.create.drafts.savedAt", {
-                    timeAgo: getTimeAgo(draft.updatedAt),
+                    timeAgo: getTimeAgo(draft.updatedAt, locale),
                   })}
                 </span>
               </button>

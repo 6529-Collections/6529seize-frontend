@@ -11,6 +11,7 @@ import { TDH_TEXT } from "@/app/network/tdh/TDHSection";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/approvals";
 
 interface FlowStep {
   readonly key: "owners" | "record" | "read" | "act";

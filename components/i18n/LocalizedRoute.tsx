@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { RouteLanguageContext } from "./RouteLanguageContext";
+import { textDirection } from "@/i18n/direction";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   DEFAULT_LOCALE,
@@ -43,14 +44,14 @@ export function usePageLinkOptions(fallback: SupportedLocale): PageLinkOptions {
 }
 
 interface LocalizedRouteProps {
-  readonly as?: "main" | "div";
+  readonly as?: "div";
   readonly requestedLocale?: string | readonly string[] | null | undefined;
   readonly children: ReactNode;
   readonly className?: string | undefined;
   readonly "data-nft-card-page"?: boolean;
 }
 
-export function LocalizedRoute({ as = "main", ...props }: LocalizedRouteProps) {
+export function LocalizedRoute({ as = "div", ...props }: LocalizedRouteProps) {
   return <LocalizedRouteProvider as={as} {...props} />;
 }
 
@@ -79,7 +80,7 @@ export function LocalizedRouteProvider({
   );
 
   return Element ? (
-    <Element {...attributes} lang={language}>
+    <Element {...attributes} lang={language} dir={textDirection(language)}>
       {content}
     </Element>
   ) : (

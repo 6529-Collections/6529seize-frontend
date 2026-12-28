@@ -41,13 +41,13 @@ export default function GroupCreateRep({
   const showDirection = !networkGroup || givenSet;
 
   const IDENTITY_LABEL: Record<ApiGroupFilterDirection, string> = {
-    [ApiGroupFilterDirection.Received]: "From Identity",
-    [ApiGroupFilterDirection.Sent]: "To Identity",
+    [ApiGroupFilterDirection.Received]: t(locale, "groupCriteria.fromIdentity"),
+    [ApiGroupFilterDirection.Sent]: t(locale, "groupCriteria.toIdentity"),
   };
 
   const identityLabel = rep.direction
     ? IDENTITY_LABEL[rep.direction]
-    : "Identity";
+    : t(locale, "user.profile.tabs.identity");
   return (
     <div className={GROUP_CREATE_PANEL_STYLES}>
       <div className="tw-flex tw-flex-col tw-space-y-4">
@@ -66,8 +66,11 @@ export default function GroupCreateRep({
           </div>
           {networkGroup && givenSet && (
             <p className={`tw-mb-4 ${GROUP_CREATE_DESCRIPTION_STYLES}`}>
-              On the 6529 Network a REP limit counts REP received. Choose
-              &ldquo;Rep from&rdquo; to save the group.
+              {t(locale, "groupCriteria.rep.receivedOnly", {
+                direction: t(locale, "groupCriteria.direction.from", {
+                  metric: "Rep",
+                }),
+              })}
             </p>
           )}
           {showDirection && rep.user_identity && rep.direction !== null && (

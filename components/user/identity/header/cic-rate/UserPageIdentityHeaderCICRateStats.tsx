@@ -1,9 +1,12 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import { AuthContext } from "@/components/auth/Auth";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatNumber } from "@/i18n/format";
 import Link from "next/link";
 import { useContext, useEffect, useState } from "react";
 
@@ -21,6 +24,7 @@ export default function UserPageIdentityHeaderCICRateStats({
   };
   readonly heroAvailableCredit: number;
 }) {
+  const locale = useBrowserLocale();
   const { activeProfileProxy } = useContext(AuthContext);
   const getProxyAvailableCredit = (): number | null => {
     const proxy = activeProfileProxy?.actions.find(
@@ -57,7 +61,7 @@ export default function UserPageIdentityHeaderCICRateStats({
 
   const proxyItem = activeProfileProxy
     ? {
-        label: "Proxy for",
+        label: t(locale, "profileDisplay.nic.proxyFor"),
         value: (
           <Link href={`/${activeProfileProxy.created_by.handle}`}>
             {activeProfileProxy.created_by.handle}
@@ -75,8 +79,10 @@ export default function UserPageIdentityHeaderCICRateStats({
   const creditItem = activeProfileProxy
     ? null
     : {
-        label: "Your available NIC:",
-        value: formatNumberWithCommas(availableCredit),
+        label: t(locale, "profileDisplay.nic.availableCredit"),
+        value: formatNumber(locale, availableCredit, {
+          maximumFractionDigits: 20,
+        }),
         valueColorClassName,
         labelBreakAll: false,
       };
@@ -84,8 +90,10 @@ export default function UserPageIdentityHeaderCICRateStats({
   const minMaxItem = activeProfileProxy
     ? null
     : {
-        label: `Your max/min NIC Rating to ${profile.handle}:`,
-        value: `+/- ${formatNumberWithCommas(minMaxValues.max)}`,
+        label: t(locale, "profileDisplay.nic.ratingLimit", {
+          profile: profile.handle ?? profile.primary_wallet,
+        }),
+        value: `+/- ${formatNumber(locale, minMaxValues.max, { maximumFractionDigits: 20 })}`,
         valueColorClassName,
         labelBreakAll: true,
       };
@@ -105,7 +113,7 @@ export default function UserPageIdentityHeaderCICRateStats({
             }`}
           >
             <span>
-              {item.label.endsWith(":") ? item.label : `${item.label}:`}
+              {/[:：]$/.test(item.label) ? item.label : `${item.label}:`}
             </span>
             <span
               className={`tw-ml-1 tw-font-semibold ${item.valueColorClassName}`}

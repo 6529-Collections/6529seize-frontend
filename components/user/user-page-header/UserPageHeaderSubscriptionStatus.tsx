@@ -2,7 +2,10 @@
 
 import EthereumIcon from "@/components/user/utils/icons/EthereumIcon";
 import ButtonLink from "@/components/utils/button/ButtonLink";
-import { getProfileSubscriptionsHref } from "@/components/user/subscriptions/subscriptionNavigation";
+import {
+  getProfileSubscriptionsHref,
+  navigateToSubscriptionSection,
+} from "@/components/user/subscriptions/subscriptionNavigation";
 import {
   formatSubscriptionCoverageDate,
   getSubscriptionCoverageActionLabel,
@@ -15,7 +18,9 @@ import {
 import { useSubscriptionCoverage } from "@/components/user/subscriptions/coverage/useSubscriptionCoverage";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { ApiSubscriptionCoverageStatus } from "@/generated/models/ApiSubscriptionCoverageStatus";
+import { buildTooltipId } from "@/helpers/tooltip.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useIsTouchDevice from "@/hooks/useIsTouchDevice";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -24,14 +29,17 @@ import {
   ArrowRightIcon,
   CheckCircleIcon,
   ClockIcon,
+  QuestionMarkCircleIcon,
   XCircleIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import Link from "next/link";
-import type { ComponentType, SVGProps } from "react";
+import { useId, type ComponentType, type SVGProps } from "react";
+import ProfileHeaderTooltipContent from "./ProfileHeaderTooltipContent";
 import {
   USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
   USER_PAGE_HEADER_SURFACE_CLASS,
+  USER_PAGE_HEADER_TOUCH_TARGET_CLASS,
 } from "./user-page-header-surface";
 
 type StatusIcon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -59,14 +67,10 @@ const STATUS_ICON_CLASSES: Record<SubscriptionCoverageTone, string> = {
 };
 
 const SUBSCRIPTIONS_TITLE_KEY = "subscriptions.coverage.header.title";
-const MUTED_TEXT_CLASS = "tw-text-iron-400";
-type SubscriptionStatusLayout = "card" | "subtle" | "wide-row";
+type SubscriptionStatusLayout = "card" | "button";
 
-function getSubtleLayoutClass(layout: SubscriptionStatusLayout) {
-  return layout === "wide-row"
-    ? "tw-min-h-14 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.08] tw-py-2"
-    : "tw-min-h-10 tw-rounded-lg";
-}
+const BUTTON_WIDTH = "tw-w-[12.5rem] tw-max-w-full";
+const BUTTON_SPACE_CLASS = `${BUTTON_WIDTH} tw-h-9 tw-rounded-lg touch-only:tw-h-11`;
 
 function SubscriptionStatusIcon({
   tone,
@@ -93,18 +97,21 @@ function SubscriptionLoading({
   layout: SubscriptionStatusLayout;
   locale: SupportedLocale;
 }>) {
-  const isSubtle = layout !== "card";
-
+  const label = t(locale, "subscriptions.coverage.loading");
+  if (layout === "button") {
+    return (
+      <div
+        aria-label={label}
+        className={clsx(BUTTON_SPACE_CLASS, "tw-animate-pulse tw-bg-iron-900")}
+      />
+    );
+  }
   return (
     <div
-      aria-label={t(locale, "subscriptions.coverage.loading")}
+      aria-label={label}
       className={clsx(
-        "tw-w-full tw-animate-pulse",
-        isSubtle
-          ? getSubtleLayoutClass(layout)
-          : "tw-min-h-14 tw-rounded-xl tw-p-2.5 sm:tw-w-[22rem]",
-        layout === "subtle" && "tw-flex tw-flex-col tw-justify-center",
-        !isSubtle && USER_PAGE_HEADER_SURFACE_CLASS
+        "tw-min-h-14 tw-w-full tw-animate-pulse tw-rounded-xl tw-p-2.5 sm:tw-w-[22rem]",
+        USER_PAGE_HEADER_SURFACE_CLASS
       )}
     >
       <div className="tw-h-3.5 tw-w-40 tw-rounded tw-bg-iron-700/80" />
@@ -119,15 +126,13 @@ function SubscriptionLoading({
 function SubscriptionSpace({
   layout,
 }: Readonly<{ layout: SubscriptionStatusLayout }>) {
-  const isSubtle = layout !== "card";
-
   return (
     <div
       aria-hidden="true"
       data-testid="subscription-status-space"
       className={clsx(
-        "tw-w-full",
-        isSubtle ? getSubtleLayoutClass(layout) : "tw-min-h-14 sm:tw-w-[22rem]",
+        layout === "button" && BUTTON_SPACE_CLASS,
+        layout === "card" && "tw-min-h-14 tw-w-full sm:tw-w-[22rem]",
         "!tw-border-transparent"
       )}
     />
@@ -143,66 +148,40 @@ function SubscriptionUnknown({
   layout: SubscriptionStatusLayout;
   locale: SupportedLocale;
 }>) {
-  const isSubtle = layout !== "card";
-  const arrowClassName = clsx(
-    "tw-size-4 tw-flex-none tw-transition-colors",
-    isSubtle
-      ? "tw-text-iron-500 group-focus-visible:tw-text-white desktop-hover:group-hover:tw-text-white"
-      : MUTED_TEXT_CLASS
-  );
-
+  const label = t(locale, "subscriptions.coverage.status.unknown");
+  if (layout === "button") {
+    return (
+      <SubscriptionButton
+        locale={locale}
+        href={href}
+        tone="neutral"
+        secondaryLine={label}
+        actionLabel={getSubscriptionCoverageActionLabel(locale, "manage", true)}
+        statusLabel={label}
+      />
+    );
+  }
   return (
     <Link
       href={href}
       className={clsx(
-        "tw-group tw-flex tw-gap-2 tw-text-left tw-no-underline tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400",
-        layout === "subtle"
-          ? "tw-w-fit tw-items-center tw-justify-end"
-          : "tw-w-full tw-items-center tw-justify-between",
-        isSubtle
-          ? `${getSubtleLayoutClass(layout)} desktop-hover:hover:tw-bg-white/[0.025]`
-          : "tw-min-h-14 tw-rounded-xl tw-p-2.5 sm:tw-w-[22rem]",
-        !isSubtle && USER_PAGE_HEADER_SURFACE_CLASS,
-        !isSubtle && USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS
+        "tw-group tw-flex tw-min-h-14 tw-w-full tw-items-center tw-justify-between tw-gap-2 tw-rounded-xl tw-p-2.5 tw-text-left tw-no-underline tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 sm:tw-w-[22rem]",
+        USER_PAGE_HEADER_SURFACE_CLASS,
+        USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS
       )}
     >
-      <span
-        className={clsx(
-          "tw-min-w-0",
-          isSubtle && "tw-flex tw-flex-col",
-          layout === "subtle" && "tw-items-start tw-whitespace-nowrap",
-          layout === "wide-row" && "tw-flex-1"
-        )}
-      >
-        <span
-          className={clsx(
-            "tw-font-medium",
-            isSubtle
-              ? "tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-[0.06em] tw-text-iron-500"
-              : "tw-text-[13px] tw-text-iron-100",
-            isSubtle ? "tw-inline-block" : "tw-block"
-          )}
-        >
+      <span className="tw-min-w-0">
+        <span className="tw-block tw-text-[13px] tw-font-medium tw-text-iron-100">
           {t(locale, SUBSCRIPTIONS_TITLE_KEY)}
         </span>
-        <span
-          className={clsx(
-            "tw-block tw-transition-colors",
-            isSubtle
-              ? "tw-flex tw-items-center tw-gap-1 tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-200 group-focus-visible:tw-text-white desktop-hover:group-hover:tw-text-white"
-              : `tw-text-[11px] ${MUTED_TEXT_CLASS}`,
-            isSubtle ? "tw-mt-0" : "tw-mt-0.5"
-          )}
-        >
-          {t(locale, "subscriptions.coverage.status.unknown")}
-          {isSubtle && (
-            <ArrowRightIcon className={arrowClassName} aria-hidden="true" />
-          )}
+        <span className="tw-mt-0.5 tw-block tw-text-[11px] tw-text-iron-400">
+          {label}
         </span>
       </span>
-      {!isSubtle && (
-        <ArrowRightIcon className={arrowClassName} aria-hidden="true" />
-      )}
+      <ArrowRightIcon
+        className="tw-size-4 tw-flex-none tw-text-iron-400 tw-transition-colors"
+        aria-hidden="true"
+      />
     </Link>
   );
 }
@@ -256,62 +235,77 @@ function SubscriptionCard({
   );
 }
 
-function SubscriptionSubtle({
+const BUTTON_TONE: Record<SubscriptionCoverageTone, string> = {
+  positive: "tw-text-emerald-300",
+  caution: "tw-text-amber-200",
+  danger: "tw-text-red-300",
+  neutral: "tw-text-iron-400",
+};
+
+function SubscriptionButton({
   actionLabel,
   href,
-  isUrgentTopUp,
-  layout,
   locale,
   secondaryLine,
+  statusLabel,
   tone,
-}: SubscriptionCoveragePresentationProps &
-  Readonly<{ layout: Exclude<SubscriptionStatusLayout, "card"> }>) {
-  const isCompact = layout === "subtle";
-
+}: Omit<SubscriptionCoveragePresentationProps, "isUrgentTopUp"> & {
+  readonly statusLabel: string | null;
+}) {
+  const id = buildTooltipId("profile-subscriptions", useId());
+  const touch = useIsTouchDevice();
+  const title = t(locale, SUBSCRIPTIONS_TITLE_KEY);
+  const Icon = tone === "neutral" ? QuestionMarkCircleIcon : STATUS_ICONS[tone];
+  const icon = (
+    <Icon
+      className={clsx("tw-size-4 tw-shrink-0", BUTTON_TONE[tone])}
+      aria-hidden="true"
+    />
+  );
   return (
-    <Link
-      href={href}
-      className={clsx(
-        "tw-group tw-flex tw-gap-2 tw-text-left tw-no-underline tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400",
-        isCompact
-          ? "tw-w-max tw-items-center tw-justify-end"
-          : "tw-w-full tw-items-center tw-justify-between",
-        `${getSubtleLayoutClass(layout)} desktop-hover:hover:tw-bg-white/[0.025]`
-      )}
-    >
-      <SubscriptionStatusIcon tone={tone} />
-      <span
+    <>
+      <ButtonLink
+        href={href}
+        onNavigate={(event) => navigateToSubscriptionSection(event, href)}
+        variant="tertiary"
+        size="sm"
+        aria-description={secondaryLine}
+        {...(touch ? {} : { "data-tooltip-id": id })}
         className={clsx(
-          "tw-flex tw-min-w-0 tw-flex-col",
-          isCompact ? "tw-items-start tw-whitespace-nowrap" : "tw-flex-1"
+          USER_PAGE_HEADER_SURFACE_CLASS,
+          USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
+          USER_PAGE_HEADER_TOUCH_TARGET_CLASS,
+          BUTTON_WIDTH,
+          "!tw-h-auto tw-min-h-9 tw-min-w-0 !tw-shrink tw-py-1 max-[350px]:!tw-gap-x-1 max-[350px]:!tw-px-2"
         )}
       >
-        <span className="tw-inline-block tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-[0.06em] tw-text-iron-500">
-          {t(locale, SUBSCRIPTIONS_TITLE_KEY)}
-        </span>
-        <span className="tw-flex tw-min-w-0 tw-items-baseline tw-gap-2 tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-200">
+        {icon}
+        <span className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-3 tw-overflow-hidden tw-whitespace-normal tw-text-start [overflow-wrap:anywhere]">
+          <span>{title}</span>
           <span
             className={clsx(
-              "tw-min-w-0 tw-transition-colors group-focus-visible:tw-text-white desktop-hover:group-hover:tw-text-white",
-              !isCompact && "tw-whitespace-normal [overflow-wrap:anywhere]"
+              "tw-relative before:tw-absolute before:-tw-start-[7px] before:tw-top-1/2 before:tw-size-0.5 before:-tw-translate-y-1/2 before:tw-rounded-full before:tw-bg-iron-500 before:tw-content-['']",
+              BUTTON_TONE[tone]
             )}
           >
+            {statusLabel ?? actionLabel}
+          </span>
+        </span>
+      </ButtonLink>
+      {!touch && (
+        <ProfileHeaderTooltipContent id={id} openOnClick={false}>
+          <span className="tw-block tw-text-balance tw-text-center">
             {secondaryLine}
-          </span>
-          <span
-            className={clsx(
-              "tw-inline-flex tw-flex-none tw-items-center tw-gap-1 tw-text-meta tw-font-medium tw-leading-4 tw-transition-colors",
-              isUrgentTopUp
-                ? "group-focus-visible:tw-text-primary-200 desktop-hover:group-hover:tw-text-primary-200 tw-text-primary-300"
-                : "tw-text-iron-500 group-focus-visible:tw-text-white desktop-hover:group-hover:tw-text-white"
+            {statusLabel && (
+              <span className="tw-text-iron-300">
+                {" · "}
+                {actionLabel}
+              </span>
             )}
-          >
-            {actionLabel}
-            <ArrowRightIcon className="tw-size-3" aria-hidden="true" />
           </span>
-        </span>
-      </span>
-    </Link>
+        </ProfileHeaderTooltipContent>
+      )}
+    </>
   );
 }
 
@@ -323,7 +317,7 @@ export default function UserPageHeaderSubscriptionStatus({
   layout?: SubscriptionStatusLayout;
 }>) {
   const locale = useBrowserLocale();
-  // Start the coverage request only where the promotional row can be shown.
+  // Start the coverage request only where the subscription control can be shown.
   const { hideNftPurchasing, reservesNftPurchasingSpace } =
     useNftPurchasingVisibility();
   const profileKey = profile.consolidation_key.trim();
@@ -363,9 +357,11 @@ export default function UserPageHeaderSubscriptionStatus({
     presentation.action,
     true
   );
-  const href = `${profileHref}${getSubscriptionCoverageAnchor(
-    presentation.action
-  )}`;
+  const anchor =
+    layout === "button" && status === ApiSubscriptionCoverageStatus.Covered
+      ? "#profile-subscriptions-overview"
+      : getSubscriptionCoverageAnchor(presentation.action);
+  const href = `${profileHref}${anchor}`;
   const isUrgentTopUp =
     status === ApiSubscriptionCoverageStatus.RunningLow ||
     status === ApiSubscriptionCoverageStatus.ActionRequired;
@@ -398,5 +394,10 @@ export default function UserPageHeaderSubscriptionStatus({
     return <SubscriptionCard {...presentationProps} />;
   }
 
-  return <SubscriptionSubtle {...presentationProps} layout={layout} />;
+  return (
+    <SubscriptionButton
+      {...presentationProps}
+      statusLabel={presentation.action === "manage" ? presentation.label : null}
+    />
+  );
 }

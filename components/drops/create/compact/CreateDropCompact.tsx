@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/wave-composition";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -107,9 +108,9 @@ const CreateDropCompact = forwardRef<
     const getSubmitText = () => {
       switch (type) {
         case CreateDropType.DROP:
-          return "Drop";
+          return t(locale, "waves.submissionButtonLabel.defaultDrop");
         case CreateDropType.QUOTE:
-          return "Quote";
+          return t(locale, "waves.composition.quoteAction");
         default:
           assertUnreachable(type);
           return "";

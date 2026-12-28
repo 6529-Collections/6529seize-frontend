@@ -1,4 +1,6 @@
 "use client";
+import "@/i18n/namespaces/wave-sidebar";
+import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-stream-controls";
@@ -18,12 +20,6 @@ import { getToastErrorDetails } from "@/helpers/toast.helpers";
 interface WaveHeaderPinButtonProps {
   readonly waveId: string;
 }
-
-// Constants to reduce string duplication
-const PIN_ACTIONS = {
-  PIN: "Pin wave",
-  UNPIN: "Unpin wave",
-} as const;
 
 const WaveHeaderPinButton: React.FC<WaveHeaderPinButtonProps> = ({
   waveId,
@@ -48,13 +44,15 @@ const WaveHeaderPinButton: React.FC<WaveHeaderPinButtonProps> = ({
     [canPinWave, waveId]
   );
 
-  const tooltipContent = useMemo(() => {
-    if (isPinned) return PIN_ACTIONS.UNPIN;
-    if (canPinCurrentWave) return PIN_ACTIONS.PIN;
-    return `Max ${MAX_PINNED_WAVES} pinned waves. Unpin another wave first.`;
-  }, [isPinned, canPinCurrentWave]);
-
-  const ariaLabel = isPinned ? PIN_ACTIONS.UNPIN : PIN_ACTIONS.PIN;
+  const ariaLabel = isPinned
+    ? t(locale, "waves.sidebar.pinControl.unpinAriaLabel")
+    : t(locale, "waves.sidebar.pinControl.pinAriaLabel");
+  const tooltipContent =
+    isPinned || canPinCurrentWave
+      ? ariaLabel
+      : t(locale, "waves.sidebar.pinControl.limitTooltip", {
+          count: formatInteger(locale, MAX_PINNED_WAVES),
+        });
 
   // Don't render if user is not authenticated or using proxy
   if (!connectedProfile?.handle || activeProfileProxy) {
@@ -92,7 +90,7 @@ const WaveHeaderPinButton: React.FC<WaveHeaderPinButtonProps> = ({
           setToast({
             type: "error",
             title: t(locale, "waveStreamControls.pinnedWavesMaximumReached", {
-              value: `${MAX_PINNED_WAVES}`,
+              value: formatInteger(locale, MAX_PINNED_WAVES),
             }),
             description: t(locale, "waveStreamControls.unpinAnotherWaveFirst"),
           });

@@ -1,3 +1,6 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { loadLocaleMessages } from "@/i18n/messages";
+import { useSetTitle } from "@/contexts/TitleContext";
 import DelegationPage from "@/app/delegation/[...section]/page.client";
 import { AuthContext } from "@/components/auth/Auth";
 import { DelegationCenterSection } from "@/types/enums";
@@ -58,6 +61,26 @@ describe("Delegation page component", () => {
   beforeEach(() => {
     push.mockClear();
     replace.mockClear();
+  });
+
+  it("localizes the hub title while preserving the wallet checker's own title", async () => {
+    await loadLocaleMessages("es-ES");
+    const page = (section: DelegationCenterSection) => (
+      <RouteLanguageContext.Provider value="es-ES">
+        <DelegationPage
+          section={section}
+          addressQuery=""
+          collectionQuery=""
+          useCaseQuery={0}
+        />
+      </RouteLanguageContext.Provider>
+    );
+    const { rerender } = render(page(DelegationCenterSection.CENTER));
+    expect(useSetTitle).toHaveBeenLastCalledWith(
+      "Coleccionar con seguridad | 6529.io"
+    );
+    rerender(page(DelegationCenterSection.CHECKER));
+    expect(useSetTitle).toHaveBeenLastCalledWith("Wallet Checker | 6529.io");
   });
 
   it("calls router push when active section changes", () => {

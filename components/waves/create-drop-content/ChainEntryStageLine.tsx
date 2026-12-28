@@ -3,7 +3,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import type { ChainEntryStage } from "@/lib/chain-waves/entryWriters";
 import { chainEntryStageLabel } from "./useChainEntrySender";
-import { CHAIN_POLL_PREPARING } from "./useChainPollSender";
+import { chainPollPreparing } from "./useChainPollSender";
 
 /**
  * Where an entry, and a poll, on their way to the 6529 Network are, under
@@ -19,7 +19,7 @@ export function ChainEntryStageLine({
   return (
     <>
       <StageLine stage={stage} />
-      <StageLine stage={pollStage} preparing={CHAIN_POLL_PREPARING} />
+      <StageLine stage={pollStage} poll />
     </>
   );
 }
@@ -27,10 +27,10 @@ export function ChainEntryStageLine({
 /** One write's line. `preparing` is a poll's own first line. */
 function StageLine({
   stage,
-  preparing,
+  poll = false,
 }: {
   readonly stage: ChainEntryStage | null;
-  readonly preparing?: string | undefined;
+  readonly poll?: boolean;
 }) {
   const locale = useBrowserLocale();
   if (stage === null) {
@@ -46,7 +46,11 @@ function StageLine({
           stage === "in_block" ? inBlockWords(locale).detailInBlock : null
         }
       >
-        {chainEntryStageLabel(locale, stage, preparing)}
+        {chainEntryStageLabel(
+          locale,
+          stage,
+          poll ? chainPollPreparing(locale) : undefined
+        )}
       </ChainStageDetail>
     </p>
   );

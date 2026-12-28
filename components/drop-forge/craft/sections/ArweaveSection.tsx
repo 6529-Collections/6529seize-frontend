@@ -59,12 +59,15 @@ export default function ArweaveSection({
     if (!isPublishing) return;
     const id = setInterval(() => {
       onStatusRefresh().catch((e) => {
-        const msg = getErrorMessage(e, "Failed to refresh claim status");
+        const msg = getErrorMessage(
+          e,
+          t(locale, "dropForge.feedback.refreshStatus")
+        );
         setError(msg);
       });
     }, 10000);
     return () => clearInterval(id);
-  }, [isPublishing, onStatusRefresh]);
+  }, [isPublishing, locale, onStatusRefresh]);
 
   async function handleUpload() {
     if (!canPublish) return;
@@ -72,16 +75,22 @@ export default function ArweaveSection({
     setLoading(true);
     try {
       await postArweaveUpload(claimId);
-      setToast({ message: "Publishing to Arweave started.", type: "success" });
+      setToast({
+        message: t(locale, "dropForge.feedback.publishing"),
+        type: "success",
+      });
       await onStatusRefresh();
     } catch (e) {
-      const msg = getErrorMessage(e, "Upload failed");
+      const msg = getErrorMessage(
+        e,
+        t(locale, "dropForge.feedback.uploadFailed")
+      );
       setError(msg);
       if (msg !== "Already published" && msg !== "Not authorized") {
         setToast({
           type: "error",
-          title: "Couldn't publish to Arweave.",
-          description: "Please try again.",
+          title: t(locale, "dropForge.feedback.publishFailed"),
+          description: t(locale, "dropForge.pleaseTryAgainDownload"),
           details: msg,
         });
       }

@@ -1,5 +1,6 @@
 import type { LookupReads } from "../lookup-reads";
 import { trimHistory, updateHistorySummary, cacheMessage } from "./history";
+import { recoverActivity } from "./inbox-activity";
 import type { E2eeApiClient } from "../api";
 import type { ApiE2eeDevice } from "../api-types";
 import { MlsClient } from "../mls-adapter";
@@ -369,6 +370,7 @@ export async function rollback(ctx: EngineContext): Promise<void> {
   for (const record of stored) {
     const runtime = ctx.store.groups.get(record.g);
     if (runtime) {
+      await recoverActivity(ctx, record);
       runtime.record = record;
       // The restored cursor may predate the last catch-up: fetch again.
       delete runtime.listedThrough;

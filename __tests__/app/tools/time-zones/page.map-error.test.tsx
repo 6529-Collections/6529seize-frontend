@@ -9,6 +9,8 @@ import WorldTimeZonesPage from "@/app/tools/time-zones/page";
 let mockMapDataFails = true;
 
 // A failing factory is not cached, so the retry imports the module again.
+jest.mock("@/contexts/TitleContext", () => ({ useSetTitle: jest.fn() }));
+
 jest.mock(
   "@/components/tools/time-zones/data/world-time-zones.generated.json",
   () => {

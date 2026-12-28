@@ -1,3 +1,4 @@
+import feedbackMessages from "@/i18n/messages/dropForgeFeedback.en-US.json";
 import featureLabels from "@/i18n/messages/dropForgeLabels.en-US.json";
 import dropForgeCraftMessages from "@/i18n/messages/dropForgeCraft.en-US.json";
 import { registerSourceMessages } from "@/i18n/messageRegistry";
@@ -6,6 +7,7 @@ import dropForgeSettingsMessages from "@/i18n/messages/drop-forge-settings.en-US
 
 export const DROP_FORGE_MESSAGES = registerSourceMessages({
   ...featureLabels,
+  ...feedbackMessages,
   ...dropForgeCraftMessages,
   ...dropForgeSettingsMessages,
   ...dropForgeLaunchMessages,

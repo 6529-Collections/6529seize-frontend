@@ -3,7 +3,8 @@
 import { usePageLinkOptions } from "@/components/i18n/LocalizedRoute";
 import { getRouteHrefWithLocale } from "@/components/rememes/rememesRouteParams";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t as translateMessage, tRich } from "@/i18n/messages";
+import { t as translateMessage, tRich, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/collection-controls";
 import "@/i18n/namespaces/art-browse";
 import { isWalletConnectionResolving } from "@/components/auth/authResolution";
 import { AuthLoadingBoundary } from "@/components/auth/AuthLoadingPlaceholder";
@@ -15,8 +16,8 @@ import { useSetTitle } from "@/contexts/TitleContext";
 import type { ApiMemesLite } from "@/generated/models/ApiMemesLite";
 import type { ApiMemesLitePage } from "@/generated/models/ApiMemesLitePage";
 import type { ConsolidatedTDH } from "@/entities/ITDH";
-import { getRandomObjectId } from "@/helpers/AllowlistToolHelpers";
-import { areEqualAddresses, numberWithCommas } from "@/helpers/Helpers";
+import { formatNumber } from "@/i18n/format";
+import { areEqualAddresses } from "@/helpers/Helpers";
 import { fetchUrl } from "@/services/6529api";
 import { commonApiFetch } from "@/services/api/common-api";
 import {
@@ -45,14 +46,34 @@ import styles from "./Rememes.module.css";
 
 interface CheckList {
   status: boolean;
-  note: string;
+  note: MessageKey;
+  params?: Record<string, string>;
 }
 
-function getSubmissionErrorMessage(error: unknown): string {
-  if (error instanceof Error && error.message) {
-    return `Error: ${error.message}`;
-  }
-  return "Error: Failed to add Rememe";
+type SubmissionIssue =
+  | {
+      readonly key: MessageKey;
+      readonly params?: Record<string, string | number>;
+    }
+  | string;
+
+function submissionError(detail: string | undefined): SubmissionIssue {
+  return detail
+    ? { key: "collectionControls.rememes.error", params: { detail } }
+    : { key: "collectionControls.rememes.submitFailed" };
+}
+
+function getSigningIssue(
+  missingWallet: boolean,
+  message: string | undefined
+): SubmissionIssue | null {
+  if (missingWallet)
+    return { key: "collectionControls.rememes.connectBeforeSigning" };
+  if (message === undefined) return null;
+  const detail = message.split(".")[0];
+  return detail
+    ? submissionError(detail)
+    : { key: "collectionControls.rememes.signFailed" };
 }
 
 async function postRememeSubmission(body: {
@@ -76,21 +97,18 @@ async function postRememeSubmission(body: {
     body: JSON.stringify(body),
     headers,
   });
-  const json = await response.json().catch(() => ({
-    valid: false,
-    error: `HTTP error! status: ${response.status}`,
-  }));
+  const json: unknown = await response.json().catch(() => null);
 
   return {
     status: response.status,
-    response: json as RememeSubmissionResponse,
+    response: json as RememeSubmissionResponse | null,
   };
 }
 
 export default function RememeAddPage() {
   const locale = useBrowserLocale();
   const linkOptions = usePageLinkOptions(locale);
-  useSetTitle("Add ReMemes | Collections");
+  useSetTitle(translateMessage(locale, "collectionControls.rememes.title"));
   const { connectedProfile } = useAuth();
   const connection = useSeizeConnectContext();
   const { address, isConnected, seizeConnect, seizeConnectOpen } = connection;
@@ -103,6 +121,7 @@ export default function RememeAddPage() {
     null
   );
   const signerAddressRef = useRef<string | null>(null);
+  const [missingWallet, setMissingWallet] = useState(false);
   const submissionInFlightRef = useRef(false);
   const [memes, setMemes] = useState<ApiMemesLite[]>([]);
   const [userTDH, setUserTDH] = useState<ConsolidatedTDH>();
@@ -110,12 +129,15 @@ export default function RememeAddPage() {
   const [addRememe, setAddRememe] = useState<ValidatedRememe>();
   const [references, setReferences] = useState<number[]>();
   const [checkList, setCheckList] = useState<CheckList[]>([]);
-  const [signErrors, setSignErrors] = useState<string[]>([]);
+  const signError = getSigningIssue(
+    missingWallet,
+    signMessage.isError ? signMessage.error.message : undefined
+  );
 
   const [submitting, setSubmitting] = useState(false);
   const [submissionResult, setSubmissionResult] = useState<{
     success: boolean;
-    errors?: string[] | undefined;
+    errors?: SubmissionIssue[] | undefined;
     contract?: string | undefined;
     tokens?:
       | {
@@ -128,10 +150,10 @@ export default function RememeAddPage() {
   useEffect(() => {
     const mychecklist: CheckList[] = [];
     if (addRememe) {
-      if (!seizeSettings?.rememes_submission_tdh_threshold) {
+      if (!seizeSettings.rememes_submission_tdh_threshold) {
         mychecklist.push({
           status: false,
-          note: "Something went wrong fetching global settings",
+          note: "collectionControls.rememes.settings",
         });
       } else {
         const isDeployer = areEqualAddresses(
@@ -142,39 +164,44 @@ export default function RememeAddPage() {
         if (isDeployer) {
           mychecklist.push({
             status: true,
-            note: "Rememe can be added (Rememe Contract Deployer)",
+            note: "collectionControls.rememes.eligible",
           });
         } else if (!userTDH) {
           mychecklist.push({
             status: false,
-            note: "You need to have some TDH before you can add Rememes",
+            note: "collectionControls.rememes.needsTdh",
           });
         } else {
           mychecklist.push({
             status:
               userTDH.boosted_tdh >=
               seizeSettings.rememes_submission_tdh_threshold,
-            note: `You need ${numberWithCommas(
-              seizeSettings.rememes_submission_tdh_threshold
-            )} TDH to add ${
-              addRememe.nfts.length > 1 ? `these Rememes` : `this Rememe`
-            }${
-              userTDH
-                ? ` (you have ${numberWithCommas(userTDH.boosted_tdh)} TDH)`
-                : ``
-            }`,
+            note:
+              addRememe.nfts.length > 1
+                ? "collectionControls.rememes.requiredMany"
+                : "collectionControls.rememes.requiredOne",
+            params: {
+              threshold: formatNumber(
+                locale,
+                seizeSettings.rememes_submission_tdh_threshold,
+                { maximumFractionDigits: 20 }
+              ),
+              balance: formatNumber(locale, userTDH.boosted_tdh, {
+                maximumFractionDigits: 20,
+              }),
+            },
           });
         }
       }
     }
     setCheckList(mychecklist);
-  }, [addRememe, userTDH]);
-
-  useEffect(() => {
-    if (signMessage.isError) {
-      setSignErrors([`Error: ${signMessage.error?.message.split(".")[0]}`]);
-    }
-  }, [signMessage.isError]);
+  }, [
+    addRememe,
+    userTDH,
+    address,
+    locale,
+    seizeSettings.rememes_submission_tdh_threshold,
+  ]);
 
   useEffect(() => {
     void fetchUrl<ApiMemesLitePage>(apiUrl("/api/memes_lite")).then(
@@ -206,10 +233,7 @@ export default function RememeAddPage() {
   useEffect(() => {
     if (signMessage.isSuccess && signMessage.data && addRememe) {
       const signerAddress = signerAddressRef.current;
-      if (!signerAddress) {
-        setSignErrors(["Error: Connect a wallet before signing"]);
-        return;
-      }
+      if (!signerAddress) return;
       submissionInFlightRef.current = true;
       setSubmitting(true);
       postRememeSubmission({
@@ -223,6 +247,18 @@ export default function RememeAddPage() {
         .then((response) => {
           const success = response.status === 201;
           const processedRememe = response.response;
+          if (!processedRememe) {
+            setSubmissionResult({
+              success,
+              errors: [
+                {
+                  key: "collectionControls.rememes.httpError",
+                  params: { status: response.status },
+                },
+              ],
+            });
+            return;
+          }
           const contractDetails =
             "contract" in processedRememe
               ? processedRememe.contract
@@ -249,11 +285,11 @@ export default function RememeAddPage() {
 
           const message =
             "error" in processedRememe && processedRememe.error
-              ? [`Error: ${processedRememe.error}`]
+              ? [submissionError(processedRememe.error)]
               : nftErrors;
           const errors =
             !success && message.length === 0
-              ? ["Error: Failed to add Rememe"]
+              ? [submissionError(undefined)]
               : message;
 
           setSubmissionResult({
@@ -266,7 +302,11 @@ export default function RememeAddPage() {
         .catch((error) => {
           setSubmissionResult({
             success: false,
-            errors: [getSubmissionErrorMessage(error)],
+            errors: [
+              submissionError(
+                error instanceof Error ? error.message : undefined
+              ),
+            ],
           });
         })
         .finally(() => {
@@ -285,6 +325,12 @@ export default function RememeAddPage() {
   }
 
   const isSigningOrSubmitting = signMessage.isPending || submitting;
+
+  function issueText(issue: SubmissionIssue) {
+    return typeof issue === "string"
+      ? issue
+      : translateMessage(locale, issue.key, issue.params);
+  }
 
   const verifiedAction = (
     <AuthLoadingBoundary
@@ -312,19 +358,19 @@ export default function RememeAddPage() {
             if (isSigningOrSubmitting || submissionInFlightRef.current) {
               return;
             }
-            setSignErrors([]);
             setSubmissionResult(undefined);
             if (addRememe) {
               if (!address) {
                 signerAddressRef.current = null;
+                setMissingWallet(true);
                 signedRememeRef.current = null;
-                setSignErrors(["Error: Connect a wallet before signing"]);
                 return;
               }
               const signingAddress = address;
               const rememe = buildRememeObject();
               signedRememeRef.current = rememe;
               signerAddressRef.current = signingAddress;
+              setMissingWallet(false);
               if (isStructuredSignaturesEnabled()) {
                 const { message } = buildRememeSignatureMessage({
                   address: signingAddress,
@@ -375,7 +421,7 @@ export default function RememeAddPage() {
                   height="0"
                   style={{ width: "220px", height: "auto" }}
                   src="/re-memes.png"
-                  alt="re-memes"
+                  alt={translateMessage(locale, "rememes.logoAlt")}
                 />
               </div>
             </div>
@@ -401,21 +447,21 @@ export default function RememeAddPage() {
                   setAddRememe(r);
                   setReferences(referenceIds);
                   setCheckList([]);
-                  setSignErrors([]);
                   signatureMessageRef.current = null;
                   signedRememeRef.current = null;
                   signerAddressRef.current = null;
+                  setMissingWallet(false);
                   signMessage.reset();
                 }}
               />
             </div>
-            {addRememe && (checkList.length > 0 || signErrors.length > 0) && (
+            {addRememe && (checkList.length > 0 || signError !== null) && (
               <div className="tw-mt-4 tw-flex tw-flex-col tw-gap-2">
                 {checkList.length > 0 && (
                   <ul className={styles["addRememeChecklist"]}>
-                    {checkList.map((note, index) => (
+                    {checkList.map((note) => (
                       <li
-                        key={`ve-${index}`}
+                        key={note.note}
                         className="tw-flex tw-items-center tw-gap-2"
                       >
                         {note.status ? (
@@ -430,51 +476,51 @@ export default function RememeAddPage() {
                             className={styles["unverifiedIcon"]}
                           />
                         )}
-                        {note.note}
+                        {translateMessage(locale, note.note, note.params)}
                       </li>
                     ))}
                   </ul>
                 )}
-                {signErrors.length > 0 && (
-                  <ul className={styles["addRememeChecklist"]}>
-                    {signErrors.map((error, index) => (
-                      <li
-                        key={`se-${index}`}
-                        className="tw-flex tw-items-center tw-gap-2"
-                      >
-                        <FontAwesomeIcon
-                          icon={faTimesCircle}
-                          className={styles["unverifiedIcon"]}
-                        />
-                        {error}
-                      </li>
-                    ))}
+                {signError !== null && (
+                  <ul role="alert" className={styles["addRememeChecklist"]}>
+                    <li className="tw-flex tw-items-center tw-gap-2">
+                      <FontAwesomeIcon
+                        icon={faTimesCircle}
+                        className={styles["unverifiedIcon"]}
+                      />
+                      {issueText(signError)}
+                    </li>
                   </ul>
                 )}
               </div>
             )}
             {(submitting || signMessage.isPending) && (
-              <div className="tw-pt-3">
+              <div className="tw-pt-3" role="status">
                 <div className="tw-w-full">
                   <span className="tw-inline-flex tw-items-center tw-gap-2">
-                    {signMessage.isPending && "Signing Message"}
+                    {signMessage.isPending &&
+                      translateMessage(
+                        locale,
+                        "collectionControls.rememes.signing"
+                      )}
                     {submitting &&
                       translateMessage(
                         locale,
                         "artBrowse.rememes.addingRememe"
                       )}
-                    <div
-                      className={`${styles["loader"]} tw-inline-block tw-animate-spin tw-rounded-full tw-border-solid tw-border-current tw-border-r-transparent`}
-                      role="status"
-                    >
-                      <span className="tw-sr-only"></span>
-                    </div>
+                    <span
+                      className={`${styles["loader"] ?? ""} tw-inline-block tw-rounded-full tw-border-solid tw-border-current tw-border-r-transparent motion-safe:tw-animate-spin`}
+                      aria-hidden="true"
+                    />
                   </span>
                 </div>
               </div>
             )}
             {addRememe && submissionResult && (
-              <div className="tw-pt-3">
+              <div
+                role={submissionResult.success ? "status" : "alert"}
+                className="tw-break-words tw-pt-3"
+              >
                 <div className="tw-w-full">
                   {submissionResult.success ? (
                     <span className="tw-flex tw-items-center tw-gap-2">
@@ -498,12 +544,11 @@ export default function RememeAddPage() {
                   )}
                 </div>
                 {submissionResult.errors &&
-                  submissionResult.errors.map((e) => (
-                    <div
-                      className="tw-w-full tw-pt-2"
-                      key={getRandomObjectId()}
-                    >
-                      {e}
+                  Array.from(
+                    new Set(submissionResult.errors.map(issueText))
+                  ).map((message) => (
+                    <div className="tw-w-full tw-pt-2" key={message}>
+                      {message}
                     </div>
                   ))}
                 {submissionResult.success && submissionResult.tokens && (
@@ -525,7 +570,12 @@ export default function RememeAddPage() {
                           #{t.id} - {t.name}
                           &nbsp;&nbsp;
                           <a
-                            className="tw-text-white"
+                            aria-label={translateMessage(
+                              locale,
+                              "collectionControls.rememes.viewSubmission",
+                              { id: t.id }
+                            )}
+                            className="tw-inline-flex tw-min-h-6 tw-items-center tw-text-white tw-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
                             href={getRouteHrefWithLocale({
                               href: `${publicEnv.BASE_ENDPOINT}/rememes/${submissionResult.contract ?? addRememe.contract.address}/${t.id}`,
                               ...linkOptions,
@@ -575,9 +625,18 @@ export default function RememeAddPage() {
                 </h2>
                 <ol className="tw-mb-0 tw-mt-4 tw-space-y-3 tw-pl-5 tw-text-sm tw-leading-6 tw-text-iron-300">
                   <li>
-                    This form will allow you to submit ReMemes if you are the
-                    contract deployer or if you are not the contract deployer,
-                    but have a TDH &gt; 6,942
+                    {translateMessage(
+                      locale,
+                      "collectionControls.rememes.requirements",
+                      {
+                        threshold: formatNumber(
+                          locale,
+                          seizeSettings.rememes_submission_tdh_threshold > 0
+                            ? seizeSettings.rememes_submission_tdh_threshold
+                            : 6942
+                        ),
+                      }
+                    )}
                   </li>
                   <li>
                     {translateMessage(

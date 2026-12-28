@@ -22,6 +22,7 @@ it("exposes native mounted list items and retains a focused row outside the view
         <E2eeViewportRow
           messageId="message"
           scrollRef={{ current: null }}
+          nearBottomRef={{ current: false }}
           position={2}
           setSize={5}
           restoreAnchor={() => false}

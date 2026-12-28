@@ -89,7 +89,8 @@ export default function TDHHistoricBoostsPage() {
     () => new Set()
   );
 
-  useSetTitle("TDH Historic Boosts | Network");
+  const title = t(locale, "network.references.navigation.historicBoosts");
+  useSetTitle(`${title} | ${t(locale, "titleContext.routes.network")}`);
 
   const toggleRule = (ruleId: string) => {
     setExpandedRuleIds((current) => {
@@ -104,7 +105,7 @@ export default function TDHHistoricBoostsPage() {
   };
 
   return (
-    <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
+    <div className={NETWORK_REFERENCE_PAGE_CLASSES}>
       <div className="tw-w-full">
         <AboutContentsDropdown
           className={NETWORK_REFERENCE_DROPDOWN_ROW_CLASSES}
@@ -156,7 +157,7 @@ export default function TDHHistoricBoostsPage() {
           />
         </article>
       </div>
-    </main>
+    </div>
   );
 }
 

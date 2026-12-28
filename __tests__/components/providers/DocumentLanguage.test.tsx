@@ -41,12 +41,14 @@ describe("DocumentLanguage", () => {
   beforeEach(() => {
     // The root layout declares the default locale for every server render.
     document.documentElement.lang = "en-US";
+    document.documentElement.dir = "ltr";
   });
 
   afterEach(() => {
     restoreNavigatorProperty("languages", originalLanguagesDescriptor);
     restoreNavigatorProperty("language", originalLanguageDescriptor);
     document.documentElement.removeAttribute("lang");
+    document.documentElement.removeAttribute("dir");
   });
 
   it("renders no markup of its own", () => {
@@ -77,6 +79,10 @@ describe("DocumentLanguage", () => {
     ["es-ES", "es-ES"],
     ["en-GB", "en-GB"],
     ["DE-de", "de-DE"],
+    ["it-IT", "it-IT"],
+    ["hy-AM", "hy-AM"],
+    ["is-IS", "is-IS"],
+    ["mn-MN", "mn-Cyrl-MN"],
     ["ja-JP", "ja-JP"],
     ["ko-KR", "ko-KR"],
     ["pt-PT", "pt-BR"],
@@ -98,14 +104,42 @@ describe("DocumentLanguage", () => {
   );
 
   it("declares the locale the app renders when the browser language is unsupported", async () => {
-    setBrowserLanguages(["it-IT"]);
+    document.documentElement.dir = "rtl";
+    setBrowserLanguages(["ps-AF"]);
 
     render(<DocumentLanguage />);
 
     await waitFor(() => {
       expect(document.documentElement).toHaveAttribute("lang", "en-US");
+      expect(document.documentElement).toHaveAttribute("dir", "ltr");
     });
   });
+
+  it.each([
+    ["fa", "fa-IR"],
+    ["ar-EG", "ar"],
+    ["he", "he-IL"],
+    ["ur-IN", "ur-PK"],
+  ])(
+    "switches direction with the rendered %s and English copy",
+    async (preference, locale) => {
+      setBrowserLanguages([preference]);
+      render(<DocumentLanguage />);
+      await waitFor(() => {
+        expect(document.documentElement).toHaveAttribute("lang", locale);
+        expect(document.documentElement).toHaveAttribute("dir", "rtl");
+      });
+
+      setBrowserLanguages(["en-US"]);
+      act(() => {
+        globalThis.dispatchEvent(new Event("languagechange"));
+      });
+      await waitFor(() => {
+        expect(document.documentElement).toHaveAttribute("lang", "en-US");
+        expect(document.documentElement).toHaveAttribute("dir", "ltr");
+      });
+    }
+  );
 
   it("follows the browser language when it changes after mount", async () => {
     setBrowserLanguages(["de-DE"]);

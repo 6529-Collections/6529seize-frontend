@@ -7,8 +7,8 @@ type AuthorBadgeButtonProps = ComponentPropsWithRef<"button"> & {
 };
 
 const SIZE_CLASSES: Record<AuthorBadgeSize, string> = {
-  default: "tw-size-5 [&>svg]:tw-size-3",
-  compact: "tw-size-[18px] [&>svg]:tw-size-2.5",
+  default: "tw-size-6 [&>svg]:tw-size-3",
+  compact: "tw-size-6 [&>svg]:tw-size-2.5",
 };
 
 export default function AuthorBadgeButton({

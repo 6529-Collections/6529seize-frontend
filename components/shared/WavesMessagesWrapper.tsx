@@ -271,7 +271,7 @@ const WavesMessagesWrapper: React.FC<WavesMessagesWrapperProps> = ({
                 {shouldShowDropOverlay && (
                   <div
                     data-wave-drop-overlay=""
-                    className="tw-fixed tw-inset-y-0 tw-left-[var(--left-rail,0px)] tw-right-0 tw-z-[1010] lg:tw-absolute lg:tw-inset-0 lg:tw-z-[1010]"
+                    className="tw-fixed tw-inset-y-0 tw-start-[var(--left-rail,0px)] tw-end-0 tw-z-[1010] lg:tw-absolute lg:tw-inset-0 lg:tw-z-[1010]"
                   >
                     {isDropOpen && drop ? (
                       <BrainDesktopDrop

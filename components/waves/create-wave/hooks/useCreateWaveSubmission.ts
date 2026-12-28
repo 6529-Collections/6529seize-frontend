@@ -8,6 +8,7 @@ import { isTransactionsPageOn } from "@/lib/identity-page/switches";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { getCreateNewWaveBody } from "@/helpers/waves/create-wave.helpers";
 import { getCreateWaveDisplayMetadataRequests } from "@/helpers/waves/wave-metadata.helpers";
+import { getWaveShareUrl } from "@/helpers/waves/wave-share-link.helpers";
 import { useGroupMutations } from "@/hooks/groups/useGroupMutations";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useWaveCreationOnChain } from "@/hooks/useWavesMovePhase";
@@ -155,11 +156,9 @@ export function useCreateWaveSubmission({
   const showWaveCreatedToast = (waveId: string) => {
     const copyWaveLink = async (): Promise<void> => {
       try {
-        const url = new URL(
-          `/waves/${encodeURIComponent(waveId)}`,
-          globalThis.location.origin
-        ).href;
-        await navigator.clipboard.writeText(url);
+        await navigator.clipboard.writeText(
+          getWaveShareUrl({ waveId, isDirectMessage: false })
+        );
         setToast({
           type: "success",
           message: t(locale, "waves.create.quick.copied"),
@@ -562,7 +561,7 @@ export function useCreateWaveSubmission({
         description: nativeHubRequest.current
           ? t(locale, "competitions.hubRetry")
           : t(locale, "competitions.tryAgain"),
-        details: getToastErrorDetails(error, "Could not create wave."),
+        details: getToastErrorDetails(error),
       });
       finishSubmitting();
     }

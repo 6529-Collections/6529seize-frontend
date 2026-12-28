@@ -70,6 +70,8 @@ export const TRANSFER_MESSAGES = {
   "recipientSelector.search.searching": "Searching…",
   "recipientSelector.search.charactersRemaining.one":
     "Type {count} more character",
+  "recipientSelector.search.charactersRemaining.few":
+    "Type {count} more characters",
   "recipientSelector.search.charactersRemaining.many":
     "Type {count} more characters",
   "recipientSelector.search.results.one": "Found {count} result",
@@ -103,16 +105,16 @@ export const FR_FR_TRANSFER_MESSAGES = {
   "transfer.modal.result.allSuccess": "Les {count} transactions ont réussi",
   "transfer.modal.result.allFailure": "Les {count} transactions ont échoué",
   "transfer.modal.result.mixed":
-    "Transfert terminé : {successCount} réussies, {errorCount} échouées",
+    "Transfert terminé. Transactions réussies : {successCount}, échouées : {errorCount}",
   "transfer.modal.statusIconAlt": "État du transfert",
   "transfer.modal.summary.oneNftOneItem":
     "Vous transférez {nftCount} NFT · {itemCount} élément",
   "transfer.modal.summary.oneNftManyItems":
     "Vous transférez {nftCount} NFT · {itemCount} éléments",
   "transfer.modal.summary.manyNftsOneItem":
-    "Vous transférez {nftCount} NFTs · {itemCount} élément",
+    "Vous transférez {nftCount} NFT · {itemCount} élément",
   "transfer.modal.summary.manyNftsManyItems":
-    "Vous transférez {nftCount} NFTs · {itemCount} éléments",
+    "Vous transférez {nftCount} NFT · {itemCount} éléments",
   "transfer.modal.scrollForMore": "Faire défiler pour en voir plus",
   "transfer.modal.viewTransaction": "Voir la transaction",
   "transfer.modal.transactionPosition": TRANSACTION_POSITION_MESSAGE,
@@ -132,15 +134,15 @@ export const FR_FR_TRANSFER_MESSAGES = {
   "transfer.modal.submission.complete":
     "Toutes les transactions sont terminées. Vous pouvez fermer cette fenêtre.",
   "transfer.modal.description.review":
-    "Vérifiez les NFTs sélectionnés et choisissez le destinataire et le portefeuille.",
+    "Vérifiez les NFT sélectionnés et choisissez le destinataire et le portefeuille.",
   "transfer.modal.description.submission":
     "Suivez les instructions du portefeuille. Chaque transaction indiquera son état.",
   "transfer.modal.warning.checkRecipient":
     "Vérifiez l’adresse du destinataire et les détails du token avant de signer.",
   "transfer.modal.warning.irreversible":
-    "Les transferts de NFTs sont irréversibles une fois envoyés sur la blockchain.",
+    "Les transferts de NFT sont irréversibles une fois envoyés sur la blockchain.",
   "transfer.panel.loading": "Chargement des données de transfert",
-  "transfer.panel.empty": "Sélectionnez des NFTs à transférer",
+  "transfer.panel.empty": "Sélectionnez des NFT à transférer",
   "transfer.panel.expand": "Développer le panneau de transfert",
   "transfer.panel.collapse": "Réduire le panneau de transfert",
   "transfer.panel.itemCount.one": "{count} élément",
@@ -155,7 +157,7 @@ export const FR_FR_TRANSFER_MESSAGES = {
   "transfer.card.deselect": "Désélectionner",
   "transfer.card.selectForTransfer": "Sélectionner le NFT pour le transfert",
   "transfer.card.balanceTooltip":
-    "Seul le solde du portefeuille connecté peut être transféré",
+    "Seuls les exemplaires détenus par le portefeuille connecté peuvent être transférés",
   "transfer.card.imageAltFallback": "Image du NFT",
   "transfer.card.tdh": "TDH",
   "transfer.card.rank": "Rang {rank}",
@@ -238,17 +240,17 @@ export const ES_ES_TRANSFER_MESSAGES = {
   "transfer.panel.continue": "Continuar",
   "transfer.quantity.decrease": "Reducir cantidad",
   "transfer.quantity.increase": "Aumentar cantidad",
-  "transfer.remove": "Eliminar",
+  "transfer.remove": "Quitar",
   "transfer.card.loading": "Cargando",
   "transfer.card.notOwned": "No pertenece a tu cartera conectada",
   "transfer.card.select": "Seleccionar",
   "transfer.card.deselect": "Deseleccionar",
   "transfer.card.selectForTransfer": "Seleccionar NFT para transferir",
   "transfer.card.balanceTooltip":
-    "Solo se puede transferir el saldo de la cartera conectada",
+    "Solo se pueden transferir las copias que hay en la cartera conectada",
   "transfer.card.imageAltFallback": "Imagen del NFT",
   "transfer.card.tdh": "TDH",
-  "transfer.card.rank": "Rango {rank}",
+  "transfer.card.rank": "Posición {rank}",
   "recipientSelector.label": "Destinatario",
   "recipientSelector.search.searching": "Buscando…",
   "recipientSelector.search.charactersRemaining.one":
@@ -317,7 +319,7 @@ export const DE_DE_TRANSFER_MESSAGES = {
   "transfer.modal.warning.checkRecipient":
     "Prüfe vor dem Signieren die Empfängeradresse und die Token-Details.",
   "transfer.modal.warning.irreversible":
-    "NFT-Transfers können nach der Übermittlung auf die Blockchain nicht rückgängig gemacht werden.",
+    "NFT-Transfers können nach der Übermittlung an die Blockchain nicht rückgängig gemacht werden.",
   "transfer.panel.loading": "Transferdaten werden geladen",
   "transfer.panel.empty": "Wähle NFTs für den Transfer aus",
   "transfer.panel.expand": "Transferbereich erweitern",
@@ -334,7 +336,7 @@ export const DE_DE_TRANSFER_MESSAGES = {
   "transfer.card.deselect": "Auswahl aufheben",
   "transfer.card.selectForTransfer": "NFT für Transfer auswählen",
   "transfer.card.balanceTooltip":
-    "Nur das Guthaben der verbundenen Wallet kann übertragen werden",
+    "Nur der Bestand der verbundenen Wallet kann übertragen werden",
   "transfer.card.imageAltFallback": "NFT-Bild",
   "transfer.card.tdh": "TDH",
   "transfer.card.rank": "Rang {rank}",

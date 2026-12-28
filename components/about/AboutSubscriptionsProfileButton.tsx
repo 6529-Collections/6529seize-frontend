@@ -8,6 +8,9 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getMessageLocale, t } from "@/i18n/messages";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 
+const SUBSCRIPTION_ACTION_CLASS =
+  "!tw-h-auto tw-min-h-10 tw-max-w-full !tw-whitespace-normal tw-py-2 tw-text-center [overflow-wrap:anywhere]";
+
 type SubscriptionActionVariant = "blue" | "white";
 
 export default function AboutSubscriptionsProfileButton({
@@ -59,7 +62,7 @@ export default function AboutSubscriptionsProfileButton({
         href={directProfileSubscriptionsHref}
         variant={buttonVariant}
         size="md"
-        className="tw-max-w-full"
+        className={SUBSCRIPTION_ACTION_CLASS}
       >
         {buttonContent}
       </ButtonLink>
@@ -74,7 +77,7 @@ export default function AboutSubscriptionsProfileButton({
       onClick={handleOpenProfileSubscriptions}
       variant={buttonVariant}
       size="md"
-      className="tw-max-w-full"
+      className={SUBSCRIPTION_ACTION_CLASS}
     >
       {buttonContent}
     </Button>

@@ -1,4 +1,7 @@
 "use client";
+import "@/i18n/namespaces/nextgen-gallery";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { LocalizedNextgenGalleryNextGenDownloadMessage } from "@/components/localized-static/sitewide-ui/nextgen-gallery";
 
 import DotLoader from "@/components/dotLoader/DotLoader";
@@ -76,6 +79,7 @@ export default function NextGenZoomableImage(
     onImageLoaded: () => void;
   }>
 ) {
+  const locale = useBrowserLocale();
   const isMobileScreen = useIsMobileScreen();
   const isMobileDevice = useIsMobileDevice();
 
@@ -241,21 +245,22 @@ export default function NextGenZoomableImage(
         {loading && (
           <span className="tw-absolute tw-inset-0 tw-z-[2] tw-flex tw-h-full tw-w-full tw-flex-col tw-items-center tw-justify-center tw-gap-4 tw-bg-black">
             <span className="tw-flex tw-flex-wrap tw-text-center">
-              {isMobileDevice ? "8K" : "16K"} Pebbles are very large
+              {t(locale, "nextgenGallery.collection.largePebbles", {
+                resolution: isMobileDevice ? "8K" : "16K",
+              })}
             </span>
             <span className="tw-flex tw-flex-wrap tw-text-center">
               <LocalizedNextgenGalleryNextGenDownloadMessage />
             </span>
-            <span className="tw-text-white">
-              {imageLoaded ? (
-                <>
-                  Almost There <DotLoader />
-                </>
-              ) : (
-                <>
-                  Downloading <DotLoader />
-                </>
-              )}
+            <span
+              className="tw-text-white"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              {imageLoaded
+                ? t(locale, "nextgenGallery.collection.almostThere")
+                : t(locale, "nextgenGallery.collection.downloading")}{" "}
+              <DotLoader />
             </span>
           </span>
         )}

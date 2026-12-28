@@ -79,6 +79,12 @@ describe("CreateWaveOutcomesManual", () => {
     await userEvent.click(saveButton);
 
     expect(screen.getByText("Please enter positions")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Please enter positions"
+    );
+    expect(
+      screen.getByLabelText(/Winning Positions/i)
+    ).toHaveAccessibleDescription("Please enter positions");
   });
 
   it("accepts valid position format for rank wave", async () => {
@@ -119,6 +125,12 @@ describe("CreateWaveOutcomesManual", () => {
     await userEvent.click(saveButton);
 
     expect(screen.getByText("Invalid position format")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Invalid position format"
+    );
+    expect(
+      screen.getByLabelText(/Winning Positions/i)
+    ).toHaveAccessibleDescription("Invalid position format");
   });
 
   it("calls onCancel when cancel button is clicked", async () => {

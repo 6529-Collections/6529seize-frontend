@@ -18,6 +18,7 @@ import UserStatsRow, {
 import UserPageFollowersModal from "../../followers/UserPageFollowersModal";
 import UserPageFollowing from "../../following/UserPageFollowing";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
+import type { MessageLocale } from "@/i18n/locales";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   readsChain,
@@ -38,9 +39,8 @@ const DAY_MS = 86_400_000;
  * the day named is the day of the figure shown; null otherwise, before
  * the page has hydrated, or without a chain identity.
  */
-function useTdhDay(profile: ApiIdentity): string | null {
+function useTdhDay(profile: ApiIdentity, locale: MessageLocale): string | null {
   const ready = useHasHydrated();
-  const locale = useBrowserLocale();
   const identity = useChainIdentityOf(profile);
   const level = identity.data?.level;
   const day = level?.tdhDay;
@@ -55,8 +55,10 @@ function useTdhDay(profile: ApiIdentity): string | null {
  * the start, with room for the day the chain may name. The room stays
  * when the chain names none, so the row never moves.
  */
-function useTdhDayNames(profile: ApiIdentity): WeekdayDateNames | undefined {
-  const locale = useBrowserLocale();
+function useTdhDayNames(
+  profile: ApiIdentity,
+  locale: MessageLocale
+): WeekdayDateNames | undefined {
   const asks = readsChain() && walletsOf(profile).length > 0;
   return useMemo(
     () => (asks ? weekdayDateNames(locale) : undefined),
@@ -111,11 +113,12 @@ export default function UserPageHeaderStats({
   readonly handleOrWallet: string;
   readonly followersCount: number | null;
 }) {
+  const locale = useBrowserLocale();
   const [isFollowersModalOpen, setIsFollowersModalOpen] = useState(false);
   const routeHandle = sanitizeRouteSegment(handleOrWallet);
   const raters = useRaters(routeHandle);
-  const tdhDay = useTdhDay(profile);
-  const tdhDayNames = useTdhDayNames(profile);
+  const tdhDay = useTdhDay(profile, locale);
+  const tdhDayNames = useTdhDayNames(profile, locale);
 
   if (!routeHandle) {
     return null;
@@ -125,6 +128,7 @@ export default function UserPageHeaderStats({
     <div className="tw-w-full">
       <UserStatsRow
         profileHeader
+        locale={locale}
         handle={routeHandle}
         tdh={profile.tdh}
         tdh_rate={profile.tdh_rate}

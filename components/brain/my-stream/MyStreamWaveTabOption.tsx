@@ -1,6 +1,7 @@
 "use client";
 
 import type React from "react";
+import type { useHorizontalTabs } from "@/components/common/useHorizontalTabs";
 import { TabCountBadge } from "@/components/common/TabCountBadge";
 import UnderlineTab from "@/components/common/UnderlineTab";
 import type { UnderlineTabInactiveTone } from "@/components/common/underlineTabStyles";
@@ -23,6 +24,7 @@ export interface DesktopTabButtonProps {
   readonly option: TabOption;
   readonly activeKey: string;
   readonly inactiveTone?: UnderlineTabInactiveTone | undefined;
+  readonly tabProps: ReturnType<typeof useHorizontalTabs>;
   readonly onSelect: (key: string) => void;
 }
 
@@ -31,6 +33,7 @@ export function DesktopTabButton({
   activeKey,
   inactiveTone = "emphasized",
   onSelect,
+  tabProps,
 }: DesktopTabButtonProps) {
   return (
     <UnderlineTab
@@ -40,7 +43,7 @@ export function DesktopTabButton({
       inactiveTone={inactiveTone}
       onClick={() => onSelect(option.key)}
       onPointerEnter={option.onIntent}
-      onFocus={option.onIntent}
+      {...tabProps(option.key, option.onIntent)}
       role="tab"
       data-wave-tab-value={option.key.toLowerCase()}
       aria-selected={activeKey === option.key}
@@ -66,6 +69,7 @@ export function DesktopTabOption({
   activeKey,
   inactiveTone,
   onSelect,
+  tabProps,
 }: DesktopTabButtonProps) {
   return (
     <div className="tw-flex tw-items-center">
@@ -74,6 +78,7 @@ export function DesktopTabOption({
         activeKey={activeKey}
         inactiveTone={inactiveTone}
         onSelect={onSelect}
+        tabProps={tabProps}
       />
       {option.leadingIconTooltipId !== undefined && (
         <MyStreamActionTooltip id={option.leadingIconTooltipId} />

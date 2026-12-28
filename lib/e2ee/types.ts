@@ -245,6 +245,7 @@ export interface E2eeConversation {
   mentions: number;
   /** A local saved-history read failed; retry without changing MLS state. */
   historyError?: boolean;
+  /** Latest chat activity, or zero when this device has no known date. */
   updatedAt: number;
 }
 

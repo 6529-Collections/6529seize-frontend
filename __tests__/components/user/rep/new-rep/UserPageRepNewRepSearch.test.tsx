@@ -554,6 +554,13 @@ describe("UserPageRepNewRepSearch", () => {
         new ChainOperationError("signer_mismatch", "internal", "NO_WALLET")
       );
     jest.mocked(useChainRatingWriter).mockReturnValue(write);
+    const setToast = jest.fn();
+    function WithToasts({ children }: { readonly children: React.ReactNode }) {
+      const auth = useContext(AuthContext);
+      return (
+        <AuthContext value={{ ...auth, setToast }}>{children}</AuthContext>
+      );
+    }
     const rating = {
       category: "Art",
       rating: 20,
@@ -570,7 +577,8 @@ describe("UserPageRepNewRepSearch", () => {
         overview={null}
         profile={{ query: "recipient" } as ApiIdentity}
         onSuccess={onSuccess}
-      />
+      />,
+      { wrapper: WithToasts }
     );
     await user.click(screen.getByRole("button", { name: "Art 20" }));
     const amount = screen.getByRole("textbox", {
@@ -581,7 +589,12 @@ describe("UserPageRepNewRepSearch", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Couldn't update this REP rating.");
+    expect(setToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Check your connected wallet" })
+    );
+    expect(within(alert).getByRole("heading")).toHaveTextContent(
+      "Check your connected wallet"
+    );
     expect(alert).toHaveTextContent(
       "Connect a wallet linked to your profile, then try again. Your REP draft is still here."
     );

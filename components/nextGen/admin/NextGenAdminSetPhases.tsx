@@ -1,5 +1,9 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
+import "@/i18n/namespaces/nextgen-gallery";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { NULL_MERKLE } from "@/constants/constants";
 import type { ApiNextgenAllowlistPhase } from "@/generated/models/ApiNextgenAllowlistPhase";
@@ -36,6 +40,8 @@ interface Props {
 const MARKLE_ZERO_PATTERN = /^0x0+$/;
 
 export default function NextGenAdminSetPhases(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
+  const epochPlaceholder = t(locale, "nextgenActions.admin.form.epoch");
   const account = useSeizeConnectContext();
 
   const globalAdmin = useGlobalAdmin(account.address as string);
@@ -123,13 +129,13 @@ export default function NextGenAdminSetPhases(props: Readonly<Props>) {
     const errors = [];
 
     if (!collectionID) {
-      errors.push("Collection id is required");
+      errors.push(t(locale, "nextgenActions.admin.collectionRequired"));
     }
     if (!publicStartTime) {
-      errors.push("Public minting time is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.publicStart"));
     }
     if (!publicEndTime) {
-      errors.push("Public minting end time is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.publicEnd"));
     }
     if (errors.length > 0) {
       setErrors(errors);
@@ -167,7 +173,7 @@ export default function NextGenAdminSetPhases(props: Readonly<Props>) {
     <Container className="!tw-p-0">
       <NextGenAdminHeadingRow
         close={props.close}
-        title="Set Collection Minting Phases"
+        title={t(locale, "nextgenActions.admin.form.setPhases")}
       />
       <Row className="tw-pt-4">
         <Col>
@@ -181,7 +187,9 @@ export default function NextGenAdminSetPhases(props: Readonly<Props>) {
               }}
             />
             <Form.Group className="tw-mb-4">
-              <Form.Label>Merkle Roots</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.roots")}
+              </Form.Label>
               <Form.Select
                 value={selectedAllowlist?.merkle_root ?? ""}
                 onChange={(e) => {
@@ -192,7 +200,9 @@ export default function NextGenAdminSetPhases(props: Readonly<Props>) {
                   setSelectedAllowlist(selected);
                 }}
               >
-                <option value="">Null Merkle Root</option>
+                <option value="">
+                  {t(locale, "nextgenActions.admin.form.nullRoot")}
+                </option>
                 {availableAllowlistCollections.map((c) => (
                   <option
                     key={`merkle-collection-${c.merkle_root}`}
@@ -213,7 +223,7 @@ export default function NextGenAdminSetPhases(props: Readonly<Props>) {
                       ApiNextgenAllowlistPhaseAlTypeEnum.Allowlist
                     }
                     type="radio"
-                    label="Allowlist"
+                    label={t(locale, "nextgenGallery.labelAllowlist")}
                     name="hasAllowlistRadio"
                   />
                   <Form.Check
@@ -223,7 +233,7 @@ export default function NextGenAdminSetPhases(props: Readonly<Props>) {
                       ApiNextgenAllowlistPhaseAlTypeEnum.ExternalBurn
                     }
                     type="radio"
-                    label="Burn Allowlist"
+                    label={t(locale, "nextgenActions.admin.form.burnList")}
                     name="hasAllowlistRadio"
                   />
                 </span>
@@ -232,39 +242,47 @@ export default function NextGenAdminSetPhases(props: Readonly<Props>) {
             {selectedAllowlist && (
               <>
                 <Form.Group className="tw-mb-4">
-                  <Form.Label>Allowlist Start Time</Form.Label>
+                  <Form.Label>
+                    {t(locale, "nextgenActions.admin.form.allowStart")}
+                  </Form.Label>
                   <Form.Control
                     disabled
                     type="integer"
-                    placeholder="Unix epoch time"
+                    placeholder={epochPlaceholder}
                     value={selectedAllowlist?.start_time}
                   />
                 </Form.Group>
                 <Form.Group className="tw-mb-4">
-                  <Form.Label>Allowlist End Time</Form.Label>
+                  <Form.Label>
+                    {t(locale, "nextgenActions.admin.form.allowEnd")}
+                  </Form.Label>
                   <Form.Control
                     disabled
                     type="integer"
-                    placeholder="Unix epoch time"
+                    placeholder={epochPlaceholder}
                     value={selectedAllowlist?.end_time}
                   />
                 </Form.Group>
               </>
             )}
             <Form.Group className="tw-mb-4">
-              <Form.Label>Public Minting Start Time</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.publicStart")}
+              </Form.Label>
               <Form.Control
                 type="integer"
-                placeholder="Unix epoch time"
+                placeholder={epochPlaceholder}
                 value={publicStartTime}
                 onChange={(e) => setPublicStartTime(e.target.value)}
               />
             </Form.Group>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Public Minting End Time</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.publicEnd")}
+              </Form.Label>
               <Form.Control
                 type="integer"
-                placeholder="Unix epoch time"
+                placeholder={epochPlaceholder}
                 value={publicEndTime}
                 onChange={(e) => setPublicEndTime(e.target.value)}
               />
@@ -275,7 +293,7 @@ export default function NextGenAdminSetPhases(props: Readonly<Props>) {
               disabled={submitting || loading}
               onClick={() => submit()}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

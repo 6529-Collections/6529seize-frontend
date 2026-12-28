@@ -1,5 +1,6 @@
 "use client";
 import { t } from "@/i18n/messages";
+import { formatDecimalString } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/nextgen-gallery";
 import "@/i18n/namespaces/nextgen-actions";
@@ -408,6 +409,7 @@ export default function NextGenMint(props: Readonly<Props>) {
     <section className="tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900/80 tw-p-4 sm:tw-p-5">
       <div className="tw-grid tw-gap-5 lg:tw-grid-cols-[minmax(0,0.95fr)_minmax(22rem,1.05fr)]">
         <div
+          role="group"
           aria-label={t(uiLocale, "nextgenActions.artwork", {
             collection: props.collection.name,
           })}
@@ -435,9 +437,9 @@ export default function NextGenMint(props: Readonly<Props>) {
                 <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400">
                   {t(uiLocale, "nextgenGallery.labelMintCost")}
                 </dt>
-                <dd className="tw-m-0 tw-text-base tw-font-semibold tw-text-white">
+                <dd className="tw-m-0 tw-min-w-0 tw-break-words tw-text-base tw-font-semibold tw-text-white">
                   {props.mint_price > 0n
-                    ? `${formatEther(props.mint_price)} ETH`
+                    ? `${formatDecimalString(uiLocale, formatEther(props.mint_price))} ETH`
                     : t(uiLocale, "nextgenGallery.labelFree")}
                 </dd>
               </div>
@@ -445,7 +447,7 @@ export default function NextGenMint(props: Readonly<Props>) {
                 <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400">
                   {t(uiLocale, "nextgenGallery.labelSalesModel")}
                 </dt>
-                <dd className="tw-m-0 tw-text-base tw-font-semibold tw-text-white">
+                <dd className="tw-m-0 tw-min-w-0 tw-break-words tw-text-base tw-font-semibold tw-text-white">
                   {getSalesModel()}
                 </dd>
               </div>

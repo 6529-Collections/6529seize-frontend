@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNumber, formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -56,19 +57,20 @@ function readObjectRecord(value: unknown): Record<string, unknown> | undefined {
   return value as Record<string, unknown>;
 }
 
-function formatBitrate(value: number): string {
+function formatBitrate(value: number, locale: SupportedLocale): string {
   if (value >= 1_000_000) {
     const mbps = value / 1_000_000;
-    return `${Number.isInteger(mbps) ? mbps.toFixed(0) : mbps.toFixed(1)} Mbps`;
+    const digits = Number.isInteger(mbps) ? 0 : 1;
+    return `${formatNumber(locale, mbps, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false })} Mbps`;
   }
-
-  return `${Math.round(value / 1000)} Kbps`;
+  return `${formatNumber(locale, Math.round(value / 1000), { useGrouping: false })} Kbps`;
 }
 
 function getVideoVariantLabel(
   variant: TweetPreviewVideoVariant,
   variants: readonly TweetPreviewVideoVariant[],
-  index: number
+  index: number,
+  locale: SupportedLocale
 ): string {
   if (variant.quality) {
     const qualityLabel = `${variant.quality}p`;
@@ -76,7 +78,7 @@ function getVideoVariantLabel(
       variants.filter((candidate) => candidate.quality === variant.quality)
         .length > 1;
     if (hasDuplicateQuality && variant.bitrate) {
-      return `${qualityLabel} ${formatBitrate(variant.bitrate)}`;
+      return `${qualityLabel} ${formatBitrate(variant.bitrate, locale)}`;
     }
 
     return qualityLabel;
@@ -87,10 +89,12 @@ function getVideoVariantLabel(
   }
 
   if (variant.bitrate) {
-    return formatBitrate(variant.bitrate);
+    return formatBitrate(variant.bitrate, locale);
   }
 
-  return `Option ${index + 1}`;
+  return t(locale, "waves.linkPreview.xVideo.option", {
+    index: formatInteger(locale, index + 1),
+  });
 }
 
 function buildVideoVariantOptions(
@@ -113,10 +117,12 @@ function buildVideoVariantOptions(
 }
 
 function buildVideoQualityOptions({
+  locale,
   hlsUrl,
   variants,
   videoUrl,
 }: {
+  readonly locale: SupportedLocale;
   readonly hlsUrl: string | undefined;
   readonly variants: readonly TweetPreviewVideoVariant[] | undefined;
   readonly videoUrl: string;
@@ -127,13 +133,17 @@ function buildVideoQualityOptions({
     hlsUrl
   ).map((variant, index, allVariants) => ({
     id: variant.url,
-    label: getVideoVariantLabel(variant, allVariants, index),
+    label: getVideoVariantLabel(variant, allVariants, index, locale),
     selection: { type: "variant" as const, url: variant.url },
   }));
 
   if (hlsUrl) {
     return [
-      { id: "auto", label: "Auto", selection: { type: "auto" } },
+      {
+        id: "auto",
+        label: t(locale, "waves.linkPreview.xVideo.auto"),
+        selection: { type: "auto" },
+      },
       ...manualOptions,
     ];
   }
@@ -490,8 +500,8 @@ function TwitterVideoPlayer({
     getDefaultQualitySelection(hlsUrl, videoUrl)
   );
   const qualityOptions = useMemo(
-    () => buildVideoQualityOptions({ hlsUrl, variants, videoUrl }),
-    [hlsUrl, variants, videoUrl]
+    () => buildVideoQualityOptions({ locale, hlsUrl, variants, videoUrl }),
+    [hlsUrl, variants, videoUrl, locale]
   );
 
   useEffect(() => {

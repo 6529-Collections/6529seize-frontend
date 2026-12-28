@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import MessagesLayout from "@/components/messages/layout/MessagesLayout";
+import { MessagesRouteShell } from "@/components/messages/layout/MessagesLayout";
 import MessagesRouteLoading from "@/components/messages/MessagesRouteLoading";
 
 // Chat routes render per request: the shell's wave providers, mounted above
@@ -16,7 +16,7 @@ export default function MessagesRouteLayout({
   // The inbox and its scroll container survive navigation between chats.
   return (
     <Suspense fallback={<MessagesRouteLoading />}>
-      <MessagesLayout>{children}</MessagesLayout>
+      <MessagesRouteShell>{children}</MessagesRouteShell>
     </Suspense>
   );
 }

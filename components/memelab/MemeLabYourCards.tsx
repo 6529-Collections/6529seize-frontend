@@ -1,4 +1,6 @@
 "use client";
+import { formatInteger } from "@/i18n/format";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/art-browse";
@@ -20,6 +22,8 @@ function MemeLabYourCardsTransferCard({
   readonly nftBalance: number;
 }) {
   const locale = useBrowserLocale();
+  const displayBalance =
+    locale === DEFAULT_LOCALE ? nftBalance : formatInteger(locale, nftBalance);
 
   const { isMobileDevice } = useDeviceInfo();
   const statClassName =
@@ -39,7 +43,7 @@ function MemeLabYourCardsTransferCard({
                   ? t(locale, "artBrowse.yourCardsHeading")
                   : t(locale, "artBrowse.cardsLabel")}
               </span>
-              <span className="tw-whitespace-nowrap tw-text-sm tw-font-bold tw-text-white md:tw-font-semibold md:tw-text-iron-100">{`x${nftBalance}`}</span>
+              <span className="tw-whitespace-nowrap tw-text-sm tw-font-bold tw-text-white md:tw-font-semibold md:tw-text-iron-100">{`x${displayBalance}`}</span>
             </div>
           </div>
           {!isMobileDevice && (

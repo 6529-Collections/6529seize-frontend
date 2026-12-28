@@ -1,3 +1,7 @@
+import * as browserLocale from "@/hooks/useBrowserLocale";
+import * as dictionaries from "@/i18n/localeDictionaries";
+import { t } from "@/i18n/messages";
+import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
 import {
   act,
   render,
@@ -98,6 +102,35 @@ describe("useResubmissionDelete on the 6529 Network", () => {
 
   afterEach(() => {
     mockChainEntriesActive = false;
+  });
+
+  it("translates a pending withdrawal once without a second request or an in-block confirmation", async () => {
+    const locale = jest
+      .spyOn(browserLocale, "useBrowserLocale")
+      .mockReturnValue("de-DE");
+    const dictionary = jest
+      .spyOn(dictionaries, "getLocaleDictionary")
+      .mockReturnValue({
+        "chainIdentity.waves.withdraw.pending": "Noch in keinem Block.",
+      });
+    try {
+      const pending = t("en-US", "chainIdentity.waves.withdraw.pending");
+      const error = new ChainEntryPendingError(pending, null);
+      mockWithdrawEntry.mockRejectedValueOnce(error);
+      const { result, setToast, onSourceDropDeleted, requestAuth } = setup();
+      act(() => result.current.handleDeleteOriginalClick());
+      await waitFor(() => expect(onSourceDropDeleted).toHaveBeenCalledTimes(1));
+      expect(setToast).toHaveBeenCalledWith({
+        type: "warning",
+        message: "Noch in keinem Block.",
+      });
+      expect(mockWithdrawEntry).toHaveBeenCalledTimes(1);
+      expect(requestAuth).not.toHaveBeenCalled();
+      expect(error.message).toBe(pending);
+    } finally {
+      dictionary.mockRestore();
+      locale.mockRestore();
+    }
   });
 
   it("shows the new entry without caching a 6529.io drop for it", async () => {

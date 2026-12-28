@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import { useContext, useEffect, useState } from "react";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
 import { FetchResultsType } from "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTable.types";
@@ -16,6 +19,7 @@ export default function CreateSnapshotTableRowDownload({
 }: {
   tokenPoolId: string;
 }) {
+  const locale = useBrowserLocale();
   const { distributionPlan } = useContext(DistributionPlanToolContext);
 
   const [loadingType, setLoadingType] = useState<FetchResultsType | null>(null);
@@ -70,11 +74,13 @@ export default function CreateSnapshotTableRowDownload({
   return (
     <div className="tw-flex tw-justify-end tw-gap-x-3">
       <RoundedJsonIconButton
+        label={t(locale, "emma.review.downloadFormat", { format: "JSON" })}
         onClick={() => fetchResults(FetchResultsType.JSON)}
         loading={isLoadingJson}
       />
 
       <RoundedCsvIconButton
+        label={t(locale, "emma.review.downloadFormat", { format: "CSV" })}
         onClick={() => fetchResults(FetchResultsType.CSV)}
         loading={isLoadingCsv}
       />

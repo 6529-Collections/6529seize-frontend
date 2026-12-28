@@ -12,6 +12,9 @@ import type {
 import { useTitle } from "@/contexts/TitleContext";
 import { MemesMintingRootsProvider } from "@/contexts/MemesMintingRootsContext";
 import { Time } from "@/helpers/time";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/art-browse";
 import type { LatestMeme } from "@/services/api/memes-latest";
 
 const ManifoldMinting = dynamic(
@@ -40,16 +43,21 @@ export default function TheMemesMint(props: TheMemesMintProps) {
 }
 
 function TheMemesMintContent({ nft, standalone = false }: TheMemesMintProps) {
+  const locale = useBrowserLocale();
   const { setTitle } = useTitle();
 
   useEffect(() => {
     const collection = standalone ? "The Memes by 6529" : "The Memes";
     const title =
       typeof nft.name === "string"
-        ? `Mint #${nft.id} | ${nft.name.trim()} | ${collection}`
-        : `Mint | ${collection}`;
+        ? t(locale, "artBrowse.mint.cardPageTitle", {
+            tokenId: nft.id,
+            name: nft.name.trim(),
+            collection,
+          })
+        : t(locale, "artBrowse.mint.pageTitle", { collection });
     setTitle(title);
-  }, [nft.id, nft.name, setTitle, standalone]);
+  }, [locale, nft.id, nft.name, setTitle, standalone]);
 
   const { contract, chain } = useDropForgeMintingConfig();
   const mintMetadata = useMemo<ManifoldMintMetadata>(

@@ -705,7 +705,7 @@ it("keeps unapplied JSON when the browser language changes", async () => {
     globalThis.dispatchEvent(new Event("languagechange"));
   });
   await waitFor(() =>
-    expect(container.querySelector("main")).toHaveAttribute("lang", "de-DE")
+    expect(container.firstElementChild).toHaveAttribute("lang", "de-DE")
   );
   expect(screen.getByDisplayValue(draft)).toBeInTheDocument();
   const error = t("de-DE", "profileCms.builder.json.importFailed");

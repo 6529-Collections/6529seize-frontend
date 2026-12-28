@@ -1,0 +1,29 @@
+/* Clip dots at the start of wrapped lines, leaving room for focus rings. */
+.row {
+  @apply -tw-mx-1 tw-overflow-x-clip tw-px-1;
+  --detail-gap: 1.25rem;
+  --dot-center: 0.5rem;
+  column-gap: var(--detail-gap);
+}
+
+.row[data-header-details] {
+  --detail-gap: 1.75rem;
+  --dot-center: 0.75rem;
+}
+
+.row > [data-network-links] {
+  column-gap: inherit;
+}
+
+.row > * + *,
+.row > [data-network-links] > a + a {
+  @apply tw-relative;
+}
+
+.row > * + *::before,
+.row > [data-network-links] > a + a::before {
+  @apply tw-pointer-events-none tw-absolute tw-size-0.5 tw-rounded-full tw-bg-iron-600;
+  content: "";
+  inset-inline-start: calc(var(--detail-gap) / -2 - 1px);
+  top: calc(var(--dot-center) - 1px);
+}

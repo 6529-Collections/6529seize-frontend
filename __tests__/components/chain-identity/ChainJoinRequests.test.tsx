@@ -304,7 +304,7 @@ it("offers no decline once a join a block not final refused is followed no more"
   });
   expect(
     screen.getByText(
-      "This page stopped following the change before it was final. Reload the page to see whether it went in before you try again."
+      "This page stopped checking the change before it was final. Before you try again, reload the page to see whether the change went through."
     )
   ).toBeInTheDocument();
   // The join may have gone in: declining it isn't offered.

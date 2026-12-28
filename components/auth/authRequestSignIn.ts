@@ -1,6 +1,8 @@
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { ApiSessionNonceResponse } from "@/generated/models/ApiSessionNonceResponse";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
+import { getBrowserLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/interface-feedback";
 import { t } from "@/i18n/messages";
 import {
   carriesDeviceGrant,
@@ -23,7 +25,6 @@ import {
   getSignInChallengeProblem,
   type SignInChallengeProblem,
 } from "./authNonce";
-import { AUTH_SIGNATURE_FAILED_MESSAGE } from "@/services/auth/auth.messages";
 import { getStructuredApiErrorStatus } from "@/services/api/common-api";
 import { canStoreAnotherWalletAccount } from "@/services/auth/auth.utils";
 import {
@@ -40,7 +41,6 @@ import {
   SignInRateLimitedError,
 } from "./authErrors";
 import { isAuthRequestStale, type AuthRequestGuard } from "./authRequestGuard";
-import { AUTH_MODAL_LOCALE } from "./authSessionUpgrade";
 
 interface AuthRequestSignInParams {
   readonly signerAddress: string;
@@ -466,7 +466,7 @@ const signInWithChallenge = async ({
   }
   if (clientSignature.userRejected) {
     setToast({
-      message: "Authentication was canceled in your wallet.",
+      message: t(getBrowserLocale(), "auth.signIn.walletCanceled"),
       type: "error",
     });
     return null;
@@ -475,7 +475,7 @@ const signInWithChallenge = async ({
   if (!clientSignature.signature) {
     if (!clientSignature.failureToastShown) {
       setToast({
-        message: AUTH_SIGNATURE_FAILED_MESSAGE,
+        message: t(getBrowserLocale(), "auth.signIn.signatureFailed"),
         type: "error",
       });
     }
@@ -523,37 +523,38 @@ const showRequestSignInError = ({
   readonly error: unknown;
   readonly setToast: (toast: AppToastInput) => void;
 }): void => {
+  const locale = getBrowserLocale();
   if (error instanceof InvalidSignerAddressError) {
     setToast({
-      message: "Enter a valid wallet address.",
+      message: t(locale, "auth.signIn.invalidAddress"),
       type: "error",
     });
   } else if (error instanceof DeviceGrantUnavailableError) {
     setToast({
-      message: t(AUTH_MODAL_LOCALE, "signedMessages.enable.unavailable"),
+      message: t(locale, "signedMessages.enable.unavailable"),
       type: "error",
     });
   } else if (error instanceof NonceResponseValidationError) {
     setToast({
-      message: "Couldn't verify the authentication response. Please try again.",
+      message: t(locale, "auth.signIn.verifyResponseFailed"),
       type: "error",
     });
   } else if (error instanceof SignInRateLimitedError) {
     setToast({
-      message: t(AUTH_MODAL_LOCALE, "auth.signIn.rateLimited"),
+      message: t(locale, "auth.signIn.rateLimited"),
       type: "error",
     });
   } else if (error instanceof AuthenticationNonceError) {
     setToast({
-      message: "Couldn't reach the authentication service. Please try again.",
+      message: t(locale, "auth.signIn.serviceUnavailable"),
       type: "error",
     });
   } else {
     logErrorSecurely("requestSignIn", error);
     setToast({
       type: "error",
-      title: "Couldn't authenticate.",
-      description: "Reconnect your wallet and try again.",
+      title: t(locale, "interface.feedback.authFailed"),
+      description: t(locale, "interface.feedback.retryAuth"),
       details: getToastErrorDetails(error),
     });
   }
@@ -583,7 +584,7 @@ export const createAuthRequestSignIn =
       }
       if (!canStoreAnotherWalletAccount(signerAddress)) {
         setToast({
-          message: "You've reached the connected profile limit.",
+          message: t(getBrowserLocale(), "auth.signIn.profileLimit"),
           type: "error",
         });
         return { success: false };
@@ -609,7 +610,7 @@ export const createAuthRequestSignIn =
       });
       if (!isPersisted) {
         setToast({
-          message: "Couldn't save this connected profile. Please try again.",
+          message: t(getBrowserLocale(), "auth.signIn.saveProfileFailed"),
           type: "error",
         });
         return { success: false };

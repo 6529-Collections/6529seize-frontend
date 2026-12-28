@@ -67,7 +67,7 @@ export default function WaveHeaderPictureEdit({
             const file = event.target.files?.item(0);
             event.target.value = "";
             if (!file) return;
-            const message = getWaveImageFileError(file);
+            const message = getWaveImageFileError(file, locale);
             if (message !== null) {
               setToast({ type: "error", message });
               return;

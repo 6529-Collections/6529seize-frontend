@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-art-submission";
@@ -164,12 +165,12 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
   const tabOptions = [
     {
       key: "upload",
-      label: "Upload File",
+      label: t(locale, "mappingTools.uploadFile"),
       panelId: "memes-art-submission-upload-panel",
     },
     {
       key: "url",
-      label: "Interactive HTML",
+      label: t(locale, "waveStreamControls.remaining.interactiveHtml"),
       panelId: "memes-art-submission-interactive-panel",
     },
   ] as const;
@@ -214,12 +215,12 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
 
   // Check browser compatibility on mount
   useEffect(() => {
-    const support = isBrowserSupported();
+    const support = isBrowserSupported(locale);
     setBrowserSupport(support);
     if (!support.supported && support.reason) {
       setToast({ type: "warning", message: support.reason });
     }
-  }, [setToast]);
+  }, [locale, setToast]);
 
   // Destructure from our uploader state
   const {
@@ -274,30 +275,32 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
   const previewFallback = useMemo(() => {
     if (externalValidationStatus === "pending") {
       return renderPreviewMessage(
-        "Validating preview...",
-        "We're verifying the gateway serves an HTML document."
+        t(locale, "waveStreamControls.remaining.validatingPreview"),
+        t(locale, "waveStreamControls.remaining.verifyingGateway")
       );
     }
 
     if (externalValidationStatus === "invalid" && externalError) {
       return renderPreviewMessage(
         externalError,
-        "Only approved IPFS or Arweave gateway HTML documents can be embedded."
+        t(locale, "waveStreamControls.remaining.approvedOnly")
       );
     }
 
     return renderPreviewMessage(
-      "Provide a valid hash or CID to enable the preview.",
-      "The final artwork is rendered securely inside a sandboxed iframe."
+      t(locale, "waveStreamControls.remaining.provideHash"),
+      t(locale, "waveStreamControls.remaining.sandboxed")
     );
-  }, [externalValidationStatus, externalError]);
+  }, [externalValidationStatus, externalError, locale]);
 
   const mediaTypeLabel = useMemo(() => {
     const match = ALLOWED_INTERACTIVE_MEDIA_MIME_TYPES.find(
       (type) => type.value === externalMimeType
     );
-    return match?.label ?? externalMimeType;
-  }, [externalMimeType]);
+    if (!match) return externalMimeType;
+    const label = t(locale, match.labelKey);
+    return match.format ? `${label} (${match.format})` : label;
+  }, [externalMimeType, locale]);
 
   return (
     <div className="tw-flex tw-min-h-0 tw-flex-col lg:tw-h-full">
@@ -456,7 +459,7 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
               )}
               {externalConstructedUrl && !externalError && (
                 <p className="tw-text-xs tw-text-iron-400">
-                  Resulting URL{" "}
+                  {t(locale, "waveStreamControls.remaining.resultingUrl")}{" "}
                   <span className="tw-text-iron-100">
                     {externalConstructedUrl}
                   </span>
@@ -510,8 +513,11 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
                     containerClassName="tw-flex-1 tw-flex tw-flex-col"
                     showFullscreenControl
                     fallback={renderPreviewMessage(
-                      "Preview unavailable for unapproved domains or file types.",
-                      "Only approved IPFS or Arweave gateway HTML documents can be embedded."
+                      t(
+                        locale,
+                        "waveStreamControls.remaining.unavailablePreview"
+                      ),
+                      t(locale, "waveStreamControls.remaining.approvedOnly")
                     )}
                   />
                 )}

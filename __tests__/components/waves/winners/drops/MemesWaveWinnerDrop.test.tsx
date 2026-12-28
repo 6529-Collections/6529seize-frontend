@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import React from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -216,6 +217,32 @@ describe("MemesWaveWinnersDrop", () => {
       setIsActive: jest.fn(),
       touchHandlers: {},
     });
+  });
+
+  it("keeps the winner’s metadata title and localizes only a missing description", () => {
+    render(
+      <RouteLanguageContext.Provider value="fr-FR">
+        <MemesWaveWinnersDrop
+          winner={{
+            ...winner,
+            drop: {
+              ...winner.drop,
+              metadata: winner.drop.metadata.filter(
+                (entry) => entry.data_key === "title"
+              ),
+            },
+          }}
+          wave={wave}
+          onDropClick={jest.fn()}
+        />
+      </RouteLanguageContext.Provider>
+    );
+    expect(screen.getByRole("heading", { name: "T" })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Cette œuvre a été soumise pour la collection The Memes."
+      )
+    ).toBeVisible();
   });
 
   it("calls convert helper and onDropClick", async () => {

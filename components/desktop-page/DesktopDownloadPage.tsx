@@ -19,6 +19,7 @@ import {
 } from "@/components/validator-page/validatorStyles";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { formatDate } from "@/i18n/format";
+import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { MessageLocale } from "@/i18n/locales";
 import { t, tRich, type MessageKey } from "@/i18n/messages";
@@ -387,6 +388,7 @@ export default function DesktopDownloadPage({
   readonly platform: VisitorPlatform;
 }) {
   const locale = useBrowserLocale();
+  useSetTitle(t(locale, "desktopPage.meta.download.title"));
   const release = releases.releases[0];
   return (
     <DesktopPageFrame

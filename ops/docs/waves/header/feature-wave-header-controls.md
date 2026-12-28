@@ -1,310 +1,208 @@
-# Wave Header Controls
+# Wave header controls
 
-## Overview
+Use the header to join a Wave, search its messages or open **About** without
+leaving the conversation. The **Joined** button in **About** lets you leave.
+The **Joined** count opens the member list.
 
-Wave header controls let users manage the active wave from `About` without
-leaving the thread. Waves the viewer has not joined also show a `Join` call to
-action in the conversation header.
+## Open Wave details
 
-Users can:
+On a computer or tablet, select **Show right sidebar**, then **About**.
+If the sidebar is already open, select [**About**](../sidebars/feature-right-sidebar-tabs.md)
+directly. On a phone, tap the Wave name or picture, or open **More wave
+actions** and choose **Wave details**.
 
-- Add or edit Wave REP when eligible
-- Share or copy a non-DM wave link
-- Join from the conversation header when not yet a member
-- Follow or unfollow (`Join` / `Joined`) from `About`
-- Choose a notification level, mute, or unmute from the bell menu
-- Open wave description from the info button
-- Open Members from the `Joined` count on phones; desktop keeps its follower view
-- Pin or unpin the wave
-- Open the wave name link
-- Rename the wave and update the picture (when edit-eligible on non-DM waves)
-- Open author options such as profile-wave actions and `Delete`
+- To see who joined, select the **Joined** count. On a phone this opens
+  **Members**. On a computer it opens the follower list. Select **Back** or
+  the count again to return to **About**.
+- To read the description, use the information button. Press **Escape**,
+  click outside the description or select the information button again to
+  close it.
+- To share a Wave, use the share or copy button in **About**. On a phone,
+  you can also share from **More wave actions**. Direct messages have no
+  Wave sharing button.
+- To return to the conversation on a phone, tap **Back**, swipe right,
+  press **Escape** or use the device’s back action. The conversation keeps
+  your place. A short swipe leaves **About** open. Swipe vertically to
+  scroll. If you are editing, **Back** returns to **About** first.
 
-## Location in the Site
+The official Announcements Wave uses a blue megaphone in the Wave list,
+header and **About**, even if it has a saved picture. Other Waves can show
+[a picture or a collage](../../shared/feature-wave-avatar-fallbacks.md).
 
-- Right-sidebar `About` tab on:
-  - `/waves/{waveId}`
-  - `/messages/{waveId}`
-- Mobile `About` view for an active wave.
+## Join or leave a Wave
 
-The official Announcements wave uses the same blue outlined megaphone tile in
-the wave list, active thread header, right-sidebar `About`, and mobile `About`.
-These surfaces show the tile even when Announcements has a saved wave picture.
+Select **Join** in the conversation header. If you are signed out, connect
+your wallet, then select **Join** again with the profile you want to use.
+You can also join from **About** with your own profile.
 
-In non-DM `About` headers, available Score, Quality, Hot, and Wave REP statistics
-use up to two compact columns, with labels and values aligned across each row.
-The underlined Score label opens score details.
+After you join, the header briefly shows **Joined**. If you used the
+keyboard, the confirmation stays until you move focus. Your screen reader
+announces the name of the Wave you joined.
 
-## Entry Points
+**Join** disappears from the conversation header once you belong to the
+Wave. The header also hides it in direct messages, when you use a proxy
+or while the connected wallet’s profile is loading.
 
-1. Open an active wave, select the `Show right sidebar` icon in the desktop/tablet
-   header or `Wave details` in `More wave actions` on phones, then select `About`.
-2. Use the top-right control row (`Join` / `Joined`, notification controls).
-3. Use header controls near the wave title, avatar, and metadata.
-4. Open the owner options menu (`⋮`) when available.
+To leave, select **Joined** in **About**. The Wave disappears from your
+**Joined** list and stays open so you can keep reading. Select **Join** to
+return. Each subwave has its own membership. Joining a subwave leaves the
+parent’s membership unchanged. The parent stays in your list while you
+belong to one of its subwaves.
 
-On phones, select the wave name to open `About` as a full-screen
-view sliding in from the right. Use the top-left Back chevron, swipe right,
-press Escape, or use the device's Back action to return to the thread with its
-selected section and scroll position preserved. Vertical gestures scroll the
-information content. A short or cancelled horizontal swipe keeps the view open.
-The header shows `About` and the wave name. It has no Close control or drag
-handle. Back inside an editor returns to its parent information view.
+If you cancel the session check or the request fails, your membership stays
+as it was. Wait for the button to become available before trying again.
 
-## Conversation Header
+## Change notifications or pin a Wave
 
-At desktop and tablet widths (768px and above), the conversation header groups
-its avatar, parent-wave link, name, and a short one-line description preview into a compact
-identity block. The small shield and number beside the name show Wave Score
-when available. Hover, click, or use the keyboard to open its details card and
-`Learn more` link. No score space is left for waves without a score or for DMs.
+Use your own profile to open the bell menu in **About**. Before joining,
+you can **Mute** or **Unmute**. After joining, choose **All messages**,
+**Mentions and @all** or **Mentions only**.
 
-When the description preview is hidden, a subwave's parent link and name form
-a compact stack centred beside the avatar. The parent link and the wave name
-remain separate actions. The loading header reserves the same title lines so
-the name stays in place when the wave finishes loading.
+A slash across the bell means the Wave is muted. Your saved level stays
+checked. Select **Unmute** to change it. If the request fails, your previous
+[notification settings](../sidebars/feature-wave-notification-controls.md)
+stay in effect.
 
-When the center column becomes narrow, including when a sidebar is open, the
-name and score stay together on one line. The description teaser remains visible
-until the center header is narrower than 640px; below that width, the name and
-score are centered beside the avatar. Select the wave name to read the full
-description in `About`. The action row
-stays on one line: `Join` and Add/Edit REP keep their labels, while submission
-actions use compact icons. `More wave actions` stays visible on desktop and tablet,
-with the eligible gallery/chat action and the existing time-display choices inside.
-An active temporary time override keeps its zone indicator and undo control
-visible beside the main actions. Columns of 640–767px keep the description teaser
-with compact submission icons; wider columns restore the submission labels.
+Select the pin in **About** to add or remove the Wave from your
+[**Pinned** list](../sidebars/feature-pinned-wave-controls.md).
+You can pin 100 ordinary Waves. At the limit, unpin another Wave first.
+Subwaves and official Waves have no pin button in **About**. If a request
+fails, try the same button again.
 
-On phones, the conversation has one top bar with Back, the wave avatar and
-available score tucked beneath the avatar, the wave name, `Join` when available, and
-`More wave actions`. The wave name uses up to two lines, with an ellipsis only
-when it exceeds the second line. Tapping the avatar or name opens details. The
-header score has no phone popover; tap Score in details statistics for its
-breakdown and Learn more. The site menu and global search are on the Waves list.
-`More wave actions` stays open while the channel finishes loading its details.
-The sheet groups actions with thin dividers:
+## Check the score or give REP
 
-1. Wave details, Search messages, and the existing sharing action.
-2. The available submission or `How to Submit` control, `Show times in UTC for now`,
-   and other existing view controls. The UTC action shows a checkmark when UTC is active;
-   selecting it again restores the saved time setting.
-3. `New subwave`, for eligible administrators.
+**About** shows **Score**, **Quality**, **Hot** and **Wave REP** when
+available. Select the underlined **Score** to see its breakdown and
+**Learn more**. On a computer or tablet, you can also open the score
+beside the Wave name with the mouse or keyboard. On a phone the score
+appears below the picture. Open **About** for the breakdown.
 
-Creation keeps its existing permission checks and save flows. `+ Curation` at the
-end of the phone wave tab row opens the Create curation sheet directly for eligible
-administrators. New curation and New decision are not in More wave actions.
-New subwave is not repeated in the subwave bar. New decision stays in the Decisions
-view beside its filter chips as `+ Decision`. Both create actions use the shared
-text-action style at 13px on phones and align to the same right edge. Direct
-messages keep their own header and do not show Wave Score.
+If you are signed in with your own profile and someone else created the
+Wave, select **Add REP** or **Edit REP** in **About**. On a computer or
+tablet you can also use the button in the conversation header. Direct
+messages have no Wave score or REP controls.
 
-On desktop and tablets the top-right controls start with `Join` when the viewer has not joined the
-wave, then Add REP for eligible viewers, followed by the
-create/submit action when available, search, `More wave actions`,
-and the right-sidebar toggle. Gallery/chat eligibility and the original action
-icons are preserved inside More. Add REP is also available in the right sidebar's
-`About` section, alongside the full trust information and sharing. Existing
-contributors see `Edit REP`.
-On compact web, REP stays in `About` and sharing remains in `More wave actions`.
-The desktop and tablet Add/Edit REP control has a subtle border and transparent
-surface, keeping it quieter than the white `Join` action.
-Add/Edit REP and the About panel's share or copy button use matching compact
-proportions, with larger touch areas around their visible surfaces.
-The More, message search, and right-sidebar controls use
-the same hover-label styling as Profile Waves Feed.
+## Find search, display and submission controls
 
-Unavailable submission actions show a lock icon at every width. Hover, focus,
-or select the lock to read the full restriction reason. The Memes `How to Submit`
-helper keeps its label when space allows and opens nomination guidance. On
-phones, choose `How to Submit` in `More wave actions`. The actions sheet closes
-before a bottom sheet opens with an X close control. Both Main Stage nomination
-guidance and other submission restrictions use this pattern, retaining their
-eligibility details and actions.
-On desktop and tablets, the Main Stage submit/help control sits before message
-search. A narrow center column uses a compact lock with the original
-accessible name. Other restricted controls keep their bordered surfaces.
-Add/Edit REP sits beside `Join` when both controls are shown.
+On a computer or tablet, use the search button in the header. Open
+**More wave actions** to change the time display or
+[switch between chat and gallery](feature-chat-gallery-toggle.md) where
+available. A temporary time setting shows the time zone and an undo control.
 
-On supported phone wave channels, `More wave actions` also contains the
-`Boosted drops` display options: `Expanded`, `Compact`, and `Hidden`. The app
-and mobile web use the same device-local preference and mark the selected mode.
+The center column can shrink when you open a sidebar. Below 768 pixels
+wide, submission buttons can show icons while **Join** and **Add REP** or
+**Edit REP** keep their labels. Below 640 pixels, the
+[description preview](feature-wave-description-preview-popover.md)
+disappears. You can still open **About** to read it. In a subwave, the
+parent link and the subwave name open separately.
 
-### Join Call to Action
+On a phone, open **More wave actions** to search messages, share the Wave,
+check submission options or change the display. The Wave name can take two
+lines. Find the site menu and global search on the Waves list.
 
-- `Join` is a white primary button with a plus icon. It is the first top-right
-  control on desktop, tablet, and compact web, and it leads the native app
-  header's right-hand actions.
-- Selecting `Join` checks the session, joins the wave, and shows a short
-  `Joined` confirmation in the same place. Screen readers hear
-  `You joined {wave}.` The confirmation then returns the header to its member
-  controls. If you joined with the keyboard, focus stays on the confirmation
-  until you move it.
-- Joined waves do not show the header button. Leave, notification, and mute
-  controls stay in `About`, where `Joined` leaves the wave.
-- Signed-out visitors see `Join`; it opens the wallet connect flow. After
-  signing in, select `Join` again so the wave is joined with the profile you
-  chose.
-- The header button is not shown for direct messages, proxy sessions, or a
-  connected wallet whose profile has not loaded.
-- Subwaves have their own `Join`; joining a subwave does not join its parent.
-- The header and `About` buttons use the same join request and update the
-  wave list immediately, including the `Joined` collection.
-- Leaving removes the open wave from `Joined` while keeping its content open.
-  A parent remains if you still belong to one of its subwaves. Failed requests
-  keep the joined row; joining again restores a wave you left.
+- **Show times in UTC for now** has a checkmark when active. Select it
+  again to restore your saved setting.
+- Where **Boosted drops** is available, choose **Expanded**, **Compact**
+  or **Hidden**. Your choice applies on that device.
+- If you can create a subwave, choose **New subwave**. To create a curation,
+  use **+ Curation** at the end of the Wave tabs. To create a decision, go
+  to **Decisions** and select **+ Decision** beside the filters.
 
-### Public peer chat
+A lock on a submission action means you cannot submit. Hover over the lock,
+focus it with the keyboard or select it to read the reason. For Main Stage
+nominations, select **How to Submit**. On a phone, choose the action in
+**More wave actions** and close the instructions with **X**.
 
-Open [6529 Suggestion Box](https://6529.io/waves/1853ebd4-d620-42b8-b091-854afd37ed8d).
+## Public peer chat
+
+Peer chat is a separate public text conversation in
+[6529 Suggestion Box](https://6529.io/waves/1853ebd4-d620-42b8-b091-854afd37ed8d).
 Use a browser window at least 768 pixels wide or a compatible 6529 Desktop
 build. The iOS and Android apps and narrower browser windows hide peer chat.
 
-If you are signed out, wait for **Sign in for P2P** in the Wave header,
-then sign in with your own profile. If you already use your own profile,
-look for **P2P**. If you use a proxy, switch back to your own profile first.
+1. If you are signed out, wait for **Sign in for P2P** in the header and
+   sign in with your own profile. If you use a proxy, switch back to your
+   own profile.
+2. Once signed in, open **P2P**. **Verification pending** means the app
+   is checking access. No wallet approval is needed for this check.
+3. If **Join on this device** appears, select it. Review any approval
+   request in your wallet. Wait for **Connected** before sending.
 
-Open **P2P**, select **Join on this device**, and approve the wallet request.
+Your device signs each message. Other participants can see your wallet
+address and keep copies. Leaving or moderating the main Wave chat cannot
+recall those copies. Each message can contain up to 2,048 bytes of UTF-8
+text. Some characters take more than one byte.
+
 Each profile can join on one web device and one compatible Desktop device.
-A device grant lasts up to 24 hours. It does not change your Joined list.
-The public test has room for 128 devices. Its closing time applies even if
-your device grant lasts longer.
+The test has room for 128 devices. Permission lasts up to 24 hours and ends
+when the test closes. Closing the panel disconnects you. Select **Leave**
+to withdraw this device from peer chat. Your **Joined** list stays the same.
 
-- **Verification pending** means the app is checking access. If it shows
-  **Disconnected**, select **Check again** when available. If the app asks
-  you to sign in again, do that before reopening peer chat.
+### If verification or delivery stops
+
 - P2P disconnects when the chat goes into the background. When you return,
   select **Check again** to verify access. Wait for **Connected** before
   sending.
+- If the panel shows **Disconnected**, select **Check again** when
+  available. If the app asks you to sign in again, do that before reopening
+  **P2P**. If you see **Join on this device**, review the terms before
+  joining again.
 - If the panel says this device’s previous P2P connection is no longer
   active, you can clear the old permission with **Leave**. Wait for
   confirmation, then select **Check again**. Select **Join on this device**
   if it appears and you want to rejoin.
-- Wait for **Connected** before sending. Each message is public, and your
-  device signs it. Other participants can see your wallet address.
-- Send text only, up to 2,048 UTF-8 bytes per message. Some characters use
-  more than one byte.
-- The relay holds recent messages temporarily. A connection or membership
-  change can clear history. If delivery is uncertain, check the chat before
-  sending again. The app does not resend messages automatically.
-- Closing the panel disconnects you. Select **Leave** to withdraw this
-  device from peer chat. If your session ends, check whether you need to join
-  again.
-  Leaving and moderating the main Wave chat cannot recall copies that peers
-  have already received.
+- If the app cannot verify access with your sign-in, close the panel.
+  On the web, follow the steps below to sign in again with your own profile.
+- If the verification time doesn’t match your device’s clock, check your
+  date and time settings, then select **Check again**.
+- If delivery is uncertain, check the chat before sending again. The app
+  does not resend automatically. The relay keeps recent messages temporarily.
+  A connection or membership change can clear the history.
 
-## Permission Rules
+### Sign in again on the web
 
-- Anyone viewing the header can open description and followers, and share a non-DM wave.
-- Add/Edit REP requires a connected non-author, non-proxy profile. DMs do not offer REP.
-- `About` `Join` / `Joined`, notification settings, and pin require a connected
-  non-proxy profile.
-- The conversation-header `Join` follows the rules in Join Call to Action:
-  signed-out visitors can use it to start signing in.
-- Rename and picture edit require a non-DM wave plus `canEditWave` eligibility:
-  author or admin-eligible, connected, and non-proxy.
-- Owner options menu is only shown when the connected handle matches the wave
-  author.
+**Check again** checks your current sign-in without asking you to sign a
+message. **Disconnect Wallet** can leave you signed in to 6529, even after
+you reconnect the wallet.
 
-## User Journey
+1. Open your account menu. If you see **Upgrade Authentication**, select
+   it and follow the prompts to confirm your own wallet.
+2. If that option is missing, use a browser profile where you are signed
+   out of 6529 and can use your wallet. In **6529 Suggestion Box**, select
+   **Sign in for P2P** and connect the wallet for your own profile.
+3. If **Sign in to 6529** appears, select **Sign message**. Check the site
+   and wallet address in your wallet before signing.
+4. Reopen **P2P**. Joining a device is a separate step. If you already
+   joined on another web device, use that device or leave there first.
 
-1. Open a wave you have not joined and select `Join` in the conversation
-   header, or open `About` in an active wave.
-2. In `About`, select `Join` to follow (or `Joined` to unfollow).
-3. Open the bell menu to choose `All messages`, `Mentions and @all`, or
-   `Mentions only` after joining.
-4. Use `Mute` / `Unmute` in the same menu before or after joining.
-5. Use the info button to open the wave description panel.
-6. Close description with outside click, `Escape`, or the info button.
-7. Select `Joined` count to toggle between about content and followers.
-8. Use `Back` in followers to return to `About`.
-9. Use pin to keep the wave in pinned lists (up to 20 total).
-10. In the desktop right sidebar, edit-eligible users can select the wave name
-    or the hover pencil in `About` to open `Rename wave`. Other viewers see a
-    plain heading. In the mobile information sheet or tablet overlay, the
-    rename editor opens inside the same panel.
-11. Renaming the wave leaves decision titles and rules unchanged.
-    If edit-eligible on a non-DM wave, select the name or its pencil in About to
-    rename; use the picture pencil to update the image. `Rename wave` keeps its
-    name field and Save action in the same information view. `Back` returns to
-    `About` and discards an unsaved name. `Save` returns to `About` after the
-    name is saved. Picture editing also uses the same panel. `Back` discards a
-    selected image and returns to About; uploading and saving retain the existing
-    image validation and update flow. Tablet overlays also offer `Close` to
-    dismiss the whole panel.
-12. If author, open `⋮` for profile-wave actions and `Delete`. In the mobile
-    sheet or tablet overlay, `Wave options` opens inside the same panel. The
-    phone view stays full-screen. Use `Back` to return to `About`, then `Back`
-    again to return to the thread. Tablet overlays also offer `Close` to dismiss
-    the whole panel.
-13. For `Delete`, confirm in modal. Success redirects to `/waves`.
+Save unsent drafts before using [**Logout**](../../navigation/feature-wallet-account-controls.md).
+It removes local drafts. If this browser offers to remove encrypted
+messages, review that choice before you continue.
 
-## Common Scenarios
+## Rename a Wave or change its picture
 
-- Follow a wave, then tune notification mode.
-- Open followers, then use `Back` or `Joined` again to return to `About`.
-- Pin active waves for faster return.
-- Rename a wave without leaving the thread (`Save` stays disabled until the name changes).
-- On phones, rename and picture editing stay in the full-screen information
-  view. Back or a rightward swipe returns to `About`.
-- Standalone mobile Wave REP editors use Close or a downward header swipe to
-  dismiss; their desktop dialogs also offer Cancel.
-- On direct-message waves, the name link stays available but rename/picture
-  pencils stay hidden.
-- Open the canonical wave route from the header name link.
-- Delete an author-owned wave from the same panel.
+Sign in with your own profile as the author or an administrator. Direct
+messages have no editing pencils. If the Wave has moved to the 6529 Network,
+the network also checks your permission to sign a name change.
 
-## Edge Cases
+In **About**, select the name or its pencil to open **Rename wave**.
+**Save** becomes available when the name changes. Saving returns you to
+**About**. The decision titles and rules stay the same. To
+[change the picture](feature-wave-picture-edit.md), select the pencil on
+the picture.
 
-- Signed-out users and proxy sessions do not get `About` follow, notification,
-  pin, edit, or owner controls. Signed-out visitors still see the header `Join`,
-  which starts signing in instead of joining.
-- Leaving from `About` brings the header `Join` back.
-- Before joining, the bell menu offers only Mute/Unmute.
-- When muted, the bell becomes a bell-slash in the same place. Joined waves keep
-  their saved level checked but disabled, with `Unmute` available.
-- Direct-message waves never show rename or picture-edit pencils, even when the
-  connected user would otherwise pass `canEditWave`.
-- Pin attempts beyond 20 are blocked and show an error toast.
-- Controls show loading states and disable repeat clicks while requests are running.
-- Pencil edit controls are visible on touch-only layouts and become visible on
-  hover or keyboard focus when using a mouse or keyboard.
+On a touchscreen the pencils are visible. With a mouse or keyboard, hover
+over the name or picture or move focus to it. **Back** discards unsaved
+changes. On a tablet, **Close** dismisses the whole panel. If a change
+fails, check that you are still signed in and try again in the editor.
 
-## Failure and Recovery
+## Open the author’s options
 
-- If signature auth is canceled, follow, rename, picture update, and delete do not apply.
-- If follow/unfollow fails, the prior follow state remains and an error toast is shown.
-- If notification mode toggle fails, the prior notification mode remains.
-- If mute/unmute fails, the prior mute state remains and an error toast is shown.
-- If pin/unpin fails, keep the current pin state and retry from the same button.
-- If rename or picture update fails, keep the modal open, fix auth/session issues,
-  and retry.
-- If delete modal is canceled or closed, nothing is deleted. When opened from
-  the information sheet, cancellation returns to `Wave options`.
+If you created the Wave, use your own profile and select **⋮** in **About**
+for profile Wave actions and **Delete** when available. On a phone, **Back**
+returns from **Wave options** to **About**. Tap it again to return to the
+conversation.
 
-## Limitations / Notes
-
-- Detailed notification and mute behavior is owned by
-  [Wave Notification Controls and Mute Behavior](../sidebars/feature-wave-notification-controls.md).
-- Active thread-header title/subtitle preview + popover behavior is owned by
-  [Wave Description Preview Popover](feature-wave-description-preview-popover.md).
-- Detailed pin limits and cross-surface pin behavior is owned by
-  [Pinned Wave Controls](../sidebars/feature-pinned-wave-controls.md).
-- Direct-message route behavior is owned by
-  [Wave Troubleshooting](../troubleshooting-wave-navigation-and-posting.md).
-- Shared avatar picture/collage fallback rules are owned by
-  [Wave Avatar Fallbacks](../../shared/feature-wave-avatar-fallbacks.md).
-- Wave header controls vary by role and active session state.
-
-## Related Pages
-
-- [Wave Header Index](README.md)
-- [Wave Description Preview Popover](feature-wave-description-preview-popover.md)
-- [Update Wave Picture](feature-wave-picture-edit.md)
-- [Chat and Gallery View Toggle](feature-chat-gallery-toggle.md)
-- [Wave Avatar Fallbacks](../../shared/feature-wave-avatar-fallbacks.md)
-- [Wave Notification Controls and Mute Behavior](../sidebars/feature-wave-notification-controls.md)
-- [Pinned Wave Controls](../sidebars/feature-pinned-wave-controls.md)
-- [Wave Right Sidebar Tabs](../sidebars/feature-right-sidebar-tabs.md)
-- [Wave Troubleshooting](../troubleshooting-wave-navigation-and-posting.md)
-- [Docs Home](../../README.md)
+Select **Delete** and confirm to delete the Wave. Canceling or closing the
+confirmation leaves the Wave in place. After deletion, the app returns to
+the Waves list, or to Messages for a direct message.

@@ -44,7 +44,10 @@ export default function UserPageIdentityAddStatementsContactInput({
       </label>
       <div className="tw-relative tw-mt-1.5">
         <div className="tw-pointer-events-none tw-absolute tw-inset-y-0 tw-left-0 tw-flex tw-items-center tw-pl-3">
-          <div className="tw-flex tw-h-5 tw-w-5 tw-flex-shrink-0 tw-items-center">
+          <div
+            aria-hidden="true"
+            className="tw-flex tw-h-5 tw-w-5 tw-flex-shrink-0 tw-items-center"
+          >
             <SocialStatementIcon statementType={activeType} />
           </div>
         </div>

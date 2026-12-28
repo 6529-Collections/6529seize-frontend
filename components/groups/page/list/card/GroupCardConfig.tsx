@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/group-criteria";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { GroupDescriptionType } from "@/entities/IGroup";
 import type { GroupCardConfigProps } from "./GroupCardConfigs";
 
@@ -8,14 +11,18 @@ export default function GroupCardConfig({
   readonly config: GroupCardConfigProps;
   readonly quiet?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   const configLabel: Record<GroupDescriptionType, string> = {
     [GroupDescriptionType.TDH]: "Tdh",
     [GroupDescriptionType.REP]: "Rep",
     [GroupDescriptionType.NIC]: "NIC",
-    [GroupDescriptionType.LEVEL]: "Level",
-    [GroupDescriptionType.OWNS_NFTS]: "Owns NFTs",
-    [GroupDescriptionType.WALLETS]: "Manual list",
-    [GroupDescriptionType.XTDH_GRANT]: "Grant",
+    [GroupDescriptionType.LEVEL]: t(
+      locale,
+      "waves.create.groups.members.criteria.metric.level"
+    ),
+    [GroupDescriptionType.OWNS_NFTS]: t(locale, "groupCriteria.card.ownsNfts"),
+    [GroupDescriptionType.WALLETS]: t(locale, "groupCriteria.card.manual"),
+    [GroupDescriptionType.XTDH_GRANT]: t(locale, "groupCriteria.card.grant"),
   };
   const activeValueClasses = quiet
     ? "tw-font-medium tw-text-iron-200"

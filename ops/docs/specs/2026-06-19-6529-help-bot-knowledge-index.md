@@ -12,7 +12,9 @@ to the drop where they opened an author's profile in Wave chat.
 
 The `waves.public-peer-chat` record covers the 6529 Suggestion Box, the
 minimum browser width, compatible Desktop builds, signing in with your own
-profile and what to do when verification stops.
+profile, checking access before joining and what to do when verification
+stops or the verification time
+doesn’t match the device’s clock.
 
 The `waves.drop.image-viewer` and `profiles.cms-pages` records explain image
 zoom and panning, 3D camera controls and keyboard navigation in rooms.
@@ -118,6 +120,8 @@ notification filters remain effective.
 The `profiles.network-identity` record maps owner actions to the Identity,
 Wallets and Control tabs. It explains when `/network/identity` redirects to
 those tabs and when it stays open to create or join an identity.
+It explains which wallet to use for profile uploads, when to leave a proxy
+account and how to attach an uploaded image to the identity.
 It separates the public History tab's network transactions from the Activity
 Log and explains that past rating changes can differ from current REP.
 It covers read-only Network identities before the site profile is available,
@@ -170,12 +174,16 @@ keyboard focus, and no
 repeated scroll on ordinary return or reload. Setup entered from Wave creation
 returns to that flow instead.
 
-The `navigation.language-preferences` record covers the Beta flag above the
-profile or Connect Wallet, the mobile menu, keyboard controls, the saved choice and automatic browser
-matching. It distinguishes the 12 menu choices from the five page overrides
-and explains why some text stays in English. The `navigation.sidebar` record
-covers keyboard access to `Skip to main content` on the web. Storm and voting
-records describe keyboard controls for published parts and the vote amount
+The `navigation.language-preferences` record covers the language picker above
+the profile or Connect Wallet, the mobile web menu, the native app drawer,
+dividers between writing
+systems, keyboard controls, the saved choice and automatic browser matching. It distinguishes the 76 languages
+and regional variants from the five page overrides. It also explains when
+the sidebar moves to the right and why some text stays in English.
+
+The `navigation.sidebar` record covers keyboard access to
+`Skip to main content` on the web. Storm and voting records describe
+keyboard controls for published parts and the vote amount
 and unit available to screen readers. The composer record covers focus after
 `Add title`. Block Finder and EMMA records explain keyboard selection,
 including how to inspect matching blocks and choose phase options.
@@ -329,8 +337,11 @@ artist's promise from verification of approval or fulfillment.
 The `waves.leaderboard.winners` record covers the Main Stage phone card order,
 vote details wrapping, and the wider timeline layout.
 
-The Wave discovery record includes hidden-scrollbar controls with dark edge fades
-and mouse-accessible arrows for offscreen sort and threshold options. It also describes the independent
+The Wave discovery record covers the first recommendation, Main Stage artwork,
+compact rows, Scores toggle and combined sort and threshold sheet below 640px.
+It describes the mobile loading layout, when the original cover appears,
+which previews use one line and when a recent drop time appears in green.
+It includes the wider scrollable row with dark edge fades and accessible arrows. It also describes the independent
 Active Votes and Worth Checking Out sidebar sections, their explanations and
 view-all destinations. It describes
 quiet loading placeholders, explanations that appear with content, empty messages
@@ -343,6 +354,10 @@ formula: the app header Back control restores the originating Discover URL and
 its selected sort and threshold; the page link provides the same return on web.
 The Memes Quick Vote record describes its persistent top-left close below 768px,
 top-right close at wider widths, matching loading header and focus restoration.
+
+The `delegation.collection-management` record explains saved results and
+retrying a failed read. The `delegation.register-consolidation` record covers
+checking the original wallet after switching accounts during a transaction.
 
 The `delegation.wallet-checker` record covers linked-wallet reads with a
 six-counterparty cap, pair deduplication, relevant missing-reverse-link
@@ -405,7 +420,12 @@ precedes the first unfunded drop when no funded-through point exists. There are
 no repeated Unfunded tags or duplicate Top up links. This does not change saved
 selection or funding logic. Owners retain emerald switches, quantity pickers and
 mint-day locks. Visitors see non-interactive Subscribed or Not subscribed and
-plain selected / eligible quantities without dropdown arrows or chip backgrounds.
+plain quantities without dropdown arrows or chip backgrounds. The record distinguishes
+saved requests from eligibility and explains the final mint day's preview of
+next season. Automatic updates apply only to open cards. Cards 1–3 use previous-season
+sets, and card 4 onward uses current-season sets. The record also explains
+when card 4 shows an estimate, where to find the assigned mint-day quantity
+and how to retry a failed refresh without changing a saved request.
 
 Minting Today uses the existing matching-token-and-contract artwork, a blue
 label and a pulsing dot; reduced motion keeps the dot static. Missing or failed
@@ -496,6 +516,10 @@ The native list keeps the `Create wave` plus button, `Search 6529` and `More`
 visible in the header. The `More` sheet contains `Profile Waves Feed` and
 `Share page`; page sharing uses the existing native share sheet. Both surfaces
 use the same feed icon and action names.
+
+The `waves.overview` record explains how to tell when Profile Waves Feed is
+loading, empty or unavailable. It covers the loading announcement, the
+`Retry` button and where keyboard focus returns after selecting it.
 
 ## Problem Statement
 
@@ -1284,8 +1308,11 @@ spent, and available credits retain their own meaning. The record keeps
 decision-card Slider defaults, other mini-card Numeric defaults without a reply,
 generated placeholder versus prefill behavior, and each flow's existing close
 timing distinct; My Votes retains its separate compact row controls.
-The record also explains how to close the mobile reaction or composer emoji
-picker while the search keyboard is open.
+The record explains how to use a mouse, keyboard, or touchscreen to see who
+reacted. Pressing `Down Arrow` on an enabled reaction chip
+opens **Reactions** without changing the viewer’s reaction. The record also
+explains how to close the mobile reaction or composer emoji picker while the
+search keyboard is open.
 Numeric fields share the app font, neutral styling and visible keyboard focus
 across full and compact panels. Full-size and compact submission-card numeric
 controls in waves and decisions share the bordered field and step buttons.

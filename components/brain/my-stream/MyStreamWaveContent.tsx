@@ -289,14 +289,16 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
   const dropEligibility = useMemo(
     () =>
       getWaveDropEligibility({
+        locale,
         isLoggedIn,
         isProxy: Boolean(activeProfileProxy),
         isCurationWave,
         participation,
       }),
-    [activeProfileProxy, isCurationWave, isLoggedIn, participation]
+    [activeProfileProxy, isCurationWave, isLoggedIn, locale, participation]
   );
   const chatSubmitDropRestrictionMessage = getChatSubmitDropRestrictionMessage({
+    locale,
     dropEligibility,
     isApprovalVotingControlsLocked,
   });
@@ -320,7 +322,8 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
     : waveSubmissionButtonLabel;
   const chatSubmitDropLabels = getChatSubmitDropLabels(
     submissionExperience,
-    customSubmissionButtonLabel
+    customSubmissionButtonLabel,
+    locale
   );
   const isMemesLegacySubmission =
     Boolean(submissionTarget.wave) &&
@@ -404,9 +407,11 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
         },
         isApprovalVotingControlsLocked,
         zone: displayTimeZone,
+        locale,
       }),
     [
       displayTimeZone,
+      locale,
       isApprovalVotingControlsLocked,
       participationCanSubmitNow,
       participationEndTime,

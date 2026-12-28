@@ -5,7 +5,7 @@ import "@/i18n/namespaces/wave-stream-controls";
 
 import { UserFollowBtnSize } from "@/components/user/utils/UserFollowBtn";
 import type { DropInteractionParams } from "@/components/waves/drops/Drop";
-import { numberWithCommas } from "@/helpers/Helpers";
+import { formatSignedNotificationNumber } from "../utils/notificationRatingUtils";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
 import type { INotificationAllDrops } from "@/types/feed.types";
@@ -62,8 +62,7 @@ export default function NotificationAllDrops({
           key="rating"
           className={`${getNotificationVoteColor(vote)} tw-font-medium`}
         >
-          {vote > 0 && "+"}
-          {numberWithCommas(vote)}
+          {formatSignedNotificationNumber(locale, vote)}
         </span>
       ),
     });

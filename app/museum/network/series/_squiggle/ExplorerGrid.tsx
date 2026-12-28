@@ -1,18 +1,15 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { FOCUS_RING, QUIET_BUTTON } from "@/components/museum/catalogue/styles";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
 import { MUSEUM_TOKEN } from "@/lib/museum/squiggle/tokenSet";
 import type { SquiggleRow } from "./explorerModel";
 import { SquiggleImage } from "./SquiggleImage";
-
-const locale = DEFAULT_LOCALE;
 
 /** Cards on the first page, and how many each "Show more" adds. */
 export const GRID_PAGE = 120;
@@ -30,6 +27,8 @@ const COLUMNS = {
 } as const;
 
 function SquiggleCard({ row }: Readonly<{ row: SquiggleRow }>) {
+  const locale = useBrowserLocale();
+
   const held = row.id === MUSEUM_TOKEN;
   return (
     <Link
@@ -51,11 +50,11 @@ function SquiggleCard({ row }: Readonly<{ row: SquiggleRow }>) {
           })}
         />
       </div>
-      <span className="tw-mt-2 tw-flex tw-h-5 tw-min-w-0 tw-items-baseline tw-justify-between tw-gap-2 tw-text-sm">
+      <span className="tw-mt-2 tw-flex tw-min-h-5 tw-min-w-0 tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-2 tw-text-sm">
         <span className="tw-font-medium tw-tabular-nums tw-text-iron-100 group-hover:tw-text-white">
           {`#${row.id}`}
         </span>
-        <span className="tw-truncate tw-text-xs tw-text-iron-500">
+        <span className="tw-min-w-0 tw-text-xs tw-text-iron-500">
           {held
             ? t(locale, "museum.squiggle.explorer.inCollection")
             : row.traits.type}
@@ -93,6 +92,8 @@ export function SquiggleGrid({
   limit: number;
   onMore: () => void;
 }>) {
+  const locale = useBrowserLocale();
+
   const list = useRef<HTMLUListElement>(null);
   /** The first new card's place, between a "Show more" and its render. */
   const focusAt = useRef<number | null>(null);

@@ -219,13 +219,13 @@ describe("NextGenCollectionProvenance", () => {
         to_display: "Alice",
       };
       const { rerender } = render(provenanceRow(transfer));
-      expectAddressLink("差出人", "0x1234...7890", transfer.from_address);
-      expectAddressLink("宛先", "Alice", transfer.to_address);
+      expectAddressLink("送信元", "0x1234...7890", transfer.from_address);
+      expectAddressLink("送信先", "Alice", transfer.to_address);
 
       rerender(provenanceRow({ ...transfer, from_address: NULL_ADDRESS }));
       expect(screen.getByText("ミント済み")).toBeInTheDocument();
-      expect(screen.queryByText("差出人")).not.toBeInTheDocument();
-      expectAddressLink("宛先", "Alice", transfer.to_address);
+      expect(screen.queryByText("送信元")).not.toBeInTheDocument();
+      expectAddressLink("送信先", "Alice", transfer.to_address);
     } finally {
       languages.mockRestore();
     }

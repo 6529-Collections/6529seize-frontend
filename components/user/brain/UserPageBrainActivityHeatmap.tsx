@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/profile-display";
@@ -210,10 +211,10 @@ function HeatmapTooltipContent({
   intensity,
 }: HeatmapTooltipData) {
   const locale = useBrowserLocale();
-  const postCountKey =
-    count === 1
-      ? "profileDisplay.activity.singlePost"
-      : "profileDisplay.activity.posts";
+  const postCountKey = selectCountKey(locale, count, {
+    one: "profileDisplay.activity.singlePost",
+    other: "profileDisplay.activity.posts",
+  });
   const indicatorCell: UserPageBrainActivityCell = {
     key: "tooltip",
     isoDate,

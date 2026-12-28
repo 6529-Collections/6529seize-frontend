@@ -7,6 +7,7 @@ import {
 } from "@/hooks/useBrowserLocale";
 import { useLanguagePreference } from "@/hooks/useLanguagePreference";
 import type { MessageLocale } from "@/i18n/locales";
+import { textDirection } from "@/i18n/direction";
 import { getMessageLocale, t } from "@/i18n/messages";
 import {
   ArrowPathIcon,
@@ -31,6 +32,70 @@ export const autonyms = {
   "zh-Hant": "繁體中文",
   "tr-TR": "Türkçe",
   "ru-RU": "Русский",
+  "af-ZA": "Afrikaans",
+  "az-Latn-AZ": "Azərbaycanca",
+  "bn-BD": "বাংলা",
+  "bs-Latn-BA": "Bosanski",
+  "ca-ES": "Català",
+  "cs-CZ": "Čeština",
+  "da-DK": "Dansk",
+  "el-GR": "Ελληνικά",
+  "gl-ES": "Galego",
+  "eu-ES": "Euskara",
+  "lt-LT": "Lietuvių",
+  "hi-IN": "हिन्दी",
+  "ka-GE": "ქართული",
+  "kk-Cyrl-KZ": "Қазақша",
+  "lv-LV": "Latviešu",
+  "mk-MK": "Македонски",
+  "ml-IN": "മലയാളം",
+  "mr-IN": "मराठी",
+  "ms-MY": "Bahasa Melayu",
+  "or-IN": "ଓଡ଼ିଆ",
+  "pa-Guru-IN": "ਪੰਜਾਬੀ",
+  "ro-RO": "Română",
+  "si-LK": "සිංහල",
+  "sk-SK": "Slovenčina",
+  "te-IN": "తెలుగు",
+  "uz-Latn-UZ": "Oʻzbekcha",
+  "bg-BG": "Български",
+  "fi-FI": "Suomi",
+  "hu-HU": "Magyar",
+  "hy-AM": "Հայերեն",
+  "id-ID": "Bahasa Indonesia",
+  "it-IT": "Italiano",
+  "nl-NL": "Nederlands",
+  "pl-PL": "Polski",
+  "sr-Cyrl-RS": "Српски",
+  "sv-SE": "Svenska",
+  "sw-KE": "Kiswahili",
+  "th-TH": "ไทย",
+  "uk-UA": "Українська",
+  "vi-VN": "Tiếng Việt",
+  "as-IN": "অসমীয়া",
+  "cy-GB": "Cymraeg",
+  "et-EE": "Eesti",
+  "fil-PH": "Filipino",
+  "gu-IN": "ગુજરાતી",
+  "hr-HR": "Hrvatski",
+  "is-IS": "Íslenska",
+  "jv-ID": "Basa Jawa",
+  "kn-IN": "ಕನ್ನಡ",
+  "ky-KG": "Кыргызча",
+  "lo-LA": "ລາວ",
+  "mn-Cyrl-MN": "Монгол",
+  "mt-MT": "Malti",
+  "my-MM": "မြန်မာ",
+  "nb-NO": "Norsk bokmål",
+  "ne-NP": "नेपाली",
+  "sl-SI": "Slovenščina",
+  "sq-AL": "Shqip",
+  "ta-IN": "தமிழ்",
+  "zu-ZA": "isiZulu",
+  "fa-IR": "فارسی",
+  ar: "العربية",
+  "he-IL": "עברית",
+  "ur-PK": "اردو",
 } satisfies Record<MessageLocale, string>;
 
 export interface LanguageSelectorProps {
@@ -94,13 +159,14 @@ export function useLanguageControl(
   const triggerProps = {
     "data-language-selector": "",
     lang: labelLanguage,
+    dir: textDirection(labelLanguage),
     "aria-labelledby": `${id}-label ${id}-language ${id}-beta`,
     "aria-describedby":
       hasStatus || preference === null ? description : undefined,
     title,
     className: clsx(
       "tw-group/language tw-rounded-lg tw-border-0 tw-bg-transparent hover:tw-bg-iron-900 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-2px] focus-visible:tw-outline-primary-400",
-      "tw-relative tw-flex tw-w-full tw-min-w-0 tw-items-center tw-text-left",
+      "tw-relative tw-flex tw-w-full tw-min-w-0 tw-items-center tw-text-start",
       compact
         ? "tw-h-full tw-min-h-6 tw-justify-center tw-p-0"
         : "tw-min-h-11 tw-gap-2 tw-px-2 tw-py-1"
@@ -122,7 +188,7 @@ export function useLanguageControl(
       </span>
       {compact && hasStatus && (
         <span
-          className="tw-absolute tw-right-0 tw-top-0 tw-rounded-full tw-bg-iron-900"
+          className="tw-absolute tw-end-0 tw-top-0 tw-rounded-full tw-bg-iron-900"
           aria-hidden="true"
         >
           {failed ? (
@@ -142,6 +208,7 @@ export function useLanguageControl(
         <span
           id={`${id}-language`}
           lang={locale}
+          dir={textDirection(locale)}
           className="tw-block tw-break-words tw-text-sm tw-font-semibold tw-text-iron-50"
         >
           {autonyms[locale]}
@@ -176,7 +243,9 @@ export function useLanguageControl(
         )}
         {!opening && load && (
           <>
-            <span lang={load.target}>{autonyms[load.target]}</span>
+            <bdi lang={load.target} dir={textDirection(load.target)}>
+              {autonyms[load.target]}
+            </bdi>
             {" · "}
             <span lang={getMessageLocale(locale, statusKey)}>
               {t(locale, statusKey)}

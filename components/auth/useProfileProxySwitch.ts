@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { getBrowserLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { logErrorSecurely } from "@/utils/error-sanitizer";
 import type { AuthRequestActions } from "./authActionTypes";
@@ -33,7 +33,7 @@ export function useProfileProxySwitch(options: ProfileProxySwitchOptions) {
     contextFingerprint: options.contextFingerprint,
     onContextChanged: () =>
       options.setToast({
-        message: t(DEFAULT_LOCALE, "auth.proxySwitch.contextChanged"),
+        message: t(getBrowserLocale(), "auth.proxySwitch.contextChanged"),
         type: "error",
       }),
   });
@@ -48,7 +48,7 @@ export function useProfileProxySwitch(options: ProfileProxySwitchOptions) {
     } catch (error) {
       logErrorSecurely("profile_proxy_switch", error);
       latestOptionsRef.current.setToast({
-        message: t(DEFAULT_LOCALE, "auth.proxySwitch.failed"),
+        message: t(getBrowserLocale(), "auth.proxySwitch.failed"),
         type: "error",
       });
       return false;
@@ -67,7 +67,7 @@ export function useProfileProxySwitch(options: ProfileProxySwitchOptions) {
       }
       if (!canSignActiveWallet) {
         setToast({
-          message: t(DEFAULT_LOCALE, "auth.proxySwitch.connectWallet"),
+          message: t(getBrowserLocale(), "auth.proxySwitch.connectWallet"),
           type: "info",
         });
       }

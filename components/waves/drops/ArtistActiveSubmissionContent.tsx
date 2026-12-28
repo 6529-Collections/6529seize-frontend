@@ -12,7 +12,7 @@ import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { WavesMoveScope } from "@/components/waves-move/WavesMoveScope";
 import { useCompactMode } from "@/contexts/CompactModeContext";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatNumber } from "@/i18n/format";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import {
   useSubmissionDrops,
@@ -57,21 +57,28 @@ export const ArtistActiveSubmissionContent: React.FC<
 
   // Memoize expensive operations - must be before any conditional returns
   const zone = useDisplayTimeZone();
-  const formatDate = useMemo(
-    () => (timestamp: number) => {
-      const date = new Date(timestamp);
-      const currentYear = new Date().getFullYear();
-      return new Intl.DateTimeFormat(
-        "en-US",
-        withDisplayTimeZoneDate(zone, {
-          month: "short",
-          day: "numeric",
-          ...(date.getFullYear() === currentYear ? {} : { year: "numeric" }),
-        })
-      ).format(date);
-    },
-    [zone]
-  );
+  const formatDate = useMemo(() => {
+    const year = new Intl.DateTimeFormat(
+      locale,
+      withDisplayTimeZoneDate(zone, { year: "numeric" })
+    );
+    const short = new Intl.DateTimeFormat(
+      locale,
+      withDisplayTimeZoneDate(zone, { month: "short", day: "numeric" })
+    );
+    const full = new Intl.DateTimeFormat(
+      locale,
+      withDisplayTimeZoneDate(zone, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    );
+    return (timestamp: number) =>
+      year.format(timestamp) === year.format()
+        ? short.format(timestamp)
+        : full.format(timestamp);
+  }, [locale, zone]);
 
   const handleDropClick = useCallback(
     (dropId: string) => {
@@ -202,7 +209,9 @@ export const ArtistActiveSubmissionContent: React.FC<
                                   : "tw-text-iron-400"
                               }`}
                             >
-                              {formatNumberWithCommas(submission.drop.rating)}
+                              {formatNumber(locale, submission.drop.rating, {
+                                maximumFractionDigits: 20,
+                              })}
                             </span>
                             <DropVoteProgressing
                               current={submission.drop.rating}

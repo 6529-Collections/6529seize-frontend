@@ -1,6 +1,7 @@
 "use client";
 
-import { formatDecimalString } from "@/i18n/format";
+import { formatDecimalString, formatInteger } from "@/i18n/format";
+import { tokenInputError } from "./utils/tokenMessages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/token-picker";
@@ -201,10 +202,10 @@ export function NftPicker(props: Readonly<NftPickerProps>) {
   const maxSelectionMessage =
     maxSelectedCountMessage ??
     (normalizedMaxSelectedCount !== null
-      ? `Select fewer than ${new Intl.NumberFormat("en-US").format(
-          normalizedMaxSelectedCount + 1
-        )} tokens.`
-      : "Selection limit reached.");
+      ? t(locale, "tokenPicker.limit.fewer", {
+          count: formatInteger(locale, normalizedMaxSelectedCount + 1),
+        })
+      : t(locale, "tokenPicker.limit.reached"));
 
   const validateMaxSelectedCount = (
     canonicalRanges: typeof ranges,
@@ -323,7 +324,7 @@ export function NftPicker(props: Readonly<NftPickerProps>) {
     }
     const result = addTokenRanges(tokenPreview.ranges);
     if (result && "error" in result) {
-      setAddTokenInputError(result.error.message);
+      setAddTokenInputError(tokenInputError(locale, result.error.message));
       setParseErrors([]);
       return;
     }
@@ -471,7 +472,9 @@ export function NftPicker(props: Readonly<NftPickerProps>) {
                   tokenInputPlaceholder={
                     ranges.length > 0
                       ? t(locale, "tokenPicker.addMoreTokens")
-                      : "e.g., 1, 5, 30-55, 89, 98-100"
+                      : t(locale, "tokenPicker.input.example", {
+                          example: "1, 5, 30-55, 89, 98-100",
+                        })
                   }
                   tokenInputDisabled={maxSelectionReached}
                   helperMessageId={helperMessageId}

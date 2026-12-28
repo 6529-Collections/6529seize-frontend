@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n/messages";
 import React, { useCallback, useEffect, useRef } from "react";
 import { useMobileBatterySavings } from "@/hooks/useMobileAppActivity";
 import { useInView } from "@/hooks/useInView";
@@ -70,7 +71,7 @@ const MediaDisplayVideo: React.FC<Props> = ({
     useMediaActions({
       url: src,
       fallbackFileName: "video",
-      dialogTitle: "Save video",
+      dialogTitle: t(locale, "drop.additionalInfo.saveVideo"),
       mimeType,
     });
 

@@ -74,12 +74,14 @@ export function DelegationDisclosurePanel(
       <h3 className="tw-m-0">
         <button
           type="button"
-          className="tw-group tw-flex tw-min-h-14 tw-w-full tw-items-center tw-justify-between tw-gap-3 tw-border-0 tw-bg-transparent tw-px-4 tw-py-3.5 tw-text-left tw-text-base tw-font-semibold tw-text-iron-50 tw-transition-colors focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400 motion-reduce:tw-transition-none"
+          className="tw-group tw-flex tw-min-h-14 tw-w-full tw-items-center tw-justify-between tw-gap-3 tw-border-0 tw-bg-transparent tw-px-4 tw-py-3.5 tw-text-start tw-text-base tw-font-semibold tw-text-iron-50 tw-transition-colors focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400 motion-reduce:tw-transition-none"
           aria-controls={contentId}
           aria-expanded={props.isOpen}
           onClick={props.onToggle}
         >
-          <span>{props.title}</span>
+          <span className="tw-[overflow-wrap:anywhere] tw-min-w-0">
+            {props.title}
+          </span>
           <span
             aria-hidden="true"
             className={`tw-flex tw-size-7 tw-flex-none tw-items-center tw-justify-center tw-transition-colors motion-reduce:tw-transition-none ${
@@ -94,11 +96,13 @@ export function DelegationDisclosurePanel(
           </span>
         </button>
       </h3>
-      {props.isOpen && (
-        <div className="tw-bg-black/10 tw-p-3 sm:tw-p-4" id={contentId}>
-          {props.children}
-        </div>
-      )}
+      <div
+        className="tw-bg-black/10 tw-p-3 sm:tw-p-4"
+        id={contentId}
+        hidden={!props.isOpen}
+      >
+        {props.isOpen && props.children}
+      </div>
     </section>
   );
 }

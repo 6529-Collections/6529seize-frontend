@@ -6,9 +6,9 @@ import type { Metadata } from "next";
 
 export default function DropForgePage() {
   return (
-    <main className={styles["main"]}>
+    <div className={styles["main"]}>
       <DropForgePageClient />
-    </main>
+    </div>
   );
 }
 

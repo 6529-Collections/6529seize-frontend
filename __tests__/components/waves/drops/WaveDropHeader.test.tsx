@@ -149,7 +149,9 @@ describe("WaveDropHeader", () => {
           showWaveInfo={true}
         />
       );
-      fireEvent.click(screen.getByRole("link", { name: "Wave Name" }));
+      const waveLink = screen.getByRole("link", { name: "Wave Name" });
+      expect(waveLink).toHaveClass("tw-min-h-6");
+      fireEvent.click(waveLink);
       const destination = new URL(
         mockRouterPush.mock.calls[0][0],
         window.location.origin

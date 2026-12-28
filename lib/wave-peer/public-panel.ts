@@ -30,6 +30,8 @@ type Phase =
   | "offline";
 type Notice =
   | "sessionEnded"
+  | "clockMismatch"
+  | "accessDenied"
   | "membershipInactive"
   | "joinFailed"
   | "leaveFailed"
@@ -201,6 +203,7 @@ export class PublicPanel {
       ? null
       : this.state.notice
   ) {
+    const failure = reconnect ? this.step?.authority?.failure : null;
     const uncertain =
       this.state.phase === "sending" || this.state.deliveryUncertain;
     this.endStep();
@@ -213,7 +216,9 @@ export class PublicPanel {
     ) {
       this.lostCount++;
       this.refreshTimer = setTimeout(() => this.open(), 750 * this.lostCount);
-    } else this.update("offline");
+    } else {
+      this.update("offline", this.state.notice ?? failure ?? null);
+    }
   }
 
   private fail(step: Work) {
@@ -230,7 +235,11 @@ export class PublicPanel {
     this.endStep();
     this.update(
       "pending",
-      this.state.notice === "membershipInactive" ? null : this.state.notice
+      this.state.notice === "clockMismatch" ||
+        this.state.notice === "accessDenied" ||
+        this.state.notice === "membershipInactive"
+        ? null
+        : this.state.notice
     );
     const step = {
       life: new AbortController(),

@@ -393,7 +393,7 @@ export interface ChainEntryEditReceipt extends ChainEntryReceipt {
   readonly replacedEntryId: Hex;
 }
 
-export const EDIT_PENDING =
+const EDIT_PENDING =
   "Your edit was sent to the 6529 Network but isn't in a block yet. It may still land, so check in a few minutes before you edit it again.";
 const EDIT_NOT_ON_CHAIN =
   "The 6529 Network doesn't take entry edits yet. Try again once it does.";

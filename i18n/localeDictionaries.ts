@@ -1,59 +1,69 @@
-import type { DEFAULT_LOCALE, MessageLocale } from "@/i18n/locales";
-import { DE_DE_MESSAGES } from "@/i18n/messages/de-DE";
-import { EN_GB_MESSAGES } from "@/i18n/messages/en-GB";
-import { ES_ES_MESSAGES } from "@/i18n/messages/es-ES";
-import { FR_FR_MESSAGES } from "@/i18n/messages/fr-FR";
-import { JA_JP_MESSAGES } from "@/i18n/messages/ja-JP";
-import { KO_KR_MESSAGES } from "@/i18n/messages/ko-KR";
-import { PT_BR_MESSAGES } from "@/i18n/messages/pt-BR";
-import { RU_RU_MESSAGES } from "@/i18n/messages/ru-RU";
-import { TR_TR_MESSAGES } from "@/i18n/messages/tr-TR";
-import { ZH_HANS_MESSAGES } from "@/i18n/messages/zh-Hans";
-import { ZH_HANT_MESSAGES } from "@/i18n/messages/zh-Hant";
+import type {
+  DEFAULT_LOCALE,
+  MessageLocale,
+  RouteLocale,
+} from "@/i18n/locales";
+import type * as DeDEDictionary from "@/i18n/messages/de-DE";
+import type * as EnGBDictionary from "@/i18n/messages/en-GB";
+import type * as EsESDictionary from "@/i18n/messages/es-ES";
+import type * as FrFRDictionary from "@/i18n/messages/fr-FR";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
+import { preferenceDictionaries } from "@/i18n/browserPreferenceDictionaries";
 
-// Dictionaries for every locale except the en-US default, which
-// `@/i18n/messages` always bundles. Server rendering, SSR of client
-// components, Jest and webpack builds use this module, so each dictionary is
-// available synchronously. Turbopack browser bundles resolve
-// `./localeDictionaries.browser.ts` instead (see `turbopack.resolveAlias` in
-// config/nextConfig.ts) and load each dictionary only when it is needed.
-// Import this module only as `@/i18n/localeDictionaries` so the alias applies.
-
+// Import as @/i18n/localeDictionaries. Turbopack uses the asynchronous
+// localeDictionaries.browser.ts implementation in the browser.
 export type NonDefaultLocale = Exclude<MessageLocale, typeof DEFAULT_LOCALE>;
 export type LocaleDictionary = Partial<Record<MessageKey, string>>;
 
-const LOCALE_DICTIONARIES: Record<NonDefaultLocale, LocaleDictionary> = {
-  "en-GB": EN_GB_MESSAGES,
-  "fr-FR": FR_FR_MESSAGES,
-  "es-ES": ES_ES_MESSAGES,
-  "de-DE": DE_DE_MESSAGES,
-  "pt-BR": PT_BR_MESSAGES,
-  "ja-JP": JA_JP_MESSAGES,
-  "zh-Hans": ZH_HANS_MESSAGES,
-  "zh-Hant": ZH_HANT_MESSAGES,
-  "ko-KR": KO_KR_MESSAGES,
-  "tr-TR": TR_TR_MESSAGES,
-  "ru-RU": RU_RU_MESSAGES,
+// Resolve only the requested dictionary. The module cache keeps repeated
+// lookups synchronous without parsing every language for each server entry.
+const routeDictionaries: Record<
+  Exclude<RouteLocale, typeof DEFAULT_LOCALE>,
+  LocaleDictionary
+> = {
+  get "en-GB"() {
+    return (require("@/i18n/messages/en-GB") as typeof EnGBDictionary)
+      .EN_GB_MESSAGES;
+  },
+  get "fr-FR"() {
+    return (require("@/i18n/messages/fr-FR") as typeof FrFRDictionary)
+      .FR_FR_MESSAGES;
+  },
+  get "es-ES"() {
+    return (require("@/i18n/messages/es-ES") as typeof EsESDictionary)
+      .ES_ES_MESSAGES;
+  },
+  get "de-DE"() {
+    return (require("@/i18n/messages/de-DE") as typeof DeDEDictionary)
+      .DE_DE_MESSAGES;
+  },
 };
+
+function isRouteDictionary(
+  locale: NonDefaultLocale
+): locale is keyof typeof routeDictionaries {
+  return Object.hasOwn(routeDictionaries, locale);
+}
 
 /** Returns the dictionary if it can be used now, without waiting. */
 export function getLocaleDictionary(
   locale: NonDefaultLocale
 ): LocaleDictionary | undefined {
-  return LOCALE_DICTIONARIES[locale];
+  return isRouteDictionary(locale)
+    ? routeDictionaries[locale]
+    : preferenceDictionaries[locale];
 }
 
-/** Resolves with the dictionary once it can be used. */
+/** A browser-only preference has no pending server load. */
 export function loadLocaleDictionary(
   locale: NonDefaultLocale
-): Promise<LocaleDictionary> {
-  return Promise.resolve(LOCALE_DICTIONARIES[locale]);
+): Promise<LocaleDictionary | undefined> {
+  return Promise.resolve(getLocaleDictionary(locale));
 }
 
 /**
- * Returns a load to wait for before hydrating, or `null`. Every dictionary is
- * already here, so nothing is ever pending.
+ * Returns a load to wait for before hydrating, or `null`. All route
+ * dictionaries are available synchronously.
  */
 export function getPendingRouteLocaleLoad(): Promise<unknown> | null {
   return null;

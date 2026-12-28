@@ -4,6 +4,8 @@ import { getCollectionSortButtonClasses } from "./collectionSortStyles";
 import type { SortDirection } from "@/entities/ISort";
 import CollectionSortDirection from "./CollectionSortDirection";
 import type { ReactNode } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 function CollectionSortButton<TSort extends string>({
   currentSort,
@@ -41,10 +43,10 @@ export default function CollectionSortControls<TSort extends string>({
   sortOptions,
   setSort,
   getSortLabel,
-  sortByLabel = "Sort by",
-  directionLegend = "Sort direction",
-  ascendingLabel = "Sort ascending",
-  descendingLabel = "Sort descending",
+  sortByLabel,
+  directionLegend,
+  ascendingLabel,
+  descendingLabel,
   getSortButtonAriaLabel,
   children,
 }: Readonly<{
@@ -62,6 +64,7 @@ export default function CollectionSortControls<TSort extends string>({
   getSortButtonAriaLabel?: (sort: TSort) => string;
   children?: ReactNode;
 }>) {
+  const locale = useBrowserLocale();
   return (
     <section
       aria-label={ariaLabel}
@@ -71,10 +74,16 @@ export default function CollectionSortControls<TSort extends string>({
         <CollectionSortDirection
           sortDirection={sortDirection}
           setSortDirection={setSortDirection}
-          sortByLabel={sortByLabel}
-          directionLegend={directionLegend}
-          ascendingLabel={ascendingLabel}
-          descendingLabel={descendingLabel}
+          sortByLabel={sortByLabel ?? t(locale, "theMemes.sorting.sortBy")}
+          directionLegend={
+            directionLegend ?? t(locale, "theMemes.sorting.directionLegend")
+          }
+          ascendingLabel={
+            ascendingLabel ?? t(locale, "theMemes.sorting.ascendingLabel")
+          }
+          descendingLabel={
+            descendingLabel ?? t(locale, "theMemes.sorting.descendingLabel")
+          }
         />
         <div className="tw-flex tw-min-w-0 tw-flex-nowrap tw-items-center tw-gap-x-3 tw-gap-y-1 tw-overflow-x-auto tw-overflow-y-hidden tw-pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:tw-flex-wrap sm:tw-overflow-visible sm:tw-pb-0 [&::-webkit-scrollbar]:tw-hidden">
           {sortOptions.map((sortOption) => (

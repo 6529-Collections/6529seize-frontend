@@ -9,7 +9,7 @@ import {
 import type { Hex } from "viem";
 import ChainEntryEditPanel from "@/components/chain-waves/ChainEntryEditPanel";
 import { ChainEntryEditSlot } from "@/components/chain-waves/ChainEntryEditSlot";
-import { EDIT_WORDS } from "@/components/chain-waves/chainEntryEditWords";
+import { entryEditWords } from "@/components/chain-waves/chainEntryEditWords";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {
@@ -128,6 +128,7 @@ jest.mock("@/components/competitions/CompetitionEntryForm", () => ({
   ),
 }));
 
+const EDIT_WORDS = entryEditWords("en-US");
 const E: Hex = `0x${"e0".repeat(32)}`;
 const E1: Hex = `0x${"e1".repeat(32)}`;
 const AUTHOR: Hex = `0x${"11".repeat(32)}`;

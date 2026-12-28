@@ -3,11 +3,16 @@ import GradientPageComponent from "@/components/6529Gradient/GradientPage";
 import { AuthContext } from "@/components/auth/Auth";
 import { SeizeConnectProvider } from "@/components/auth/SeizeConnectContext";
 import { CookieConsentProvider } from "@/components/cookies/CookieConsentContext";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { GRADIENT_CONTRACT } from "@/constants/constants";
 import { TitleProvider } from "@/contexts/TitleContext";
 import { fetchUrl } from "@/services/6529api";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useRouter, useSearchParams } from "next/navigation";
+
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
 
 jest.mock("next/navigation", () => ({
   useRouter: jest.fn(),
@@ -185,6 +190,21 @@ function renderPage({
 }
 
 describe("GradientPage", () => {
+  it("localizes the mint day, TDH, and market rate together", async () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("de-DE");
+    const collection = mockGradientCollection(3);
+    collection[0]!.boosted_tdh = 1234.56;
+    mockGradientFetches({ collection });
+    try {
+      renderPage();
+      expect(await screen.findByText("1.234,56")).toBeVisible();
+      expect(screen.getByText("1,23")).toBeVisible();
+      expect(screen.getByText("1. Jan. 2023")).toBeVisible();
+    } finally {
+      jest.mocked(useBrowserLocale).mockReturnValue("en-US");
+    }
+  });
+
   it("opens the market as a dedicated tab and preserves query context", async () => {
     (useSearchParams as jest.Mock).mockReturnValue(
       new URLSearchParams("focus=listings-and-offers&locale=de-DE")

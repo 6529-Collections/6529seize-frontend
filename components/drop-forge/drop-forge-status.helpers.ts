@@ -1,3 +1,6 @@
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import { isMissingRequiredLaunchInfo } from "@/components/drop-forge/launch/launchClaimHelpers";
 import type { MintingClaim } from "@/generated/models/MintingClaim";
 import type { ManifoldClaim } from "@/hooks/useManifoldClaim";
@@ -31,7 +34,7 @@ export interface ClaimPrimaryStatus {
 
 interface ClaimArweaveSectionStatus {
   key: "not_published" | "publishing" | "published";
-  label: "Not Published" | "Publishing" | "Published";
+  label: string;
   tone: ClaimPrimaryStatusTone;
   reason?: string;
 }
@@ -61,6 +64,7 @@ export function getPrimaryStatusPillClassName(
 }
 
 function getPreInitializationClaimStatus({
+  locale,
   hasLocalMetadata,
   initializedOnchain,
   isCraftContext,
@@ -68,6 +72,7 @@ function getPreInitializationClaimStatus({
   manifoldClaim,
   missingLaunchInfo,
 }: {
+  locale: SupportedLocale;
   hasLocalMetadata: boolean;
   initializedOnchain: boolean;
   isCraftContext: boolean;
@@ -78,9 +83,9 @@ function getPreInitializationClaimStatus({
   if (!hasLocalMetadata && !initializedOnchain) {
     return {
       key: "draft",
-      label: "Draft",
+      label: t(locale, "dropForge.automationDraft"),
       tone: "neutral",
-      reason: "Stored in DB only. Publish to Arweave to continue",
+      reason: t(locale, "dropForge.feedback.statusDraftHint"),
     };
   }
 
@@ -92,9 +97,9 @@ function getPreInitializationClaimStatus({
   ) {
     return {
       key: "checking_onchain",
-      label: "Checking Onchain",
+      label: t(locale, "dropForge.feedback.statusCheckingOnchain"),
       tone: "pending",
-      reason: "Loading current onchain claim state",
+      reason: t(locale, "dropForge.feedback.statusCheckingOnchainHint"),
     };
   }
 
@@ -102,18 +107,18 @@ function getPreInitializationClaimStatus({
     if (isCraftContext) {
       return {
         key: "published",
-        label: "Published",
+        label: t(locale, "dropForge.feedback.statusPublished"),
         tone: "success",
-        reason: "Published to Arweave and ready for onchain initialization",
+        reason: t(locale, "dropForge.feedback.statusPublishedHint"),
       };
     }
 
     if (!missingLaunchInfo) {
       return {
         key: "pending_initialization",
-        label: "Pending Initialization",
+        label: t(locale, "dropForge.feedback.statusPendingInitialization"),
         tone: "pending",
-        reason: "Ready to initialize onchain",
+        reason: t(locale, "dropForge.feedback.statusPendingInitializationHint"),
       };
     }
   }
@@ -121,9 +126,15 @@ function getPreInitializationClaimStatus({
   if (!initializedOnchain && missingLaunchInfo && !isCraftContext) {
     return {
       key: "pending_initialization_missing_info",
-      label: "Pending Initialization — Missing Info",
+      label: t(
+        locale,
+        "dropForge.feedback.statusPendingInitializationMissingInfo"
+      ),
       tone: "pending",
-      reason: "Not onchain yet. Required launch fields are missing",
+      reason: t(
+        locale,
+        "dropForge.feedback.statusPendingInitializationMissingInfoHint"
+      ),
     };
   }
 
@@ -131,10 +142,12 @@ function getPreInitializationClaimStatus({
 }
 
 function getInitializedClaimStatus({
+  locale,
   initializedOnchain,
   hasLocalMetadata,
   chainMatchesLocal,
 }: {
+  locale: SupportedLocale;
   initializedOnchain: boolean;
   hasLocalMetadata: boolean;
   chainMatchesLocal: boolean;
@@ -142,18 +155,18 @@ function getInitializedClaimStatus({
   if (initializedOnchain && hasLocalMetadata && !chainMatchesLocal) {
     return {
       key: "live_needs_update",
-      label: "Live — Needs Update",
+      label: t(locale, "dropForge.feedback.statusLiveNeedsUpdate"),
       tone: "update",
-      reason: "Onchain metadata points to an older CID",
+      reason: t(locale, "dropForge.feedback.statusLiveNeedsUpdateHint"),
     };
   }
 
   if (initializedOnchain && hasLocalMetadata && chainMatchesLocal) {
     return {
       key: "live",
-      label: "Live",
+      label: t(locale, "dropForge.feedback.statusLive"),
       tone: "success",
-      reason: "DB, Arweave, and onchain metadata all match",
+      reason: t(locale, "dropForge.feedback.statusLiveHint"),
     };
   }
 
@@ -161,11 +174,13 @@ function getInitializedClaimStatus({
 }
 
 export function getClaimPrimaryStatus({
+  locale = DEFAULT_LOCALE,
   claim,
   manifoldClaim,
   isCraftContext = false,
   isManifoldClaimFetching = false,
 }: {
+  locale?: SupportedLocale;
   claim: MintingClaim;
   manifoldClaim?: Pick<ManifoldClaim, "instanceId" | "location"> | null;
   isCraftContext?: boolean;
@@ -183,13 +198,14 @@ export function getClaimPrimaryStatus({
   if (claim.media_uploading === true) {
     return {
       key: "publishing",
-      label: "Publishing",
+      label: t(locale, "dropForge.feedback.statusPublishing"),
       tone: "pending",
-      reason: "Uploading media and metadata to Arweave now",
+      reason: t(locale, "dropForge.feedback.statusPublishingHint"),
     };
   }
 
   const preInitializationStatus = getPreInitializationClaimStatus({
+    locale,
     hasLocalMetadata,
     initializedOnchain,
     isCraftContext,
@@ -202,6 +218,7 @@ export function getClaimPrimaryStatus({
   }
 
   const initializedStatus = getInitializedClaimStatus({
+    locale,
     initializedOnchain,
     hasLocalMetadata,
     chainMatchesLocal,
@@ -212,37 +229,38 @@ export function getClaimPrimaryStatus({
 
   return {
     key: "diverged",
-    label: "Diverged",
+    label: t(locale, "dropForge.feedback.statusDiverged"),
     tone: "destructive",
-    reason: "DB, Arweave, and onchain sources conflict",
+    reason: t(locale, "dropForge.feedback.statusDivergedHint"),
   };
 }
 
 export function getClaimArweaveSectionStatus(
-  claim: MintingClaim
+  claim: MintingClaim,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): ClaimArweaveSectionStatus {
   if (claim.media_uploading === true) {
     return {
       key: "publishing",
-      label: "Publishing",
+      label: t(locale, "dropForge.feedback.statusPublishing"),
       tone: "pending",
-      reason: "Uploading media and metadata to Arweave now",
+      reason: t(locale, "dropForge.feedback.statusPublishingHint"),
     };
   }
 
   if ((claim.metadata_location?.trim() ?? "").length > 0) {
     return {
       key: "published",
-      label: "Published",
+      label: t(locale, "dropForge.feedback.statusPublished"),
       tone: "success",
-      reason: "Arweave metadata CID is present",
+      reason: t(locale, "dropForge.feedback.statusPublishedArweaveHint"),
     };
   }
 
   return {
     key: "not_published",
-    label: "Not Published",
+    label: t(locale, "dropForge.feedback.statusNotPublished"),
     tone: "neutral",
-    reason: "No Arweave metadata CID yet",
+    reason: t(locale, "dropForge.feedback.statusNotPublishedHint"),
   };
 }

@@ -15,7 +15,6 @@ import { commonApiPost } from "@/services/api/common-api";
 import { useMutation } from "@tanstack/react-query";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useContext, useState } from "react";
-import { getUserProfileHeaderMessage } from "../user-page-header.messages";
 export default function UserPageHeaderEditName({
   profile,
   embedded = false,
@@ -87,7 +86,7 @@ export default function UserPageHeaderEditName({
     const { success } = await requestAuth();
     if (!success) {
       setToast({
-        message: "Log in to save settings.",
+        message: t(locale, "profileDisplay.controls.logInToSaveSettings"),
         type: "error",
       });
       return;
@@ -163,7 +162,7 @@ export default function UserPageHeaderEditName({
 
   return (
     <MobileWrapperDialog
-      title={getUserProfileHeaderMessage("user.profileHeader.edit.name")}
+      title={t(locale, "user.profileHeader.edit.name")}
       isOpen={isOpen}
       onClose={onClose}
       onBack={onBack}

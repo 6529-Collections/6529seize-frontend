@@ -2,6 +2,7 @@
   "memes.entryEdit.action": "Edit",
   "memes.entryEdit.actionLabel": "Edit submission ({timeLeft})",
   "memes.entryEdit.minutesLeft.one": "{count} minute left",
+  "memes.entryEdit.minutesLeft.few": "{count} minutes left",
   "memes.entryEdit.minutesLeft.other": "{count} minutes left",
   "memes.entryEdit.minutesLeftShort.one": "{count} min left",
   "memes.entryEdit.minutesLeftShort.other": "{count} min left",

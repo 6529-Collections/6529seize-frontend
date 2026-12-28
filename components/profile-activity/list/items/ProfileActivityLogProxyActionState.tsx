@@ -7,24 +7,29 @@ import {
 
 import { useSearchParams } from "next/navigation";
 import type { ProfileActivityLogProxyActionStateChanged } from "@/entities/IProfile";
-import { PROFILE_PROXY_ACTION_LABELS } from "@/entities/IProxy";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
+import "@/i18n/namespaces/profile-display";
+import { getProxyActionLabel } from "./ProfileActivityLogProxyAction";
 import { AcceptActionRequestActionEnum } from "@/generated/models/AcceptActionRequest";
 import ProfileActivityLogItemAction from "./utils/ProfileActivityLogItemAction";
 import { USER_PAGE_TAB_IDS } from "@/components/user/layout/userTabs.config";
 import CommonProfileLink from "@/components/user/utils/CommonProfileLink";
 
-const ACTION: Record<AcceptActionRequestActionEnum, string> = {
-  [AcceptActionRequestActionEnum.Accept]: "accepted",
-  [AcceptActionRequestActionEnum.Reject]: "rejected",
-  [AcceptActionRequestActionEnum.Revoke]: "revoked",
-  [AcceptActionRequestActionEnum.Restore]: "restored",
-};
+const ACTION = {
+  [AcceptActionRequestActionEnum.Accept]: "profileDisplay.activity.accepted",
+  [AcceptActionRequestActionEnum.Reject]: "profileDisplay.activity.rejected",
+  [AcceptActionRequestActionEnum.Revoke]: "profileDisplay.activity.revoked",
+  [AcceptActionRequestActionEnum.Restore]: "profileDisplay.activity.restored",
+} as const;
 
 export default function ProfileActivityLogProxyActionState({
   log,
 }: {
   readonly log: ProfileActivityLogProxyActionStateChanged;
 }) {
+  const locale = useBrowserLocale();
   const searchParams = useSearchParams();
   const handleOrWallet = log.target_profile_handle ?? "";
 
@@ -46,13 +51,13 @@ export default function ProfileActivityLogProxyActionState({
       <span
         className={`tw-whitespace-nowrap tw-text-sm tw-font-medium tw-text-iron-300 lg:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
       >
-        {PROFILE_PROXY_ACTION_LABELS[log.contents.type]}
+        {getProxyActionLabel(locale, log.contents.type)}
       </span>
       <ProfileActivityLogItemAction action="status to" />
       <span
         className={`tw-whitespace-nowrap tw-text-sm tw-font-medium tw-text-iron-300 lg:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
       >
-        {ACTION[log.contents.state_change_type]}
+        {t(locale, ACTION[log.contents.state_change_type])}
       </span>
     </>
   );

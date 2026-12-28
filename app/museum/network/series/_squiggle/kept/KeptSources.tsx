@@ -1,5 +1,6 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { CheckCircleIcon, XCircleIcon } from "@heroicons/react/20/solid";
 import {
   useCallback,
@@ -14,7 +15,6 @@ import {
   TEXT_LINK,
 } from "@/components/museum/catalogue/styles";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { FrameCover, type FrameWaitText } from "../FrameCover";
@@ -41,8 +41,6 @@ import {
 } from "./checks";
 import { KEPT_PAGE } from "./record";
 import { addressWithArtBlocks } from "./switch";
-
-const locale = DEFAULT_LOCALE;
 
 type CheckState<R> =
   | { readonly phase: "idle" }
@@ -99,7 +97,10 @@ interface PairRow {
   readonly pair: ReadPair;
 }
 
-function generatorRows(result: { readonly page: ReadPair }): PairRow[] {
+function generatorRows(
+  result: { readonly page: ReadPair },
+  locale: MessageLocale = DEFAULT_LOCALE
+): PairRow[] {
   return [
     {
       key: "page",
@@ -109,10 +110,13 @@ function generatorRows(result: { readonly page: ReadPair }): PairRow[] {
   ];
 }
 
-function viewerRows(result: {
-  readonly script: ReadPair;
-  readonly p5: ReadPair;
-}): PairRow[] {
+function viewerRows(
+  result: {
+    readonly script: ReadPair;
+    readonly p5: ReadPair;
+  },
+  locale: MessageLocale = DEFAULT_LOCALE
+): PairRow[] {
   return [
     {
       key: "script",
@@ -129,7 +133,8 @@ function viewerRows(result: {
 
 function statusText(
   phase: CheckState<unknown>["phase"],
-  outcome: Comparison | null
+  outcome: Comparison | null,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string {
   switch (phase) {
     case "idle":
@@ -151,6 +156,8 @@ function statusText(
 }
 
 function DigestCells({ digest }: Readonly<{ digest: Digest | null }>) {
+  const locale = useBrowserLocale();
+
   if (digest === null) {
     return (
       <td colSpan={2} className="tw-py-1.5 tw-text-iron-400">
@@ -172,6 +179,8 @@ function DigestCells({ digest }: Readonly<{ digest: Digest | null }>) {
 
 /** One file as read from Ethereum and from IPFS, and whether they match. */
 function PairTable({ caption, pair }: Readonly<Omit<PairRow, "key">>) {
+  const locale = useBrowserLocale();
+
   const comparison = compareDigests(pair.ethereum, pair.ipfs);
   const rows = [
     {
@@ -252,11 +261,13 @@ function Check<R>({
 }: Readonly<{
   label: string;
   run: (options: ReadOptions) => Promise<R>;
-  rowsOf: (result: R) => PairRow[];
+  rowsOf: (result: R, locale: MessageLocale) => PairRow[];
 }>) {
+  const locale = useBrowserLocale();
+
   const { state, start } = useCheck(run);
   const running = state.phase === "running";
-  const rows = state.phase === "done" ? rowsOf(state.result) : [];
+  const rows = state.phase === "done" ? rowsOf(state.result, locale) : [];
   const outcome =
     state.phase === "done"
       ? overallComparison(rows.map((row) => row.pair))
@@ -280,7 +291,7 @@ function Check<R>({
           role="status"
           className="tw-m-0 tw-min-w-0 tw-text-sm tw-leading-6 tw-text-iron-300"
         >
-          {statusText(state.phase, outcome)}
+          {statusText(state.phase, outcome, locale)}
         </p>
       </div>
       {rows.map((row) => (
@@ -314,6 +325,8 @@ function RunningFrame({
 }
 
 function SwitchedOff() {
+  const locale = useBrowserLocale();
+
   return (
     <div className="tw-flex tw-aspect-[3/2] tw-w-full tw-flex-col tw-items-center tw-justify-center tw-gap-2 tw-border tw-border-dashed tw-border-iron-700 tw-bg-iron-950 tw-p-6 tw-text-center">
       <p className="tw-m-0 tw-text-base tw-font-medium tw-leading-7 tw-text-iron-100">
@@ -327,6 +340,8 @@ function SwitchedOff() {
 }
 
 function OpenLink({ href, label }: Readonly<{ href: string; label: string }>) {
+  const locale = useBrowserLocale();
+
   return (
     <p className="tw-m-0 tw-text-sm">
       <a
@@ -398,6 +413,8 @@ function ArtBlocksSwitch({
   off,
   onToggle,
 }: Readonly<{ off: boolean; onToggle: () => void }>) {
+  const locale = useBrowserLocale();
+
   return (
     <button
       type="button"
@@ -443,6 +460,8 @@ export function KeptSources({
   hash: string;
   initialArtBlocksOff: boolean;
 }>) {
+  const locale = useBrowserLocale();
+
   const [off, setOff] = useState(initialArtBlocksOff);
   const toggle = () => {
     const next = !off;

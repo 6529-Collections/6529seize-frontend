@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/delegation-forms";
 import "@/i18n/namespaces/profile-display";
 
 import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
@@ -8,6 +9,7 @@ import CustomTooltip from "@/components/utils/tooltip/CustomTooltip";
 import { getRandomObjectId } from "@/helpers/AllowlistToolHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useEnsResolution } from "@/hooks/useEnsResolution";
+import { delegationCollectionLabel } from "./delegation-labels";
 import { t } from "@/i18n/messages";
 import { faInfoCircle, faTimesCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -37,7 +39,13 @@ import type {
   DelegationWriteParams,
   DelegationWriteSettledHandler,
 } from "./delegation-shared";
-import { useOrignalDelegatorEnsResolution } from "./delegation-shared";
+import {
+  DELEGATION_LOCKED_ERROR,
+  DELEGATION_NETWORK_ERROR,
+  useOrignalDelegatorEnsResolution,
+} from "./delegation-shared";
+import { DELEGATION_CONTRACT } from "@/constants/constants";
+import type { SupportedLocale } from "@/i18n/locales";
 import type { DelegationToastState } from "./DelegationToast";
 import {
   DELEGATION_CARD_CLASS_NAME,
@@ -189,6 +197,7 @@ function getTransactionErrorToastMessage(
 function DelegationAddressInput(
   props: Readonly<{ label: string; setAddress: (address: string) => void }>
 ) {
+  const locale = useBrowserLocale();
   const { setAddress } = props;
   // A pasted "name - 0x..." label is not trusted: an ENS name is resolved
   // forward, and any other label leaves the address empty.
@@ -204,7 +213,7 @@ function DelegationAddressInput(
   return (
     <DelegationFormInput
       aria-label={props.label}
-      placeholder={"0x... or ENS"}
+      placeholder={t(locale, "delegationForms.address.placeholder")}
       type="text"
       value={inputValue}
       onChange={(e) => {
@@ -249,7 +258,7 @@ export function DelegationFormOriginalDelegatorFormGroup(
     <DelegationFormRow>
       <DelegationFormLabel
         title={t(uiLocale, "profileDisplay.labelOriginalDelegator")}
-        tooltip="Original Delegator of Sub Delegation - The address the delegation will be registed for"
+        tooltip={t(uiLocale, "delegationForms.original.tooltip")}
       />
       <DelegationFormField>
         <DelegationFormInput
@@ -274,15 +283,16 @@ export function DelegationAddressDisabledInput(
     label?: string | undefined;
   }>
 ) {
+  const locale = useBrowserLocale();
   const displayValue = props.address
     ? props.ens
       ? `${props.ens} - ${props.address}`
       : props.address
-    : "Connect wallet to continue";
+    : t(locale, "delegationForms.connect.continue");
 
   return (
     <DelegationFormInput
-      aria-label={props.label ?? "Address"}
+      aria-label={props.label ?? t(locale, "profileDisplay.accountAddress")}
       type="text"
       value={displayValue}
       disabled
@@ -299,6 +309,7 @@ export function DelegationFormOptionsFormGroup(
     setSelected: (s: string) => void;
   }>
 ) {
+  const locale = useBrowserLocale();
   return (
     <DelegationFormRow>
       <DelegationFormLabel title={props.title} tooltip={props.tooltip} />
@@ -309,7 +320,7 @@ export function DelegationFormOptionsFormGroup(
           onChange={(e) => props.setSelected(e.target.value)}
         >
           <option value="" disabled>
-            Select
+            {t(locale, "common.select")}
           </option>
           {props.options.map((o) => (
             <option key={o} value={o}>
@@ -343,25 +354,28 @@ export function DelegationFormCollectionFormGroup(
     <DelegationFormRow>
       <DelegationFormLabel
         title={t(uiLocale2, "profileDisplay.labelCollection")}
-        tooltip={`Collection address for ${
-          props.consolidation ? "consolidation" : "delegation"
-        }`}
+        tooltip={t(
+          uiLocale2,
+          props.consolidation
+            ? "delegationForms.collection.consolidation"
+            : "profileDisplay.labelCollectionAddressForDelegation"
+        )}
       />
       <DelegationFormField>
         <DelegationFormSelect
-          aria-label="Collection"
+          aria-label={t(uiLocale2, "profileDisplay.labelCollection")}
           value={props.collection}
           onChange={(e) => props.setCollection(e.target.value)}
         >
           <option value="0" disabled>
-            Select Collection
+            {t(uiLocale2, "delegationForms.collection.placeholder")}
           </option>
           {collections.map((sc) => (
             <option
               key={`add-delegation-select-collection-${sc.contract}`}
               value={sc.contract}
             >
-              {`${sc.display}`}
+              {delegationCollectionLabel(uiLocale2, sc.display)}
             </option>
           ))}
         </DelegationFormSelect>
@@ -388,6 +402,104 @@ export function DelegationFormDelegateAddressFormGroup(
       </DelegationFormField>
     </DelegationFormRow>
   );
+}
+
+function gasErrorMessage(locale: SupportedLocale, error: string) {
+  if (error === DELEGATION_LOCKED_ERROR) {
+    return t(locale, "delegationForms.error.locked");
+  }
+  if (error === DELEGATION_NETWORK_ERROR) {
+    return t(locale, "delegation.collection.network.switch", {
+      network: t(
+        locale,
+        DELEGATION_CONTRACT.chain_id === 1
+          ? "delegation.collection.network.ethereumMainnet"
+          : "delegation.collection.network.sepolia"
+      ),
+    });
+  }
+  return error;
+}
+
+type DelegationReceiptState = "submitted" | "success" | "error";
+
+type DelegationEvent =
+  | { readonly status: "startFailed"; readonly error: { message?: string } }
+  | {
+      readonly status: DelegationReceiptState;
+      readonly transactionHash: string;
+      readonly error: { message?: string } | null | undefined;
+    };
+
+function publishDelegationEvent({
+  event,
+  notify,
+  title,
+  locale,
+}: Readonly<{
+  event: DelegationEvent;
+  notify: (toast: DelegationToastState) => void;
+  title: string;
+  locale: SupportedLocale;
+}>) {
+  if (event.status === "startFailed") {
+    notify({
+      status: "error",
+      title,
+      message: getTransactionErrorToastMessage(
+        event.error,
+        t(locale, "delegationForms.transaction.startFailed")
+      ),
+    });
+    return;
+  }
+  const { status, transactionHash, error } = event;
+  // Keep polling and the wallet notification on the same transaction transition.
+  if (status === "submitted") {
+    notePostWriteSubmitted(transactionHash);
+  } else {
+    notePostWriteSettled(transactionHash, status === "success");
+  }
+  if (status === "error") {
+    notify({
+      status,
+      transactionHash,
+      title: t(locale, "delegationForms.transaction.failed", { title }),
+      message: getTransactionErrorToastMessage(
+        error,
+        t(locale, "delegationForms.transaction.receiptFailed")
+      ),
+    });
+    return;
+  }
+  notify({ status, title, transactionHash });
+}
+
+function useDelegationEvents(
+  write: Pick<ReturnType<typeof useWriteContract>, "data" | "error">,
+  receipt: Pick<
+    ReturnType<typeof useWaitForTransactionReceipt>,
+    "isLoading" | "isSuccess" | "isError" | "error"
+  >,
+  onEvent: (event: DelegationEvent) => void
+) {
+  // A title, locale or listener change must not replay a receipt, including
+  // the success handler that closes the form.
+  const publish = useEffectEvent(onEvent);
+  const { data: transactionHash, error: writeError } = write;
+  const { isLoading, isSuccess, isError, error } = receipt;
+  useEffect(() => {
+    if (writeError) publish({ status: "startFailed", error: writeError });
+  }, [writeError]);
+
+  useEffect(() => {
+    if (!transactionHash) return;
+    if (isLoading)
+      publish({ status: "submitted", transactionHash, error: null });
+    else if (isSuccess)
+      publish({ status: "success", transactionHash, error: null });
+    else if (isError) publish({ status: "error", transactionHash, error });
+  }, [transactionHash, isLoading, isSuccess, isError, error]);
 }
 
 export function DelegationSubmitGroups(
@@ -425,9 +537,6 @@ export function DelegationSubmitGroups(
     hash: writeDelegation.data,
   });
   const [errors, setErrors] = useState<string[]>([]);
-  const emitToast = useEffectEvent((toast: DelegationToastState) => {
-    onSetToast(toast);
-  });
 
   function submitDelegation() {
     const newErrors = validate(Date.now());
@@ -456,60 +565,14 @@ export function DelegationSubmitGroups(
     }
   }
 
-  useEffect(() => {
-    if (writeDelegation.error) {
-      emitToast({
-        status: "error",
-        title,
-        message: getTransactionErrorToastMessage(
-          writeDelegation.error,
-          "Failed to start transaction."
-        ),
-      });
-    }
-    if (writeDelegation.data) {
-      // Every delegation screen re-reads the chain while this write is
-      // pending and shortly after it is confirmed, even if this form closes.
-      if (waitWriteDelegation.isLoading) {
-        notePostWriteSubmitted(writeDelegation.data);
-      } else if (waitWriteDelegation.isSuccess) {
-        notePostWriteSettled(writeDelegation.data, true);
-      } else if (waitWriteDelegation.isError) {
-        notePostWriteSettled(writeDelegation.data, false);
-      }
-      if (waitWriteDelegation.isLoading) {
-        emitToast({
-          status: "submitted",
-          title,
-          transactionHash: writeDelegation.data,
-        });
-      } else if (waitWriteDelegation.isSuccess) {
-        emitToast({
-          status: "success",
-          title,
-          transactionHash: writeDelegation.data,
-        });
-      } else if (waitWriteDelegation.isError) {
-        emitToast({
-          status: "error",
-          title: `${title} Failed`,
-          message: getTransactionErrorToastMessage(
-            waitWriteDelegation.error,
-            "Transaction failed while waiting for confirmation."
-          ),
-          transactionHash: writeDelegation.data,
-        });
-      }
-    }
-  }, [
-    writeDelegation.error,
-    writeDelegation.data,
-    waitWriteDelegation.error,
-    waitWriteDelegation.isError,
-    waitWriteDelegation.isLoading,
-    waitWriteDelegation.isSuccess,
-    title,
-  ]);
+  useDelegationEvents(writeDelegation, waitWriteDelegation, (event) => {
+    publishDelegationEvent({
+      event,
+      notify: onSetToast,
+      title,
+      locale: uiLocale3,
+    });
+  });
 
   function isLoading() {
     return writeDelegation.isPending || waitWriteDelegation.isLoading;
@@ -560,7 +623,7 @@ export function DelegationSubmitGroups(
               {errors.map((e) => (
                 <li key={getRandomObjectId()}>{e}</li>
               ))}
-              {gasError && <li>{gasError}</li>}
+              {gasError && <li>{gasErrorMessage(uiLocale3, gasError)}</li>}
             </ul>
           </div>
         </div>
@@ -661,19 +724,15 @@ export function DelegationTokenSelection(
 function DelegationCloseButton(
   props: Readonly<{ title: string; onHide: () => void }>
 ) {
-  const uiLocale5 = useBrowserLocale();
-
+  const locale = useBrowserLocale();
+  const cancelLabel = t(locale, "delegationForms.cancel", {
+    title: props.title,
+  });
   return (
-    <CustomTooltip
-      content={t(uiLocale5, "profileDisplay.cancelActionTitle", {
-        title: `${props.title}`,
-      })}
-    >
+    <CustomTooltip content={cancelLabel}>
       <button
         type="button"
-        aria-label={t(uiLocale5, "profileDisplay.cancelActionTitle", {
-          title: `${props.title}`,
-        })}
+        aria-label={cancelLabel}
         className="tw-flex tw-size-10 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-border-0 tw-bg-transparent tw-text-iron-400 tw-transition-colors hover:tw-bg-white/[0.05] hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
         onClick={props.onHide}
       >

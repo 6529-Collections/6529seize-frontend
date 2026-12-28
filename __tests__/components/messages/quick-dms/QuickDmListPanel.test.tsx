@@ -1,6 +1,7 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
 import { QuickDmListPanel } from "@/components/messages/quick-dms/QuickDmListPanel";
+import { QuickDmPanelHeader } from "@/components/messages/quick-dms/QuickDmPanelPieces";
 import type { MinimalWave } from "@/contexts/wave/hooks/useEnhancedWavesListCore";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 
@@ -12,6 +13,9 @@ jest.mock("@/components/waves/WavePicture", () => ({
 }));
 
 jest.mock("@heroicons/react/24/outline", () => ({
+  ArrowLeftIcon: ({ className }: { readonly className: string }) => (
+    <svg aria-hidden="true" className={className} data-testid="back-icon" />
+  ),
   InboxIcon: () => <span aria-hidden="true" data-testid="inbox-icon" />,
   ShieldCheckIcon: () => (
     <span aria-hidden="true" data-testid="shield-check-icon" />
@@ -128,6 +132,55 @@ describe("QuickDmListPanel", () => {
     expect(
       screen.queryByRole("link", { name: /show all/i })
     ).not.toBeInTheDocument();
+  });
+
+  it("aligns rows logically and preserves the full unread count", () => {
+    renderPanel({ waves: [{ ...createWave(1), unreadDropsCount: 105 }] });
+
+    const row = screen.getByRole("button", {
+      name: /Open conversation with DM 1.*105 unread messages/,
+    });
+    expect(row).toHaveClass("tw-text-start");
+    expect(within(row).getByText("DM 1", { selector: "bdi" })).toHaveAttribute(
+      "dir",
+      "auto"
+    );
+    const count = within(row).getByText("99+");
+    expect(count).toHaveAttribute("dir", "ltr");
+    expect(count.parentElement).toHaveClass("-tw-end-0.5");
+    expect(count.parentElement).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("mirrors the unread Back control in RTL and keeps the full title", () => {
+    const onBack = jest.fn();
+    const title = "Alice (مرحبا)";
+
+    render(
+      <div dir="rtl">
+        <QuickDmPanelHeader
+          hasBackUnreadIndicator
+          locale="en-US"
+          title={title}
+          onBack={onBack}
+          onClose={jest.fn()}
+        />
+      </div>
+    );
+
+    expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
+    expect(screen.getByText(title)).toHaveAttribute("dir", "auto");
+    const back = screen.getByRole("button", {
+      name: "Back to direct message list, unread messages available",
+    });
+    expect(within(back).getByTestId("back-icon")).toHaveClass(
+      "rtl:-tw-scale-x-100"
+    );
+    expect(back.querySelector(".tw-end-1")).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    );
+    fireEvent.click(back);
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   it("loads the next page when the bottom sentinel intersects", () => {

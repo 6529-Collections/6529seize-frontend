@@ -1,3 +1,4 @@
+import { formatPercent } from "@/i18n/format";
 import { getPreparedDropImagePreview } from "@/services/uploads/prepareDropImage";
 import { getContentType } from "@/services/uploads/mediaUploadMimeType";
 import React from "react";
@@ -164,7 +165,7 @@ const FilePreview: React.FC<FilePreviewProps> = ({
                     >
                       {isProcessingImage
                         ? t(locale, "drop.media.processing")
-                        : `${Math.round(progress)}%`}
+                        : formatPercent(locale, Math.round(progress) / 100, 0)}
                     </output>
                   </div>
                 </>

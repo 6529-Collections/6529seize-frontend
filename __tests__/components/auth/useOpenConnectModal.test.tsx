@@ -33,6 +33,23 @@ describe("wallet modal handoff lifetime", () => {
     jest.restoreAllMocks();
   });
 
+  it("remembers the trigger when loading AppKit clears focus", async () => {
+    const harness = createHarness(false);
+    const trigger = document.createElement("button");
+    document.body.append(trigger);
+    trigger.focus();
+    harness.waitForAppKitReady.mockImplementationOnce(async () => {
+      trigger.blur();
+    });
+
+    await act(async () => {
+      await harness.result.current("test");
+    });
+
+    expect(harness.options.appKitModalBridgeStore.getOpener()).toBe(trigger);
+    trigger.remove();
+  });
+
   it("bounds an AppKit readiness wait that never resolves", async () => {
     jest.useFakeTimers();
     const reload = jest

@@ -33,7 +33,12 @@ function checkLocale(source, locale, entries) {
   for (const [key, value] of Object.entries(entries)) {
     const name = locale + " " + key;
     assert.ok(Object.hasOwn(source, key), "Unknown " + name);
-    assert.ok(typeof value === "string" && value.trim(), "Empty " + name);
+    assert.ok(
+      typeof value === "string" && /[^\s\p{Cf}]/u.test(value),
+      "Empty " + name
+    );
+    assert.notEqual(value.trim(), key, "Message ID shown in " + name);
+    assert.ok(!value.includes("\uFFFD"), "Unreadable character in " + name);
     assert.deepEqual(
       parameters(value),
       parameters(source[key]),

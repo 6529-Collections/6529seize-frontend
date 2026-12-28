@@ -1,5 +1,9 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-sidebar";
+
 import IconButton from "@/components/utils/button/IconButton";
 
 import React, { useRef } from "react";
@@ -59,13 +63,14 @@ const WebLeftSidebar: React.FC<WebLeftSidebarProps> = ({
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  const locale = useBrowserLocale();
   const { closeRightSidebar } = useSidebarState();
 
   // Determine content type based on current route/context - WEB SPECIFIC LOGIC
   const isMessagesView = pathname.startsWith("/messages");
   const expandLabel = isMessagesView
-    ? "Expand messages panel"
-    : "Expand waves panel";
+    ? t(locale, "waves.sidebar.expandMessagesPanel")
+    : t(locale, "waves.sidebar.expandWavesPanel");
 
   return (
     <div

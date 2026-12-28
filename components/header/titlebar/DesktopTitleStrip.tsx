@@ -499,9 +499,11 @@ export default function DesktopTitleStrip() {
             {t(locale, "desktop.appInfo.version")}{" "}
           </span>
           {versionText && !info.drawnByHost ? (
-            <span className={styles["versionText"]}>{versionText}</span>
+            <bdi dir="ltr" className={styles["versionText"]}>
+              {versionText}
+            </bdi>
           ) : (
-            <span className={styles["hostVersion"]} />
+            <bdi dir="ltr" className={styles["hostVersion"]} />
           )}
         </span>
       </div>
@@ -524,7 +526,9 @@ export default function DesktopTitleStrip() {
               <dt className="tw-text-iron-400">
                 {t(locale, "desktop.appInfo.version")}
               </dt>
-              <dd className="tw-m-0 tw-text-iron-50">{dialogVersion ?? "-"}</dd>
+              <dd className="tw-m-0 tw-text-iron-50">
+                <bdi dir="ltr">{dialogVersion ?? "-"}</bdi>
+              </dd>
             </div>
             <div className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-2">
               <dt className="tw-text-iron-400">

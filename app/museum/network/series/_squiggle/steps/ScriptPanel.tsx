@@ -1,14 +1,11 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FOCUS_RING, SCROLL_AREA } from "@/components/museum/catalogue/styles";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { inRanges, type LineRange } from "./stepModel";
 import { linesList } from "./stepText";
-
-const locale = DEFAULT_LOCALE;
 
 export type ScriptState =
   | { readonly status: "loading" }
@@ -41,6 +38,8 @@ export function ScriptPanel({
   byteLines: readonly LineRange[];
   byteNumber: number;
 }>) {
+  const locale = useBrowserLocale();
+
   // Null until the page has hydrated; then the screen's width, read once,
   // until the visitor opens or folds the panel.
   const hydrated = useSyncExternalStore(
@@ -93,7 +92,7 @@ export function ScriptPanel({
             className="tw-mr-2 tw-inline-block tw-h-2.5 tw-w-4 tw-rounded-sm tw-bg-primary-500/40 tw-align-middle"
           />
           {t(locale, "museum.squiggle.steps.code.step", {
-            lines: linesList(stepLines),
+            lines: linesList(stepLines, locale),
           })}
           {byteLines.length === 0 ? null : (
             <>
@@ -104,7 +103,7 @@ export function ScriptPanel({
               />
               {t(locale, "museum.squiggle.steps.code.byte", {
                 number: byteNumber,
-                lines: linesList(byteLines),
+                lines: linesList(byteLines, locale),
               })}
             </>
           )}
@@ -132,7 +131,7 @@ export function ScriptPanel({
                       read ? "tw-border-l-amber-300" : "tw-border-l-transparent"
                     } ${lit ? "tw-bg-primary-500/20 tw-text-iron-50" : ""}`}
                   >
-                    <span className="tw-w-12 tw-shrink-0 tw-select-none tw-pr-4 tw-text-right tw-tabular-nums tw-text-iron-600">
+                    <span className="tw-w-12 tw-shrink-0 tw-select-none tw-pr-4 tw-text-right tw-tabular-nums tw-text-iron-400">
                       {number}
                     </span>
                     <span className="tw-whitespace-pre tw-pr-4">

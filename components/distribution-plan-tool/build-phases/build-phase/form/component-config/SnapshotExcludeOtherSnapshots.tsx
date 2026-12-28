@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/distribution-plan-actions";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
@@ -29,11 +30,11 @@ import { useExclusionPickerLabels } from "./useExclusionPickerLabels";
 import { distributionPlanApiPost } from "@/services/distribution-plan-api";
 import { useQuery } from "@tanstack/react-query";
 
-const POOL_TYPE_TO_STRING: Record<Pool, string> = {
-  [Pool.CUSTOM_TOKEN_POOL]: "Custom Snapshot",
-  [Pool.TOKEN_POOL]: "Snapshot",
-  [Pool.WALLET_POOL]: "Wallets",
-};
+const POOL_TYPE_LABEL = {
+  [Pool.CUSTOM_TOKEN_POOL]: "emma.phase.customSnapshot",
+  [Pool.TOKEN_POOL]: "emma.phase.snapshot",
+  [Pool.WALLET_POOL]: "emma.phase.wallets",
+} as const satisfies Record<Pool, string>;
 
 const extractOwnersFromTokens = (
   tokens: CustomTokenPoolParamsToken[] | undefined
@@ -102,7 +103,7 @@ export default function SnapshotExcludeOtherSnapshots({
     .filter((s) => s.id !== config.snapshotId)
     .map((s) => ({
       title: s.name,
-      subTitle: POOL_TYPE_TO_STRING[s.poolType],
+      subTitle: t(locale, POOL_TYPE_LABEL[s.poolType]),
       value: s.id,
     }));
 
@@ -139,7 +140,11 @@ export default function SnapshotExcludeOtherSnapshots({
         if (!snapshot) {
           setToasts({
             type: "error",
-            messages: [`Unknown snapshot id: ${o.value}`],
+            messages: [
+              t(locale, "distributionPlanActions.unknownSnapshot", {
+                id: o.value,
+              }),
+            ],
           });
           throw new Error(`Unknown snapshot id: ${o.value}`);
         }
@@ -152,7 +157,7 @@ export default function SnapshotExcludeOtherSnapshots({
         };
       })
     );
-  }, [selectedOptions, operations, setToasts, snapshots]);
+  }, [locale, selectedOptions, operations, setToasts, snapshots]);
 
   const distributionPlanId = distributionPlan?.id ?? null;
   const currentSnapshotExtraWallets = useMemo(() => {
@@ -258,7 +263,11 @@ export default function SnapshotExcludeOtherSnapshots({
         <AllowlistToolSelectMenuMultiple
           {...pickerLabels}
           options={options}
-          selectedOptions={selectedOptions}
+          selectedOptions={selectedOptions.map(
+            (selected) =>
+              options.find((option) => option.value === selected.value) ??
+              selected
+          )}
           toggleSelectedOption={toggleSelectedOption}
         />
       </div>

@@ -215,7 +215,7 @@ export default function MyStreamWaveCurationTabMenu({
   canSetAsProfileCuration = false,
   isSetAsProfileCurationPending = false,
   leadingItems = EMPTY_MENU_ITEMS,
-  triggerAriaLabel = "Curation options",
+  triggerAriaLabel,
   triggerVariant = "tabs",
   triggerLabel,
   permissionMode = "standard",
@@ -407,9 +407,9 @@ export default function MyStreamWaveCurationTabMenu({
   const phoneDetails =
     useContext(WaveInformationPanelContext)?.isPhone === true;
   const isConfiguration = triggerVariant === "configuration";
-  const menuAriaLabel = isConfiguration
-    ? triggerAriaLabel
-    : t(locale, "profileCuration.manage.menuAria");
+  const menuAriaLabel =
+    (isConfiguration ? triggerAriaLabel : undefined) ??
+    t(locale, "profileCuration.manage.menuAria");
   const baseTriggerClassName = getTriggerClassName({
     isConfiguration,
     hasTriggerLabel: Boolean(triggerLabel),

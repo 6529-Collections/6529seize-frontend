@@ -24,5 +24,18 @@
   "validator.access.intro": "The validator's test release is open to testers. Enter the password 6529 gave you.",
   "validator.access.password": "Password",
   "validator.access.open": "Open",
-  "validator.access.duration": "After the password, this browser keeps access for 30 days."
+  "validator.access.duration": "After the password, this browser keeps access for 30 days.",
+  "validatorFiles.history.channel": "Channel",
+  "validatorFiles.history.check": "To check a file, compare its SHA-256 with the one here: {mac} on a Mac, {windows} on Windows, {linux} on Linux.",
+  "validatorFiles.history.checksum": "SHA-256 of {file} in {version}",
+  "validatorFiles.history.commit": "Commit",
+  "validatorFiles.history.empty": "No release yet. The test release appears here when it is out.",
+  "validatorFiles.history.files": "Files",
+  "validatorFiles.history.intro": "Every test release of the validator, newest first, with its notes and the SHA-256 of each file. The list comes from the signed release feed, {feed}, and its signature, {signature}. Only the newest release can be downloaded; older ones stay here for the record.",
+  "validatorFiles.history.latest": "Latest",
+  "validatorFiles.history.published": "Published",
+  "validatorFiles.history.softwareId": "Software ID",
+  "validatorFiles.history.title": "All releases and checksums",
+  "validatorFiles.history.unsafe": "Unsafe",
+  "validatorFiles.history.unsafeReason": "Unsafe to run:"
 }

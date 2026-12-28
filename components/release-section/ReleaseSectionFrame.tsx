@@ -44,7 +44,7 @@ export default function ReleaseSectionFrame<Section extends string>({
   readonly notice: ReactNode;
 }) {
   return (
-    <main
+    <div
       className={`tailwind-scope ${ABOUT_PAGE_SURFACE_CLASS_NAME} tw-text-iron-300`}
     >
       <div className="tw-mx-auto tw-w-full tw-max-w-4xl tw-px-4 tw-pb-20 tw-pt-6 sm:tw-px-6 sm:tw-pt-10 lg:tw-px-8">
@@ -82,6 +82,6 @@ export default function ReleaseSectionFrame<Section extends string>({
         {notice}
         {children}
       </div>
-    </main>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { ArrowUpTrayIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import type { DragEvent } from "react";
@@ -63,10 +64,10 @@ function SourceCount({
   readonly sourceName?: string | undefined;
 }) {
   const locale = useBrowserLocale();
-  const key =
-    count === 1
-      ? "waves.create.groups.inlineIdentities.sources.count.one"
-      : "waves.create.groups.inlineIdentities.sources.count.other";
+  const key = selectCountKey(locale, count, {
+    one: "waves.create.groups.inlineIdentities.sources.count.one",
+    other: "waves.create.groups.inlineIdentities.sources.count.other",
+  });
 
   return (
     <p

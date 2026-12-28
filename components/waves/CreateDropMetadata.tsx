@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { useEffect, useRef } from "react";
 import { ChevronDownIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -42,10 +43,11 @@ export default function CreateDropMetadata({
   const hasErrors =
     missingRequiredMetadataKeys.length > 0 ||
     Object.keys(metadataErrorById).length > 0;
-  const fieldCountKey =
-    metadata.length === 1
-      ? "waves.metadata.fields.one"
-      : "waves.metadata.fields.other";
+  const fieldCountKey = selectCountKey(locale, metadata.length, {
+    one: "waves.metadata.fields.one",
+    other: "waves.metadata.fields.other",
+    few: "waves.metadata.fields.few",
+  });
   const fieldCountLabel = metadata.length
     ? t(locale, fieldCountKey, { count: formatNumber(locale, metadata.length) })
     : null;

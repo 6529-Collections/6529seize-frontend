@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/distribution-plan-actions";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
@@ -17,7 +18,7 @@ import ComponentConfigMeta from "./ComponentConfigMeta";
 import { useExclusionPickerLabels } from "./useExclusionPickerLabels";
 
 const SELECT_ALL_OPTION: AllowlistToolSelectMenuMultipleOption = {
-  title: "Exclude All Prior Groups",
+  title: "",
   subTitle: null,
   value: "select-all",
 };
@@ -133,7 +134,7 @@ export default function SnapshotExcludeComponentWinners({
   const onExcludePreviousWinners = () => {
     if (selectedOptions.length === 0) {
       setToasts({
-        messages: ["Select at least one component."],
+        messages: [t(locale, "distributionPlanActions.selectComponent")],
         type: "error",
       });
       return;
@@ -143,6 +144,14 @@ export default function SnapshotExcludeComponentWinners({
       uniqueWalletsCount: config.uniqueWalletsCount,
     });
   };
+
+  const withGroupLabel = (option: AllowlistToolSelectMenuMultipleOption) =>
+    option.value === SELECT_ALL_OPTION.value
+      ? {
+          ...option,
+          title: t(locale, "distributionPlanActions.excludeAllPrior"),
+        }
+      : option;
 
   return (
     <div className="tw-relative tw-px-6 tw-pb-6 tw-pt-4">
@@ -154,8 +163,8 @@ export default function SnapshotExcludeComponentWinners({
       <div className="tw-mt-6">
         <AllowlistToolSelectMenuMultiple
           {...pickerLabels}
-          options={options}
-          selectedOptions={selectedOptions}
+          options={options.map(withGroupLabel)}
+          selectedOptions={selectedOptions.map(withGroupLabel)}
           toggleSelectedOption={toggleSelectedOption}
         />
       </div>

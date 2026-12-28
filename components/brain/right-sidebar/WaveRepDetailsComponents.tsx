@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import ProfileAvatar, {
   ProfileBadgeSize,
 } from "@/components/common/profile/ProfileAvatar";
@@ -8,7 +9,8 @@ import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
 import type { ApiWaveRepContributor } from "@/generated/models/ApiWaveRepContributor";
 import { formatAddress, getTimeAgo } from "@/helpers/Helpers";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import {
   ArrowRightIcon,
@@ -16,36 +18,38 @@ import {
 } from "@heroicons/react/24/outline";
 import Link from "next/link";
 
-const WAVE_REP_DETAILS_LOCALE = DEFAULT_LOCALE;
 const CHANGE_REASON_MESSAGE_KEYS: Record<string, MessageKey> = {
   LOST_TDH: "waves.rep.details.activity.reason.lostTdh",
 };
 
-export function detailText(
-  key: MessageKey,
-  params: Record<string, string | number> = {}
-): string {
-  return t(WAVE_REP_DETAILS_LOCALE, key, params);
-}
+export function useWaveRepText() {
+  const locale = useBrowserLocale();
+  function detailText(
+    key: MessageKey,
+    params: Record<string, string | number> = {}
+  ): string {
+    return t(locale, key, params);
+  }
 
-function formatRepNumber(value: number): string {
-  return formatInteger(WAVE_REP_DETAILS_LOCALE, value);
-}
+  function formatSignedRep(value: number): string {
+    const formatted = formatInteger(locale, value);
+    return value > 0
+      ? detailText("waves.rep.details.rep.positive", { value: formatted })
+      : formatted;
+  }
 
-export function formatSignedRep(value: number): string {
-  const formatted = formatRepNumber(value);
-  return value > 0
-    ? detailText("waves.rep.details.rep.positive", { value: formatted })
-    : formatted;
-}
+  function getContributorCountLabel(count: number): string {
+    return detailText(
+      selectCountKey(locale, count, {
+        one: "waves.rep.details.summary.contributors.one",
+        other: "waves.rep.details.summary.contributors.other",
+        few: "waves.rep.details.summary.contributors.few",
+      }),
+      { count: formatInteger(locale, count) }
+    );
+  }
 
-export function getContributorCountLabel(count: number): string {
-  return detailText(
-    count === 1
-      ? "waves.rep.details.summary.contributors.one"
-      : "waves.rep.details.summary.contributors.other",
-    { count: formatInteger(WAVE_REP_DETAILS_LOCALE, count) }
-  );
+  return { locale, detailText, formatSignedRep, getContributorCountLabel };
 }
 
 export function getRepTextClass(value: number): string {
@@ -80,7 +84,10 @@ function normalizeOptionalHandle(handle: string | null | undefined): string {
   return handle?.trim() ?? "";
 }
 
-function getVisibleReason(reason: string | null | undefined): string | null {
+function getVisibleReason(
+  reason: string | null | undefined,
+  locale: MessageLocale
+): string | null {
   const normalizedReason = reason?.trim();
   if (!normalizedReason) {
     return null;
@@ -91,19 +98,19 @@ function getVisibleReason(reason: string | null | undefined): string | null {
   }
   const reasonMessageKey = CHANGE_REASON_MESSAGE_KEYS[machineReason];
   if (reasonMessageKey) {
-    return detailText(reasonMessageKey);
+    return t(locale, reasonMessageKey);
   }
-  return detailText("waves.rep.details.activity.reason.unknown", {
+  return t(locale, "waves.rep.details.activity.reason.unknown", {
     reason: normalizedReason,
   });
 }
 
-function getCreatedAtLabel(createdAt: Date): string {
+function getCreatedAtLabel(createdAt: Date, locale: MessageLocale): string {
   const timestamp = new Date(createdAt).getTime();
   if (Number.isNaN(timestamp)) {
     return "";
   }
-  return getTimeAgo(timestamp);
+  return getTimeAgo(timestamp, locale);
 }
 
 export function SummaryStat({
@@ -145,6 +152,7 @@ export function CategoryRow({
   readonly ariaLabel: string;
   readonly onClick: () => void;
 }) {
+  const { formatSignedRep, getContributorCountLabel } = useWaveRepText();
   return (
     <button
       type="button"
@@ -184,6 +192,7 @@ export function CategorySearch({
   readonly value: string;
   readonly onChange: (value: string) => void;
 }) {
+  const { detailText } = useWaveRepText();
   return (
     <div className="tw-relative">
       <MagnifyingGlassIcon
@@ -209,6 +218,7 @@ export function ContributorRow({
 }: {
   readonly contributor: ApiWaveRepContributor;
 }) {
+  const { detailText, formatSignedRep } = useWaveRepText();
   const display = getProfileDisplay(contributor.profile);
   const contributionClass = getRepTextClass(contributor.contribution);
 
@@ -248,6 +258,7 @@ export function LogRow({
 }: {
   readonly log: ProfileActivityLogRatingEdit;
 }) {
+  const { locale, detailText, formatSignedRep } = useWaveRepText();
   const change = log.contents.new_rating - log.contents.old_rating;
   const changeClass = getRepTextClass(change);
   const oldRatingClass = getRepTextClass(log.contents.old_rating);
@@ -258,8 +269,8 @@ export function LogRow({
   const raterHref = raterHandle
     ? `/${encodeURIComponent(raterHandle.toLowerCase())}`
     : null;
-  const createdAtLabel = getCreatedAtLabel(log.created_at);
-  const visibleReason = getVisibleReason(log.contents.change_reason);
+  const createdAtLabel = getCreatedAtLabel(log.created_at, locale);
+  const visibleReason = getVisibleReason(log.contents.change_reason, locale);
 
   return (
     <div className="tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-gap-x-3 tw-gap-y-0.5 tw-rounded-lg tw-px-2 tw-py-2.5 md:tw-py-2">

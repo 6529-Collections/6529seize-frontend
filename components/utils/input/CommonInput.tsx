@@ -3,6 +3,7 @@ import type { ComponentPropsWithRef } from "react";
 type NativeInputProps = Pick<
   ComponentPropsWithRef<"input">,
   | "id"
+  | "dir"
   | "ref"
   | "inputMode"
   | "autoComplete"
@@ -39,6 +40,7 @@ type TextInputProps = InputProps & {
 export default function CommonInput(props: NumberInputProps | TextInputProps) {
   const {
     id,
+    dir,
     ref,
     inputMode,
     autoComplete,
@@ -115,6 +117,7 @@ export default function CommonInput(props: NumberInputProps | TextInputProps) {
       )}
       <input
         id={id}
+        dir={dir}
         ref={ref}
         type={inputType}
         inputMode={inputMode}

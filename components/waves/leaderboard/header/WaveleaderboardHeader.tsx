@@ -249,7 +249,7 @@ const WaveLeaderboardPriceFilters: React.FC<
               commitPriceRange();
             }
           }}
-          className="tw-form-input tw-block tw-h-9 tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700 tw-transition tw-duration-300 tw-ease-out [appearance:textfield] placeholder:tw-text-iron-400 hover:tw-ring-iron-600 focus:tw-bg-transparent focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none"
+          className="tw-form-input tw-block tw-h-9 tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700 tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-400 hover:tw-ring-iron-600 focus:tw-bg-transparent focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none [appearance:textfield]"
         />
       </div>
       <div className="tw-min-w-[6.5rem] tw-flex-1 @[28rem]/price:tw-min-w-[8rem] @[36rem]/price:tw-min-w-[9.5rem]">
@@ -281,7 +281,7 @@ const WaveLeaderboardPriceFilters: React.FC<
               commitPriceRange();
             }
           }}
-          className="tw-form-input tw-block tw-h-9 tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700 tw-transition tw-duration-300 tw-ease-out [appearance:textfield] placeholder:tw-text-iron-400 hover:tw-ring-iron-600 focus:tw-bg-transparent focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none"
+          className="tw-form-input tw-block tw-h-9 tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700 tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-400 hover:tw-ring-iron-600 focus:tw-bg-transparent focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none [appearance:textfield]"
         />
       </div>
       {hasAnyPriceInput && (
@@ -366,6 +366,7 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
   additionalActionOnly = false,
   onAdditionalActionChange,
 }) => {
+  const locale = useBrowserLocale();
   const isLargeScreen = useMediaQuery("(min-width: 1024px)");
   const { connectedProfile, activeProfileProxy } = useContext(AuthContext);
   const { isMemesWave, isCurationWave, isQuorumWave, participation } =
@@ -396,11 +397,12 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
   const isApproveWave = wave.wave.type === ApiWaveType.Approve;
   const sortItems = useMemo(() => {
     return getWaveLeaderboardSortItems({
+      locale,
       isApproveWave,
       isCurationWave,
       timeLockMs: wave.wave.time_lock_ms,
     });
-  }, [isApproveWave, isCurationWave, wave.wave.time_lock_ms]);
+  }, [isApproveWave, isCurationWave, locale, wave.wave.time_lock_ms]);
   const viewModes = getLeaderboardViewModes(isMemesWave);
   const {
     hasActivePriceFilters,
@@ -415,7 +417,9 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
     [sortItems]
   );
   const activeSortLabel =
-    sortLabelByValue.get(sort) ?? sortItems[0]?.label ?? "Current Vote";
+    sortLabelByValue.get(sort) ??
+    sortItems[0]?.label ??
+    t(locale, "waves.resultsPanel.leaderboard.currentVote");
 
   const showPriceActions = showPriceControls;
   const showCreateAction = Boolean(isLoggedIn && canCreateDrop && onCreateDrop);
@@ -429,7 +433,7 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
     submissionExperience,
     waveId: wave.id,
   });
-  const remeasureKey = `${activeSortLabel}|actions:${actionsRemeasureVariant}|create:${createLabel}|personal:${showAdditionalActions}`;
+  const remeasureKey = `${locale}|${activeSortLabel}|actions:${actionsRemeasureVariant}|create:${createLabel}|personal:${showAdditionalActions}`;
 
   const {
     headerRowRef,

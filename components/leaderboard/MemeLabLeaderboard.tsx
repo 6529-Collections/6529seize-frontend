@@ -6,8 +6,10 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { DATA_TABLE_HEADER_TEXT_CLASS_NAME } from "@/components/utils/table/tableStyles";
 import Pagination from "../pagination/Pagination";
 import { SortDirection } from "@/entities/ISort";
-import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
 import { CardCollectorsSortHeader } from "./CardCollectorsSortHeader";
 import type { NftTDHRanked } from "./NFTLeaderboard";
 import {
@@ -41,7 +43,8 @@ type MemeLabLeaderboardData = {
 };
 
 export default function MemeLabLeaderboard(props: Readonly<Props>) {
-  const locale = props.locale ?? DEFAULT_LOCALE;
+  const browserLocale = useBrowserLocale();
+  const locale = props.locale ?? browserLocale;
   const [request, setRequest] = useState<LeaderboardRequest>({
     page: 1,
     sortDirection: SortDirection.DESC,
@@ -94,6 +97,8 @@ export default function MemeLabLeaderboard(props: Readonly<Props>) {
     }`;
   }
 
+  const balanceLabel = t(locale, "theMemes.detail.collectors.balance");
+
   function printSortControls(label: string) {
     return (
       <span className="tw-flex tw-flex-col tw-items-center">
@@ -101,7 +106,9 @@ export default function MemeLabLeaderboard(props: Readonly<Props>) {
           type="button"
           onClick={() => handleSortChange(SortDirection.ASC)}
           className="tw-m-0 tw-flex tw-cursor-pointer tw-border-0 tw-bg-transparent tw-p-0"
-          aria-label={`Sort ${label} ascending`}
+          aria-label={t(locale, "theMemes.detail.collectors.sortAscending", {
+            label,
+          })}
         >
           <FontAwesomeIcon
             icon={faSquareCaretUp}
@@ -112,7 +119,9 @@ export default function MemeLabLeaderboard(props: Readonly<Props>) {
           type="button"
           onClick={() => handleSortChange(SortDirection.DESC)}
           className="tw-m-0 tw-flex tw-cursor-pointer tw-border-0 tw-bg-transparent tw-p-0"
-          aria-label={`Sort ${label} descending`}
+          aria-label={t(locale, "theMemes.detail.collectors.sortDescending", {
+            label,
+          })}
         >
           <FontAwesomeIcon
             icon={faSquareCaretDown}
@@ -144,20 +153,23 @@ export default function MemeLabLeaderboard(props: Readonly<Props>) {
                 scope="col"
                 className={`tw-min-w-[11rem] tw-whitespace-nowrap tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-px-2 tw-py-2 tw-text-left tw-font-semibold tw-text-iron-400 ${DATA_TABLE_HEADER_TEXT_CLASS_NAME} md:tw-min-w-[18rem] md:tw-border-b-0 md:tw-px-3 md:tw-py-3 md:tw-text-xs md:tw-font-medium md:tw-leading-4 md:tw-text-iron-500`}
               >
-                Collector{" "}
-                {totalResults > 0 && `x${totalResults.toLocaleString()}`}
+                {totalResults > 0
+                  ? t(locale, "theMemes.detail.collectors.collectorCount", {
+                      count: formatInteger(locale, totalResults),
+                    })
+                  : t(locale, "theMemes.detail.collectors.collector")}
               </th>
               <th
                 scope="col"
                 className={`${tableHeaderClassName} tw-border-l md:tw-hidden`}
               >
                 <span className="tw-flex tw-items-center tw-justify-center tw-gap-1.5">
-                  Balance
-                  {printSortControls("Balance")}
+                  {balanceLabel}
+                  {printSortControls(balanceLabel)}
                 </span>
               </th>
               <CardCollectorsSortHeader
-                label={t(locale, "theMemes.detail.collectors.balance")}
+                label={balanceLabel}
                 locale={locale}
                 direction={request.sortDirection}
                 onSort={handleSortChange}
@@ -170,6 +182,7 @@ export default function MemeLabLeaderboard(props: Readonly<Props>) {
               <NftLeaderboardCollectorRow
                 key={lead.consolidation_key}
                 lead={lead}
+                locale={locale}
               />
             ))}
           </tbody>

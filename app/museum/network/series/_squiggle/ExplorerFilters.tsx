@@ -1,9 +1,8 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { ReactNode } from "react";
 import { FOCUS_RING } from "@/components/museum/catalogue/styles";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { hueStyle, SQUIGGLE_TYPES } from "@/lib/museum/squiggle/script";
@@ -20,8 +19,6 @@ import {
   type SortOrder,
   type SquiggleRow,
 } from "./explorerModel";
-
-const locale = DEFAULT_LOCALE;
 
 function Fieldset({
   legend,
@@ -69,6 +66,8 @@ function Chip({
   onChange: () => void;
   swatch?: string;
 }>) {
+  const locale = useBrowserLocale();
+
   const disabled = !checked && count === 0;
   return (
     <label className={chipClass(checked, disabled)}>
@@ -110,6 +109,8 @@ function OneOf<T extends string>({
   options: ReadonlyArray<{ value: T; label: string; count: number }>;
   onChange: (value: T | null) => void;
 }>) {
+  const locale = useBrowserLocale();
+
   return (
     <div className="tw-flex tw-flex-wrap tw-gap-2">
       <label className={chipClass(value === null, false)}>
@@ -170,6 +171,8 @@ export function FilterPanel({
   minDay: string;
   maxDay: string;
 }>) {
+  const locale = useBrowserLocale();
+
   const types = facetCounts(rows, filters, "types", (row) => row.traits.type);
   const spectrums = facetCounts(
     rows,
@@ -300,8 +303,8 @@ export function FilterPanel({
                 />
                 <span className="tw-sr-only">
                   {t(locale, "museum.squiggle.explorer.colourBand", {
-                    from,
-                    to,
+                    from: formatInteger(locale, from),
+                    to: formatInteger(locale, to),
                     count: formatInteger(locale, count),
                   })}
                 </span>
@@ -349,7 +352,7 @@ export function FilterPanel({
             (value) => (
               <Chip
                 key={value}
-                label={String(value)}
+                label={formatInteger(locale, value)}
                 count={segments.get(value) ?? 0}
                 checked={filters.segments.has(value)}
                 onChange={() =>
@@ -373,7 +376,7 @@ export function FilterPanel({
           {filters.names.size === 0
             ? t(locale, "museum.squiggle.explorer.names")
             : t(locale, "museum.squiggle.explorer.namesCount", {
-                count: filters.names.size,
+                count: formatInteger(locale, filters.names.size),
               })}
           <span
             aria-hidden="true"
@@ -463,6 +466,8 @@ export function SortSelect({
   value,
   onChange,
 }: Readonly<{ value: SortOrder; onChange: (value: SortOrder) => void }>) {
+  const locale = useBrowserLocale();
+
   return (
     <label className="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-text-iron-300">
       <span className="tw-whitespace-nowrap">

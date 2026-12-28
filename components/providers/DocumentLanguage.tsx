@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { textDirection } from "@/i18n/direction";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 
 /**
@@ -16,6 +17,10 @@ export default function DocumentLanguage() {
 
   useEffect(() => {
     const root = document.documentElement;
+    const direction = textDirection(locale);
+    if (root.dir !== direction) {
+      root.dir = direction;
+    }
     if (root.lang !== locale) {
       root.lang = locale;
     }

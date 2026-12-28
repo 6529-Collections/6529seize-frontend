@@ -121,8 +121,10 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.time.minutesSeconds": "{minutes}m {seconds}s",
   "streamSepolia.time.seconds": "{seconds}s",
   "streamSepolia.span.hour": "{hours} hour",
+  "streamSepolia.span.hoursFew": "{hours} hours",
   "streamSepolia.span.hours": "{hours} hours",
   "streamSepolia.span.minute": "{minutes} minute",
+  "streamSepolia.span.minutesFew": "{minutes} minutes",
   "streamSepolia.span.minutes": "{minutes} minutes",
 
   "streamSepolia.art.loading": "Loading the art…",

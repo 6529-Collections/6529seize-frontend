@@ -4,12 +4,13 @@ import useIsMobileScreen from "@/hooks/isMobileScreen";
 import Link from "next/link";
 import { isGradientsContract, isMemesContract } from "@/helpers/Helpers";
 import { Fragment } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { Tooltip } from "react-tooltip";
 
 type MarketplaceLink = {
   key: string;
   title: string;
-  alt: string;
   imageSrc: string;
   enabled: boolean;
   getHref: (contract: string, id: string | number) => string;
@@ -20,7 +21,6 @@ const MARKETPLACES: readonly MarketplaceLink[] = [
   {
     key: "opensea",
     title: "OpenSea",
-    alt: "opensea",
     imageSrc: "/opensea.png",
     enabled: true,
     getHref: (contract: string, id: string | number) =>
@@ -29,7 +29,6 @@ const MARKETPLACES: readonly MarketplaceLink[] = [
   {
     key: "blur",
     title: "Blur.io",
-    alt: "blur",
     imageSrc: "/blur.png",
     enabled: true,
     shouldShow: (contract: string) => isGradientsContract(contract),
@@ -39,7 +38,6 @@ const MARKETPLACES: readonly MarketplaceLink[] = [
   {
     key: "manifold",
     title: "Manifold.xyz",
-    alt: "manifold",
     imageSrc: "/manifold.svg",
     enabled: true,
     shouldShow: (contract: string) => isMemesContract(contract),
@@ -49,7 +47,6 @@ const MARKETPLACES: readonly MarketplaceLink[] = [
   {
     key: "magiceden",
     title: "Magic Eden",
-    alt: "magic-eden",
     imageSrc: "/magiceden.png",
     enabled: false,
     getHref: (contract: string, id: string | number) =>
@@ -58,7 +55,6 @@ const MARKETPLACES: readonly MarketplaceLink[] = [
   {
     key: "rarible",
     title: "Rarible",
-    alt: "rarible",
     imageSrc: "/rarible.svg",
     enabled: true,
     getHref: (contract: string, id: string | number) =>
@@ -75,6 +71,7 @@ export default function NFTMarketplaceLinks({
   readonly id: string | number;
   readonly include6529CollectionLink?: boolean;
 }) {
+  const locale = useBrowserLocale();
   const isMobile = useIsMobileScreen();
   const size = isMobile ? 20 : 28;
   const visibleMarketplaces = MARKETPLACES.filter(
@@ -89,14 +86,12 @@ export default function NFTMarketplaceLinks({
         {
           key: "6529",
           title: "6529.io",
-          alt: "6529",
           imageSrc: "/6529bgwhite.svg",
           href: `https://6529.io/the-memes/${id}`,
         },
         ...visibleMarketplaces.map((marketplace) => ({
           key: marketplace.key,
           title: marketplace.title,
-          alt: marketplace.alt,
           imageSrc: marketplace.imageSrc,
           href: marketplace.getHref(contract, id),
         })),
@@ -104,13 +99,12 @@ export default function NFTMarketplaceLinks({
     : visibleMarketplaces.map((marketplace) => ({
         key: marketplace.key,
         title: marketplace.title,
-        alt: marketplace.alt,
         imageSrc: marketplace.imageSrc,
         href: marketplace.getHref(contract, id),
       }));
 
   return (
-    <div className="tw-flex tw-items-center tw-gap-1.5">
+    <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-1.5">
       {marketplaces.map((marketplace) => {
         const tooltipId = buildTooltipId(
           "nft-marketplace",
@@ -122,8 +116,10 @@ export default function NFTMarketplaceLinks({
         return (
           <Fragment key={marketplace.key}>
             <Link
-              aria-label={`Open ${marketplace.title}`}
-              className="tw-flex tw-items-center hover:tw-opacity-75"
+              aria-label={t(locale, "drop.media.linkFallback.openAria", {
+                title: marketplace.title,
+              })}
+              className="tw-flex tw-min-h-6 tw-min-w-6 tw-items-center tw-justify-center tw-rounded-full hover:tw-opacity-75 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
               href={marketplace.href}
               target="_blank"
               rel="noopener noreferrer"
@@ -133,7 +129,7 @@ export default function NFTMarketplaceLinks({
                 unoptimized
                 className="tw-size-6 tw-rounded-full md:tw-size-7 md:[[data-nft-card-page]_&]:tw-size-6"
                 src={marketplace.imageSrc}
-                alt={marketplace.alt}
+                alt={marketplace.title}
                 width={size}
                 height={size}
               />

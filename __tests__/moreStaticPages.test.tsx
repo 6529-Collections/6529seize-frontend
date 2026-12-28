@@ -96,8 +96,9 @@ describe("additional static pages", () => {
     expect(screen.getByText(/404 \| PAGE NOT FOUND/i)).toBeInTheDocument();
 
     // Check for visual elements
-    expect(screen.getByAltText("SummerGlasses")).toBeInTheDocument();
-    expect(screen.getByAltText("sgt_flushed")).toBeInTheDocument();
+    expect(
+      screen.getAllByAltText("").map((img) => img.getAttribute("src"))
+    ).toEqual(["/SummerGlasses.svg", "/emojis/sgt_flushed.webp"]);
   });
 
   it("renders dispute resolution page with legal content", () => {
@@ -126,7 +127,7 @@ describe("additional static pages", () => {
   });
 
   it("renders gradients page with dynamic component", () => {
-    render(
+    const { container } = render(
       <TestProvider>
         <GradientsPage />
       </TestProvider>
@@ -136,7 +137,7 @@ describe("additional static pages", () => {
     expect(screen.getByTestId("gradient")).toBeInTheDocument();
 
     // Verify the page structure
-    const mainElement = screen.getByRole("main");
+    const mainElement = container.firstElementChild;
     expect(mainElement).toBeInTheDocument();
     expect(mainElement).toHaveClass("main");
   });
@@ -167,7 +168,7 @@ describe("additional static pages", () => {
       params: Promise.resolve({ collection: "test-collection" }),
     });
 
-    render(Page);
+    const { container } = render(Page);
 
     // Verify the component was called with the correct props
     const mockMemeLabCollection = MemeLabCollection as jest.Mock;
@@ -186,7 +187,7 @@ describe("additional static pages", () => {
     expect(screen.getByTestId("meme-lab-collection")).toBeInTheDocument();
 
     // Verify the page structure
-    const mainElement = screen.getByRole("main");
+    const mainElement = container.firstElementChild;
     expect(mainElement).toBeInTheDocument();
     expect(mainElement).toHaveClass("main");
   });
@@ -202,9 +203,9 @@ describe("additional static pages", () => {
         searchParams: Promise.resolve(searchParams),
       });
 
-      render(Page);
+      const { container } = render(Page);
 
-      expect(screen.getByRole("main")).toHaveAttribute("lang", lang);
+      expect(container.firstElementChild).toHaveAttribute("lang", lang);
     }
   );
 

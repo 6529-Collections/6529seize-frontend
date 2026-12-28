@@ -1,6 +1,10 @@
 import { chainGateway, type ChainIdentity } from "@/lib/chain-identity/gateway";
 import { commonApiFetch, commonApiPost } from "@/services/api/common-api";
-import { getWalletRole, getWalletAddress } from "@/services/auth/auth.utils";
+import {
+  AUTH_STORAGE_KEYS,
+  type ConnectedWalletAccount,
+} from "@/services/auth/auth.utils";
+import { fakeJwt } from "@/__tests__/helpers/fakeJwt";
 import {
   pinImage,
   pinProfile,
@@ -14,12 +18,24 @@ jest.mock("@/services/api/common-api", () => ({
   commonApiPost: jest.fn(),
   getStructuredApiErrorStatus: (error: { status: number }) => error.status,
 }));
-jest.mock("@/services/auth/auth.utils", () => ({
-  getWalletAddress: jest.fn(),
-  getWalletRole: jest.fn(),
-}));
+jest.mock("@/config/devAuth", () => ({ isDevAuthEnabled: () => false }));
 
-const wallet = "0x0000000000000000000000000000000000000055";
+const wallet = "0x00000000000000000000000000000000000000aB";
+const profileId = "owner-profile";
+const account = {
+  address: wallet.toLowerCase(),
+  role: profileId,
+  profileId,
+  jwt: fakeJwt({ sub: wallet, role: profileId }),
+};
+
+function signIn(session: Partial<ConnectedWalletAccount> = {}) {
+  localStorage.setItem(
+    AUTH_STORAGE_KEYS.accounts,
+    JSON.stringify([{ ...account, ...session }])
+  );
+}
+
 const identity = {
   principalId: "0x" + "77".repeat(32),
   profile: { version: 1, docCid: "0x01551220" + "66".repeat(32) },
@@ -30,10 +46,9 @@ const cid = contentCidOf(bytes);
 const post = jest.mocked(commonApiPost);
 const get = jest.mocked(commonApiFetch);
 beforeEach(() => {
-  jest.clearAllMocks();
+  jest.resetAllMocks();
   jest.spyOn(chainGateway, "getIdentityByWallet").mockResolvedValue(identity);
-  jest.mocked(getWalletAddress).mockReturnValue(wallet);
-  jest.mocked(getWalletRole).mockReturnValue(null);
+  signIn();
   get.mockResolvedValue({ images: true, documents: true });
   post.mockResolvedValue({
     status: "stored",
@@ -42,7 +57,10 @@ beforeEach(() => {
     content_type: "image/webp",
   });
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  localStorage.removeItem(AUTH_STORAGE_KEYS.accounts);
+  jest.restoreAllMocks();
+});
 
 it("only enables images for an affirmative response on both services", async () => {
   for (const flags of [
@@ -56,7 +74,7 @@ it("only enables images for an affirmative response on both services", async () 
   }
   expect(post).not.toHaveBeenCalled();
 });
-it("stores the explicit preview bytes and verifies the response", async () => {
+it("stores the preview when the role is the wallet's own profile ID", async () => {
   await expect(pinImage(context, bytes)).resolves.toBe(cid.text);
   expect(post).toHaveBeenCalledWith({
     errorMode: "structured",
@@ -113,6 +131,7 @@ it.each([
 ])("stops before signing after an unverified upload %o", async (result) => {
   post.mockResolvedValueOnce(result);
   await expect(pinImage(context, bytes)).rejects.toThrow();
+  expect(post).toHaveBeenCalledTimes(1);
 });
 it("rejects a stale wallet or changed version, even after review", async () => {
   jest
@@ -126,13 +145,50 @@ it("rejects a stale wallet or changed version, even after review", async () => {
   await expect(pinImage(context, bytes)).rejects.toThrow(/changed/);
   expect(post).not.toHaveBeenCalled();
 });
-it("stops if capabilities change, the image is not a preview, or the user switched to a proxy", async () => {
+it("stops if capabilities change or the image is not a preview", async () => {
   get.mockResolvedValueOnce({ images: false, documents: true });
   await expect(pinImage(context, bytes)).rejects.toThrow();
   await expect(
     pinImage(context, new TextEncoder().encode("<svg/>"))
   ).rejects.toThrow();
-  jest.mocked(getWalletRole).mockReturnValue("proxy");
-  await expect(pinImage(context, bytes)).rejects.toThrow();
   expect(post).not.toHaveBeenCalled();
 });
+
+it("accepts a legacy session without a role for the same wallet", async () => {
+  signIn({ role: null, jwt: fakeJwt({ sub: wallet }) });
+  await expect(pinImage(context, bytes)).resolves.toBe(cid.text);
+});
+
+it("rechecks the active wallet after the capability request", async () => {
+  get.mockImplementationOnce(async () => {
+    localStorage.setItem(
+      AUTH_STORAGE_KEYS.accounts,
+      JSON.stringify([{ ...account, address: "0x99" }, account])
+    );
+    return { images: true, documents: true };
+  });
+  await expect(pinImage(context, bytes)).rejects.toThrow(/Sign in/);
+  expect(post).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["proxy", { role: "other", jwt: fakeJwt({ sub: wallet, role: "other" }) }],
+  ["stored proxy role", { role: "other" }],
+  ["proxy token", { jwt: fakeJwt({ sub: wallet, role: "other" }) }],
+  [
+    "different token wallet",
+    { jwt: fakeJwt({ sub: "0x99", role: profileId }) },
+  ],
+  ["missing profile", { profileId: null }],
+  ["missing token", { jwt: null }],
+] as const)(
+  "blocks image and document uploads with a %s",
+  async (_, session) => {
+    signIn(session);
+    await expect(pinImage(context, bytes)).rejects.toThrow(/Sign in/);
+    await expect(pinProfile(context, bytes, cid.hex)).rejects.toThrow(
+      /Sign in/
+    );
+    expect(post).not.toHaveBeenCalled();
+  }
+);

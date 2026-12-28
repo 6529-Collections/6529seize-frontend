@@ -1,3 +1,4 @@
+import { selectCountKey } from "@/i18n/count-key";
 import {
   CmsArtGalleryGrid,
   type CmsArtInspectionItem,
@@ -539,9 +540,10 @@ function GeneratedWalletGalleryBlock({
           <p className="tw-mt-2 tw-text-sm tw-text-iron-300">
             {t(
               context.locale,
-              wallets.length === 1
-                ? "profileCms.walletGallery.summary.one"
-                : "profileCms.walletGallery.summary.many",
+              selectCountKey(context.locale, wallets.length, {
+                one: "profileCms.walletGallery.summary.one",
+                other: "profileCms.walletGallery.summary.many",
+              }),
               { count: formatInteger(context.locale, wallets.length) }
             )}
           </p>

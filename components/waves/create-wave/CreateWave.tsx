@@ -1,6 +1,7 @@
 "use client";
 
 /* istanbul ignore file */
+import "@/i18n/namespaces/wave-stream-controls";
 import {
   useCallback,
   useEffect,
@@ -108,9 +109,11 @@ export default function CreateWave({
   // subwave settings, and compare only when the user asks to leave.
   const initialForm = useRef({ config, endDateConfig });
   const [showDiscardConfirmation, setShowDiscardConfirmation] = useState(false);
-  const waveNameSuffix = config.overview.name
-    ? ` "${config.overview.name}"`
-    : "";
+  const waveTitle = config.overview.name
+    ? t(locale, "waveStreamControls.remaining.createNamed", {
+        name: config.overview.name,
+      })
+    : t(locale, "waves.create.dialog.waveTitle");
   const imageUrl = useObjectUrl(config.overview.image);
   const [descriptionVisited, setDescriptionVisited] = useState(false);
   const [descriptionSnapshot, setDescriptionSnapshot] =
@@ -415,9 +418,7 @@ export default function CreateWave({
     >
       <CreateWaveFlow
         title={
-          isSubwave
-            ? getCreateSubwaveTitle(locale, parentWaveName)
-            : `Create Wave${waveNameSuffix}`
+          isSubwave ? getCreateSubwaveTitle(locale, parentWaveName) : waveTitle
         }
         onBack={requestClose}
         nativeBoundedStyle={nativeBoundedStyle}

@@ -1,7 +1,7 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-results-panel";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import type { ApiWaveDecisionWinner } from "@/generated/models/ApiWaveDecisionWinner";
 import { ApiWaveOutcomeCredit } from "@/generated/models/ApiWaveOutcomeCredit";
 import { ApiWaveOutcomeType } from "@/generated/models/ApiWaveOutcomeType";
@@ -77,7 +77,7 @@ export default function WaveWinnersDropOutcome({
               NIC
             </span>
             <span className="tw-text-sm tw-font-normal tw-text-blue-200/90">
-              {formatNumberWithCommas(nicOutcome.value)}
+              {formatVoteNumber(locale, nicOutcome.value)}
             </span>
           </span>
         ))}
@@ -91,7 +91,7 @@ export default function WaveWinnersDropOutcome({
               Rep
             </span>
             <span className="tw-text-sm tw-font-normal tw-text-purple-200/90">
-              {formatNumberWithCommas(repOutcome.value)}
+              {formatVoteNumber(locale, repOutcome.value)}
             </span>
             {repOutcome.category.length > 0 && (
               <>

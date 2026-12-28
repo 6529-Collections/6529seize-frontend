@@ -3,6 +3,7 @@
 import "@/i18n/namespaces/wave-drop-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import { formatNumber } from "@/i18n/format";
 import type { ApiDropMetadata } from "@/generated/models/ApiDropMetadata";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
@@ -505,12 +506,12 @@ const SingleWaveDropTraitsContent: React.FC<
       item.label = formattedKey;
 
       if (isNumber(item.value)) {
-        item.value = item.value.toLocaleString();
+        item.value = formatNumber(locale, item.value);
       }
     });
 
     return items;
-  }, [traits]);
+  }, [traits, locale]);
 
   // If there are no meaningful traits to display, don't render the component
   if (traitItems.length === 0) {

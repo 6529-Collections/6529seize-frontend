@@ -20,8 +20,9 @@ export async function generateMetadata({
   readonly params: Promise<{ "app-wallet-address": string }>;
 }): Promise<Metadata> {
   const { "app-wallet-address": address } = await params;
+  const section = t(DEFAULT_LOCALE, "browserWalletNetwork.appWalletsHeading");
   return getAppMetadata({
-    title: `${formatAddress(address)} | App Wallets | 6529.io`,
+    title: `${formatAddress(address)} | ${section} | 6529.io`,
     description: t(DEFAULT_LOCALE, "pageMetadata.appWallet.description"),
   });
 }

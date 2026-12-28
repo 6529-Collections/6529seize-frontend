@@ -74,6 +74,7 @@ export type SiteObservation = Readonly<{
 }>;
 
 type SiteVerifier = Readonly<{
+  clockMismatch: boolean;
   observe(signal: AbortSignal): Promise<SiteObservation | null>;
   current(): SiteObservation | null;
   watch(onLoss: Stop): Stop;
@@ -322,6 +323,7 @@ interface Reading {
   readonly end: number;
 }
 interface Observer extends Reading {
+  clockMismatch: boolean;
   readonly digest: (text: string) => string;
   readonly sample: () => SiteClock | null;
   readonly slot: { current: SiteObservation | null };
@@ -546,12 +548,12 @@ function reader(observer: Observer) {
       ]);
       if (!head || !check() || !newer(head, episode.head)) return null;
       const finish = sample();
-      if (
-        !finish ||
-        head.issuedAtMs < start.wallMs ||
-        head.issuedAtMs > finish.wallMs
-      )
+      if (!finish) return null;
+      if (head.issuedAtMs < start.wallMs || head.issuedAtMs > finish.wallMs) {
+        // Only report a time mismatch for a verified response to this request.
+        observer.clockMismatch = true;
         return null;
+      }
 
       const next = installRow(observer, request, head, finish);
       if (!next?.current() || !within()) return null;
@@ -596,6 +598,7 @@ export function createSiteVerifier(
     const sample = pairedClock(reading);
     const observer: Observer = {
       ...reading,
+      clockMismatch: false,
       sample,
       digest,
       slot: { current: null },
@@ -609,6 +612,9 @@ export function createSiteVerifier(
     });
     if (!sample()) return null;
     const verifier = Object.freeze({
+      get clockMismatch() {
+        return observer.clockMismatch;
+      },
       observe: reader(observer),
       current: () => currentRow(observer),
       watch: owner.watch,

@@ -1,6 +1,8 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { t } from "@/i18n/messages";
 import { CreateAppWalletModal } from "@/components/app-wallets/AppWalletModal";
 
 const createAppWallet = jest.fn();
@@ -17,6 +19,42 @@ jest.mock("@/components/auth/Auth", () => ({ useAuth: () => ({ setToast }) }));
 
 beforeEach(() => {
   jest.clearAllMocks();
+});
+
+it("follows the selected language for dialog controls and validation", async () => {
+  const user = userEvent.setup();
+  render(<CreateAppWalletModal show onHide={jest.fn()} />);
+  const input = screen.getByLabelText("Wallet Name");
+  try {
+    act(() => setLanguagePreference("fr-FR"));
+    expect(
+      screen.getByRole("dialog", {
+        name: t("fr-FR", "appWallet.modal.createTitle"),
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Nom du portefeuille")).toBe(input);
+    expect(
+      screen.getAllByRole("button", {
+        name: t("fr-FR", "appWallet.modal.close"),
+      })
+    ).toHaveLength(2);
+    await user.click(
+      screen.getByRole("button", {
+        name: t("fr-FR", "appWallet.modal.showPassword"),
+      })
+    );
+    expect(
+      screen.getByRole("button", {
+        name: t("fr-FR", "appWallet.modal.hidePassword"),
+      })
+    ).toBeInTheDocument();
+    await user.type(input, "#");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      t("fr-FR", "appWallet.validation.name.alphanumericSpaces")
+    );
+  } finally {
+    act(() => setLanguagePreference(null));
+  }
 });
 
 it("shows error for invalid wallet name", async () => {

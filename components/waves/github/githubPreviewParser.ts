@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/wave-link-previews";
+import { t } from "@/i18n/messages";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import type { GithubPreviewResponse } from "@/services/api/github-preview-api";
 
 export type GithubLinkKind =
@@ -127,46 +130,74 @@ const toPositiveNumber = (value: string | undefined): number | undefined => {
 
 const getRepositoryPathLabel = (
   segment: string | undefined,
-  rest: readonly string[]
+  rest: readonly string[],
+  locale: SupportedLocale
 ): { readonly kind: GithubLinkKind; readonly label?: string | undefined } => {
   switch (segment) {
     case undefined:
       return { kind: "repository" };
     case "blob":
-      return { kind: "file", label: rest.length > 0 ? rest.join("/") : "File" };
+      return {
+        kind: "file",
+        label:
+          rest.length > 0
+            ? rest.join("/")
+            : t(locale, "waves.linkPreview.gitHub.kind.file"),
+      };
     case "tree":
       return {
         kind: "directory",
-        label: rest.length > 0 ? rest.join("/") : "Directory",
+        label:
+          rest.length > 0
+            ? rest.join("/")
+            : t(locale, "waves.linkPreview.gitHub.kind.directory"),
       };
     case "commit":
       return {
         kind: "commit",
-        label: rest[0] ? rest[0].slice(0, 12) : "Commit",
+        label: rest[0]
+          ? rest[0].slice(0, 12)
+          : t(locale, "waves.linkPreview.gitHub.kind.commit"),
       };
     case "releases":
       return {
         kind: "release",
         label:
-          rest[0] === "tag" && rest[1] ? rest.slice(1).join("/") : "Releases",
+          rest[0] === "tag" && rest[1]
+            ? rest.slice(1).join("/")
+            : t(locale, "waves.linkPreview.gitHub.kind.releases"),
       };
     case "actions":
-      return { kind: "actions", label: "Actions" };
+      return {
+        kind: "actions",
+        label: t(locale, "waves.linkPreview.gitHub.kind.actions"),
+      };
     case "discussions":
       return {
         kind: "discussion",
-        label: rest[0] ? `#${rest[0]}` : "Discussions",
+        label: rest[0]
+          ? `#${rest[0]}`
+          : t(locale, "waves.linkPreview.gitHub.kind.discussions"),
       };
     case "issues":
-      return { kind: "repository", label: "Issues" };
+      return {
+        kind: "repository",
+        label: t(locale, "waves.linkPreview.gitHub.kind.issues"),
+      };
     case "pulls":
-      return { kind: "repository", label: "Pull requests" };
+      return {
+        kind: "repository",
+        label: t(locale, "waves.linkPreview.gitHub.kind.pullRequests"),
+      };
     default:
       return { kind: "github", label: segment };
   }
 };
 
-export const parseGithubLink = (href: string): ParsedGithubLink | null => {
+export const parseGithubLink = (
+  href: string,
+  locale: SupportedLocale = DEFAULT_LOCALE
+): ParsedGithubLink | null => {
   let url: URL;
 
   try {
@@ -215,7 +246,8 @@ export const parseGithubLink = (href: string): ParsedGithubLink | null => {
   // display path, e.g. /commit/<sha> exposes the sha as numberSegment here.
   const repositoryPath = getRepositoryPathLabel(
     kindSegment,
-    [numberSegment, ...rest].filter((value): value is string => Boolean(value))
+    [numberSegment, ...rest].filter((value): value is string => Boolean(value)),
+    locale
   );
 
   return {

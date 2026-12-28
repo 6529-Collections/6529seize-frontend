@@ -11,6 +11,7 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-identity-statements";
 export default function UserPageIdentityStatementsStatementsList({
   statements,
   profile,

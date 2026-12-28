@@ -91,7 +91,7 @@
   "delegation.tapGuide.caveats.expiry": "Der Vertrag setzt Ablaufdaten nie durch. Nur Apps, die sie prüfen, beachten sie; der Eintrag bleibt bis zum Widerruf bestehen. Das Ablaufdatum eines Verwalters wird vollständig ignoriert.",
   "delegation.tapGuide.caveats.lock": "Dein Tresor kann Konsolidierungen für „Any Collection“ sperren. Dann kann keine Wallet mit ihm verbunden werden, auch nicht mit einem gestohlenen Verwalterschlüssel; sein Verwalter kann ihn nicht entsperren. Vor dem Hinzufügen einer Wallet muss der Tresor entsperrt werden.",
   "delegation.tapGuide.caveats.signIn": "Jede konsolidierte Wallet kann sich an deinem Profil anmelden, auch deine Social-Wallet. Sie enthält weiterhin keine NFTs.",
-  "delegation.tapGuide.caveats.airdropAll": "Delegiert dein Tresor „Alles“ an eine andere Wallet, folgen Airdrops dieser Delegation, sofern keine „Airdrop“-Delegation auf den Tresor zeigt.",
+  "delegation.tapGuide.caveats.airdropAll": "Delegiert dein Tresor „Alle“ an eine andere Wallet, folgen Airdrops dieser Delegation, sofern keine „Airdrop“-Delegation auf den Tresor zeigt.",
   "delegation.tapGuide.learn.title": "Mehr erfahren",
   "delegation.tapGuide.learn.safe.title": "SAFE verwenden",
   "delegation.tapGuide.learn.safe.description": "Benenne Schritt für Schritt einen Delegationsverwalter aus einem SAFE-Tresor.",

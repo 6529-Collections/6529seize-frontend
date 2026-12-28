@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-stream-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-art-submission";
@@ -13,6 +14,14 @@ import Button from "@/components/utils/button/Button";
 import { ProposalCardPreview } from "../../submission/components/ProposalCardPreview";
 
 // Dynamically import GLB viewer to avoid SSR issues
+function LoadingModel() {
+  const locale = useBrowserLocale();
+  return (
+    <span role="status">
+      {t(locale, "waveStreamControls.remaining.loadingModel")}
+    </span>
+  );
+}
 const MediaDisplayGLB = dynamic(
   () => import("../../../../drops/view/item/content/media/MediaDisplayGLB"),
   {
@@ -24,7 +33,7 @@ const MediaDisplayGLB = dynamic(
             icon={faCube}
             className="tw-h-8 tw-w-8 tw-flex-shrink-0"
           />
-          <span>Loading 3D model...</span>
+          <LoadingModel />
         </div>
       </div>
     ),

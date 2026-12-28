@@ -1,6 +1,6 @@
 import React from "react";
 import type { ApiWaveVoter } from "@/generated/models/ApiWaveVoter";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import Link from "next/link";
 import Image from "next/image";
 import type { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
@@ -41,9 +41,9 @@ export const WaveLeaderboardRightSidebarVoter: React.FC<
   return (
     <div className="tw-flex tw-w-full tw-min-w-0 tw-items-center tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-900 tw-py-3">
       <span
-        className={`tw-w-5 tw-flex-shrink-0 tw-text-xs tw-font-medium tw-tabular-nums ${position <= 3 ? "tw-text-iron-300" : "tw-text-iron-400"}`}
+        className={`tw-min-w-5 tw-flex-shrink-0 tw-text-xs tw-font-medium tw-tabular-nums ${position <= 3 ? "tw-text-iron-300" : "tw-text-iron-400"}`}
       >
-        {position}
+        {formatVoteNumber(locale, position)}
       </span>
       <div className="tw-relative tw-flex tw-min-h-11 tw-min-w-0 tw-flex-1 tw-flex-col tw-justify-center">
         <Link
@@ -70,19 +70,19 @@ export const WaveLeaderboardRightSidebarVoter: React.FC<
         <span className="tw-ml-10 tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-0.5 tw-text-xs tw-font-medium tw-tabular-nums tw-leading-5">
           {hasPositiveVotes && (
             <span className="tw-break-all tw-text-green">
-              +{formatNumberWithCommas(voter.positive_votes_summed)}
+              +{formatVoteNumber(locale, voter.positive_votes_summed)}
             </span>
           )}
           {hasNegativeVotes && (
             <span className="tw-break-all tw-text-red">
-              -{formatNumberWithCommas(voter.negative_votes_summed)}
+              -{formatVoteNumber(locale, voter.negative_votes_summed)}
             </span>
           )}
         </span>
       </div>
       <div className="tw-flex tw-max-w-[45%] tw-flex-shrink-0 tw-flex-wrap tw-items-baseline tw-justify-end tw-gap-x-1.5 tw-text-right">
         <span className="tw-break-all tw-text-sm tw-font-semibold tw-tabular-nums tw-text-iron-100">
-          {formatNumberWithCommas(voter.absolute_votes_summed)}
+          {formatVoteNumber(locale, voter.absolute_votes_summed)}
         </span>
         <span className="tw-text-xs tw-leading-5 tw-text-iron-400">
           {WAVE_VOTING_LABELS[creditType]} {t(locale, "waves.myVotes.total")}

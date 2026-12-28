@@ -1,5 +1,6 @@
 "use client";
 
+import { BLOCK, LABEL } from "@/components/user/proxy/proxyStyles";
 import { useState, type JSX, type MouseEventHandler } from "react";
 import type { CreateProxyAction } from "@/entities/IProxy";
 import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
@@ -11,6 +12,7 @@ import ProxyCreateActionConfigPublishCms from "./ProxyCreateActionConfigPublishC
 import ProxyCreateActionConfigRateWaveDrop from "./ProxyCreateActionConfigRateWaveDrop";
 import ProxyCreateActionConfigReadWave from "./ProxyCreateActionConfigReadWave";
 import CommonTimeSelect from "@/components/utils/time/CommonTimeSelect";
+import { useTimeSelection } from "@/components/utils/time/useTimeSelection";
 import { TimeMode } from "@/components/utils/time/common-time-select.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -39,7 +41,9 @@ export default function ProxyCreateActionConfig({
 }) {
   const locale = useBrowserLocale();
   const [isEndTimeDisabled, setIsEndTimeDisabled] = useState<boolean>(true);
-  const [endTime, setEndTime] = useState<number | null>(null);
+  const [savedEndTime, setSavedEndTime] = useState<number | null>(null);
+  const { input, reset } = useTimeSelection(null, timeMode, onTimeModeChange);
+  const endTime = isEndTimeDisabled ? null : input.expiryMillis;
 
   const submit = async (action: CreateProxyAction) => {
     if (isEndTimeDisabled) {
@@ -112,22 +116,25 @@ export default function ProxyCreateActionConfig({
       className="tw-group/proxy-config motion-safe:tw-animate-in motion-safe:tw-fade-in motion-safe:tw-duration-150"
     >
       {!inSheet && (
-        <p className="tw-mb-2 tw-mt-0 tw-text-[11px] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-wider tw-text-iron-500">
+        <p className={`${LABEL} tw-mt-0`}>
           {t(locale, `user.proxy.action.${selectedActionType}`)}
         </p>
       )}
       <div
         className={
-          inSheet
-            ? "tw-flex tw-flex-col"
-            : "tw-flex tw-flex-col tw-rounded-xl tw-bg-iron-950"
+          inSheet ? "tw-flex tw-flex-col" : `${BLOCK} tw-flex tw-flex-col`
         }
       >
         <ProxyCreateActionConfigEndTimeSwitch
           isActive={isEndTimeDisabled}
           setIsActive={(disabled) => {
             setIsEndTimeDisabled(disabled);
-            if (disabled) onTimeModeChange?.(TimeMode.HOURS);
+            if (disabled) {
+              setSavedEndTime(input.expiryMillis);
+              input.onTimeModeChange(TimeMode.HOURS);
+            } else {
+              reset(savedEndTime);
+            }
           }}
         />
         {!isEndTimeDisabled && (
@@ -139,11 +146,8 @@ export default function ProxyCreateActionConfig({
             </span>
             <CommonTimeSelect
               layout="row"
-              currentTime={endTime}
-              onMillis={setEndTime}
+              {...input}
               disabled={isEndTimeDisabled}
-              timeMode={timeMode}
-              onTimeModeChange={onTimeModeChange}
               onTimeModeClick={onTimeModeClick}
             />
           </div>
