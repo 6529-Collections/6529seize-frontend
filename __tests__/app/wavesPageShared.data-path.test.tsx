@@ -205,11 +205,46 @@ describe("renderWavesPageContent data paths", () => {
     expect(setQueryData).toHaveBeenCalledWith(getWaveQueryKey(wave.id), wave);
     expect(mockFetchServerWaveFeedSeed).toHaveBeenCalledWith({
       headers: {},
+      page: expect.any(Promise),
       routeFamily: "/waves/[wave]",
       waveId: wave.id,
     });
     expect(prefetchQuery).not.toHaveBeenCalled();
     expect(prefetchInfiniteQuery).not.toHaveBeenCalled();
+  });
+
+  it("reads the feed once for a signed-out reader", async () => {
+    (getAppCommonHeaders as jest.Mock).mockResolvedValue({});
+    const page = { wave: { id: wave.id }, drops: [] };
+    (commonApiFetch as jest.Mock).mockImplementation(
+      async ({ endpoint }: { endpoint: string }) =>
+        endpoint.endsWith("/drops") ? page : wave
+    );
+
+    await renderWavesPageContent({ waveId: wave.id, searchParams: {} });
+
+    const feedReads = (commonApiFetch as jest.Mock).mock.calls.filter(
+      ([request]) => request.endpoint === `v2/waves/${wave.id}/drops`
+    );
+    expect(feedReads).toHaveLength(1);
+    expect(feedReads[0]?.[0]).toMatchObject({ headers: {} });
+    const seedPage = mockFetchServerWaveFeedSeed.mock.calls[0]?.[0].page;
+    expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith(wave.id, seedPage);
+    await expect(seedPage).resolves.toBe(page);
+  });
+
+  it("never builds the public preview from a signed-in reader's feed", async () => {
+    (commonApiFetch as jest.Mock).mockResolvedValue(wave);
+
+    await renderWavesPageContent({ waveId: wave.id, searchParams: {} });
+
+    expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith(wave.id, undefined);
+    expect(mockFetchServerWaveFeedSeed).toHaveBeenCalledWith({
+      headers: { Authorization: "Bearer token" },
+      routeFamily: "/waves/[wave]",
+      waveId: wave.id,
+    });
+    expect(commonApiFetch).toHaveBeenCalledTimes(1);
   });
 
   it("uses the messages route family for an accessible DM feed", async () => {

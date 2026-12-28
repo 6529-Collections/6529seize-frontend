@@ -107,6 +107,35 @@ describe("fetchPublicWaveFeed", () => {
     expect(serialized).not.toContain("viewer_context");
   });
 
+  it("applies the same limits and privacy checks to a page it is given", async () => {
+    const page = makeFeed({
+      drops: Array.from({ length: 51 }, (_, index) => makeDrop(index + 1)),
+    });
+
+    const result = await fetchPublicWaveFeed(
+      "wave-1",
+      Promise.resolve(page as never)
+    );
+    const privateResult = await fetchPublicWaveFeed(
+      "wave-1",
+      Promise.resolve({
+        ...page,
+        wave: { ...page.wave, is_private: true },
+      } as never)
+    );
+    const failedResult = await fetchPublicWaveFeed(
+      "wave-1",
+      Promise.reject(new Error("API unavailable"))
+    );
+
+    expect(mockAnonymousSsrFetch).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ ok: true, hasMore: true });
+    expect(result.ok && result.items).toHaveLength(PUBLIC_WAVE_FEED_LIMIT);
+    expect(JSON.stringify(result)).not.toContain("viewer-only");
+    expect(privateResult).toEqual({ ok: false, waveId: "wave-1" });
+    expect(failedResult).toEqual({ ok: false, waveId: "wave-1" });
+  });
+
   it("fails closed when the response wave identity or privacy is ambiguous", async () => {
     for (const wave of [
       {

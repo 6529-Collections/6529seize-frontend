@@ -99,8 +99,30 @@ const toPublicWaveFeedItem = (
   };
 };
 
-export async function fetchPublicWaveFeed(
+async function readPublicWaveFeed(
   waveId: string
+): Promise<ApiWaveDropsFeedV2 | null> {
+  const query = new URLSearchParams({
+    limit: `${PUBLIC_WAVE_FEED_REQUEST_LIMIT}`,
+  });
+  const response = await anonymousSsrFetch(
+    apiUrl(
+      `/api/v2/waves/${encodeURIComponent(waveId)}/drops?${query.toString()}`
+    ),
+    {
+      cache: "no-store",
+    }
+  );
+  return response.ok ? ((await response.json()) as ApiWaveDropsFeedV2) : null;
+}
+
+/**
+ * @param signedOutPage A page this request already read without credentials.
+ * Never pass one that was read for a signed-in reader.
+ */
+export async function fetchPublicWaveFeed(
+  waveId: string,
+  signedOutPage?: Promise<ApiWaveDropsFeedV2>
 ): Promise<PublicWaveFeedResult> {
   const normalizedWaveId = waveId.trim();
   if (!normalizedWaveId) {
@@ -108,21 +130,10 @@ export async function fetchPublicWaveFeed(
   }
 
   try {
-    const query = new URLSearchParams({
-      limit: `${PUBLIC_WAVE_FEED_REQUEST_LIMIT}`,
-    });
-    const response = await anonymousSsrFetch(
-      apiUrl(
-        `/api/v2/waves/${encodeURIComponent(normalizedWaveId)}/drops?${query.toString()}`
-      ),
-      {
-        cache: "no-store",
-      }
-    );
-    if (!response.ok) {
+    const feed = await (signedOutPage ?? readPublicWaveFeed(normalizedWaveId));
+    if (!feed) {
       return { ok: false, waveId: normalizedWaveId };
     }
-    const feed = (await response.json()) as ApiWaveDropsFeedV2;
 
     const responseWaveId = feed.wave.id.trim();
     const waveName = feed.wave.name.trim();

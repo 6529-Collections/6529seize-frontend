@@ -21,7 +21,9 @@ import WaveServerFeedSeed, {
 } from "@/components/waves/WaveServerFeedSeed";
 import { getAppCommonHeaders } from "@/helpers/server.app.helpers";
 import { commonApiFetch } from "@/services/api/common-api";
+import { fetchWaveDropsPageV2 } from "@/services/api/wave-drops-v2-api";
 import { getWaveQueryKey } from "@/services/api/wave-query";
+import { SERVER_WAVE_FEED_SEED_REQUEST_LIMIT } from "@/contexts/wave/server-wave-feed-seed";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ApiOgMetadata } from "@/generated/models/ApiOgMetadata";
 import type { ApiOgMetadataProfile } from "@/generated/models/ApiOgMetadataProfile";
@@ -280,14 +282,6 @@ export async function renderWavesPageContent({
 
   const initialFeedRouteFamily =
     routeContext === "messages" ? "/messages/[wave]" : "/waves/[wave]";
-  const initialFeedPromise =
-    includeServerFeedSeed && context.waveId && context.wave
-      ? fetchServerWaveFeedSeed({
-          headers: context.headers,
-          routeFamily: initialFeedRouteFamily,
-          waveId: context.waveId,
-        })
-      : null;
   const selectedDrop = getStructuredDataDropParam(searchParams);
   const canPreviewPublicWave =
     includePublicPreview &&
@@ -295,9 +289,35 @@ export async function renderWavesPageContent({
     context.waveId !== null &&
     context.wave !== null &&
     isPublicNonDirectMessageWave(context.wave);
+  const needsFeedSeed =
+    includeServerFeedSeed && context.waveId !== null && context.wave !== null;
+  const needsPublicFeed = canPreviewPublicWave && !selectedDrop;
+  // Signed out, the chat's first page and the public preview are the same
+  // messages, so read them once. A signed-in reader's page can hold messages
+  // that are not public, so the preview keeps its own anonymous read.
+  const signedOutPage =
+    needsFeedSeed &&
+    needsPublicFeed &&
+    context.waveId &&
+    getServerRouteAuthCohort(context.headers) === "anonymous"
+      ? fetchWaveDropsPageV2({
+          waveId: context.waveId,
+          limit: SERVER_WAVE_FEED_SEED_REQUEST_LIMIT,
+          headers: context.headers,
+        })
+      : undefined;
+  const initialFeedPromise =
+    needsFeedSeed && context.waveId
+      ? fetchServerWaveFeedSeed({
+          headers: context.headers,
+          routeFamily: initialFeedRouteFamily,
+          waveId: context.waveId,
+          ...(signedOutPage ? { page: signedOutPage } : {}),
+        })
+      : null;
   const publicFeedPromise =
-    canPreviewPublicWave && context.waveId && !selectedDrop
-      ? fetchPublicWaveFeed(context.waveId)
+    needsPublicFeed && context.waveId
+      ? fetchPublicWaveFeed(context.waveId, signedOutPage)
       : null;
   const publicDropPromise =
     canPreviewPublicWave && context.waveId && selectedDrop

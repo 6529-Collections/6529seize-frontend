@@ -426,7 +426,8 @@ export async function fetchWaveDropsFeedV2(
   );
 }
 
-async function fetchWaveDropsFeedPageV2({
+/** One page of a wave's drops as the API sends it, before mapping. */
+export async function fetchWaveDropsPageV2({
   waveId,
   limit,
   serialNoLimit,
@@ -434,10 +435,11 @@ async function fetchWaveDropsFeedPageV2({
   dropType,
   signal,
   headers,
-  includeFullMetadata = false,
-  includeTopRaters = false,
   withRetry = false,
-}: FetchWaveDropsV2Props): Promise<WaveDropsFeedWithWaveSettings> {
+}: Omit<
+  FetchWaveDropsV2Props,
+  "page" | "includeFullMetadata" | "includeTopRaters"
+>): Promise<ApiWaveDropsFeedV2> {
   const params: Record<string, string> = {
     limit: limit.toString(),
     respect_drop_reply_collapse: "true",
@@ -462,12 +464,22 @@ async function fetchWaveDropsFeedPageV2({
     headers,
   };
 
-  const data = withRetry
+  return withRetry
     ? await commonApiFetchWithRetry<ApiWaveDropsFeedV2>({
         ...request,
         retryOptions: DEFAULT_WAVE_DROPS_RETRY_OPTIONS,
       })
     : await commonApiFetch<ApiWaveDropsFeedV2>(request);
+}
+
+async function fetchWaveDropsFeedPageV2({
+  page,
+  includeFullMetadata = false,
+  includeTopRaters = false,
+  ...request
+}: FetchWaveDropsV2Props): Promise<WaveDropsFeedWithWaveSettings> {
+  const { waveId, headers, signal } = request;
+  const data = await (page ?? fetchWaveDropsPageV2(request));
 
   const wave = mapApiWaveOverviewToApiWaveMin(data.wave);
   recordWaveCompetitionPresence(waveId, wave.has_competition);
