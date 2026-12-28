@@ -329,6 +329,7 @@ describe("TwitterPreviewCard", () => {
     expect(
       await screen.findByRole("img", { name: "Moving art" })
     ).toHaveAttribute("src", newPoster);
+    expect(screen.getByTestId("twitter-gif")).toHaveAttribute("src", videoUrl);
   });
 
   it("renders playable video media when available", async () => {

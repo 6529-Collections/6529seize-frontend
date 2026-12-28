@@ -8,6 +8,7 @@ import {
 import "@/i18n/namespaces/wave-link-previews";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { LinkIcon } from "@heroicons/react/24/outline";
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import Button from "@/components/utils/button/Button";
@@ -482,7 +483,7 @@ function TweetMediaLink({
 }) {
   const locale = useBrowserLocale();
   const [failed, setFailed] = useState(false);
-  const image = !failed && imageUrl;
+  const showImage = !!imageUrl && !failed;
   return (
     <Link
       href={href}
@@ -490,17 +491,19 @@ function TweetMediaLink({
       rel="noopener noreferrer nofollow"
       onClick={stopCardEvent}
       className={
-        image
-          ? "tw-relative tw-block tw-aspect-video tw-min-h-40 tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-black tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+        showImage
+          ? "tw-relative tw-block tw-aspect-video tw-min-h-40 tw-w-full tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-black tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
           : "tw-flex tw-min-h-24 tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900/60 tw-p-4 tw-text-center tw-text-sm tw-font-semibold tw-text-iron-300 tw-no-underline tw-transition hover:tw-border-iron-600 hover:tw-text-iron-100"
       }
     >
-      {image ? (
-        <img
-          src={image}
+      {showImage ? (
+        <Image
+          fill
+          unoptimized
+          src={imageUrl}
           onError={() => setFailed(true)}
-          alt={alt}
-          className="tw-h-full tw-w-full tw-object-contain"
+          alt={alt ?? ""}
+          className="tw-object-contain"
           loading="lazy"
         />
       ) : (
@@ -532,9 +535,11 @@ function TweetMedia({
   if (preview.mediaVideoUrl) {
     if (preview.media?.[0]?.isAnimatedGif) {
       return (
-        <TweetGif key={preview.mediaVideoUrl} videoUrl={preview.mediaVideoUrl}>
+        <TweetGif
+          key={`${preview.mediaVideoUrl}|${preview.mediaPosterUrl ?? ""}`}
+          videoUrl={preview.mediaVideoUrl}
+        >
           <TweetMediaLink
-            key={preview.mediaPosterUrl}
             alt={preview.text ?? authorName}
             href={href}
             imageUrl={preview.mediaPosterUrl}

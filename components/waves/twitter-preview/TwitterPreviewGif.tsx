@@ -61,12 +61,9 @@ export function TweetGif({
             disablePictureInPicture
             preload="none"
             className={`!tw-pointer-events-none tw-absolute tw-inset-0 tw-h-full tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-black tw-object-contain ${state === "poster" ? "tw-opacity-0" : ""}`}
-            onPlaying={() => {
-              userPaused.current = false;
-              setState("playing");
-            }}
-            onPause={() => {
-              if (visible && !reducedMotion) userPaused.current = true;
+            onPlaying={() => setState("playing")}
+            onPause={(event) => {
+              if (!event.currentTarget.paused) return;
               setState((current) =>
                 current === "playing" ? "paused" : current
               );
@@ -77,6 +74,9 @@ export function TweetGif({
             videoRef={videoRef}
             playing={state === "playing"}
             autoHide={false}
+            onPlaybackRequest={(action) => {
+              userPaused.current = action === "pause";
+            }}
           />
         </>
       )}

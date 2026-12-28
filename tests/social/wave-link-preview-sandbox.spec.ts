@@ -135,6 +135,7 @@ test.describe("Embedded wave preview sandbox @auth @local-only", () => {
   test("keeps an X GIF still for reduced motion and plays inline on request", async ({
     page,
     baseURL,
+    isMobile,
   }) => {
     const url = "https://x.com/artist/status/42";
     const videoUrl = "https://video.twimg.com/tweet_video/fixture.mp4";
@@ -147,6 +148,7 @@ test.describe("Embedded wave preview sandbox @auth @local-only", () => {
       mediaPosterUrl: posterUrl,
       media: [{ type: "video", isAnimatedGif: true, posterUrl, videoUrl }],
     };
+    if (isMobile) await page.setViewportSize({ width: 320, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await installPreview(page, baseURL, WAVE_NAME, true, url);
     await page.route("**/api/twitter/preview", (route) =>
@@ -175,6 +177,7 @@ test.describe("Embedded wave preview sandbox @auth @local-only", () => {
     await expect(video).toHaveJSProperty("paused", true);
     const frame = await video.boundingBox();
     const mediaLink = card.getByRole("link", { name: preview.text });
+    expect((await mediaLink.boundingBox())?.width).toBeCloseTo(frame!.width, 0);
     const play = card.getByRole("button", { name: "Play animation" });
     await mediaLink.focus();
     await page.emulateMedia({ reducedMotion: "no-preference" });
