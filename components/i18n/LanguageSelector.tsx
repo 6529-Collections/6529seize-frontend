@@ -113,7 +113,15 @@ export default function LanguageSelector({
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();
-                event.currentTarget.click();
+                // Headless UI ignores clicks after a mouse press. Use its
+                // keyboard path so Enter can reopen the list after Escape.
+                event.currentTarget.dispatchEvent(
+                  new KeyboardEvent("keydown", {
+                    key: "ArrowDown",
+                    bubbles: true,
+                    cancelable: true,
+                  })
+                );
               }
             }}
           >

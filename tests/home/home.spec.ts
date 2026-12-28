@@ -3045,6 +3045,13 @@ test.describe("Sidebar language preference", () => {
     );
 
     await englishTrigger.click();
+    // Use the loaded button. The first opening replaces the lazy trigger.
+    await expect(automatic).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(choices).toBeHidden();
+    await expect(englishTrigger).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(automatic).toBeVisible();
     for (const [name, locale, title, label] of [
       ["Euskara", "eu-ES", "6529ri buruz", "Hizkuntza Euskara Beta"],
       ["Lietuvių", "lt-LT", "Apie 6529", "Kalba Lietuvių Beta"],

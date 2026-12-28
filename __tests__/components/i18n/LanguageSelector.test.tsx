@@ -240,6 +240,24 @@ it("opens from the keyboard and returns to automatic without choosing a fixed la
   await waitFor(() => expect(button).toHaveFocus());
 });
 
+it("reopens with Enter after a mouse click and Escape", async () => {
+  const user = userEvent.setup();
+  render(<LanguageSelector compact />);
+  const button = screen.getByRole("button");
+  await user.click(button);
+  await screen.findByRole("listbox");
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(button).toHaveFocus());
+  expect(screen.queryByRole("listbox")).toBeNull();
+
+  await user.keyboard("{Enter}");
+  const list = within(await screen.findByRole("listbox"));
+  expect(list.getByRole("option", { selected: true })).toHaveAccessibleName(
+    automatic
+  );
+  expect(setLanguagePreference).not.toHaveBeenCalled();
+});
+
 it("dismisses the list on Escape without closing the drawer or applying a change", async () => {
   const user = userEvent.setup();
   const onEscape = jest.fn();
