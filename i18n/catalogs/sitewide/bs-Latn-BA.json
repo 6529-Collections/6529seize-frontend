@@ -7032,6 +7032,7 @@
   "dropForge.feedback.researchPhase": "Istraživački airdrop",
   "dropForge.feedback.resolveENS": "Nije moguće razriješiti ENS naziv",
   "dropForge.feedback.resolvePayment": "Nije moguće razriješiti ENS adresu za plaćanje.",
+  "dropForge.feedback.scheduleUnavailable": "Raspored kovanja nije dostupan",
   "dropForge.feedback.scheduled": "Zakazano za {date}",
   "dropForge.feedback.statusAirdropResearch": "Airdrop za Research",
   "dropForge.feedback.statusAirdropResearchHint": "Faze kovanja su završene. Slijedi airdrop za Research",

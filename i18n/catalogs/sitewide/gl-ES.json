@@ -7032,6 +7032,7 @@
   "dropForge.feedback.researchPhase": "Airdrop para Research",
   "dropForge.feedback.resolveENS": "Non se puido resolver o nome ENS",
   "dropForge.feedback.resolvePayment": "Non se puido resolver o nome ENS do enderezo de pago.",
+  "dropForge.feedback.scheduleUnavailable": "O calendario de acuñación non está dispoñible",
   "dropForge.feedback.scheduled": "Programado para {date}",
   "dropForge.feedback.statusAirdropResearch": "Airdrop para Research",
   "dropForge.feedback.statusAirdropResearchHint": "As fases de acuñación están completas. A continuación, o airdrop para Research",

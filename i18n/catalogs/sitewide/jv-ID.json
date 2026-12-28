@@ -7032,6 +7032,7 @@
   "dropForge.feedback.researchPhase": "Airdrop menyang Research",
   "dropForge.feedback.resolveENS": "Ora bisa nemokake alamat dompet kanggo jeneng ENS",
   "dropForge.feedback.resolvePayment": "Ora bisa nemokake alamat dompet kanggo jeneng ENS pambayaran.",
+  "dropForge.feedback.scheduleUnavailable": "Jadwal mint ora kasedhiya",
   "dropForge.feedback.scheduled": "Dijadwalake kanggo {date}",
   "dropForge.feedback.statusAirdropResearch": "Airdrop menyang Research",
   "dropForge.feedback.statusAirdropResearchHint": "Fase mint wis rampung. Sabanjure yaiku airdrop menyang Research",

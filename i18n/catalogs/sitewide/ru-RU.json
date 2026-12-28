@@ -7032,6 +7032,7 @@
   "dropForge.feedback.researchPhase": "Airdrop для Research",
   "dropForge.feedback.resolveENS": "Не удалось определить адрес по имени ENS",
   "dropForge.feedback.resolvePayment": "Не удалось определить ENS платёжного адреса.",
+  "dropForge.feedback.scheduleUnavailable": "Расписание минта недоступно",
   "dropForge.feedback.scheduled": "Запланировано: {date}",
   "dropForge.feedback.statusAirdropResearch": "Аирдроп для Research",
   "dropForge.feedback.statusAirdropResearchHint": "Этапы минта завершены. Дальше — аирдроп для Research",
