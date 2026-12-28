@@ -3353,7 +3353,7 @@
   "chainIdentity.profile.signIn": "Συνδέσου στο 6529.io με το ίδιο πορτοφόλι, εκτός λογαριασμού proxy, για να ανεβάσεις.",
   "chainIdentity.profile.statementHelp": "Πρόσθεσε ή αφαίρεσε δηλώσεις σε αυτό το προσχέδιο και, στη συνέχεια, αποθήκευσε τα στοιχεία σου. Οι δηλώσεις σου στο 6529.io παραμένουν ξεχωριστές. Η προσθήκη ενός συνδέσμου δεν επαληθεύει την κυριότητα.",
   "chainIdentity.profile.statements": "Δηλώσεις δικτύου",
-  "chainIdentity.profile.threadsHelp": "Επικολλήστε έναν πλήρη σύνδεσμο προς το threads.com ή το threads.net. Στο προφίλ σας στο δίκτυο αποθηκεύεται ως ιστότοπος.",
+  "chainIdentity.profile.threadsHelp": "Επικόλλησε έναν πλήρη σύνδεσμο προς το threads.com ή το threads.net. Στο προφίλ σου στο δίκτυο αποθηκεύεται ως ιστότοπος.",
   "chainIdentity.profile.type": "Τύπος δήλωσης",
   "chainIdentity.profile.unreadable": "Το τρέχον έγγραφό σου δεν ήταν δυνατό να επαληθευτεί. Φόρτωσε ξανά τη σελίδα για να δοκιμάσεις ξανά. Η αποθήκευση δεν είναι διαθέσιμη για την προστασία των υπαρχόντων στοιχείων.",
   "chainIdentity.profile.uploadBanner": "Μεταφόρτωση banner στο IPFS",
