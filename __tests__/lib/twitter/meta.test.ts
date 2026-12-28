@@ -1,7 +1,7 @@
 jest.mock("next/dist/compiled/server-only", () => ({}), { virtual: true });
 
 import { extractTweetMedia } from "@/lib/twitter/meta";
-import { isImageUrl } from "@/lib/twitter/media-url";
+import { getSmallGifPosterUrl, isImageUrl } from "@/lib/twitter/media-url";
 
 const post = {
   tweetId: "42",
@@ -52,6 +52,14 @@ describe("X GIF metadata", () => {
   const thumb = "https://pbs.twimg.com/tweet_video_thumb/HaY5mUnbQAAkzjY";
   const preload = (url: string) =>
     `<link rel="preload" href="${url}" as="image" fetchPriority="high">`;
+
+  it("requests a small WebP only for recognized GIF posters that need resizing", () => {
+    const small = `${thumb}?format=webp&name=small`;
+    expect(getSmallGifPosterUrl(`${thumb}.jpg`)).toBe(small);
+    expect(getSmallGifPosterUrl(`${thumb}?format=png&name=orig`)).toBe(small);
+    expect(getSmallGifPosterUrl(small)).toBeUndefined();
+    expect(getSmallGifPosterUrl()).toBeUndefined();
+  });
 
   it("uses a single GIF thumbnail, decoding HTML entities without forwarding the query to the video", () => {
     const html =
@@ -110,6 +118,7 @@ describe("X GIF metadata", () => {
     thumb + "#frag",
   ])("ignores misleading preload %s", (url) => {
     expect(extractMetaImage(meta + preload(url))).toBe(image);
+    expect(getSmallGifPosterUrl(url)).toBeUndefined();
   });
 
   it("rejects orphaned, ambiguous and unrelated preloads", () => {
