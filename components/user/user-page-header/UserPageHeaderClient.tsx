@@ -219,7 +219,7 @@ function ProfileHeaderContent({
         className={`tw-relative tw-z-10 tw-px-4 tw-pt-3.5 sm:tw-px-6 md:tw-px-8 ${isApp ? "" : "lg:tw-grid lg:tw-grid-cols-2 lg:tw-grid-rows-[auto_auto_auto_1fr_auto] lg:tw-gap-x-10 xl:tw-gap-x-16"}`}
       >
         <div
-          className={`tw-relative tw-mb-4 tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-items-start tw-gap-3 ${isApp ? "" : "lg:tw-contents"}`}
+          className={`tw-relative tw-mb-4 tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-items-start tw-gap-3 max-sm:tw-@container/profile ${isApp ? "" : "lg:tw-contents"}`}
         >
           <div
             className={

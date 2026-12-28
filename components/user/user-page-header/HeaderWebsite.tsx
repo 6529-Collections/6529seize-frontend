@@ -1,7 +1,7 @@
 import type { CicStatement } from "@/entities/IProfile";
 import { STATEMENT_TYPE } from "@/helpers/Types";
-import { TWITTER_DOMAINS } from "@/lib/twitter/url";
 import { matchesDomainOrSubdomain } from "@/lib/url/domains";
+import { SOCIAL_HOSTS } from "../identity/statements/utils/statement-presentation";
 import SocialStatementIcon from "../utils/icons/SocialStatementIcon";
 
 const WEBSITE_STATEMENT_TYPE: CicStatement["statement_type"] =
@@ -30,30 +30,32 @@ function shortLabel(label: string): string {
     : `${characters.slice(0, WEBSITE_LABEL_MAX - 1).join("")}…`;
 }
 
-const SOCIAL_DOMAINS: readonly [STATEMENT_TYPE, readonly string[]][] = [
-  [STATEMENT_TYPE.X, TWITTER_DOMAINS],
-  [STATEMENT_TYPE.FACEBOOK, ["facebook.com", "fb.com"]],
-  [STATEMENT_TYPE.LINKED_IN, ["linkedin.com"]],
-  [STATEMENT_TYPE.INSTAGRAM, ["instagram.com"]],
-  [STATEMENT_TYPE.TIK_TOK, ["tiktok.com"]],
-  [STATEMENT_TYPE.GITHUB, ["github.com"]],
-  [STATEMENT_TYPE.REDDIT, ["reddit.com", "redd.it"]],
-  [STATEMENT_TYPE.WEIBO, ["weibo.com", "weibo.cn"]],
-  [STATEMENT_TYPE.SUBSTACK, ["substack.com"]],
-  [STATEMENT_TYPE.MEDIUM, ["medium.com"]],
-  [STATEMENT_TYPE.MIRROR_XYZ, ["mirror.xyz"]],
-  [STATEMENT_TYPE.YOUTUBE, ["youtube.com", "youtu.be"]],
-  [STATEMENT_TYPE.LINKTREE, ["linktr.ee"]],
-  [STATEMENT_TYPE.DISCORD, ["discord.com", "discord.gg", "discordapp.com"]],
-  [STATEMENT_TYPE.TELEGRAM, ["t.me", "telegram.me", "telegram.org"]],
-  [STATEMENT_TYPE.WECHAT, ["wechat.com", "weixin.qq.com"]],
-];
+// Keep the statement platforms and add aliases supported by the header.
+const HEADER_SOCIAL_HOSTS = [
+  ...SOCIAL_HOSTS,
+  ["fb.com", STATEMENT_TYPE.FACEBOOK],
+  ["reddit.com", STATEMENT_TYPE.REDDIT],
+  ["redd.it", STATEMENT_TYPE.REDDIT],
+  ["weibo.com", STATEMENT_TYPE.WEIBO],
+  ["weibo.cn", STATEMENT_TYPE.WEIBO],
+  ["mirror.xyz", STATEMENT_TYPE.MIRROR_XYZ],
+  ["youtu.be", STATEMENT_TYPE.YOUTUBE],
+  ["discord.com", STATEMENT_TYPE.DISCORD],
+  ["discord.gg", STATEMENT_TYPE.DISCORD],
+  ["discordapp.com", STATEMENT_TYPE.DISCORD],
+  ["t.me", STATEMENT_TYPE.TELEGRAM],
+  ["telegram.me", STATEMENT_TYPE.TELEGRAM],
+  ["telegram.org", STATEMENT_TYPE.TELEGRAM],
+  ["wechat.com", STATEMENT_TYPE.WECHAT],
+  ["weixin.qq.com", STATEMENT_TYPE.WECHAT],
+] as const;
 
-function websiteIconType(hostname: string): STATEMENT_TYPE {
+function websiteIconType(url: URL): string {
+  if (url.username || url.password || url.port) return STATEMENT_TYPE.WEBSITE;
   return (
-    SOCIAL_DOMAINS.find(([, domains]) =>
-      domains.some((domain) => matchesDomainOrSubdomain(hostname, domain))
-    )?.[0] ?? STATEMENT_TYPE.WEBSITE
+    HEADER_SOCIAL_HOSTS.find(([host]) =>
+      matchesDomainOrSubdomain(url.hostname, host)
+    )?.[1] ?? STATEMENT_TYPE.WEBSITE
   );
 }
 
@@ -72,7 +74,7 @@ function websiteLink(value: string) {
   return {
     href: url.href,
     label: shortLabel(url.host + path),
-    icon: websiteIconType(url.hostname),
+    icon: websiteIconType(url),
   };
 }
 

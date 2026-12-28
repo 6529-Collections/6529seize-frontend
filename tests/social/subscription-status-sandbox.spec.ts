@@ -363,17 +363,23 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
         avatar.boundingBox(),
         shortcut.boundingBox(),
         preferences.boundingBox(),
-        shortcut.getByText("Subscriptions", { exact: true }).boundingBox(),
+        shortcut
+          .getByText("Subscriptions", { exact: true })
+          .evaluate((element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            return range.getBoundingClientRect().right;
+          }),
+        // A narrow desktop sidebar can leave room for only the first word.
         shortcut
           .getByText("Running low · Top up", { exact: true })
-          .boundingBox(),
+          .evaluate((element) => element.getClientRects()[0]?.left),
       ]);
-      if (!picture || !button || !settings || !title || !action) {
+      if (!picture || !button || !settings || action === undefined) {
         throw new Error("Missing owner header controls");
       }
-      expect(action.x - title.x - title.width).toBeCloseTo(12, 1);
-      expect(action.y).toBeCloseTo(title.y, 1);
-      expect(button.height).toBeGreaterThanOrEqual(44);
+      expect(action - title).toBeCloseTo(12, 1);
+      expect(button.height).toBe(44);
       expect(button.x + button.width).toBeLessThanOrEqual(width - 16);
       if (width < 640) {
         expect(settings.y + settings.height).toBeLessThan(picture.y);

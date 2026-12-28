@@ -287,6 +287,7 @@ function SubscriptionButton({
   const id = buildTooltipId("profile-subscriptions", useId());
   const touch = useIsTouchDevice();
   const Icon = BUTTON_ICONS[status];
+  const title = t(locale, SUBSCRIPTIONS_TITLE_KEY);
   return (
     <>
       <ButtonLink
@@ -294,6 +295,7 @@ function SubscriptionButton({
         onNavigate={(event) => navigateToSubscriptionSection(event, href)}
         variant="tertiary"
         size={null}
+        aria-label={`${title} ${label}`}
         aria-description={secondaryLine}
         {...(touch ? {} : { "data-tooltip-id": id })}
         className={clsx(
@@ -307,18 +309,11 @@ function SubscriptionButton({
           className={clsx("tw-size-4 tw-shrink-0", BUTTON_TONE[tone])}
           aria-hidden="true"
         />
-        <span className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-3 tw-whitespace-normal tw-text-start [overflow-wrap:anywhere]">
-          <span className="tw-max-w-[12em] tw-shrink-0">
-            {t(locale, SUBSCRIPTIONS_TITLE_KEY)}
+        <span className="tw-min-w-0 tw-items-center tw-whitespace-normal tw-text-balance tw-text-start [overflow-wrap:anywhere] @[16rem]/profile:tw-flex sm:tw-flex">
+          <span className="tw-relative tw-max-w-[12em] tw-shrink-0 tw-pe-3 after:tw-absolute after:tw-inset-y-0.5 after:tw-end-1.5 after:tw-w-px after:tw-bg-iron-600 after:tw-content-['']">
+            {title}
           </span>
-          <span
-            className={clsx(
-              "tw-relative tw-min-w-0 tw-text-balance before:tw-absolute before:tw-inset-y-0.5 before:-tw-start-1.5 before:tw-w-px before:tw-bg-iron-600 before:tw-content-['']",
-              BUTTON_TONE[tone]
-            )}
-          >
-            {label}
-          </span>
+          <span className={clsx("tw-min-w-0", BUTTON_TONE[tone])}>{label}</span>
         </span>
       </ButtonLink>
       {!touch && (

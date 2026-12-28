@@ -5,6 +5,11 @@ import { render, screen } from "@testing-library/react";
 
 it.each([
   ["x.com", STATEMENT_TYPE.X],
+  ["threads.net", "THREADS"],
+  ["www.threads.com", "THREADS"],
+  ["threads.net.example.org", STATEMENT_TYPE.WEBSITE],
+  ["example.org@x.com", STATEMENT_TYPE.WEBSITE],
+  ["x.com:3000", STATEMENT_TYPE.WEBSITE],
   ["mobile.Twitter.com", STATEMENT_TYPE.X],
   ["www.facebook.com", STATEMENT_TYPE.FACEBOOK],
   ["linkedin.com", STATEMENT_TYPE.LINKED_IN],
