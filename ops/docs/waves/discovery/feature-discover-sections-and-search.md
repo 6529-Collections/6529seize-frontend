@@ -16,9 +16,11 @@ Below 640px, each row shows the Wave cover, name, voting status and one line
 of its description. Score, Hot and the full REP total appear below the
 description when available.
 
-At 640px and above, each card shows the cover on the left, a single-line
-title and one line of description. Score, Hot and REP wrap below the
-description as needed. The card border brightens on hover.
+At 640px and above, the grid shows two cards per row. It fits three when
+the grid has at least 1,088px of space after navigation and padding.
+Each card shows the cover on the left, a single-line title and one line of
+description. Score, Hot and REP wrap below the description as needed. The
+card border brightens on hover.
 
 Approval waves show the number of submissions open for voting. A muted zero
 means there are no open submissions. Other waves show the earlier of the next

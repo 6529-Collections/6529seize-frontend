@@ -48,11 +48,18 @@ jest.mock("@/components/mobile-wrapper-dialog/MobileWrapperDialog", () => ({
     ) : null,
 }));
 
-const main = { id: "main", picture: PROD_MEDIA_ORIGIN + "/waves/main.jpg" };
+const main = {
+  id: "main",
+  picture: PROD_MEDIA_ORIGIN + "/waves/main.jpg",
+  isPrivate: false,
+  isDirectMessage: false,
+};
 const cover = <span>Wave cover</span>;
 const settings = { isLoaded: true, seizeSettings: { memes_wave_id: main.id } };
 const winner = {
   waveId: main.id,
+  hasLoadedDecisions: true,
+  nextDecisionTime: null,
   nextMintTitle: "Original artwork",
   nextMint: {
     author: { handle: "Artist" },
@@ -67,8 +74,101 @@ const winner = {
 };
 
 beforeEach(() => {
+  sessionStorage.clear();
   mockNextMint.mockReset().mockReturnValue(winner);
   mockSettings.mockReset().mockReturnValue(settings);
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  sessionStorage.clear();
+});
+
+function showWinner(wave = main) {
+  const view = render(<MainStageArtwork wave={wave} fallback={cover} />);
+  fireEvent.load(screen.getByRole("presentation"));
+  view.unmount();
+  mockNextMint.mockReturnValue({
+    waveId: main.id,
+    hasLoadedDecisions: false,
+    nextMint: null,
+  });
+}
+
+const grid = <MainStageArtwork wave={main} fallback={cover} cacheOnly />;
+
+it("restores a loaded public winner and credits on desktop without fetching", () => {
+  showWinner();
+  render(grid);
+  expect(mockNextMint).toHaveBeenLastCalledWith({ enabled: false });
+  expect(screen.queryByText("Wave cover")).not.toBeInTheDocument();
+  const image = screen.getByRole("presentation");
+  expect(image).toHaveAttribute("src", expect.stringContaining("art.png"));
+  fireEvent.load(image);
+  fireEvent.click(screen.getByRole("button", { name: "Open preview image" }));
+  expect(
+    screen.getByRole("dialog", { name: winner.nextMintTitle })
+  ).toHaveTextContent("Artist");
+});
+
+it("does not extend the saved preview on reload or past the next decision", () => {
+  const now = Date.now();
+  const clock = jest.spyOn(Date, "now").mockReturnValue(now);
+  mockNextMint.mockReturnValue({ ...winner, nextDecisionTime: now + 60_000 });
+  showWinner();
+  clock.mockReturnValue(now + 30_000);
+  const view = render(grid);
+  fireEvent.load(screen.getByRole("presentation"));
+  view.unmount();
+  clock.mockReturnValue(now + 60_000);
+  render(grid);
+  expect(screen.getByText("Wave cover")).toBeInTheDocument();
+});
+
+it("expires the preview even when no decision is scheduled", () => {
+  const now = Date.now();
+  jest.spyOn(Date, "now").mockReturnValue(now);
+  showWinner();
+  jest.mocked(Date.now).mockReturnValue(now + 15 * 60_000);
+  render(grid);
+  expect(screen.getByText("Wave cover")).toBeInTheDocument();
+});
+
+it.each([{ isPrivate: true }, { isDirectMessage: true }])(
+  "never saves a restricted Wave (%#)",
+  (flags) => {
+    showWinner({ ...main, ...flags });
+    render(grid);
+    expect(screen.getByText("Wave cover")).toBeInTheDocument();
+  }
+);
+
+it("discards a saved winner when the new result is empty", () => {
+  showWinner();
+  mockNextMint.mockReturnValueOnce({ ...winner, nextMint: null });
+  const view = render(grid);
+  expect(screen.getByText("Wave cover")).toBeInTheDocument();
+  view.unmount();
+  render(grid);
+  expect(screen.getByText("Wave cover")).toBeInTheDocument();
+});
+
+it("discards a broken image instead of retrying it on every refresh", () => {
+  showWinner();
+  const view = render(grid);
+  fireEvent.error(screen.getByRole("presentation"));
+  view.unmount();
+  render(grid);
+  expect(screen.getByText("Wave cover")).toBeInTheDocument();
+});
+
+it("works when tab storage is unavailable", () => {
+  jest.spyOn(window, "sessionStorage", "get").mockImplementation(() => {
+    throw new Error("storage disabled");
+  });
+  showWinner();
+  render(grid);
+  expect(screen.getByText("Wave cover")).toBeInTheDocument();
 });
 
 it("shows only cached artwork in the grid and uses the cover on a cache miss", () => {

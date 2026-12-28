@@ -5,16 +5,25 @@ import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { SCALABLE_IMAGE_PREFIXES } from "@/helpers/image-resize-cdn";
 import { getDropPreviewImageUrl } from "@/helpers/waves/drop.helpers";
 import { useNextMintDrop } from "@/hooks/useNextMintDrop";
+import type { ApiDropV2View } from "@/services/api/drop-v2-view.types";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useSeizeSettings } from "@/contexts/SeizeSettingsContext";
 import type { SidebarWave } from "@/types/waves.types";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
-import { useState, useId, type ReactNode } from "react";
+import { useEffect, useState, useId, type ReactNode } from "react";
+import {
+  readMainStagePreview,
+  saveMainStagePreview,
+  type MainStagePreview,
+} from "./mainStagePreview";
 
 type ArtworkProps = {
-  readonly wave: Pick<SidebarWave, "id" | "picture">;
+  readonly wave: Pick<
+    SidebarWave,
+    "id" | "picture" | "isPrivate" | "isDirectMessage"
+  >;
   readonly fallback: ReactNode;
   readonly cacheOnly?: boolean;
 };
@@ -35,26 +44,66 @@ export function MainStageArtwork({
     ) : (
       fallback
     );
-  return <NextMintArtwork wave={wave} fallback={cover} cacheOnly={cacheOnly} />;
+  return (
+    <NextMintArtwork
+      key={wave.id}
+      wave={wave}
+      fallback={cover}
+      cacheOnly={cacheOnly}
+    />
+  );
 }
 
-function NextMintArtwork({ wave, fallback, cacheOnly }: ArtworkProps) {
-  const { nextMint, nextMintTitle, waveId, isError, isLoading } =
-    useNextMintDrop({ enabled: !cacheOnly });
-  const locale = useBrowserLocale();
-  if (isLoading && !cacheOnly) return null;
-  if (isError || !nextMint || wave.id !== waveId) return fallback;
+function getWinnerSrc(nextMint: ApiDropV2View | null) {
+  if (!nextMint) return null;
   const media = nextMint.parts[0]?.media[0];
   const url = media?.mime_type.startsWith("image/")
     ? media.url
     : getDropPreviewImageUrl(nextMint.metadata);
   if (!url || !SCALABLE_IMAGE_PREFIXES.some((prefix) => url.startsWith(prefix)))
-    return fallback;
-  const src = getScaledImageUri(url, ImageScale.AUTOx600);
+    return null;
+  return getScaledImageUri(url, ImageScale.AUTOx600);
+}
+
+function NextMintArtwork({ wave, fallback, cacheOnly }: ArtworkProps) {
+  const {
+    nextMint,
+    nextMintTitle,
+    waveId,
+    isError,
+    isLoading,
+    hasLoadedDecisions,
+    nextDecisionTime,
+  } = useNextMintDrop({ enabled: !cacheOnly });
+  const isPublic = wave.isPrivate === false && wave.isDirectMessage === false;
+  const canRestore = cacheOnly && isPublic && !hasLoadedDecisions && !nextMint;
+  const [saved] = useState(() =>
+    canRestore ? readMainStagePreview(wave.id) : null
+  );
+  const src = getWinnerSrc(nextMint);
+  const unavailable =
+    isError || waveId !== wave.id || (hasLoadedDecisions && !src);
+  useEffect(() => {
+    if (unavailable || !isPublic) saveMainStagePreview(null);
+  }, [unavailable, isPublic]);
+
+  if (isLoading) return null;
+  if (unavailable) return fallback;
+  let preview = canRestore ? saved : null;
+  if (src && nextMint) {
+    preview = {
+      src,
+      title: nextMintTitle,
+      artist: nextMint.author.handle ?? null,
+    };
+  }
+  if (!preview) return fallback;
   return (
     <WinnerImage
-      key={src}
-      src={src}
+      key={preview.src}
+      preview={preview}
+      publicWaveId={src && isPublic ? wave.id : null}
+      nextDecisionTime={nextDecisionTime}
       sizes={
         cacheOnly
           ? "(min-width: 1280px) 380px, (min-width: 768px) 50vw, 100vw"
@@ -62,32 +111,31 @@ function NextMintArtwork({ wave, fallback, cacheOnly }: ArtworkProps) {
       }
       cover={wave.picture}
       fallback={fallback}
-      title={
-        nextMintTitle?.trim()
-          ? nextMintTitle
-          : t(locale, "home.nextMint.untitled")
-      }
-      artist={nextMint.author.handle ?? t(locale, "home.nextMint.anonymous")}
     />
   );
 }
 
 function WinnerImage({
-  src,
+  preview,
+  publicWaveId,
+  nextDecisionTime,
   sizes,
   cover,
   fallback,
-  title,
-  artist,
 }: {
-  readonly src: string;
+  readonly preview: MainStagePreview;
+  readonly publicWaveId: string | null;
+  readonly nextDecisionTime: number | null;
   readonly sizes: string;
   readonly cover: string | null;
   readonly fallback: ReactNode;
-  readonly title: string;
-  readonly artist: string;
 }) {
   const locale = useBrowserLocale();
+  const { src, title: rawTitle, artist: handle } = preview;
+  const title = rawTitle?.trim()
+    ? rawTitle
+    : t(locale, "home.nextMint.untitled");
+  const artist = handle ?? t(locale, "home.nextMint.anonymous");
   const titleId = useId();
   const [status, setStatus] = useState<"loading" | "ready" | "failed">(
     "loading"
@@ -103,8 +151,20 @@ function WinnerImage({
         alt=""
         sizes={sizes}
         className="tw-object-cover"
-        onLoad={() => setStatus("ready")}
-        onError={() => setStatus("failed")}
+        onLoad={() => {
+          if (publicWaveId) {
+            saveMainStagePreview({
+              ...preview,
+              wave: publicWaveId,
+              nextDecisionTime,
+            });
+          }
+          setStatus("ready");
+        }}
+        onError={() => {
+          saveMainStagePreview(null);
+          setStatus("failed");
+        }}
       />
       {status === "ready" && (
         <>

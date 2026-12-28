@@ -23,7 +23,7 @@ export function ActiveWaveVotes({
   const count = pages?.[0]?.count;
   return (
     <section
-      className="tw-px-4 tw-pb-6 tw-pt-[3px] max-sm:tw-flex max-sm:tw-flex-col sm:tw-pt-4 md:tw-px-6 lg:tw-px-8"
+      className="tw-px-4 tw-pb-6 tw-pt-[3px] tw-@container/vote-grid max-sm:tw-flex max-sm:tw-flex-col sm:tw-pt-4 md:tw-px-6 lg:tw-px-8"
       aria-label={t(locale, "waves.discovery.activeVotes")}
       aria-busy={loading}
     >

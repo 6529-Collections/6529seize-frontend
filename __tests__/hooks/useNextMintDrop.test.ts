@@ -83,6 +83,7 @@ it("reads cached artwork without requesting Wave details or decisions", () => {
   });
   expect(waveMock).toHaveBeenLastCalledWith("main-stage", { enabled: false });
   expect(fetchDecisionsMock).not.toHaveBeenCalled();
+  expect(result.current.hasLoadedDecisions).toBe(false);
   expect(result.current.nextMint).toBeNull();
   expect(result.current.isLoading).toBe(false);
 });

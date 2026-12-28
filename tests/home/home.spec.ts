@@ -1030,6 +1030,102 @@ test("Discover controls fade offscreen options and hide the scrollbar @smoke @me
   await controls.screenshot({ path: testInfo.outputPath("controls-wide.png") });
 });
 
+test("Discover keeps winning artwork on desktop refresh without requesting a winner @smoke @medium @large", async ({
+  page,
+}) => {
+  await installComingUpFixture(page);
+  const wave = {
+    ...comingUpWave,
+    is_private: false,
+    is_dm_wave: false,
+    pfp: loadingTestArtwork.image,
+    description_drop: { contents: "Main Stage", media: [] },
+    last_drop_time: 0,
+    total_drops_count: 2,
+  };
+  const drop = {
+    ...comingUpLeaderboard.drops[0],
+    title: "Winning artwork",
+    wave: comingUpWave,
+    media: [
+      {
+        mime_type: "image/png",
+        url: "https://d3lqz0a4bldqgf.cloudfront.net/drops/discover/winner.png",
+      },
+    ],
+    metadata: [],
+  };
+  let waveRequests = 0;
+  let decisions = 0;
+  await page.route("**/v1/status*", (route) =>
+    route.fulfill({ json: { ready: false } })
+  );
+  await page.route("**/api/v2/waves?*", (route) =>
+    route.fulfill({ json: { data: [wave], page: 1, count: 1, next: false } })
+  );
+  await page.route(`**/api/waves/${wave.id}`, (route) => {
+    waveRequests++;
+    const scope = { group: null };
+    return route.fulfill({
+      json: {
+        ...wave,
+        author: drop.author,
+        visibility: { scope },
+        participation: { scope },
+        voting: { scope },
+        chat: { scope },
+        wave: { admin_group: scope, next_decision_time: null },
+      },
+    });
+  });
+  await page.route("**/api/v2/waves/*/decisions?*", (route) => {
+    decisions++;
+    const winners = [{ place: 1, awards: [], drop }];
+    return route.fulfill({
+      json: {
+        data: [{ decision_time: 1, winners }],
+        page: 1,
+        count: 1,
+        next: false,
+      },
+    });
+  });
+  await page.route("**/_next/image?*", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="blue"/></svg>',
+    })
+  );
+  const panel = page.getByRole("tabpanel");
+  const preview = panel.getByRole("button", { name: "Open preview image" });
+  const desktopLink = panel.getByRole("link", { name: /^View wave / });
+  await page.setViewportSize({ width: 1060, height: 900 });
+  await page.goto("/discover", { waitUntil: "domcontentloaded" });
+  await waitForRouteReady(page, { readySelector: '[role="tabpanel"]' });
+  await expect(desktopLink).toHaveAttribute("href", "/waves/" + wave.id);
+  await expect(preview).not.toBeAttached();
+  expect([waveRequests, decisions]).toEqual([0, 0]);
+
+  await page.setViewportSize({ width: 390, height: 900 });
+  await expect(preview).toHaveAccessibleDescription(drop.title);
+  expect([waveRequests, decisions]).toEqual([1, 1]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(desktopLink).toBeVisible();
+  await expect(preview).toHaveAccessibleDescription(drop.title);
+  await preview.click();
+  const dialog = page.getByRole("dialog", { name: drop.title });
+  await expect(dialog.getByText("coming-up-artist")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeFocused();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await waitForRouteReady(page, { readySelector: '[role="tabpanel"]' });
+  await expect(desktopLink).toHaveAttribute("href", "/waves/" + wave.id);
+  await expect(preview).toHaveAccessibleDescription(drop.title);
+  await preview.click();
+  await expect(dialog.getByText("coming-up-artist")).toBeVisible();
+  expect([waveRequests, decisions]).toEqual([1, 1]);
+});
+
 test("Active Votes shows the open wave count and every metric at responsive widths @smoke @medium @large", async ({
   page,
 }, testInfo) => {
@@ -1094,7 +1190,7 @@ test("Active Votes shows the open wave count and every metric at responsive widt
     "Explore ongoing TDH votes. Voting eligibility depends on each wave’s rules.",
     { exact: true }
   );
-  for (const width of [320, 390, 639, 640, 768, 1024, 1280, 1440]) {
+  for (const width of [320, 390, 639, 640, 768, 1024, 1060, 1280, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await expectNoHorizontalOverflow(page);
     await expect(countHeading).toBeVisible();
@@ -1118,6 +1214,16 @@ test("Active Votes shows the open wave count and every metric at responsive widt
       "width",
       width < 640 ? thumbnailWidth : "96px"
     );
+    if (width >= 1024) {
+      await expect
+        .poll(() =>
+          cards.evaluateAll((elements) => {
+            const tops = elements.map((el) => el.getBoundingClientRect().top);
+            return tops.filter((top) => top === tops[0]).length;
+          })
+        )
+        .toBe(width >= 1280 ? 3 : 2);
+    }
 
     for (const card of await cards.all()) {
       await expect(
