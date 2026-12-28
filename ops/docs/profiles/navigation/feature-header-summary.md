@@ -166,8 +166,9 @@ also offers a direct shortcut to add or edit an optional About statement.
   Share page, and the usual Back or account-menu control. There is no separate
   profile Back overlay.
 - On the web and Android, your **Subscriptions** button shows your status
-  or next action beside the title. The iOS app hides the button and the
-  Subscriptions tab.
+  or next action beside the title. If the two don't fit side by side,
+  the status or action starts on the next line. The iOS app hides the
+  button and the Subscriptions tab.
   **Covered** means your subscription is funded. Select
   anywhere on the button, including the checkmark, to go to the subscription
   overview. It shows the last funded Meme and its date when available.

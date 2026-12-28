@@ -80,8 +80,10 @@ type SubscriptionStatusLayout = "card" | "button";
 const BUTTON_SIZE = `${PROFILE_HEADER_ROW_ACTION_CLASS} tw-min-w-0 tw-max-w-full tw-rounded-lg tw-px-2 tw-py-1 tw-text-xs tw-font-semibold tw-col-start-1 tw-row-start-1 max-sm:tw-min-h-11 sm:tw-py-px sm:tw-leading-[15px] lg:tw-px-3`;
 const BUTTON_SPACE_CLASS = `${BUTTON_SIZE} tw-w-[12.5rem] tw-border tw-border-solid tw-border-transparent`;
 
+// Wrap the status as a unit. The divider sits in the column gap, outside the
+// visible area when the status starts its own line.
 const BUTTON_TEXT =
-  "tw-min-w-0 tw-whitespace-normal tw-text-start sm:tw-text-balance [overflow-wrap:anywhere]";
+  "tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-3 tw-overflow-x-clip tw-whitespace-normal tw-text-start [overflow-wrap:anywhere]";
 const COVERAGE_STATES = Object.values(ApiSubscriptionCoverageStatus);
 
 function isUrgentTopUp(status: ApiSubscriptionCoverageStatus) {
@@ -123,13 +125,16 @@ function SubscriptionButtonSlot({
         )}
       >
         <span className="tw-size-4 tw-shrink-0" />
-        <span className={clsx(BUTTON_TEXT, "tw-grid tw-grid-cols-1")}>
+        <span className="tw-grid tw-min-w-0 tw-grid-cols-1">
           {COVERAGE_STATES.map((state) => (
             <span
               key={state}
               data-title={title}
               data-label={buttonLabel(locale, state)}
-              className="tw-col-start-1 tw-row-start-1 before:tw-static before:tw-inline-block before:tw-max-w-full before:tw-pe-3 before:tw-content-[attr(data-title)] after:tw-static after:tw-content-[attr(data-label)]"
+              className={clsx(
+                BUTTON_TEXT,
+                "tw-col-start-1 tw-row-start-1 before:tw-static before:tw-content-[attr(data-title)] after:tw-static after:tw-content-[attr(data-label)]"
+              )}
             />
           ))}
         </span>
@@ -379,10 +384,15 @@ function SubscriptionButton({
             aria-hidden="true"
           />
           <span className={BUTTON_TEXT}>
-            <span className="tw-relative tw-inline-block tw-max-w-full tw-pe-3 after:tw-absolute after:tw-inset-y-0.5 after:tw-end-1.5 after:tw-w-px after:tw-bg-iron-600 after:tw-content-['']">
-              {title}
+            <span>{title}</span>
+            <span
+              className={clsx(
+                BUTTON_TONE[tone],
+                "tw-relative before:tw-absolute before:tw-inset-y-0.5 before:-tw-start-1.5 before:tw-w-px before:tw-bg-iron-600 before:tw-content-['']"
+              )}
+            >
+              {label}
             </span>
-            <span className={BUTTON_TONE[tone]}>{label}</span>
           </span>
         </ButtonLink>
       </SubscriptionButtonSlot>

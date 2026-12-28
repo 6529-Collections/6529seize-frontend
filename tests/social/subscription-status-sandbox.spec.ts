@@ -374,22 +374,23 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
         avatar.boundingBox(),
         shortcut.boundingBox(),
         preferences.boundingBox(),
-        shortcut
-          .getByText("Subscriptions", { exact: true })
-          .evaluate((element) => {
-            const range = document.createRange();
-            range.selectNodeContents(element);
-            return range.getBoundingClientRect().right;
-          }),
-        // A narrow desktop sidebar can leave room for only the first word.
+        shortcut.getByText("Subscriptions", { exact: true }).boundingBox(),
         shortcut
           .getByText("Running low · Top up", { exact: true })
-          .evaluate((element) => element.getClientRects()[0]?.left),
+          .boundingBox(),
       ]);
-      if (!picture || !button || !settings || action === undefined) {
+      if (!picture || !button || !settings || !title || !action) {
         throw new Error("Missing owner header controls");
       }
-      expect(action - title).toBeCloseTo(12, 1);
+      // The desktop sidebar leaves room for the action only below the title.
+      expect(action.height).toBeCloseTo(title.height, 1);
+      if (width === 320 && !coarsePointer) {
+        expect(action.x).toBeCloseTo(title.x, 1);
+        expect(action.y).toBeCloseTo(title.y + title.height, 1);
+      } else {
+        expect(action.y).toBeCloseTo(title.y, 1);
+        expect(action.x - title.x - title.width).toBeCloseTo(12, 1);
+      }
       // Allow fractional pixels above the compact target, never below the minimum.
       const targetHeight = width < 640 || coarsePointer ? 44 : 36;
       expect(button.height).toBeGreaterThanOrEqual(targetHeight);
