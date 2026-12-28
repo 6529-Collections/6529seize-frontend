@@ -150,6 +150,10 @@ function readTweetMarkup(html: string) {
   for (let entry = pending.pop(); entry; entry = pending.pop()) {
     const { node, scope } = entry;
     if (defaultTreeAdapter.isElementNode(node) && node.tagName !== "br") {
+      // A nested post cannot supply the outer post's attachment or timestamp.
+      if (scope.inQuote && node.tagName === "blockquote") {
+        continue;
+      }
       const childScope = enterElement(node, scope, links);
       firstParagraph ??= childScope.paragraph;
       enqueueChildren(node, childScope, pending);
