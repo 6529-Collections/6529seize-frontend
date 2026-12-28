@@ -1,4 +1,5 @@
 import {
+  pendingRatingToast,
   chainErrorMessage,
   chainFailureText,
   chainRatingFailureText,
@@ -415,4 +416,25 @@ it("tells a profile page's rater, before any prompt, that the identity can't pay
   ).toBe(
     "Nothing changed. Your identity doesn't have enough $fake6529 for this rating's fee. Open Wallets on your identity page and choose Get $fake6529."
   );
+});
+
+it("separates pending ratings from actual failures", () => {
+  expect(
+    pendingRatingToast(
+      L,
+      new ChainOperationError("timeout", "x", "RATING_PENDING")
+    )?.description
+  ).toContain("Another change");
+  for (const reason of ["NOT_IN_BLOCK", "UNCONFIRMED"]) {
+    expect(
+      pendingRatingToast(L, new ChainOperationError("timeout", "x", reason))
+        ?.type
+    ).toBe("info");
+  }
+  expect(
+    pendingRatingToast(
+      L,
+      new ChainOperationError("failed", "x", "STALE_VERSION")
+    )
+  ).toBeNull();
 });

@@ -560,10 +560,11 @@ export async function submitAndAwait(
   signatures: readonly ChainSignatureEntry[],
   signal?: AbortSignal,
   until: ChainWait = "final",
-  onSubmitted?: (accepted: boolean) => void,
+  onSubmitted?: (accepted: boolean, unanswered?: boolean) => void,
   beforeSubmit?: () => undefined
 ): Promise<ChainTxStatus> {
   let answered = false;
+  let unanswered = false;
   try {
     await submitSigned(draft, signatures, signal, beforeSubmit);
     answered = true;
@@ -573,8 +574,10 @@ export async function submitAndAwait(
         ? new ChainNonceGoneError(draft)
         : error;
     }
+    unanswered = true;
   } finally {
-    onSubmitted?.(answered);
+    if (unanswered) onSubmitted?.(false, true);
+    else onSubmitted?.(answered);
   }
   if (answered) {
     return withDraft(draft, () =>

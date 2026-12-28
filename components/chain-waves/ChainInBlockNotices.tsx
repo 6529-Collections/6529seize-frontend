@@ -1,5 +1,6 @@
 "use client";
 
+import { CHAIN_RATING_ALLOWANCE_KEY } from "@/components/chain-identity/useChainRatingAllowance";
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/Auth";
@@ -93,6 +94,11 @@ export default function ChainInBlockNotices() {
         return;
       }
       stop = subscribeInBlock((record, previous, local, wasRefused) => {
+        if (record.scope?.startsWith("rating:")) {
+          void queryClient.invalidateQueries({
+            queryKey: CHAIN_RATING_ALLOWANCE_KEY,
+          });
+        }
         // Another identity's write, signed in this browser before a
         // switch, isn't the viewer's to hear about.
         if (
@@ -118,6 +124,6 @@ export default function ChainInBlockNotices() {
       closed = true;
       stop?.();
     };
-  }, []);
+  }, [queryClient]);
   return null;
 }
