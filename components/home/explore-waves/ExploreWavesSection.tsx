@@ -18,6 +18,8 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import type { SidebarWave } from "@/types/waves.types";
 import { useRef, type ReactNode } from "react";
+import { DISCOVER_GRID_CLASSES } from "./discoverGridClasses";
+import { DiscoverActivityClock } from "./DiscoverActivity";
 import { ExploreWaveCard } from "./ExploreWaveCard";
 import { ExploreWaveCardSkeleton } from "./ExploreWaveCardSkeleton";
 import {
@@ -187,10 +189,10 @@ export function ExploreWavesSection({
       ? "tw-block md:tw-gap-4"
       : "tw-flex tw-flex-col tw-items-start tw-gap-3 md:tw-gap-6";
   const headerClassName = hasHeaderAdditions
-    ? "tw-mb-5 tw-flex tw-flex-col tw-items-start tw-gap-4 md:tw-mb-8"
+    ? "tw-mb-4 tw-flex tw-min-h-[46px] tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-10 tw-gap-y-2 tw-@container/discovery-controls"
     : `tw-relative ${headerSpacingClassName} ${headerLayout} md:tw-flex md:tw-flex-row md:tw-items-end md:tw-justify-between`;
   const titleClassName =
-    headingVariant === "page"
+    headingVariant === "page" && !hasHeaderAdditions
       ? "tw-w-full tw-min-w-0 tw-text-left"
       : "tw-min-w-0 tw-text-left";
 
@@ -233,8 +235,14 @@ export function ExploreWavesSection({
   } else if (renderMobileResults) {
     content = renderMobileResults(waves ?? []);
   } else {
-    content = (
-      <div className="tw-grid tw-grid-cols-1 tw-gap-x-3 tw-gap-y-4 sm:tw-grid-cols-2 sm:tw-gap-6 lg:tw-grid-cols-3">
+    const grid = (
+      <div
+        className={
+          headingVariant === "page"
+            ? DISCOVER_GRID_CLASSES
+            : "tw-grid tw-grid-cols-1 tw-gap-x-3 tw-gap-y-4 sm:tw-grid-cols-2 sm:tw-gap-6 lg:tw-grid-cols-3"
+        }
+      >
         {isLoading
           ? Array.from({ length: limit }).map((_, index) => (
               <div key={`skeleton-${index}`} className="tw-h-full tw-w-full">
@@ -244,10 +252,11 @@ export function ExploreWavesSection({
                 />
               </div>
             ))
-          : waves?.map((wave) => (
+          : waves?.map((wave, index) => (
               <div key={wave.id} className="tw-h-full tw-w-full">
                 <ExploreWaveCard
                   wave={wave}
+                  firstRecommendation={headingVariant === "page" && index === 0}
                   horizontalOnMobile={headingVariant === "default"}
                   artworkOverlay={headingVariant === "page"}
                   subtleHover
@@ -256,6 +265,12 @@ export function ExploreWavesSection({
             ))}
       </div>
     );
+    content =
+      headingVariant === "page" && waves && waves.length > 0 ? (
+        <DiscoverActivityClock waves={waves}>{grid}</DiscoverActivityClock>
+      ) : (
+        grid
+      );
   }
 
   return (
@@ -280,8 +295,16 @@ export function ExploreWavesSection({
           <div className={headerClassName}>
             <div className={titleClassName}>
               {headingVariant === "page" ? (
-                <div className="tw-flex tw-min-w-0 tw-items-center tw-justify-between tw-gap-3 tw-@container/discovery-heading">
-                  <h1 className="tw-m-0 tw-min-w-0 tw-text-2xl tw-font-semibold tw-leading-8 tw-text-white">
+                <div
+                  className={
+                    hasHeaderAdditions
+                      ? undefined
+                      : "tw-flex tw-min-w-0 tw-items-center tw-justify-between tw-gap-3 tw-@container/discovery-heading"
+                  }
+                >
+                  <h1
+                    className={`tw-m-0 tw-min-w-0 tw-font-semibold tw-leading-8 tw-text-white ${hasHeaderAdditions ? "tw-text-[23px] tw-tracking-tight" : "tw-text-2xl"}`}
+                  >
                     {effectiveTitle}
                   </h1>
                   {headerActions}
@@ -327,7 +350,15 @@ export function ExploreWavesSection({
           </p>
         )}
 
-        <div ref={resultsRef} tabIndex={-1} className="focus:tw-outline-none">
+        <div
+          ref={resultsRef}
+          tabIndex={-1}
+          className={
+            headingVariant === "page" && !renderMobileResults
+              ? "tw-@container/discover-grid focus:tw-outline-none"
+              : "focus:tw-outline-none"
+          }
+        >
           {content}
         </div>
       </div>

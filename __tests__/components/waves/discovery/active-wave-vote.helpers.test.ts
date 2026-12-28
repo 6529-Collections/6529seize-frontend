@@ -1,4 +1,7 @@
-import { getActiveWaveVoteLabel } from "@/components/waves/discovery/active-wave-vote.helpers";
+import {
+  getActiveWaveVoteLabel,
+  getActiveWaveVoteStatus,
+} from "@/components/waves/discovery/active-wave-vote.helpers";
 import type { ApiActiveWaveVote } from "@/generated/models/ApiActiveWaveVote";
 import { LOCAL_DISPLAY_TIME_ZONE } from "@/lib/display-time-zone/displayTimeZone";
 import { mockDefaultTimeZone } from "../../../utils/timeZoneHydration";
@@ -12,6 +15,30 @@ const vote = (end: number | null, decision: number | null): ApiActiveWaveVote =>
     voting_ends_at: end,
     next_decision_at: decision,
   }) as ApiActiveWaveVote;
+
+describe("getActiveWaveVoteStatus", () => {
+  it.each([
+    [
+      { ...vote(DEADLINE, null), active_submission_count: 0 },
+      "submissions",
+      /^0 active submissions$/,
+    ],
+    [vote(DEADLINE, DEADLINE), "ends", /^Voting ends /],
+    [vote(DEADLINE + 1, DEADLINE), "decision", /^Next result /],
+    [vote(null, null), "open", /^Voting open$/],
+  ] as const)(
+    "pairs the status icon with the displayed label for %o",
+    (item, kind, label) => {
+      const status = getActiveWaveVoteStatus(
+        item,
+        "en-US",
+        LOCAL_DISPLAY_TIME_ZONE
+      );
+      expect(status.kind).toBe(kind);
+      expect(status.label).toMatch(label);
+    }
+  );
+});
 
 describe("getActiveWaveVoteLabel", () => {
   it.each([
