@@ -310,14 +310,13 @@ export function sendReservedAirdrop({
     if (!id) throw new Error(unavailable);
     refresh();
     const rejectUnsent = async () => {
-      // If the request fails, an operator can still explicitly release the
-      // reservation because the wallet never submitted it.
-      unsaved.delete(id);
       try {
         await send({ operation: Op.RejectAirdrop, lease_id: id });
-        forget(id);
+      } catch {
+        // The send never happened. Keep the original error and let the owner
+        // explicitly release the reservation if it still exists on the server.
       } finally {
-        releaseEvidenceLock(id);
+        forget(id);
       }
     };
     try {

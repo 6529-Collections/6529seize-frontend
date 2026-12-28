@@ -242,8 +242,9 @@ describe("releasing an unsigned reservation", () => {
       startRejection();
       return rejection;
     });
+    const walletError = Object.assign(new Error("Rejected"), { code: 4001 });
     const write = sendReservedAirdrop(first);
-    const outcome = expect(write).rejects.toThrow("release request failed");
+    const outcome = expect(write).rejects.toBe(walletError);
 
     try {
       expect(locks.isHeld(first.lockName)).toBe(true);
@@ -256,7 +257,7 @@ describe("releasing an unsigned reservation", () => {
       await sendReservedAirdrop(otherClaim);
       expect(otherClaim.write).toHaveBeenCalledTimes(1);
 
-      rejectWallet(Object.assign(new Error("Rejected"), { code: 4001 }));
+      rejectWallet(walletError);
       await rejectionStarted;
       // Give Web Locks a turn to release any lock whose callback already ended.
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -264,16 +265,49 @@ describe("releasing an unsigned reservation", () => {
       await expect(abandonReservedAirdrop(second)).rejects.toThrow("reserved");
     } finally {
       finishReserve({ lease_id: id, reservations: [] });
-      rejectWallet(Object.assign(new Error("Rejected"), { code: 4001 }));
+      rejectWallet(walletError);
       failRejection(new Error("release request failed"));
       await outcome;
     }
 
+    expect(localStorage.getItem("drop-forge:airdrop-prompt:" + id)).toBeNull();
+    expect(localStorage.getItem("drop-forge:airdrop:" + id)).toBeNull();
     await abandonReservedAirdrop(second);
     expect(second.send).toHaveBeenCalledWith({
       operation: Op.AbandonAirdrop,
       lease_id: id,
     });
+  });
+
+  it("preserves the evidence lock error if rejecting the unused reservation fails", async () => {
+    const locks = createFakeLocks();
+    installLocks(locks);
+    const request = setup();
+    const id = "unavailable-evidence-lock";
+    const lockError = new Error("Browser lock unavailable");
+    const requestLock = locks.request;
+    const lockRequest = jest
+      .spyOn(locks, "request")
+      .mockImplementationOnce(requestLock)
+      .mockRejectedValueOnce(lockError);
+    request.send
+      .mockResolvedValueOnce({ lease_id: id, reservations: [] })
+      .mockRejectedValueOnce(new Error("API unavailable"));
+
+    try {
+      await expect(sendReservedAirdrop(request)).rejects.toBe(lockError);
+      expect(request.write).not.toHaveBeenCalled();
+      expect(request.send).toHaveBeenLastCalledWith({
+        operation: Op.RejectAirdrop,
+        lease_id: id,
+      });
+      expect(
+        localStorage.getItem("drop-forge:airdrop-prompt:" + id)
+      ).toBeNull();
+      expect(localStorage.getItem("drop-forge:airdrop:" + id)).toBeNull();
+    } finally {
+      lockRequest.mockRestore();
+    }
   });
 
   it("allows explicit recovery when the tab closes before the safety marker is saved", async () => {
