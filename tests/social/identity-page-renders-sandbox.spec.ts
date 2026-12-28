@@ -1591,6 +1591,43 @@ for (const width of WIDTHS) {
   });
 }
 
+test("ID statement labels stay above their values as the card changes width", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const { checkPage } = await monitorProfilePage(page, "fixture");
+  await routeIdentityPageApi(page, baseURL);
+  await routeIdentityPageGateway(page, [], "fixture");
+  await hideNextDevOverlay(context);
+  await seedSignedOut(context);
+  await page.goto(`/${north.handle}`, { timeout: 180_000 });
+  await settle(page);
+
+  const website = page
+    .getByRole("link", { name: "Open Website", exact: true })
+    .filter({ hasText: /northlight\.example$/ });
+  const label = website.getByText("Website", { exact: true });
+  const value = website.getByText("northlight.example", { exact: true });
+  for (const width of [1440, 768, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    if (width < 1024) {
+      await page.getByRole("button", { name: "ID Statements" }).click();
+    }
+    await expect(label).toHaveCSS("font-size", "12px");
+    await expect(label).toHaveCSS("color", "rgb(147, 147, 159)");
+    await expect(value).toHaveCSS("font-size", "14px");
+    const labelBox = await label.boundingBox();
+    const valueBox = await value.boundingBox();
+    expect(labelBox).not.toBeNull();
+    expect(valueBox).not.toBeNull();
+    expect(labelBox!.x).toBeCloseTo(valueBox!.x, 0);
+    expect(labelBox!.y + labelBox!.height).toBeLessThanOrEqual(valueBox!.y);
+    await expectNoHorizontalOverflow(page);
+  }
+  checkPage();
+});
+
 test.describe("at 320", () => {
   test.use({
     viewport: { width: 320, height: 720 },

@@ -155,8 +155,8 @@ export function StatementRow({
       >
         <SocialStatementIcon statementType={presentation.platform} />
       </div>
-      <div className="tw-grid tw-min-w-0 tw-flex-1 tw-gap-0.5 [overflow-wrap:anywhere] @[28rem]/statements:tw-grid-cols-[6rem_minmax(0,1fr)] @[28rem]/statements:tw-items-center @[28rem]/statements:tw-gap-x-3">
-        <bdi className="tw-text-xs tw-font-medium tw-leading-4 tw-text-iron-400 @[28rem]/statements:tw-text-sm @[28rem]/statements:tw-font-semibold @[28rem]/statements:tw-text-iron-100">
+      <div className="tw-grid tw-min-w-0 tw-flex-1 tw-gap-0.5 [overflow-wrap:anywhere]">
+        <bdi className="tw-text-xs tw-font-medium tw-leading-4 tw-text-iron-400">
           {presentation.title}
         </bdi>
         <div

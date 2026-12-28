@@ -105,7 +105,7 @@ export default function UserPageIdentityStatements({
   const hasSite = isLoading || isError || matches.length > 0 || hasDistinct;
 
   return (
-    <div className="tw-min-w-0 tw-px-4 tw-pt-4 tw-@container/statements sm:tw-px-6 lg:tw-border-x-0 lg:tw-border-b-0 lg:tw-border-t lg:tw-border-solid lg:tw-border-white/10 lg:tw-pt-6">
+    <div className="tw-min-w-0 tw-px-4 tw-pt-4 sm:tw-px-6 lg:tw-border-x-0 lg:tw-border-b-0 lg:tw-border-t lg:tw-border-solid lg:tw-border-white/10 lg:tw-pt-6">
       <UserPageIdentityAddStatementsHeader
         profile={profile}
         headerAction={headerAction}
