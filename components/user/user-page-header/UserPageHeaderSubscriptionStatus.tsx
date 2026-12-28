@@ -37,7 +37,12 @@ import {
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import Link from "next/link";
-import { useId, type ComponentType, type SVGProps } from "react";
+import {
+  useId,
+  type ComponentType,
+  type ReactNode,
+  type SVGProps,
+} from "react";
 import ProfileHeaderTooltipContent from "./ProfileHeaderTooltipContent";
 import {
   USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
@@ -72,11 +77,62 @@ const SUBSCRIPTIONS_TITLE_KEY = "subscriptions.coverage.header.title";
 type SubscriptionStatusLayout = "card" | "button";
 
 const BUTTON_SIZE =
-  "tw-min-h-9 tw-min-w-0 tw-max-w-full tw-rounded-lg tw-px-2 tw-py-1 tw-text-xs tw-font-semibold max-sm:tw-col-span-full max-sm:tw-row-start-3 max-sm:tw-justify-self-start max-lg:tw-min-h-11 lg:tw-px-3 [@media(any-pointer:coarse)]:tw-min-h-11";
+  "tw-min-h-9 tw-min-w-0 tw-max-w-full tw-rounded-lg tw-px-2 tw-py-1 tw-text-xs tw-font-semibold tw-col-start-1 tw-row-start-1 max-lg:tw-min-h-11 lg:tw-px-3 [@media(any-pointer:coarse)]:tw-min-h-11";
 const BUTTON_SPACE_CLASS = `${BUTTON_SIZE} tw-w-[12.5rem] tw-border tw-border-solid tw-border-transparent`;
 
-function topUpLabel(status: string, action: string) {
-  return `${status}\u00a0· ${action}`;
+const BUTTON_TEXT =
+  "tw-min-w-0 tw-whitespace-normal tw-text-start [overflow-wrap:anywhere]";
+const COVERAGE_STATES = Object.values(ApiSubscriptionCoverageStatus);
+
+function buttonLabel(
+  locale: SupportedLocale,
+  status: ApiSubscriptionCoverageStatus
+) {
+  const { action, label } = getSubscriptionCoveragePresentation(locale, status);
+  if (
+    action === "manage" ||
+    status === ApiSubscriptionCoverageStatus.EarlyWarning
+  ) {
+    return label;
+  }
+  const next = getSubscriptionCoverageActionLabel(locale, action, true);
+  return action === "top_up" ? `${label}\u00a0· ${next}` : next;
+}
+
+// Measure all labels in the same grid cell. Only the height is shared with
+// the link, so a short status stays beside its title as coverage loads.
+function SubscriptionButtonSlot({
+  children,
+  locale,
+}: Readonly<{
+  children: ReactNode;
+  locale: SupportedLocale;
+}>) {
+  const title = t(locale, SUBSCRIPTIONS_TITLE_KEY);
+  return (
+    <div className="tw-grid tw-min-w-0 tw-grid-cols-1 tw-justify-items-start max-sm:tw-col-span-full max-sm:tw-row-start-3 sm:tw-justify-items-end lg:tw-contents">
+      <div
+        aria-hidden="true"
+        className={clsx(
+          BUTTON_SIZE,
+          "tw-invisible tw-flex tw-gap-x-1.5 tw-border tw-border-solid tw-border-transparent lg:tw-hidden"
+        )}
+      >
+        <span className="tw-size-4 tw-shrink-0" />
+        <span className={clsx(BUTTON_TEXT, "tw-grid tw-grid-cols-1")}>
+          {COVERAGE_STATES.map((state) => (
+            <span
+              key={state}
+              data-title={title}
+              data-label={buttonLabel(locale, state)}
+              className="tw-col-start-1 tw-row-start-1 before:tw-static before:tw-inline-block before:tw-max-w-full before:tw-pe-3 before:tw-content-[attr(data-title)] after:tw-static after:tw-content-[attr(data-label)]"
+            />
+          ))}
+        </span>
+      </div>
+      {children}
+    </div>
+  );
 }
 
 function SubscriptionStatusIcon({
@@ -107,14 +163,16 @@ function SubscriptionLoading({
   const label = t(locale, "subscriptions.coverage.loading");
   if (layout === "button") {
     return (
-      <div
-        role="status"
-        aria-label={label}
-        className={clsx(
-          BUTTON_SPACE_CLASS,
-          "tw-bg-iron-900 motion-safe:tw-animate-pulse"
-        )}
-      />
+      <SubscriptionButtonSlot locale={locale}>
+        <div
+          role="status"
+          aria-label={label}
+          className={clsx(
+            BUTTON_SPACE_CLASS,
+            "tw-bg-iron-900 motion-safe:tw-animate-pulse"
+          )}
+        />
+      </SubscriptionButtonSlot>
     );
   }
   return (
@@ -134,8 +192,9 @@ function SubscriptionLoading({
 // Reserve the loading footprint during hydration without showing purchasing UI.
 function SubscriptionSpace({
   layout,
-}: Readonly<{ layout: SubscriptionStatusLayout }>) {
-  return (
+  locale,
+}: Readonly<{ layout: SubscriptionStatusLayout; locale: SupportedLocale }>) {
+  const space = (
     <div
       aria-hidden="true"
       data-testid="subscription-status-space"
@@ -145,6 +204,11 @@ function SubscriptionSpace({
         "!tw-border-transparent"
       )}
     />
+  );
+  return layout === "button" ? (
+    <SubscriptionButtonSlot locale={locale}>{space}</SubscriptionButtonSlot>
+  ) : (
+    space
   );
 }
 
@@ -290,32 +354,34 @@ function SubscriptionButton({
   const title = t(locale, SUBSCRIPTIONS_TITLE_KEY);
   return (
     <>
-      <ButtonLink
-        href={href}
-        onNavigate={(event) => navigateToSubscriptionSection(event, href)}
-        variant="tertiary"
-        size={null}
-        aria-label={`${title} ${label}`}
-        aria-description={secondaryLine}
-        {...(touch ? {} : { "data-tooltip-id": id })}
-        className={clsx(
-          USER_PAGE_HEADER_SURFACE_CLASS,
-          USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
-          BUTTON_SIZE,
-          "tw-w-max !tw-shrink"
-        )}
-      >
-        <Icon
-          className={clsx("tw-size-4 tw-shrink-0", BUTTON_TONE[tone])}
-          aria-hidden="true"
-        />
-        <span className="tw-min-w-0 tw-items-center tw-whitespace-normal tw-text-balance tw-text-start [overflow-wrap:anywhere] @[16rem]/profile:tw-flex sm:tw-flex">
-          <span className="tw-relative tw-max-w-[12em] tw-shrink-0 tw-pe-3 after:tw-absolute after:tw-inset-y-0.5 after:tw-end-1.5 after:tw-w-px after:tw-bg-iron-600 after:tw-content-['']">
-            {title}
+      <SubscriptionButtonSlot locale={locale}>
+        <ButtonLink
+          href={href}
+          onNavigate={(event) => navigateToSubscriptionSection(event, href)}
+          variant="tertiary"
+          size={null}
+          aria-label={`${title} ${label}`}
+          aria-description={secondaryLine}
+          {...(touch ? {} : { "data-tooltip-id": id })}
+          className={clsx(
+            USER_PAGE_HEADER_SURFACE_CLASS,
+            USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
+            BUTTON_SIZE,
+            "tw-w-max !tw-shrink"
+          )}
+        >
+          <Icon
+            className={clsx("tw-size-4 tw-shrink-0", BUTTON_TONE[tone])}
+            aria-hidden="true"
+          />
+          <span className={BUTTON_TEXT}>
+            <span className="tw-relative tw-inline-block tw-max-w-full tw-pe-3 after:tw-absolute after:tw-inset-y-0.5 after:tw-end-1.5 after:tw-w-px after:tw-bg-iron-600 after:tw-content-['']">
+              {title}
+            </span>
+            <span className={BUTTON_TONE[tone]}>{label}</span>
           </span>
-          <span className={clsx("tw-min-w-0", BUTTON_TONE[tone])}>{label}</span>
-        </span>
-      </ButtonLink>
+        </ButtonLink>
+      </SubscriptionButtonSlot>
       {!touch && (
         <ProfileHeaderTooltipContent id={id} openOnClick={false}>
           <span className="tw-block tw-text-balance tw-text-center">
@@ -356,7 +422,7 @@ export default function UserPageHeaderSubscriptionStatus({
 
   if (hideNftPurchasing) {
     return reservesNftPurchasingSpace ? (
-      <SubscriptionSpace layout={layout} />
+      <SubscriptionSpace layout={layout} locale={locale} />
     ) : null;
   }
 
@@ -372,9 +438,7 @@ export default function UserPageHeaderSubscriptionStatus({
   }
 
   // A newer API may return a status this client cannot display yet.
-  const status = Object.values(ApiSubscriptionCoverageStatus).includes(
-    coverage.status
-  )
+  const status = COVERAGE_STATES.includes(coverage.status)
     ? getDisplayedSubscriptionCoverageStatus(
         coverage.status,
         coverage.fully_funded_drops
@@ -423,14 +487,11 @@ export default function UserPageHeaderSubscriptionStatus({
     return <SubscriptionCard {...presentationProps} />;
   }
 
-  const showStatus =
-    presentation.action === "manage" || presentation.action === "top_up";
-  const label = showStatus ? presentation.label : actionLabel;
   return (
     <SubscriptionButton
       {...presentationProps}
       status={status}
-      label={isUrgentTopUp ? topUpLabel(label, actionLabel) : label}
+      label={buttonLabel(locale, status)}
       tooltipAction={presentation.action === "manage" ? actionLabel : null}
     />
   );
