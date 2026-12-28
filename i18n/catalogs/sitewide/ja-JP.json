@@ -24702,7 +24702,7 @@
   "user.profile.identity.statements.primarySuccess": "プライマリアドレスを設定しました。",
   "user.profile.identity.statements.retry": "再試行",
   "user.profile.identity.statements.save": "保存",
-  "user.profile.identity.statements.savedOnSite": "6529.io の以前のIDステートメント",
+  "user.profile.identity.statements.savedOnSite": "プロフィールの以前のIDステートメント",
   "user.profile.identity.statements.selectPlatform": "プラットフォームを選択",
   "user.profile.identity.statements.setPrimary": "プライマリに設定",
   "user.profile.identity.statements.settingPrimary": "プライマリを設定中",
