@@ -57,7 +57,10 @@ import {
   CREATE_DROP_MARKDOWN_TRANSFORMERS,
 } from "@/components/drops/create/lexical/transformers/createDropMarkdownTransformers";
 import EditLastDropArrowUpPlugin from "./EditLastDropArrowUpPlugin";
-import { $selectEndOfRootBlock } from "@/components/drops/create/lexical/utils/rootContent";
+import {
+  $ensureRootHasBlock,
+  $selectEndOfRootBlock,
+} from "@/components/drops/create/lexical/utils/rootContent";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { COMPOSER_INPUT_CLASS_NAME } from "./composerPresentation";
@@ -275,6 +278,7 @@ const CreateDropInput = forwardRef<
             } catch {
               // Discard drafts that the current editor can no longer read.
               clearWaveDraft(waveId);
+              $ensureRootHasBlock();
             }
           }
         : editorState;

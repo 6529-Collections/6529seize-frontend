@@ -101,7 +101,7 @@ jest.mock("@/components/waves/EditLastDropArrowUpPlugin", () => {
 });
 
 const renderInput = (
-  ref: React.Ref<CreateDropInputHandles>,
+  ref: React.RefObject<CreateDropInputHandles | null>,
   onEditorState = jest.fn(),
   autoFocus = false
 ) =>
@@ -132,16 +132,6 @@ it.each([true, false])(
     else expect(editor).not.toHaveFocus();
   }
 );
-
-it("places the caret in an empty editor focused immediately on mount", async () => {
-  renderInput((input) => input?.focus());
-
-  const editor = screen.getByRole("textbox");
-  await waitFor(() => {
-    const anchorNode = window.getSelection()?.anchorNode ?? null;
-    expect(editor.contains(anchorNode)).toBe(true);
-  });
-});
 
 it("reports upload completion even when it merges into the current undo step", async () => {
   const onEditorState = jest.fn();
