@@ -147,13 +147,11 @@ export function GiphyPlaybackToggle({
   videoRef,
   playing,
   autoHide,
-  onPlaybackRequest,
   placement = "inline",
 }: {
   readonly videoRef: RefObject<HTMLVideoElement | null>;
   readonly playing: boolean;
   readonly autoHide: boolean;
-  readonly onPlaybackRequest?: (action: "play" | "pause") => void;
   readonly placement?: keyof typeof TOGGLE_PLACEMENT | undefined;
 }) {
   const locale = useBrowserLocale();
@@ -171,10 +169,8 @@ export function GiphyPlaybackToggle({
       return;
     }
     if (video.paused) {
-      onPlaybackRequest?.("play");
       video.play().catch(() => undefined);
     } else {
-      onPlaybackRequest?.("pause");
       video.pause();
     }
   };

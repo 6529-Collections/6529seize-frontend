@@ -284,7 +284,7 @@ describe("TwitterPreviewCard", () => {
     const link = screen.getByRole("link", { name: "Moving art" });
     link.focus();
     const video = screen.getByTestId<HTMLVideoElement>("twitter-gif");
-    expect(video).toHaveAttribute("aria-hidden", "true");
+    expect(video).toHaveAttribute("inert");
     expect(video).toHaveAttribute("src", videoUrl);
     expect(video).toHaveAttribute("preload", "none");
     expect(video.muted).toBe(true);

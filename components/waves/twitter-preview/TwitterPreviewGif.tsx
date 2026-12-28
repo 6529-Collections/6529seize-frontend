@@ -17,6 +17,7 @@ export function TweetGif({
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const userPaused = useRef(false);
+  const automaticPause = useRef(false);
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   const [state, setState] = useState<
     "poster" | "playing" | "paused" | "failed"
@@ -29,7 +30,11 @@ export function TweetGif({
     const video = videoRef.current;
     if (!video) return;
     if (!visible || reducedMotion) {
-      video.pause();
+      if (!video.paused) {
+        // The pause event can arrive after the card comes back into view.
+        automaticPause.current = true;
+        video.pause();
+      }
     } else if (!userPaused.current) {
       // Autoplay may be blocked. Keep the poster and Play available.
       void video.play().catch(() => undefined);
@@ -54,16 +59,22 @@ export function TweetGif({
             ref={videoRef}
             data-testid="twitter-gif"
             src={videoUrl}
-            aria-hidden="true"
+            inert
             muted
             loop
             playsInline
             disablePictureInPicture
             preload="none"
             className={`!tw-pointer-events-none tw-absolute tw-inset-0 tw-h-full tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-black tw-object-contain ${state === "poster" ? "tw-opacity-0" : ""}`}
-            onPlaying={() => setState("playing")}
+            onPlaying={() => {
+              userPaused.current = false;
+              setState("playing");
+            }}
             onPause={(event) => {
+              const automatic = automaticPause.current;
+              automaticPause.current = false;
               if (!event.currentTarget.paused) return;
+              if (!automatic) userPaused.current = true;
               setState((current) =>
                 current === "playing" ? "paused" : current
               );
@@ -74,9 +85,6 @@ export function TweetGif({
             videoRef={videoRef}
             playing={state === "playing"}
             autoHide={false}
-            onPlaybackRequest={(action) => {
-              userPaused.current = action === "pause";
-            }}
           />
         </>
       )}
