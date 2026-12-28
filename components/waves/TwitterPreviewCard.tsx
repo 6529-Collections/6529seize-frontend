@@ -17,6 +17,7 @@ import XIcon from "@/components/user/utils/icons/XIcon";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getMessageLocale, t, tRich } from "@/i18n/messages";
 import type { TweetPreview, TweetPreviewMedia } from "@/lib/twitter";
+import { getSmallGifPosterUrl } from "@/lib/twitter/media-url";
 import { parseTweetUrl } from "@/lib/twitter/url";
 import { useTwitterPreview } from "@/hooks/useTwitterPreview";
 import { TwitterPreviewArticle } from "./twitter-preview/TwitterPreviewArticle";
@@ -475,15 +476,18 @@ function TweetMediaGrid({
 function TweetMediaLink({
   href,
   imageUrl,
+  thumbnailUrl,
   alt,
 }: {
   readonly href: string;
   readonly imageUrl?: string | undefined;
+  readonly thumbnailUrl?: string | undefined;
   readonly alt?: string | undefined;
 }) {
   const locale = useBrowserLocale();
-  const [failed, setFailed] = useState(false);
-  const showImage = !!imageUrl && !failed;
+  const [failedUrl, setFailedUrl] = useState<string>();
+  const src = failedUrl ? imageUrl : (thumbnailUrl ?? imageUrl);
+  const showImage = !!src && src !== failedUrl;
   return (
     <Link
       href={href}
@@ -500,8 +504,8 @@ function TweetMediaLink({
         <Image
           fill
           unoptimized
-          src={imageUrl}
-          onError={() => setFailed(true)}
+          src={src}
+          onError={() => setFailedUrl(src)}
           alt={alt ?? ""}
           className="tw-object-contain"
           loading="lazy"
@@ -543,6 +547,7 @@ function TweetMedia({
             alt={preview.text ?? authorName}
             href={href}
             imageUrl={preview.mediaPosterUrl}
+            thumbnailUrl={getSmallGifPosterUrl(preview.mediaPosterUrl)}
           />
         </TweetGif>
       );
