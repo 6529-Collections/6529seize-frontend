@@ -45,6 +45,7 @@ const nextMintResult: ReturnType<typeof useNextMintDrop> = {
   isFetching: false,
   isLoading: false,
   isError: false,
+  decisionsUpdatedAt: 123456,
   isFetchedAfterMount: true,
 };
 
