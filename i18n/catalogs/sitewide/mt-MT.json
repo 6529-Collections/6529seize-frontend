@@ -7048,6 +7048,7 @@
   "dropForge.feedback.researchPhase": "Airdrop għal Research",
   "dropForge.feedback.resolveENS": "Ma setax jiġi riżolt l-isem ENS",
   "dropForge.feedback.resolvePayment": "Ma setax jiġi riżolt l-ENS tal-indirizz tal-ħlas.",
+  "dropForge.feedback.scheduleUnavailable": "L-iskeda tal-mint mhijiex disponibbli",
   "dropForge.feedback.scheduled": "Ippjanat għal {date}",
   "dropForge.feedback.statusAirdropResearch": "Airdrop għal Research",
   "dropForge.feedback.statusAirdropResearchHint": "Il-fażijiet tal-mint tlestew. Imiss l-airdrop għal Research",

@@ -7048,6 +7048,7 @@
   "dropForge.feedback.researchPhase": "ریسرچ کو ایئر ڈراپ",
   "dropForge.feedback.resolveENS": "ENS نام کا والیٹ پتہ نہیں مل سکا",
   "dropForge.feedback.resolvePayment": "ادائیگی کے لیے دیے گئے ENS نام کا والیٹ پتہ نہیں مل سکا۔",
+  "dropForge.feedback.scheduleUnavailable": "ٹوکن جاری کرنے کا شیڈول دستیاب نہیں ہے",
   "dropForge.feedback.scheduled": "{date} کے لیے شیڈول شدہ",
   "dropForge.feedback.statusAirdropResearch": "ریسرچ کو ایئر ڈراپ",
   "dropForge.feedback.statusAirdropResearchHint": "ٹوکن جاری کرنے کے مراحل مکمل ہیں۔ اگلا ریسرچ ایئر ڈراپ ہے",

@@ -7048,6 +7048,7 @@
   "dropForge.feedback.researchPhase": "向 Research 空投",
   "dropForge.feedback.resolveENS": "无法解析 ENS 名称",
   "dropForge.feedback.resolvePayment": "无法解析支付地址的 ENS。",
+  "dropForge.feedback.scheduleUnavailable": "铸造时间表不可用",
   "dropForge.feedback.scheduled": "计划于 {date} 进行",
   "dropForge.feedback.statusAirdropResearch": "向 Research 空投",
   "dropForge.feedback.statusAirdropResearchHint": "铸造阶段已完成。下一步是向 Research 空投",

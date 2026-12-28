@@ -7048,6 +7048,7 @@
   "dropForge.feedback.researchPhase": "إسقاط جوي إلى Research",
   "dropForge.feedback.resolveENS": "تعذّر العثور على عنوان المحفظة المرتبط باسم ENS",
   "dropForge.feedback.resolvePayment": "تعذّر العثور على عنوان الدفع المرتبط باسم ENS.",
+  "dropForge.feedback.scheduleUnavailable": "جدول السكّ غير متاح",
   "dropForge.feedback.scheduled": "مجدول في {date}",
   "dropForge.feedback.statusAirdropResearch": "إسقاط جوي إلى Research",
   "dropForge.feedback.statusAirdropResearchHint": "اكتملت مراحل السكّ. الإسقاط الجوي إلى Research هو التالي",

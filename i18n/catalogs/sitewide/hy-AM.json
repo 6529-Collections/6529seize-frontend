@@ -7048,6 +7048,7 @@
   "dropForge.feedback.researchPhase": "Airdrop Research-ին",
   "dropForge.feedback.resolveENS": "Չհաջողվեց գտնել ENS անվան հասցեն",
   "dropForge.feedback.resolvePayment": "Չհաջողվեց գտնել վճարման համար նշված ENS անվան հասցեն։",
+  "dropForge.feedback.scheduleUnavailable": "Մինթի ժամանակացույցն անհասանելի է",
   "dropForge.feedback.scheduled": "Նախատեսված է {date}-ին",
   "dropForge.feedback.statusAirdropResearch": "Airdrop Research-ին",
   "dropForge.feedback.statusAirdropResearchHint": "Mint-ի փուլերն ավարտված են։ Հաջորդը Research-ին ուղղված airdrop-ն է",

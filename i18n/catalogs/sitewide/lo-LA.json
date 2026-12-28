@@ -7048,6 +7048,7 @@
   "dropForge.feedback.researchPhase": "Airdrop ໃຫ້ Research",
   "dropForge.feedback.resolveENS": "ບໍ່ສາມາດຫາທີ່ຢູ່ຂອງຊື່ ENS ໄດ້",
   "dropForge.feedback.resolvePayment": "ບໍ່ສາມາດຫາທີ່ຢູ່ຂອງຊື່ ENS ສຳລັບການຊຳລະເງິນໄດ້.",
+  "dropForge.feedback.scheduleUnavailable": "ບໍ່ມີຂໍ້ມູນກຳນົດການ mint",
   "dropForge.feedback.scheduled": "ກຳນົດໄວ້ສຳລັບ {date}",
   "dropForge.feedback.statusAirdropResearch": "Airdrop ໃຫ້ Research",
   "dropForge.feedback.statusAirdropResearchHint": "ໄລຍະ mint ສຳເລັດແລ້ວ. ຕໍ່ໄປແມ່ນ Airdrop ໃຫ້ Research",

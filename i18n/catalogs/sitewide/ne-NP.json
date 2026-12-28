@@ -7048,6 +7048,7 @@
   "dropForge.feedback.researchPhase": "Research लाई एयरड्रप",
   "dropForge.feedback.resolveENS": "ENS नामको ठेगाना पत्ता लगाउन सकिएन",
   "dropForge.feedback.resolvePayment": "भुक्तानीका लागि दिइएको ENS नामको ठेगाना पत्ता लगाउन सकिएन।",
+  "dropForge.feedback.scheduleUnavailable": "मिन्टको समयतालिका उपलब्ध छैन",
   "dropForge.feedback.scheduled": "{date} का लागि तय गरिएको छ",
   "dropForge.feedback.statusAirdropResearch": "Research लाई एयरड्रप",
   "dropForge.feedback.statusAirdropResearchHint": "मिन्ट चरणहरू पूरा भए। अब Research लाई एयरड्रप गर्ने पालो छ",

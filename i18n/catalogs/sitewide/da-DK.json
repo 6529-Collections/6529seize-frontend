@@ -7048,6 +7048,7 @@
   "dropForge.feedback.researchPhase": "Airdrop til Research",
   "dropForge.feedback.resolveENS": "Kunne ikke slå ENS-navnet op",
   "dropForge.feedback.resolvePayment": "Kunne ikke slå ENS-navnet for betalingsadressen op.",
+  "dropForge.feedback.scheduleUnavailable": "Tidsplanen for minting er ikke tilgængelig",
   "dropForge.feedback.scheduled": "Planlagt til {date}",
   "dropForge.feedback.statusAirdropResearch": "Airdrop til Research",
   "dropForge.feedback.statusAirdropResearchHint": "Mint-faserne er afsluttet. Dernæst kommer airdrop til Research",

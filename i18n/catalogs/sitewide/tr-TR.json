@@ -7048,6 +7048,7 @@
   "dropForge.feedback.researchPhase": "Research'e Airdrop",
   "dropForge.feedback.resolveENS": "ENS adı çözümlenemedi",
   "dropForge.feedback.resolvePayment": "Ödeme adresinin ENS'si çözümlenemedi.",
+  "dropForge.feedback.scheduleUnavailable": "Basım takvimi kullanılamıyor",
   "dropForge.feedback.scheduled": "{date} için planlandı",
   "dropForge.feedback.statusAirdropResearch": "Research'e Airdrop",
   "dropForge.feedback.statusAirdropResearchHint": "Basım aşamaları tamamlandı. Sıradaki adım Research'e airdrop",

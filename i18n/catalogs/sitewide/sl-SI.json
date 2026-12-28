@@ -7048,6 +7048,7 @@
   "dropForge.feedback.researchPhase": "Raziskovalni airdrop",
   "dropForge.feedback.resolveENS": "Imena ENS ni bilo mogoče razrešiti",
   "dropForge.feedback.resolvePayment": "Plačilnega naslova ENS ni bilo mogoče razrešiti.",
+  "dropForge.feedback.scheduleUnavailable": "Urnik mintanja ni na voljo",
   "dropForge.feedback.scheduled": "Načrtovano za {date}",
   "dropForge.feedback.statusAirdropResearch": "Raziskovalni airdrop",
   "dropForge.feedback.statusAirdropResearchHint": "Faze minta so zaključene. Sledi airdrop za Research.",

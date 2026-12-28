@@ -7048,6 +7048,7 @@
   "dropForge.feedback.researchPhase": "Research-লৈ এয়াৰড্ৰপ",
   "dropForge.feedback.resolveENS": "ENS নামৰ ঠিকনা পোৱা নগ'ল",
   "dropForge.feedback.resolvePayment": "পেমেণ্টৰ বাবে দিয়া ENS নামৰ ঠিকনা পোৱা নগ'ল।",
+  "dropForge.feedback.scheduleUnavailable": "মিণ্টৰ সময়সূচী উপলব্ধ নহয়",
   "dropForge.feedback.scheduled": "{date}ৰ বাবে নিৰ্ধাৰিত",
   "dropForge.feedback.statusAirdropResearch": "Research-লৈ এয়াৰড্ৰপ",
   "dropForge.feedback.statusAirdropResearchHint": "মিণ্ট ফেজসমূহ সম্পূৰ্ণ হৈছে। তাৰ পিছত Research-লৈ এয়াৰড্ৰপ",
