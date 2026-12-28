@@ -13,10 +13,10 @@ When a profile has both kinds of statements, you’ll see two sections.
 Both sections show icons for supported platforms. If the same link appears
 in both, select `Show` to see the earlier copy. Other earlier links stay visible.
 
-If the profile has no signed statements and its signed classification matches
-the profile header, earlier entries appear directly under `ID Statements`.
-If the classifications differ, the signed section still shows the signed
-classification below its heading.
+If the signed classification differs from the classification in the profile
+header, the signed section shows the difference even without signed statements.
+Otherwise, a profile with only earlier entries lists them directly under
+`ID Statements`.
 
 Tap, hover over or focus the info icon beside `Signed on the 6529 Network` to
 read the notice.
