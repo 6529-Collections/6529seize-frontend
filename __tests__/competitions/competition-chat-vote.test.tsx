@@ -305,12 +305,32 @@ it.each([SingleWaveDropVoteSize.NORMAL, SingleWaveDropVoteSize.MINI])(
     fireEvent.change(input, { target: { value: "1501" } });
     expect(screen.getByRole("button", { name: voteButtonName })).toBeDisabled();
     fireEvent.change(input, { target: { value: "0" } });
-    expect(
-      screen.getByRole("button", { name: "Vote 0 TDH" })
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Vote 0 TDH" })).toBeEnabled();
     expect(setCompetitionVote).not.toHaveBeenCalled();
   }
 );
+it("keeps the entry budget note and missing amounts in the compact credit line", async () => {
+  jest.mocked(fetchCompetitionCredits).mockResolvedValue({
+    ...initialBudget,
+    remaining: null,
+    spent: null,
+  });
+  mount("numeric", drop, undefined, SingleWaveDropVoteSize.MINI);
+  expect(
+    await screen.findByText("Credits are calculated separately for each entry.")
+  ).toBeInTheDocument();
+  expect(screen.getByText("— of 1,500 spent")).toBeInTheDocument();
+  expect(
+    screen.getByText("Remaining credits").nextElementSibling
+  ).toHaveTextContent("— TDH");
+  expect(
+    screen.getByText("Spent credits").nextElementSibling
+  ).toHaveTextContent("—");
+  expect(
+    screen.getByText("Available credits").nextElementSibling
+  ).toHaveTextContent("1,500");
+});
+
 it("adjusts the full Decision draft against the entry limits without submitting", async () => {
   jest.mocked(fetchCompetitionCredits).mockResolvedValue({
     ...initialBudget,
@@ -340,6 +360,7 @@ it("omits negative shortcuts in Decisions that disallow negative votes", async (
 });
 it.each([
   { creditType: "REP", label: "Rep" },
+  { creditType: "CARD_SET_TDH", label: "Card Set TDH" },
   { creditType: "CIC", label: "NIC" },
   { creditType: "CUSTOM_CREDITS", label: "CUSTOM_CREDITS" },
   { creditType: "constructor", label: "constructor" },
@@ -360,6 +381,9 @@ it.each([
     expect(input).toHaveAttribute("min", "-1500");
     expect(input).toHaveAttribute("max", "1500");
     expect(screen.getByText(label, { exact: true })).toBeInTheDocument();
+    expect(screen.getByText(`${label} left`)).toHaveTextContent(
+      `1,500 ${label} left`
+    );
 
     fireEvent.change(input, { target: { value: "25" } });
     expect(

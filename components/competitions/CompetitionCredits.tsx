@@ -1,69 +1,63 @@
 "use client";
+import clsx from "clsx";
+import type { VoteControlVariant } from "@/components/voting/VoteControl.styles";
 import type { ApiCompetitionCreditBudget } from "@/generated/models/ApiCompetitionCreditBudget";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
 import { formatInteger } from "@/i18n/format";
+import { t, tRich } from "@/i18n/messages";
 
 export default function CompetitionCredits({
   budget,
+  unit,
+  variant,
 }: {
   readonly budget: ApiCompetitionCreditBudget;
+  readonly unit: string;
+  readonly variant: VoteControlVariant;
 }) {
   const locale = useBrowserLocale();
   const formatCredit = (value: number | null) =>
     value === null ? "—" : formatInteger(locale, value);
+  const remaining = formatCredit(budget.remaining);
+  const spent = formatCredit(budget.spent);
+  const total = formatCredit(budget.available);
   return (
-    <div
-      className="tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-p-4 group-[.is-vote-panel]/inline-vote:tw-rounded-none group-[.is-vote-panel]/inline-vote:tw-border-0 group-[.is-vote-panel]/inline-vote:tw-p-0"
-      aria-live="polite"
-    >
-      <dl className="tw-m-0 tw-grid tw-grid-cols-1 tw-gap-3 group-[.is-vote-panel]/inline-vote:tw-hidden sm:tw-grid-cols-3">
-        {(["available", "spent", "remaining"] as const).map((field) => (
-          <div key={field}>
-            <dt className="tw-text-xs tw-text-iron-400">
-              {t(locale, `competitions.${field}`)}
-            </dt>
-            <dd className="tw-m-0 tw-text-lg tw-font-semibold tw-tabular-nums tw-text-iron-100">
-              {formatCredit(budget[field])}
-            </dd>
-          </div>
-        ))}
+    <div aria-live="polite">
+      <dl className="tw-sr-only">
+        <dt>{t(locale, "competitions.remaining")}</dt>
+        <dd>
+          {remaining} {unit}
+        </dd>
+        <dt>{t(locale, "competitions.spent")}</dt>
+        <dd>{spent}</dd>
+        <dt>{t(locale, "competitions.available")}</dt>
+        <dd>{total}</dd>
       </dl>
-      <dl className="tw-m-0 tw-hidden tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-3 tw-gap-y-1 tw-text-xs tw-tabular-nums tw-leading-4 group-[.is-vote-panel]/inline-vote:tw-flex @[22rem]/vote:tw-text-[13px]">
-        <div className="tw-flex tw-items-baseline tw-gap-1 tw-whitespace-nowrap">
-          <dt className="tw-sr-only">{t(locale, "competitions.remaining")}</dt>
-          <dd className="tw-m-0 tw-flex tw-items-baseline tw-gap-1">
-            <span className="tw-font-semibold tw-text-white">
-              {formatCredit(budget.remaining)}
-            </span>
-            <span aria-hidden="true" className="tw-text-iron-500">
-              {t(locale, "competitions.creditLineRemaining")}
-            </span>
-          </dd>
-        </div>
-        <div className="tw-flex tw-items-baseline tw-gap-1 tw-whitespace-nowrap tw-font-medium tw-text-iron-300">
-          <dt className="tw-sr-only">{t(locale, "competitions.spent")}</dt>
-          <dd className="tw-m-0 tw-flex tw-items-baseline tw-gap-1">
-            {formatCredit(budget.spent)}
-            <span
-              aria-hidden="true"
-              className="tw-font-normal tw-text-iron-500"
-            >
-              {t(locale, "competitions.creditLineOf")}
-            </span>
-          </dd>
-          <dt className="tw-sr-only">{t(locale, "competitions.available")}</dt>
-          <dd className="tw-m-0 tw-flex tw-items-baseline tw-gap-1">
-            {formatCredit(budget.available)}
-            <span
-              aria-hidden="true"
-              className="tw-font-normal tw-text-iron-500"
-            >
-              {t(locale, "competitions.creditLineSpent")}
-            </span>
-          </dd>
-        </div>
-      </dl>
+      <div
+        data-vote-credits
+        aria-hidden="true"
+        className={clsx(
+          "tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-2 tw-gap-y-0.5 tw-text-xs tw-font-normal tw-proportional-nums tw-leading-4 tw-text-iron-500",
+          variant === "default" && "@[22rem]/vote:tw-text-[13px]"
+        )}
+      >
+        <span className="tw-min-w-0 tw-break-words">
+          {tRich(locale, "competitions.voteBudget.balance", {
+            amount: (
+              <bdi
+                key="amount"
+                className="tw-whitespace-nowrap tw-font-semibold tw-text-iron-300 tw-transition-colors group-focus-within/inline-vote:tw-text-white desktop-hover:group-hover/inline-vote:tw-text-white motion-reduce:tw-transition-none"
+              >
+                {remaining}
+              </bdi>
+            ),
+            unit,
+          })}
+        </span>
+        <span>
+          {t(locale, "competitions.voteBudget.spent", { spent, total })}
+        </span>
+      </div>
       {budget.remaining === null && (
         <p className="tw-mb-0 tw-mt-3 tw-text-xs tw-text-iron-400">
           {t(locale, "competitions.entryBudget")}

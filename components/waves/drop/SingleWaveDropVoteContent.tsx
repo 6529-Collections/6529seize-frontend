@@ -242,7 +242,7 @@ export const SingleWaveDropVoteContent: FC<SingleWaveDropVoteContentProps> = ({
         data-vote-input-area
         className={`tw-flex tw-min-w-0 tw-flex-col tw-justify-center ${VOTE_INPUT_AREA_CLASSES[controlVariant]}`}
       >
-        <div className={isSliderMode && isMini ? "tw-pt-8" : undefined}>
+        <div className={isSliderMode && isMini ? "tw-pt-[26px]" : undefined}>
           <VoteModeField
             isSliderMode={isSliderMode}
             voteValue={voteValue}
@@ -262,7 +262,11 @@ export const SingleWaveDropVoteContent: FC<SingleWaveDropVoteContentProps> = ({
         label={voteLabel}
         creditScope={creditScope}
         subtle={isMini}
-        className="tw-justify-between"
+        className={
+          isMini
+            ? "tw-mb-3.5 tw-mt-2.5 tw-justify-between"
+            : "tw-justify-between"
+        }
       />
       {!isMini && canPostRationale && (
         <VoteRationaleControl
