@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID-erklæring slettet.",
   "user.profile.identity.statements.deleteTitle": "Slette erklæringen?",
   "user.profile.identity.statements.description": "Offentlige identitetslenker og konsoliderte lommebokadresser.",
+  "user.profile.identity.statements.empty": "Ingen ID-erklæringer ennå.",
   "user.profile.identity.statements.ensCopied": "ENS-navn kopiert",
   "user.profile.identity.statements.ensName": "ENS-navn",
   "user.profile.identity.statements.etherscan": "Etherscan",

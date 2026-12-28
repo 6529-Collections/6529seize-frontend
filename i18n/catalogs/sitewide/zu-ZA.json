@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Isitatimende se-ID sisusiwe.",
   "user.profile.identity.statements.deleteTitle": "Susa isitatimende?",
   "user.profile.identity.statements.description": "Izixhumanisi zobunikazi ezisesidlangalaleni namakheli ezikhwama ahlanganisiwe.",
+  "user.profile.identity.statements.empty": "Azikho izitatimende ze-ID okwamanje.",
   "user.profile.identity.statements.ensCopied": "Igama le-ENS likopishiwe",
   "user.profile.identity.statements.ensName": "Igama le-ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

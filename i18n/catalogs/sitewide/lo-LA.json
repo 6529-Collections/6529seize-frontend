@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ລຶບຄຳຖະແຫຼງ ID ແລ້ວ.",
   "user.profile.identity.statements.deleteTitle": "ລຶບຄຳຖະແຫຼງບໍ?",
   "user.profile.identity.statements.description": "ລິ້ງຕົວຕົນສາທາລະນະ ແລະ ທີ່ຢູ່ລວມຂອງກະເປົ໋າ.",
+  "user.profile.identity.statements.empty": "ຍັງບໍ່ມີຖະແຫຼງການ ID.",
   "user.profile.identity.statements.ensCopied": "ຄັດລອກຊື່ ENS ແລ້ວ",
   "user.profile.identity.statements.ensName": "ຊື່ ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

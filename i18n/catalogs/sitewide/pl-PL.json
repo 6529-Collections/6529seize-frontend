@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Usunięto oświadczenie tożsamości.",
   "user.profile.identity.statements.deleteTitle": "Usunąć oświadczenie?",
   "user.profile.identity.statements.description": "Publiczne linki tożsamości oraz skonsolidowane adresy portfeli.",
+  "user.profile.identity.statements.empty": "Nie ma jeszcze oświadczeń tożsamości.",
   "user.profile.identity.statements.ensCopied": "Skopiowano nazwę ENS",
   "user.profile.identity.statements.ensName": "Nazwa ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

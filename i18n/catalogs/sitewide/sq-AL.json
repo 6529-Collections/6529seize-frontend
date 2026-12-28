@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Deklarata e identitetit u fshi.",
   "user.profile.identity.statements.deleteTitle": "Të fshihet deklarata?",
   "user.profile.identity.statements.description": "Lidhje publike të identitetit dhe adresa të konsoliduara të portofolave.",
+  "user.profile.identity.statements.empty": "Ende nuk ka deklarata identiteti.",
   "user.profile.identity.statements.ensCopied": "Emri ENS u kopjua",
   "user.profile.identity.statements.ensName": "Emri ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

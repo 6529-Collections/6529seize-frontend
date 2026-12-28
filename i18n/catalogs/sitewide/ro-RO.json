@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Declarația de identitate a fost ștearsă.",
   "user.profile.identity.statements.deleteTitle": "Ștergi declarația?",
   "user.profile.identity.statements.description": "Linkuri publice de identitate și adrese consolidate de portofel.",
+  "user.profile.identity.statements.empty": "Nu există încă declarații de identitate.",
   "user.profile.identity.statements.ensCopied": "Numele ENS a fost copiat",
   "user.profile.identity.statements.ensName": "Nume ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

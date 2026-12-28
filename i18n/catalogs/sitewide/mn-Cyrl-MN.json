@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID мэдэгдэл устгагдлаа.",
   "user.profile.identity.statements.deleteTitle": "Мэдэгдлийг устгах уу?",
   "user.profile.identity.statements.description": "Нийтэд нээлттэй таниулын холбоосууд болон нэгтгэсэн түрийвчийн хаягууд.",
+  "user.profile.identity.statements.empty": "Одоогоор ID мэдэгдэл алга.",
   "user.profile.identity.statements.ensCopied": "ENS нэр хуулагдлаа",
   "user.profile.identity.statements.ensName": "ENS нэр",
   "user.profile.identity.statements.etherscan": "Etherscan",

@@ -19036,6 +19036,7 @@
   "user.profile.identity.statements.deleteSuccess": "Identitätsaussage gelöscht.",
   "user.profile.identity.statements.deleteTitle": "Aussage löschen?",
   "user.profile.identity.statements.description": "Öffentliche Identitätslinks und konsolidierte Wallet-Adressen.",
+  "user.profile.identity.statements.empty": "Noch keine Identitätsaussagen.",
   "user.profile.identity.statements.ensCopied": "ENS-Name kopiert",
   "user.profile.identity.statements.ensName": "ENS-Name",
   "user.profile.identity.statements.etherscan": "Etherscan",

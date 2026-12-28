@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Taarifa ya utambulisho imefutwa.",
   "user.profile.identity.statements.deleteTitle": "Futa taarifa?",
   "user.profile.identity.statements.description": "Viungo vya utambulisho vya umma na anwani za pochi zilizounganishwa.",
+  "user.profile.identity.statements.empty": "Bado hakuna taarifa za utambulisho.",
   "user.profile.identity.statements.ensCopied": "Jina la ENS limenakiliwa",
   "user.profile.identity.statements.ensName": "Jina la ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

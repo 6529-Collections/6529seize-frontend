@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID-lausuma poistettu.",
   "user.profile.identity.statements.deleteTitle": "Poistetaanko lausuma?",
   "user.profile.identity.statements.description": "Julkiset identiteettilinkit ja yhdistetyt lompakko-osoitteet.",
+  "user.profile.identity.statements.empty": "Ei vielä ID-lausumia.",
   "user.profile.identity.statements.ensCopied": "ENS-nimi kopioitu",
   "user.profile.identity.statements.ensName": "ENS-nimi",
   "user.profile.identity.statements.etherscan": "Etherscan",

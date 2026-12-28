@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID-avaldus kustutatud.",
   "user.profile.identity.statements.deleteTitle": "Kas kustutada avaldus?",
   "user.profile.identity.statements.description": "Avalikud identiteedilingid ja konsolideeritud rahakotiaadressid.",
+  "user.profile.identity.statements.empty": "ID-avaldusi veel pole.",
   "user.profile.identity.statements.ensCopied": "ENS-i nimi kopeeritud",
   "user.profile.identity.statements.ensName": "ENS-i nimi",
   "user.profile.identity.statements.etherscan": "Etherscan",

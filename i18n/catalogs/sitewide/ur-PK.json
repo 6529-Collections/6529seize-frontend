@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "شناختی بیان حذف ہو گیا۔",
   "user.profile.identity.statements.deleteTitle": "بیان حذف کریں؟",
   "user.profile.identity.statements.description": "عوامی شناختی لنکس اور یکجا شدہ والیٹ پتے۔",
+  "user.profile.identity.statements.empty": "ابھی تک کوئی شناختی بیان نہیں ہے۔",
   "user.profile.identity.statements.ensCopied": "ENS نام کاپی ہو گیا",
   "user.profile.identity.statements.ensName": "ENS نام",
   "user.profile.identity.statements.etherscan": "Etherscan",

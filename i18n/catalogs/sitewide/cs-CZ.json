@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID prohlášení smazáno.",
   "user.profile.identity.statements.deleteTitle": "Smazat prohlášení?",
   "user.profile.identity.statements.description": "Veřejné odkazy identity a konsolidované adresy peněženek.",
+  "user.profile.identity.statements.empty": "Zatím žádná ID prohlášení.",
   "user.profile.identity.statements.ensCopied": "ENS název zkopírován",
   "user.profile.identity.statements.ensName": "ENS název",
   "user.profile.identity.statements.etherscan": "Etherscan",

@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID പ്രസ്താവന ഇല്ലാതാക്കി.",
   "user.profile.identity.statements.deleteTitle": "പ്രസ്താവന ഇല്ലാതാക്കണോ?",
   "user.profile.identity.statements.description": "പൊതു ഐഡന്റിറ്റി ലിങ്കുകളും ഏകീകരിച്ച വാലറ്റ് വിലാസങ്ങളും.",
+  "user.profile.identity.statements.empty": "ഇതുവരെ ഐഡി പ്രസ്താവനകളൊന്നുമില്ല.",
   "user.profile.identity.statements.ensCopied": "ENS പേര് പകർത്തി",
   "user.profile.identity.statements.ensName": "ENS പേര്",
   "user.profile.identity.statements.etherscan": "Etherscan",

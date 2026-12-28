@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Заяву ID видалено.",
   "user.profile.identity.statements.deleteTitle": "Видалити заяву?",
   "user.profile.identity.statements.description": "Публічні посилання ідентичності й об’єднані адреси гаманців.",
+  "user.profile.identity.statements.empty": "Заяв про ідентичність поки немає.",
   "user.profile.identity.statements.ensCopied": "Ім’я ENS скопійовано",
   "user.profile.identity.statements.ensName": "Ім’я ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

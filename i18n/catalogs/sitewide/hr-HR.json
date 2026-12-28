@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID izjava izbrisana.",
   "user.profile.identity.statements.deleteTitle": "Izbrisati izjavu?",
   "user.profile.identity.statements.description": "Javne poveznice identiteta i konsolidirane adrese novčanika.",
+  "user.profile.identity.statements.empty": "Još nema ID izjava.",
   "user.profile.identity.statements.ensCopied": "ENS naziv kopiran",
   "user.profile.identity.statements.ensName": "ENS naziv",
   "user.profile.identity.statements.etherscan": "Etherscan",

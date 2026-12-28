@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID bəyanatı silindi.",
   "user.profile.identity.statements.deleteTitle": "Bəyanat silinsin?",
   "user.profile.identity.statements.description": "İctimai identifikasiya linkləri və birləşdirilmiş cüzdan ünvanları.",
+  "user.profile.identity.statements.empty": "Hələ ID bəyanatı yoxdur.",
   "user.profile.identity.statements.ensCopied": "ENS adı kopyalandı",
   "user.profile.identity.statements.ensName": "ENS adı",
   "user.profile.identity.statements.etherscan": "Etherscan",

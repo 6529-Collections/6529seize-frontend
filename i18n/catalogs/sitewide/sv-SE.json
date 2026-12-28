@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID-uppgift borttagen.",
   "user.profile.identity.statements.deleteTitle": "Ta bort uppgift?",
   "user.profile.identity.statements.description": "Offentliga identitetslänkar och konsoliderade plånboksadresser.",
+  "user.profile.identity.statements.empty": "Inga ID-uppgifter ännu.",
   "user.profile.identity.statements.ensCopied": "ENS-namn kopierat",
   "user.profile.identity.statements.ensName": "ENS-namn",
   "user.profile.identity.statements.etherscan": "Etherscan",

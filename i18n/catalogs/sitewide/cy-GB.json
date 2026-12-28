@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Dilëwyd y datganiad ID.",
   "user.profile.identity.statements.deleteTitle": "Dileu’r datganiad?",
   "user.profile.identity.statements.description": "Dolenni hunaniaeth cyhoeddus a chyfeiriadau waled cyfunol.",
+  "user.profile.identity.statements.empty": "Dim datganiadau ID eto.",
   "user.profile.identity.statements.ensCopied": "Copïwyd enw ENS",
   "user.profile.identity.statements.ensName": "Enw ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

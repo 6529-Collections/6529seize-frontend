@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Identitate-adierazpena ezabatu da.",
   "user.profile.identity.statements.deleteTitle": "Adierazpena ezabatu?",
   "user.profile.identity.statements.description": "Identitatearen esteka publikoak eta kontsolidatutako zorro-helbideak.",
+  "user.profile.identity.statements.empty": "Oraindik ez dago identitate-adierazpenik.",
   "user.profile.identity.statements.ensCopied": "ENS izena kopiatu da",
   "user.profile.identity.statements.ensName": "ENS izena",
   "user.profile.identity.statements.etherscan": "Etherscan",

@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Identitātes apgalvojums dzēsts.",
   "user.profile.identity.statements.deleteTitle": "Dzēst apgalvojumu?",
   "user.profile.identity.statements.description": "Publiskas identitātes saites un konsolidēto maku adreses.",
+  "user.profile.identity.statements.empty": "Vēl nav ID apgalvojumu.",
   "user.profile.identity.statements.ensCopied": "ENS vārds nokopēts",
   "user.profile.identity.statements.ensName": "ENS vārds",
   "user.profile.identity.statements.etherscan": "Etherscan",

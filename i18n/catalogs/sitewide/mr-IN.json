@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID विधान हटवले.",
   "user.profile.identity.statements.deleteTitle": "विधान हटवायचे का?",
   "user.profile.identity.statements.description": "सार्वजनिक ओळख लिंक आणि एकत्रित वॉलेट पत्ते.",
+  "user.profile.identity.statements.empty": "अद्याप कोणतेही ID विधान नाही.",
   "user.profile.identity.statements.ensCopied": "ENS नाव कॉपी केले",
   "user.profile.identity.statements.ensName": "ENS नाव",
   "user.profile.identity.statements.etherscan": "Etherscan",

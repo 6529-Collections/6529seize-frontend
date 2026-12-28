@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID कथन हटाया गया।",
   "user.profile.identity.statements.deleteTitle": "कथन हटाएँ?",
   "user.profile.identity.statements.description": "सार्वजनिक पहचान लिंक और समेकित वॉलेट पते।",
+  "user.profile.identity.statements.empty": "अभी कोई ID कथन नहीं है।",
   "user.profile.identity.statements.ensCopied": "ENS नाम कॉपी किया गया",
   "user.profile.identity.statements.ensName": "ENS नाम",
   "user.profile.identity.statements.etherscan": "Etherscan",

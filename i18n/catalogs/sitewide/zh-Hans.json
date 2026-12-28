@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID 声明已删除。",
   "user.profile.identity.statements.deleteTitle": "删除声明？",
   "user.profile.identity.statements.description": "公开身份链接和已合并的钱包地址。",
+  "user.profile.identity.statements.empty": "暂无身份声明。",
   "user.profile.identity.statements.ensCopied": "ENS 名称已复制",
   "user.profile.identity.statements.ensName": "ENS 名称",
   "user.profile.identity.statements.etherscan": "Etherscan",

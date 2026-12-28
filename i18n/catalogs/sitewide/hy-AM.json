@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID հայտարարությունը ջնջված է։",
   "user.profile.identity.statements.deleteTitle": "Ջնջե՞լ հայտարարությունը։",
   "user.profile.identity.statements.description": "Հանրային ինքնության հղումներ և համախմբված դրամապանակների հասցեներ։",
+  "user.profile.identity.statements.empty": "Դեռևս ID հայտարարություններ չկան։",
   "user.profile.identity.statements.ensCopied": "ENS-ի անունը պատճենված է",
   "user.profile.identity.statements.ensName": "ENS-ի անուն",
   "user.profile.identity.statements.etherscan": "Etherscan",

@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID ಹೇಳಿಕೆ ಅಳಿಸಲಾಗಿದೆ.",
   "user.profile.identity.statements.deleteTitle": "ಹೇಳಿಕೆ ಅಳಿಸಬೇಕೇ?",
   "user.profile.identity.statements.description": "ಸಾರ್ವಜನಿಕ ಗುರುತಿನ ಲಿಂಕ್‌ಗಳು ಮತ್ತು ಏಕೀಕೃತ ವಾಲೆಟ್ ವಿಳಾಸಗಳು.",
+  "user.profile.identity.statements.empty": "ಇನ್ನೂ ಯಾವುದೇ ID ಹೇಳಿಕೆಗಳಿಲ್ಲ.",
   "user.profile.identity.statements.ensCopied": "ENS ಹೆಸರು ನಕಲಿಸಲಾಗಿದೆ",
   "user.profile.identity.statements.ensName": "ENS ಹೆಸರು",
   "user.profile.identity.statements.etherscan": "Etherscan",

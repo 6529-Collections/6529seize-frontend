@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Изявлението за идентичност е изтрито.",
   "user.profile.identity.statements.deleteTitle": "Изтриване на изявлението?",
   "user.profile.identity.statements.description": "Публични връзки за идентичност и обединени адреси на портфейли.",
+  "user.profile.identity.statements.empty": "Все още няма изявления за идентичност.",
   "user.profile.identity.statements.ensCopied": "ENS името е копирано",
   "user.profile.identity.statements.ensName": "ENS име",
   "user.profile.identity.statements.etherscan": "Etherscan",

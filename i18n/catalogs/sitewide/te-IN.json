@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID ప్రకటన తొలగించబడింది.",
   "user.profile.identity.statements.deleteTitle": "ప్రకటనను తొలగించాలా?",
   "user.profile.identity.statements.description": "బహిరంగ ఐడెంటిటీ లింక్‌లు మరియు ఏకీకృత వాలెట్ చిరునామాలు.",
+  "user.profile.identity.statements.empty": "ఇంకా ID ప్రకటనలు లేవు.",
   "user.profile.identity.statements.ensCopied": "ENS పేరు కాపీ అయింది",
   "user.profile.identity.statements.ensName": "ENS పేరు",
   "user.profile.identity.statements.etherscan": "Etherscan",

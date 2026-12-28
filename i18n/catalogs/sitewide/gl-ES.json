@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Eliminouse a declaración de identidade.",
   "user.profile.identity.statements.deleteTitle": "Eliminar a declaración?",
   "user.profile.identity.statements.description": "Ligazóns públicas de identidade e enderezos de carteira consolidados.",
+  "user.profile.identity.statements.empty": "Aínda non hai declaracións de identidade.",
   "user.profile.identity.statements.ensCopied": "Nome ENS copiado",
   "user.profile.identity.statements.ensName": "Nome ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

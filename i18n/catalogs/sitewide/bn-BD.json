@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID বিবৃতি মুছে ফেলা হয়েছে।",
   "user.profile.identity.statements.deleteTitle": "বিবৃতি মুছবেন?",
   "user.profile.identity.statements.description": "প্রকাশ্য পরিচয় লিংক এবং একত্রিত ওয়ালেট ঠিকানা।",
+  "user.profile.identity.statements.empty": "এখনও কোনো ID বিবৃতি নেই।",
   "user.profile.identity.statements.ensCopied": "ENS নাম কপি করা হয়েছে",
   "user.profile.identity.statements.ensName": "ENS নাম",
   "user.profile.identity.statements.etherscan": "Etherscan",

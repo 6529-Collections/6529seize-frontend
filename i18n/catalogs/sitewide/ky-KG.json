@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID билдирүүсү жок кылынды.",
   "user.profile.identity.statements.deleteTitle": "Билдирүүнү жок кыласызбы?",
   "user.profile.identity.statements.description": "Ачык идентичтик шилтемелери жана бириктирилген капчык даректери.",
+  "user.profile.identity.statements.empty": "Азырынча ID билдирүүлөрү жок.",
   "user.profile.identity.statements.ensCopied": "ENS аты көчүрүлдү",
   "user.profile.identity.statements.ensName": "ENS аты",
   "user.profile.identity.statements.etherscan": "Etherscan",

@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ลบข้อความระบุตัวตนแล้ว",
   "user.profile.identity.statements.deleteTitle": "ลบข้อความระบุตัวตนนี้หรือไม่?",
   "user.profile.identity.statements.description": "ลิงก์ตัวตนสาธารณะ และที่อยู่กระเป๋าเงินที่รวมแล้ว",
+  "user.profile.identity.statements.empty": "ยังไม่มีข้อความระบุตัวตน",
   "user.profile.identity.statements.ensCopied": "คัดลอกชื่อ ENS แล้ว",
   "user.profile.identity.statements.ensName": "ชื่อ ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

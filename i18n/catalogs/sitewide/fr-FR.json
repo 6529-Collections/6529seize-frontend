@@ -19036,6 +19036,7 @@
   "user.profile.identity.statements.deleteSuccess": "Déclaration d’identité supprimée.",
   "user.profile.identity.statements.deleteTitle": "Supprimer la déclaration ?",
   "user.profile.identity.statements.description": "Liens d’identité publics et adresses de portefeuille consolidées.",
+  "user.profile.identity.statements.empty": "Aucune déclaration d’identité pour le moment.",
   "user.profile.identity.statements.ensCopied": "Nom ENS copié",
   "user.profile.identity.statements.ensName": "Nom ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

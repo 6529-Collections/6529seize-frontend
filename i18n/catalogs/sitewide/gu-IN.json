@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID સ્ટેટમેન્ટ કાઢી નાખ્યું.",
   "user.profile.identity.statements.deleteTitle": "સ્ટેટમેન્ટ કાઢી નાખવું છે?",
   "user.profile.identity.statements.description": "જાહેર ઓળખ લિંક્સ અને એકત્રિત વૉલેટ સરનામાં.",
+  "user.profile.identity.statements.empty": "હજુ સુધી કોઈ ID સ્ટેટમેન્ટ નથી.",
   "user.profile.identity.statements.ensCopied": "ENS નામ કૉપિ થયું",
   "user.profile.identity.statements.ensName": "ENS નામ",
   "user.profile.identity.statements.etherscan": "Etherscan",

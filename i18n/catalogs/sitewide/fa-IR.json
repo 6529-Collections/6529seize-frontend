@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "بیانیه هویتی حذف شد.",
   "user.profile.identity.statements.deleteTitle": "حذف بیانیه؟",
   "user.profile.identity.statements.description": "لینک‌های هویتی عمومی و آدرس‌های کیف‌پول تجمیع‌شده.",
+  "user.profile.identity.statements.empty": "هنوز هیچ بیانیهٔ هویتی وجود ندارد.",
   "user.profile.identity.statements.ensCopied": "نام ENS کپی شد",
   "user.profile.identity.statements.ensName": "نام ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

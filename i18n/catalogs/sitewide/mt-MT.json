@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Id-dikjarazzjoni tal-ID tħassret.",
   "user.profile.identity.statements.deleteTitle": "Ħassar id-dikjarazzjoni?",
   "user.profile.identity.statements.description": "Links pubbliċi tal-identità u indirizzi konsolidati tal-wallets.",
+  "user.profile.identity.statements.empty": "Għad m’hemmx dikjarazzjonijiet tal-ID.",
   "user.profile.identity.statements.ensCopied": "L-isem ENS ġie kkupjat",
   "user.profile.identity.statements.ensName": "Isem ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

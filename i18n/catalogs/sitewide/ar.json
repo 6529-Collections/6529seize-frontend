@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "تم حذف بيان الهوية.",
   "user.profile.identity.statements.deleteTitle": "حذف البيان؟",
   "user.profile.identity.statements.description": "روابط الهوية العامة وعناوين المحافظ المدمجة.",
+  "user.profile.identity.statements.empty": "لا توجد بيانات هوية بعد.",
   "user.profile.identity.statements.ensCopied": "تم نسخ اسم ENS",
   "user.profile.identity.statements.ensName": "اسم ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

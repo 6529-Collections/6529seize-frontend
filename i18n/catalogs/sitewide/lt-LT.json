@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Tapatybės teiginys ištrintas.",
   "user.profile.identity.statements.deleteTitle": "Ištrinti teiginį?",
   "user.profile.identity.statements.description": "Viešos tapatybės nuorodos ir konsoliduotų piniginių adresai.",
+  "user.profile.identity.statements.empty": "Tapatybės teiginių dar nėra.",
   "user.profile.identity.statements.ensCopied": "ENS vardas nukopijuotas",
   "user.profile.identity.statements.ensName": "ENS vardas",
   "user.profile.identity.statements.etherscan": "Etherscan",

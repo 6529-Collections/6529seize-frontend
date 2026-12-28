@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID ထုတ်ပြန်ချက် ဖျက်ပြီးပါပြီ။",
   "user.profile.identity.statements.deleteTitle": "ထုတ်ပြန်ချက်ကို ဖျက်မည်လား?",
   "user.profile.identity.statements.description": "အများသိရှိနိုင်သော အထောက်အထားလင့်ခ်များနှင့် စုစည်းထားသော ဝေါလက်လိပ်စာများ။",
+  "user.profile.identity.statements.empty": "ID ထုတ်ပြန်ချက်များ မရှိသေးပါ။",
   "user.profile.identity.statements.ensCopied": "ENS အမည်ကို ကူးယူပြီးပါပြီ",
   "user.profile.identity.statements.ensName": "ENS အမည်",
   "user.profile.identity.statements.etherscan": "Etherscan",

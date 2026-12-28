@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID विवरण मेटाइयो।",
   "user.profile.identity.statements.deleteTitle": "कथन मेटाउने हो?",
   "user.profile.identity.statements.description": "सार्वजनिक पहिचान लिङ्कहरू र समेकित वालेट ठेगानाहरू।",
+  "user.profile.identity.statements.empty": "अहिलेसम्म कुनै ID कथन छैन।",
   "user.profile.identity.statements.ensCopied": "ENS नाम प्रतिलिपि गरियो",
   "user.profile.identity.statements.ensName": "ENS नाम",
   "user.profile.identity.statements.etherscan": "Etherscan",

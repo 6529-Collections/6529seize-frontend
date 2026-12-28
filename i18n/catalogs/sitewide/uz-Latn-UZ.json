@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID bayonoti o‘chirildi.",
   "user.profile.identity.statements.deleteTitle": "Bayonot o‘chirilsinmi?",
   "user.profile.identity.statements.description": "Ommaviy identitet havolalari va birlashtirilgan hamyon manzillari.",
+  "user.profile.identity.statements.empty": "Hozircha ID bayonotlari yo‘q.",
   "user.profile.identity.statements.ensCopied": "ENS nomi nusxalandi",
   "user.profile.identity.statements.ensName": "ENS nomi",
   "user.profile.identity.statements.etherscan": "Etherscan",

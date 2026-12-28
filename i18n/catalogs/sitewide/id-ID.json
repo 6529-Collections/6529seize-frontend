@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Pernyataan ID dihapus.",
   "user.profile.identity.statements.deleteTitle": "Hapus pernyataan?",
   "user.profile.identity.statements.description": "Tautan identitas publik dan alamat dompet terkonsolidasi.",
+  "user.profile.identity.statements.empty": "Belum ada pernyataan ID.",
   "user.profile.identity.statements.ensCopied": "Nama ENS disalin",
   "user.profile.identity.statements.ensName": "Nama ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID мәлімдемесі жойылды.",
   "user.profile.identity.statements.deleteTitle": "Мәлімдеме жойылсын ба?",
   "user.profile.identity.statements.description": "Жария сәйкестік сілтемелері және біріктірілген әмиян мекенжайлары.",
+  "user.profile.identity.statements.empty": "Әзірге ID мәлімдемелері жоқ.",
   "user.profile.identity.statements.ensCopied": "ENS атауы көшірілді",
   "user.profile.identity.statements.ensName": "ENS атауы",
   "user.profile.identity.statements.etherscan": "Etherscan",

@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Declaració d'identitat eliminada.",
   "user.profile.identity.statements.deleteTitle": "Eliminar la declaració?",
   "user.profile.identity.statements.description": "Enllaços públics d'identitat i adreces de cartera consolidades.",
+  "user.profile.identity.statements.empty": "Encara no hi ha declaracions d'identitat.",
   "user.profile.identity.statements.ensCopied": "Nom ENS copiat",
   "user.profile.identity.statements.ensName": "Nom ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

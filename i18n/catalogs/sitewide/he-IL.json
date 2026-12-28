@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "הצהרת הזהות נמחקה.",
   "user.profile.identity.statements.deleteTitle": "למחוק את ההצהרה?",
   "user.profile.identity.statements.description": "קישורי זהות פומביים וכתובות ארנק מאוחדות.",
+  "user.profile.identity.statements.empty": "עדיין אין הצהרות זהות.",
   "user.profile.identity.statements.ensCopied": "שם ה-ENS הועתק",
   "user.profile.identity.statements.ensName": "שם ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

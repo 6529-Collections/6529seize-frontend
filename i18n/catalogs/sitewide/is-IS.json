@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Auðkennayfirlýsingu eytt.",
   "user.profile.identity.statements.deleteTitle": "Eyða yfirlýsingu?",
   "user.profile.identity.statements.description": "Opinber auðkennatengsl og sameinuð vistföng veskis.",
+  "user.profile.identity.statements.empty": "Engar auðkennisyfirlýsingar enn.",
   "user.profile.identity.statements.ensCopied": "ENS-nafn afritað",
   "user.profile.identity.statements.ensName": "ENS-nafn",
   "user.profile.identity.statements.etherscan": "Etherscan",

@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Заявление об идентичности удалено.",
   "user.profile.identity.statements.deleteTitle": "Удалить заявление?",
   "user.profile.identity.statements.description": "Публичные ссылки, связанные с идентичностью, и объединённые адреса кошельков.",
+  "user.profile.identity.statements.empty": "Заявлений об идентичности пока нет.",
   "user.profile.identity.statements.ensCopied": "Имя ENS скопировано",
   "user.profile.identity.statements.ensName": "Имя ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

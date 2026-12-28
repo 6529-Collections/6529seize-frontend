@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Dichiarazione ID eliminata.",
   "user.profile.identity.statements.deleteTitle": "Eliminare la dichiarazione?",
   "user.profile.identity.statements.description": "Link di identità pubblici e indirizzi wallet consolidati.",
+  "user.profile.identity.statements.empty": "Ancora nessuna dichiarazione di identità.",
   "user.profile.identity.statements.ensCopied": "Nome ENS copiato",
   "user.profile.identity.statements.ensName": "Nome ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

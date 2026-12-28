@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID அறிக்கை நீக்கப்பட்டது.",
   "user.profile.identity.statements.deleteTitle": "அறிக்கையை நீக்கவா?",
   "user.profile.identity.statements.description": "பொது அடையாள இணைப்புகள் மற்றும் ஒருங்கிணைக்கப்பட்ட வாலட் முகவரிகள்.",
+  "user.profile.identity.statements.empty": "இதுவரை அடையாள அறிக்கைகள் எதுவும் இல்லை.",
   "user.profile.identity.statements.ensCopied": "ENS பெயர் நகலெடுக்கப்பட்டது",
   "user.profile.identity.statements.ensName": "ENS பெயர்",
   "user.profile.identity.statements.etherscan": "Etherscan",

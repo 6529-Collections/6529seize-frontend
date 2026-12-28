@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID-nyilatkozat törölve.",
   "user.profile.identity.statements.deleteTitle": "Törölni szeretnéd a nyilatkozatot?",
   "user.profile.identity.statements.description": "Nyilvános identitáslinkek és összevont tárcacímek.",
+  "user.profile.identity.statements.empty": "Még nincsenek ID-nyilatkozatok.",
   "user.profile.identity.statements.ensCopied": "ENS-név másolva",
   "user.profile.identity.statements.ensName": "ENS-név",
   "user.profile.identity.statements.etherscan": "Etherscan",

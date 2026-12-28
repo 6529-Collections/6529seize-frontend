@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "已刪除 ID 聲明。",
   "user.profile.identity.statements.deleteTitle": "刪除聲明？",
   "user.profile.identity.statements.description": "公開的身分連結與已合併的錢包地址。",
+  "user.profile.identity.statements.empty": "目前沒有身分聲明。",
   "user.profile.identity.statements.ensCopied": "已複製 ENS 名稱",
   "user.profile.identity.statements.ensName": "ENS 名稱",
   "user.profile.identity.statements.etherscan": "Etherscan",

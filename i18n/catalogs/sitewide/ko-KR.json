@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID 진술이 삭제되었어요.",
   "user.profile.identity.statements.deleteTitle": "진술을 삭제할까요?",
   "user.profile.identity.statements.description": "공개 신원 링크와 통합 지갑 주소예요.",
+  "user.profile.identity.statements.empty": "아직 ID 진술이 없습니다.",
   "user.profile.identity.statements.ensCopied": "ENS 이름이 복사되었어요",
   "user.profile.identity.statements.ensName": "ENS 이름",
   "user.profile.identity.statements.etherscan": "Etherscan",

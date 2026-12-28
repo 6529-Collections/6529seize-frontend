@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "ID-verklaring verwijderd.",
   "user.profile.identity.statements.deleteTitle": "Verklaring verwijderen?",
   "user.profile.identity.statements.description": "Openbare identiteitslinks en geconsolideerde walletadressen.",
+  "user.profile.identity.statements.empty": "Nog geen ID-verklaringen.",
   "user.profile.identity.statements.ensCopied": "ENS-naam gekopieerd",
   "user.profile.identity.statements.ensName": "ENS-naam",
   "user.profile.identity.statements.etherscan": "Etherscan",

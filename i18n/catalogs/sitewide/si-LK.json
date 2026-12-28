@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "හැඳුනුම් ප්‍රකාශය මකා දමන ලදි.",
   "user.profile.identity.statements.deleteTitle": "ප්‍රකාශය මකා දමන්නද?",
   "user.profile.identity.statements.description": "පොදු හැඳුනුම් සබැඳි සහ ඒකාබද්ධ පසුම්බි ලිපින.",
+  "user.profile.identity.statements.empty": "තවම හැඳුනුම් ප්‍රකාශ නැත.",
   "user.profile.identity.statements.ensCopied": "ENS නම පිටපත් කරන ලදි",
   "user.profile.identity.statements.ensName": "ENS නම",
   "user.profile.identity.statements.etherscan": "Etherscan",

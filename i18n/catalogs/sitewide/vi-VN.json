@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Đã xóa tuyên bố ID.",
   "user.profile.identity.statements.deleteTitle": "Xóa tuyên bố?",
   "user.profile.identity.statements.description": "Liên kết danh tính công khai và địa chỉ ví hợp nhất.",
+  "user.profile.identity.statements.empty": "Chưa có tuyên bố ID nào.",
   "user.profile.identity.statements.ensCopied": "Đã sao chép tên ENS",
   "user.profile.identity.statements.ensName": "Tên ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

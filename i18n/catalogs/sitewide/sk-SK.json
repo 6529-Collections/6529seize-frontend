@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Vyhlásenie o identite bolo odstránené.",
   "user.profile.identity.statements.deleteTitle": "Odstrániť vyhlásenie?",
   "user.profile.identity.statements.description": "Verejné prepojenia identity a konsolidované adresy peňaženiek.",
+  "user.profile.identity.statements.empty": "Zatiaľ žiadne vyhlásenia o identite.",
   "user.profile.identity.statements.ensCopied": "ENS názov skopírovaný",
   "user.profile.identity.statements.ensName": "ENS názov",
   "user.profile.identity.statements.etherscan": "Etherscan",

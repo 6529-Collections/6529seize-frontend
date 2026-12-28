@@ -19036,6 +19036,7 @@
   "user.profile.identity.statements.deleteSuccess": "Declaración de identidad eliminada.",
   "user.profile.identity.statements.deleteTitle": "¿Eliminar la declaración?",
   "user.profile.identity.statements.description": "Enlaces de identidad públicos y direcciones de cartera consolidadas.",
+  "user.profile.identity.statements.empty": "Todavía no hay declaraciones de identidad.",
   "user.profile.identity.statements.ensCopied": "Nombre ENS copiado",
   "user.profile.identity.statements.ensName": "Nombre ENS",
   "user.profile.identity.statements.etherscan": "Etherscan",

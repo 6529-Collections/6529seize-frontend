@@ -20924,6 +20924,7 @@
   "user.profile.identity.statements.deleteSuccess": "Kimlik beyanı silindi.",
   "user.profile.identity.statements.deleteTitle": "Beyan silinsin mi?",
   "user.profile.identity.statements.description": "Herkese açık kimlik bağlantıları ve birleştirilmiş cüzdan adresleri.",
+  "user.profile.identity.statements.empty": "Henüz kimlik beyanı yok.",
   "user.profile.identity.statements.ensCopied": "ENS adı kopyalandı",
   "user.profile.identity.statements.ensName": "ENS adı",
   "user.profile.identity.statements.etherscan": "Etherscan",
