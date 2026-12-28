@@ -36,7 +36,7 @@ Mobile (`< lg`):
   top-rater avatars, `Rate NIC`, and NIC activity log
 - `ID Statements` subview: a possessive profile heading, short public-data
   description, statement card, and the statement add action beside the heading
-  when editing is allowed. The statement count appears inside this view.
+  when editing is allowed.
 
 ## Entry Points
 
@@ -263,7 +263,7 @@ show the profile-creation welcome.
   takes `& - _`, so an assigned category with them can still be picked, but a
   new name can't use them. Grant Rep says what's wrong as you type, for example
   `Start with a letter or a number.` or `Use plain letters A to Z and numbers 0
-  to 9, for example n for ñ.`, and never checks or saves a name the network
+to 9, for example n for ñ.`, and never checks or saves a name the network
   would refuse.
 - Existing ratings load in the background without a visible loading row. You can
   search and enter an amount while waiting. Assigned category pills appear when
