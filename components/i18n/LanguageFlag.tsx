@@ -1,3 +1,4 @@
+import { LANGUAGE_FLAGS_URL } from "@/i18n/languageFlags";
 import type { MessageLocale } from "@/i18n/locales";
 
 // The adjacent native name identifies the language and script.
@@ -21,7 +22,7 @@ export default function LanguageFlag({
           : "tw-shrink-0 tw-overflow-hidden tw-rounded-[2px] tw-bg-white tw-ring-1 tw-ring-white/20"
       }
     >
-      <use href={`/language-flags.svg#${locale}`} width="24" height="16" />
+      <use href={`${LANGUAGE_FLAGS_URL}#${locale}`} width="24" height="16" />
     </svg>
   );
 }
