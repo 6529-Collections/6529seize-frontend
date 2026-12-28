@@ -1,10 +1,13 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
 import {
+  Cog6ToothIcon,
   DevicePhoneMobileIcon,
   LockClosedIcon,
   PlusIcon,
 } from "@heroicons/react/24/outline";
+import clsx from "clsx";
 import Link from "next/link";
 import {
   useContext,
@@ -13,6 +16,11 @@ import {
   useRef,
   useState,
 } from "react";
+import { getPreferencesHref } from "@/helpers/preferences-navigation";
+import {
+  DesktopMessagesContext,
+  MESSAGE_HEADER_ACTION,
+} from "@/components/messages/DesktopMessagesContext";
 import { MessagesHeaderContext } from "@/components/layout/MessagesHeaderContext";
 import { InboxRowsSkeleton } from "@/components/messages/MessagesSkeleton";
 import PreferencesGearLink from "@/components/preferences/PreferencesGearLink";
@@ -50,22 +58,22 @@ function DevicesLink({
   readonly compact: boolean;
 }) {
   const locale = useBrowserLocale();
+  const desktop = useContext(DesktopMessagesContext);
+  const actionClass = phone
+    ? E2EE_PHONE_HEADER_ACTION_CLASS
+    : `${ACTION_LINK_CLASS} tw-border-white/10 tw-bg-white/[0.07] tw-text-iron-100 desktop-hover:hover:tw-bg-white/10`;
   return (
     <Link
       href={phone ? getEncryptedDevicesPhoneHref() : getEncryptedDevicesRoute()}
       title={t(locale, "e2ee.devices.open")}
       aria-label={t(locale, "e2ee.devices.open")}
-      className={
-        phone
-          ? E2EE_PHONE_HEADER_ACTION_CLASS
-          : `${ACTION_LINK_CLASS} tw-border-white/10 tw-bg-white/[0.07] tw-text-iron-100 desktop-hover:hover:tw-bg-white/10`
-      }
+      className={desktop ? MESSAGE_HEADER_ACTION : actionClass}
     >
       <DevicePhoneMobileIcon
         aria-hidden="true"
-        className={phone ? "tw-size-5" : "tw-size-4"}
+        className={phone || desktop ? "tw-size-5" : "tw-size-4"}
       />
-      {!phone && !compact && (
+      {!phone && !desktop && !compact && (
         <span className="tw-hidden sm:tw-inline">
           {t(locale, "e2ee.action.devices")}
         </span>
@@ -230,16 +238,32 @@ function InboxHeader({
   const webMessagesHeader = useContext(MessagesHeaderContext);
   const sharedHeader = webMessagesHeader || native;
   const Heading = compact ? "h2" : "h1";
-  const settings = (
+  const desktop = useContext(DesktopMessagesContext);
+  const settingsLabel = t(locale, "profilePreferences.dm.linkLabel");
+  const settings = desktop ? (
+    <Link
+      href={getPreferencesHref({ tab: "messages" })}
+      aria-label={settingsLabel}
+      title={settingsLabel}
+      className={MESSAGE_HEADER_ACTION}
+    >
+      <Cog6ToothIcon aria-hidden="true" className="tw-size-5" />
+    </Link>
+  ) : (
     <PreferencesGearLink
       tab="messages"
-      label={t(locale, "profilePreferences.dm.linkLabel")}
+      label={settingsLabel}
       className={sharedHeader ? "" : "!tw-size-8"}
     />
   );
   return (
     <header
-      className={`tw-flex tw-shrink-0 tw-items-center tw-gap-2 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-bg-black tw-px-4 ${sharedHeader ? "tw-min-h-11" : "tw-min-h-[74px] tw-py-3"}`}
+      className={clsx(
+        "tw-flex tw-shrink-0 tw-items-center tw-gap-2 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-bg-black tw-px-4",
+        desktop && "tw-h-[74px]",
+        sharedHeader && "tw-min-h-11",
+        !desktop && !sharedHeader && "tw-min-h-[74px] tw-py-3"
+      )}
     >
       <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col">
         {sharedHeader ? (
@@ -251,7 +275,7 @@ function InboxHeader({
             <Heading className="tw-m-0 tw-truncate tw-text-xl tw-font-bold tw-leading-tight tw-text-iron-50">
               {t(locale, "quickDm.listTitle")}
             </Heading>
-            {settings}
+            {!desktop && settings}
           </div>
         )}
         {ready && (
@@ -260,13 +284,19 @@ function InboxHeader({
               aria-hidden="true"
               className="tw-size-3.5 tw-shrink-0"
             />
-            <span className="tw-truncate">
+            <span
+              className={
+                desktop
+                  ? "tw-line-clamp-2 tw-break-words tw-text-iron-400"
+                  : "tw-truncate"
+              }
+            >
               {t(locale, "e2ee.badge.encrypted")}
             </span>
           </span>
         )}
       </div>
-      {sharedHeader && settings}
+      {(sharedHeader || desktop) && settings}
       {ready && <DevicesLink phone={phone} compact={compact} />}
       {!sharedHeader && (
         <Button
@@ -281,6 +311,46 @@ function InboxHeader({
         </Button>
       )}
     </header>
+  );
+}
+
+function InboxNotices({ phone }: { readonly phone: boolean }) {
+  const inset = phone ? "tw-mx-4" : "tw-mx-2";
+  return (
+    <>
+      <E2eeNewDeviceNotice className={phone ? "tw-px-4" : "tw-px-2"} />
+      <E2eeRenewalBanner className={inset} />
+      <BackupNudgeBanner className={inset} />
+    </>
+  );
+}
+
+/** Give device setup and reminders room without moving the conversation rows. */
+export function E2eeInboxOverview() {
+  const locale = useBrowserLocale();
+  return (
+    <div className="tw-h-full tw-overflow-y-auto">
+      <E2eeRouteGate loading={null}>
+        {({ conversations }) => (
+          <div className="tw-flex tw-min-h-full tw-flex-col tw-gap-3 tw-px-1 tw-py-2">
+            <InboxNotices phone={false} />
+            {conversations.length > 0 && (
+              <div className="tw-m-auto tw-flex tw-max-w-[380px] tw-flex-col tw-gap-1.5 tw-text-balance tw-text-center">
+                <h2 className="tw-m-0 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-200">
+                  {t(locale, "waveStreamControls.selectConversationTitle")}
+                </h2>
+                <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400">
+                  {t(
+                    locale,
+                    "waveStreamControls.chooseConversationInstruction"
+                  )}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </E2eeRouteGate>
+    </div>
   );
 }
 
@@ -323,7 +393,8 @@ export function E2eeConversationListPage({
   const locale = useBrowserLocale();
   const list = useSelectedRow(activeGroup);
   const starting = status === "idle" || status === "loading";
-  const inset = phone ? "tw-mx-4" : "tw-mx-2";
+  const desktop = useContext(DesktopMessagesContext);
+  const showSetup = !compact && !desktop;
   return (
     <section
       aria-label={t(locale, "quickDm.listTitle")}
@@ -352,21 +423,13 @@ export function E2eeConversationListPage({
             {t(locale, "common.unavailable")}
           </p>
         )}
-        {!starting && (!compact || status === "ready") && (
+        {!starting && (showSetup || status === "ready") && (
           <E2eeRouteGate phoneSetup={phone}>
             {(e2ee) => (
               <div
                 className={`tw-flex tw-min-h-full tw-w-full tw-flex-col tw-gap-3 tw-py-2 ${phone ? "" : "tw-px-1"}`}
               >
-                {!compact && (
-                  <>
-                    <E2eeNewDeviceNotice
-                      className={phone ? "tw-px-4" : "tw-px-2"}
-                    />
-                    <E2eeRenewalBanner className={inset} />
-                    <BackupNudgeBanner className={inset} />
-                  </>
-                )}
+                {showSetup && <InboxNotices phone={phone} />}
                 <EncryptedChats
                   e2ee={e2ee}
                   activeGroup={activeGroup}

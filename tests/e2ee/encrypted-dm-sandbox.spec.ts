@@ -61,6 +61,7 @@ import {
   dragPinnedChat,
   encryptedInbox,
   expectPinBeforeTimestamp,
+  expectPinBelowTimestamp,
   pinEncryptedChat,
 } from "../support/e2ee/pinLayout";
 
@@ -384,7 +385,17 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     const pane = page.getByRole("region", { name: "Messages", exact: true });
     const list = await inbox.elementHandle();
     if (!list) throw new Error("Missing Messages inbox");
-    const fullWidth = await pane.evaluate((node) => node.clientWidth);
+    const plus = pane.getByRole("button", { name: "New message" });
+    const selection = page.getByRole("heading", {
+      name: "Select a Conversation",
+    });
+    await expect(selection).toBeVisible();
+    await expect(pane).toHaveCSS("width", "320px");
+    const plusPosition = await plus.boundingBox();
+    const expectStableInbox = async () => {
+      await expect(pane).toHaveCSS("width", "320px");
+      expect(await plus.boundingBox()).toEqual(plusPosition);
+    };
     const nestedInbox = await page.evaluateHandle(() => {
       const selector =
         '[data-messages-detail] [data-messages-skeleton="inbox"], [data-messages-detail] [data-testid="stream-route-loading-shell"]';
@@ -398,10 +409,14 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         return duplicate;
       };
     });
-    expect(fullWidth).toBeGreaterThan(320);
     await bobLink.click();
     await expect(bobLink).toHaveAttribute("aria-current", "page");
-    await expect(pane).toHaveCSS("width", "320px");
+    await expect(selection).toHaveCount(0);
+    await expectStableInbox();
+    await expect(composer(page)).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
+    await expect(
+      page.getByRole("link", { name: "Back to messages" })
+    ).toHaveCount(0);
     await groupLink.click();
     await expect(groupLink).toHaveAttribute("aria-current", "page");
     await expect(inbox).toHaveCount(1);
@@ -410,7 +425,8 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await nestedInbox.dispose();
     await page.goBack();
     await expect(page).toHaveURL(/\/messages$/u);
-    await expect(pane).toHaveCSS("width", `${fullWidth}px`);
+    await expect(selection).toBeVisible();
+    await expectStableInbox();
     await groupLink.click();
     await expect(groupLink).toHaveAttribute("aria-current", "page");
     await groupLink.click();
@@ -424,6 +440,17 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await expect(bobLink).toHaveAttribute("aria-current", "page");
     await bobLink.press("Escape");
     await expect(page).toHaveURL(/\/messages$/u);
+    await expectStableInbox();
+    await plus.click();
+    const detail = page.locator("[data-messages-detail]");
+    await expect(
+      detail.getByRole("heading", { name: "New message" })
+    ).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
+    await expectStableInbox();
+    await detail.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(page).toHaveURL(/\/messages$/u);
+    await expect(selection).toBeVisible();
+    await expectStableInbox();
     expect(await list.evaluate((element) => element.isConnected)).toBe(true);
     await list.dispose();
 
@@ -1363,7 +1390,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       name: "Back to messages",
       includeHidden: true,
     });
-    await expect(webBack).toBeVisible();
+    await expect(webBack).toBeHidden();
     await bob.page.setViewportSize({ width: 834, height: 1194 });
     await expect(webBack).toBeVisible();
     await webBack.click();
@@ -1886,7 +1913,15 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await pin.click();
     }
     await expect(pin).toHaveAttribute("aria-pressed", "true");
-    await expectPinBeforeTimestamp(inboxRow);
+    if (mobile) {
+      await expectPinBeforeTimestamp(inboxRow);
+    } else {
+      await expectPinBelowTimestamp(
+        inboxRow,
+        "bob",
+        "An earlier encrypted message"
+      );
+    }
     await expect(alice.page).toHaveURL(new RegExp(`${INBOX_ROUTE}$`, "u"));
     await row.click();
     await expect(alice.page).toHaveURL(oldUrl);

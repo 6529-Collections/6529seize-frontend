@@ -2,7 +2,9 @@
 
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import { useContext, type CSSProperties, type ReactNode } from "react";
+import clsx from "clsx";
+import { DesktopMessagesContext } from "@/components/messages/DesktopMessagesContext";
 import { useLayout } from "@/components/brain/my-stream/layout/LayoutContext";
 import { E2eePhoneHeader, E2eePhoneHeaderTitle } from "./E2eePhoneHeader";
 import { hasContent } from "./hasContent";
@@ -42,6 +44,7 @@ export function E2eePageShell({
   children,
 }: E2eePageShellProps) {
   const style = useE2eeViewStyle();
+  const desktop = useContext(DesktopMessagesContext);
   const hasPhoneHeader =
     phoneHeader &&
     title !== undefined &&
@@ -63,13 +66,14 @@ export function E2eePageShell({
         </E2eePhoneHeader>
       ) : (
         <div
-          className={
+          className={clsx(
             title === undefined
               ? "tw-flex tw-shrink-0 tw-px-4 tw-pt-2 lg:tw-hidden"
-              : "tw-flex tw-shrink-0 tw-items-center tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4 tw-py-3"
-          }
+              : "tw-flex tw-shrink-0 tw-items-center tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4 tw-py-3",
+            desktop && "tw-h-[74px] tw-bg-black"
+          )}
         >
-          {backHref !== undefined && backLabel !== undefined ? (
+          {!desktop && backHref !== undefined && backLabel !== undefined ? (
             <Link
               href={backHref}
               replace
@@ -87,7 +91,14 @@ export function E2eePageShell({
           ) : null}
           {title !== undefined && (
             <div className="tw-min-w-0 tw-flex-1">
-              <h1 className="tw-m-0 tw-line-clamp-2 tw-break-words tw-text-lg tw-font-semibold tw-leading-snug tw-text-iron-50 sm:tw-truncate">
+              <h1
+                className={clsx(
+                  "tw-m-0 tw-line-clamp-2 tw-break-words tw-font-semibold tw-text-iron-50 sm:tw-truncate",
+                  desktop
+                    ? "tw-text-base tw-leading-6"
+                    : "tw-text-lg tw-leading-snug"
+                )}
+              >
                 {title}
               </h1>
               {hasContent(subtitle) ? (

@@ -298,6 +298,84 @@ describe("encrypted conversation list", () => {
     ).toBeInTheDocument();
   });
 
+  describe("the two-pane browser inbox", () => {
+    const matchMedia = window.matchMedia;
+    beforeEach(() => {
+      window.matchMedia = (query) => ({
+        ...matchMedia(query),
+        matches: query === "(min-width: 1024px)",
+      });
+    });
+    afterEach(() => {
+      window.matchMedia = matchMedia;
+    });
+
+    function inbox(value: ReturnType<typeof contextFor>, composing = false) {
+      return (
+        <E2eeTestProvider value={value}>
+          <MessagesWorkspace activeGroup={null} composing={composing}>
+            {composing && "Compose form"}
+          </MessagesWorkspace>
+        </E2eeTestProvider>
+      );
+    }
+
+    it("prompts for a selection only when the inbox has chats and no detail", () => {
+      const engine = createFakeE2eeEngine();
+      const value = contextFor(engine);
+      const view = render(inbox(value));
+      const prompt = () =>
+        screen.queryByRole("heading", { name: "Select a Conversation" });
+      expect(prompt()).toBeNull();
+      expect(screen.getByRole("link", { name: "New message" })).toHaveAttribute(
+        "href",
+        "/messages/new"
+      );
+      act(() => engine.update({ conversations }));
+      expect(prompt()).toBeVisible();
+      const devices = screen.getByRole("link", { name: "Devices & security" });
+      expect(devices).toHaveAttribute("title", "Devices & security");
+      expect(devices).not.toHaveTextContent(/\S/);
+      const list = screen.getByRole("list", { name: "Encrypted chats" });
+      const row = within(list).getByRole("link", { name: /Collectors/ });
+      expect(within(row).getByRole("time")).toBeVisible();
+      expect(within(row).getByText("3 unread messages")).toBeInTheDocument();
+      expect(within(row).getByText("1 mention")).toBeInTheDocument();
+      expect(within(row).queryByRole("button")).toBeNull();
+      view.rerender(inbox(value, true));
+      expect(prompt()).toBeNull();
+      expect(screen.getByText("Compose form")).toBeVisible();
+      expect(list).toBeInTheDocument();
+    });
+
+    it("keeps tab recovery available once without an empty conversation prompt", () => {
+      const value = contextFor(null, { availability: "elsewhere" });
+      render(inbox(value));
+      fireEvent.click(screen.getByRole("button", { name: "Use here" }));
+      expect(value.takeOverHere).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText("Select a Conversation")).toBeNull();
+    });
+
+    it.each(["pending", "waiting", "failed"] as const)(
+      "retains the %s state in the list",
+      (initialSyncStatus) => {
+        const value = contextFor(createFakeE2eeEngine({ initialSyncStatus }));
+        render(inbox(value));
+        const list = within(screen.getByRole("region", { name: "Messages" }));
+        if (initialSyncStatus === "pending") {
+          expect(
+            list.getByText("Loading encrypted chats…")
+          ).toBeInTheDocument();
+        } else {
+          const name =
+            initialSyncStatus === "failed" ? "Try again" : "Check again";
+          expect(list.getByRole("button", { name })).toBeVisible();
+        }
+        expect(screen.queryByText("Select a Conversation")).toBeNull();
+      }
+    );
+  });
+
   it("moves focus out of the hidden list and back to the same row on narrow screens", () => {
     const value = contextFor(createFakeE2eeEngine({ conversations }));
     const workspace = (activeGroup: string | null) => (
