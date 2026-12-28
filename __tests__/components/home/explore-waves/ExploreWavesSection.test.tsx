@@ -58,19 +58,15 @@ describe("ExploreWavesSection", () => {
     });
   });
 
-  it.each([
-    ["default", "true"],
-    ["page", "false"],
-  ] as const)(
-    "selects the %s card presentation without changing the query",
-    async (headingVariant, horizontalOnMobile) => {
+  it.each(["default", "page"] as const)(
+    "uses Discover grid cards with the %s heading without changing the query",
+    async (headingVariant) => {
       useAuthMock.mockReturnValue({ connectedProfile: null });
       renderWithQueryClient(
         <ExploreWavesSection headingVariant={headingVariant} />
       );
-      expect(await screen.findByText("Scored wave")).toHaveAttribute(
-        "data-horizontal-on-mobile",
-        horizontalOnMobile
+      expect(await screen.findByText("Scored wave")).not.toHaveAttribute(
+        "data-horizontal-on-mobile"
       );
       expect(screen.getByText("Scored wave")).toHaveAttribute(
         "data-first-recommendation",
@@ -78,7 +74,7 @@ describe("ExploreWavesSection", () => {
       );
       expect(screen.getByText("Scored wave")).toHaveAttribute(
         "data-artwork-overlay",
-        String(headingVariant === "page")
+        "true"
       );
       expect(fetchWavesV2PageMock).toHaveBeenCalledTimes(1);
       expect(fetchWavesV2PageMock).toHaveBeenCalledWith(

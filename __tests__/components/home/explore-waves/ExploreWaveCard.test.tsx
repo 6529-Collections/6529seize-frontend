@@ -224,53 +224,69 @@ describe("ExploreWaveCard", () => {
     expect(screen.getByTestId("content-display")).toBeInTheDocument();
   });
 
-  it("uses the cached winner on Home without replacing the Wave link or flashing its cover", () => {
-    const wave = createWave({
-      id: "main",
-      picture: "https://example.com/main.png",
-    });
-    const card = () => (
-      <ExploreWaveCard wave={wave} horizontalOnMobile firstRecommendation />
-    );
-    mockNextMint.mockReturnValue({ waveId: wave.id, isLoading: true });
-    const { rerender } = render(card());
-    const link = screen.getByRole("link");
-    expect(link).toHaveAttribute("href", "/waves/main");
-    expect(link.querySelector("img")).toBeNull();
-    mockNextMint.mockReturnValue({
-      waveId: wave.id,
-      nextMintTitle: "Original artwork",
-      nextMint: {
-        author: { handle: "Artist" },
-        parts: [
-          {
-            media: [
-              {
-                url: PROD_MEDIA_ORIGIN + "/drops/art.png",
-                mime_type: "image/png",
-              },
-            ],
-          },
-        ],
-      },
-    });
-    rerender(card());
-    const art = screen.getByAltText("Original artwork");
-    expect(art).toHaveAttribute("src", expect.stringContaining("art.png"));
-    expect(screen.queryByRole("button")).toBeNull();
-    fireEvent.load(art);
-    const preview = screen.getByRole("button", { name: "Open preview image" });
-    expect(preview).toHaveAccessibleDescription("Original artwork");
-    expect(link).not.toContainElement(preview);
-    expect(screen.getByAltText("")).toHaveAttribute("src", wave.picture);
-    fireEvent.error(art);
-    expect(screen.getByRole("link")).toBe(link);
-    expect(screen.getByRole("img")).toHaveAttribute("src", wave.picture);
-    expect(screen.queryByRole("button")).toBeNull();
-    for (const [options] of mockNextMint.mock.calls) {
-      expect(options).toEqual({ enabled: false });
+  it.each(["mobile", "desktop"])(
+    "uses the cached winner on %s Home without replacing the Wave link or flashing its cover",
+    (layout) => {
+      const wave = createWave({
+        id: "main",
+        picture: "https://example.com/main.png",
+      });
+      const card = () =>
+        layout === "mobile" ? (
+          <MobileDiscoverWaves home title="Active discussions" waves={[wave]} />
+        ) : (
+          <ExploreWaveCard wave={wave} artworkOverlay firstRecommendation />
+        );
+      mockNextMint.mockReturnValue({ waveId: wave.id, isLoading: true });
+      const { rerender } = render(card());
+      const link = screen.getByRole("link");
+      expect(link).toHaveAttribute("href", "/waves/main");
+      expect(screen.queryByRole("img")).toBeNull();
+      expect(screen.queryByRole("presentation")).toBeNull();
+      mockNextMint.mockReturnValue({
+        waveId: wave.id,
+        nextMintTitle: "Original artwork",
+        nextMint: {
+          author: { handle: "Artist" },
+          parts: [
+            {
+              media: [
+                {
+                  url: PROD_MEDIA_ORIGIN + "/drops/art.png",
+                  mime_type: "image/png",
+                },
+              ],
+            },
+          ],
+        },
+      });
+      rerender(card());
+      const art = screen.getByRole("presentation");
+      expect(art).toHaveAttribute("src", expect.stringContaining("art.png"));
+      expect(
+        screen.queryByRole("button", { name: "Open preview image" })
+      ).toBeNull();
+      fireEvent.load(art);
+      const preview = screen.getByRole("button", {
+        name: "Open preview image",
+      });
+      expect(preview).toHaveAccessibleDescription("Original artwork");
+      expect(link).not.toContainElement(preview);
+      expect(screen.getAllByRole("presentation")[1]).toHaveAttribute(
+        "src",
+        wave.picture
+      );
+      fireEvent.error(art);
+      expect(screen.getByRole("link")).toBe(link);
+      expect(screen.getByRole("img")).toHaveAttribute("src", wave.picture);
+      expect(
+        screen.queryByRole("button", { name: "Open preview image" })
+      ).toBeNull();
+      for (const [options] of mockNextMint.mock.calls) {
+        expect(options).toEqual({ enabled: false });
+      }
     }
-  });
+  );
 
   it("keeps the normal cover for later cards, other Waves and missing winners on Home", () => {
     const main = createWave({
@@ -278,19 +294,17 @@ describe("ExploreWaveCard", () => {
       picture: "https://example.com/main.png",
     });
     const other = createWave({ picture: "https://example.com/other.png" });
-    const { rerender } = render(
-      <ExploreWaveCard wave={main} horizontalOnMobile />
-    );
+    const { rerender } = render(<ExploreWaveCard wave={main} artworkOverlay />);
     expect(mockNextMint).not.toHaveBeenCalled();
     expect(screen.getByRole("img")).toHaveAttribute("src", main.picture);
     mockNextMint.mockReturnValue({ waveId: main.id, isLoading: true });
     rerender(
-      <ExploreWaveCard wave={other} horizontalOnMobile firstRecommendation />
+      <ExploreWaveCard wave={other} artworkOverlay firstRecommendation />
     );
     expect(screen.getByRole("img")).toHaveAttribute("src", other.picture);
     mockNextMint.mockReturnValue({ waveId: main.id, nextMint: null });
     rerender(
-      <ExploreWaveCard wave={main} horizontalOnMobile firstRecommendation />
+      <ExploreWaveCard wave={main} artworkOverlay firstRecommendation />
     );
     expect(screen.getByRole("img")).toHaveAttribute("src", main.picture);
     expect(screen.queryByRole("button")).toBeNull();

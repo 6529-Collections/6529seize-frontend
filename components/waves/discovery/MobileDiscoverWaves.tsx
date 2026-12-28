@@ -29,27 +29,35 @@ export function MobileDiscoverWaves({
   waves,
   title,
   formula,
+  home = false,
 }: {
   readonly waves: readonly SidebarWave[];
   readonly title: string;
-  readonly formula: ReactNode;
+  readonly formula?: ReactNode;
+  readonly home?: boolean;
 }) {
   const [scores, setScores] = useState(false);
   const [first, ...rest] = waves;
   if (!first)
     return (
       <>
-        <h1 className="tw-sr-only">{title}</h1>
+        {!home && <h1 className="tw-sr-only">{title}</h1>}
         <DiscoverResultsSkeleton />
       </>
     );
   return (
     <>
-      <h1 className="tw-sr-only">{title}</h1>
-      <MobileWaveCard key={first.id} wave={first} featured scores={scores} />
+      {!home && <h1 className="tw-sr-only">{title}</h1>}
+      <MobileWaveCard
+        key={first.id}
+        wave={first}
+        featured
+        scores={scores}
+        cacheOnly={home}
+      />
       <div className="tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-gap-x-2">
         <span
-          aria-hidden="true"
+          aria-hidden={!home}
           className="tw-m-0 tw-min-w-0 tw-flex-1 tw-break-words tw-text-lg tw-font-semibold tw-leading-6 tw-tracking-tight tw-text-white"
         >
           {title}
@@ -75,10 +83,12 @@ function MobileWaveCard({
   wave,
   featured = false,
   scores,
+  cacheOnly = false,
 }: {
   readonly wave: SidebarWave;
   readonly featured?: boolean;
   readonly scores: boolean;
+  readonly cacheOnly?: boolean;
 }) {
   const locale = useBrowserLocale();
   const { waveHref, metrics, cardAriaLabel, imageAreaStyle } =
@@ -168,7 +178,11 @@ function MobileWaveCard({
         {wave.isDirectMessage ? (
           cover
         ) : (
-          <MainStageArtwork wave={wave} fallback={cover} />
+          <MainStageArtwork
+            wave={wave}
+            fallback={cover}
+            cacheOnly={cacheOnly}
+          />
         )}
       </div>
       <Link

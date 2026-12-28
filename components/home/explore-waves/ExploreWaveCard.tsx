@@ -3,11 +3,7 @@
 import "@/i18n/namespaces/wave-link-previews";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
-import {
-  MainStageArtwork,
-  MainStageCredit,
-  useMainStageWinner,
-} from "@/components/waves/discovery/MainStageArtwork";
+import { MainStageArtwork } from "@/components/waves/discovery/MainStageArtwork";
 import ContentDisplay from "@/components/waves/drops/ContentDisplay";
 import {
   buildProcessedContent,
@@ -31,13 +27,7 @@ import {
 } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { DiscoverActivityRow, WaveActivityRow } from "./DiscoverActivity";
 import { DISCOVER_CARD_HEIGHT } from "./discoverGridClasses";
 import { getWaveCardTint } from "./getWaveCardTint";
@@ -359,27 +349,6 @@ export function useExploreWaveDetails(
   };
 }
 
-type WaveCover = {
-  readonly src: string;
-  readonly alt: string;
-  readonly onLoad?: () => void;
-  readonly onError?: () => void;
-};
-
-function resolveWaveCover(
-  wave: SidebarWave,
-  locale: SupportedLocale,
-  override: WaveCover | null | undefined
-): WaveCover | null {
-  // A null override reserves the image area while the winner loads.
-  if (override !== undefined) return override;
-  if (!wave.picture) return null;
-  return {
-    src: getScaledImageUri(wave.picture, ImageScale.AUTOx450),
-    alt: t(locale, "waves.explore.card.coverAlt", { waveName: wave.name }),
-  };
-}
-
 function WaveCardCover({
   src,
   alt,
@@ -387,9 +356,9 @@ function WaveCardCover({
   horizontalOnMobile,
   showArtworkOverlay,
   detailsRef,
-  onLoad,
-  onError,
-}: WaveCover & {
+}: {
+  readonly src: string;
+  readonly alt: string;
   readonly imageInteractionClassName: string;
   readonly horizontalOnMobile: boolean;
   readonly showArtworkOverlay: boolean;
@@ -427,8 +396,6 @@ function WaveCardCover({
   return (
     <Image
       ref={imageRef}
-      onLoad={onLoad}
-      onError={onError}
       src={src}
       alt={alt}
       fill
@@ -442,47 +409,7 @@ function WaveCardCover({
   );
 }
 
-// Keep the credit button outside the Wave link. Only this first card observes
-// the homepage winner, and the link stays mounted as the image loads.
-function FirstHomeWaveCard(props: ExploreWaveCardProps) {
-  const winner = useMainStageWinner(props.wave.id, true);
-  const [image, setImage] = useState<{ src: string; loaded: boolean }>();
-  const current = image?.src === winner?.src ? image : undefined;
-  let homeCover: WaveCover | null | undefined;
-  if (winner === undefined) homeCover = null;
-  else if (winner && current?.loaded !== false) {
-    homeCover = {
-      src: winner.src,
-      alt: winner.title,
-      onLoad: () => setImage({ src: winner.src, loaded: true }),
-      onError: () => setImage({ src: winner.src, loaded: false }),
-    };
-  }
-  return (
-    <div className="tw-relative tw-h-full">
-      <WaveCardBody {...props} homeCover={homeCover} />
-      {winner && current?.loaded && (
-        <MainStageCredit
-          key={winner.src}
-          winner={winner}
-          cover={props.wave.picture}
-          home
-        />
-      )}
-    </div>
-  );
-}
-
-export function ExploreWaveCard(props: ExploreWaveCardProps) {
-  return props.horizontalOnMobile && props.firstRecommendation ? (
-    <FirstHomeWaveCard {...props} />
-  ) : (
-    <WaveCardBody {...props} />
-  );
-}
-
-function WaveCardBody({
-  homeCover,
+export function ExploreWaveCard({
   wave,
   headingDetails,
   isApp = false,
@@ -491,9 +418,7 @@ function WaveCardBody({
   subtleHover = false,
   artworkOverlay = false,
   firstRecommendation = false,
-}: ExploreWaveCardProps & {
-  readonly homeCover?: WaveCover | null | undefined;
-}) {
+}: ExploreWaveCardProps) {
   const locale = useBrowserLocale();
   const showArtworkOverlay = artworkOverlay && !compact;
   const detailsRef = useRef<HTMLDivElement>(null);
@@ -517,10 +442,10 @@ function WaveCardBody({
   const activityRow = !compact && !showArtworkOverlay && (
     <WaveActivityRow wave={wave} horizontalOnMobile={horizontalOnMobile} />
   );
-  const image = resolveWaveCover(wave, locale, homeCover);
-  const cover = !compact && image && (
+  const cover = !compact && wave.picture && (
     <WaveCardCover
-      {...image}
+      src={getScaledImageUri(wave.picture, ImageScale.AUTOx450)}
+      alt={t(locale, "waves.explore.card.coverAlt", { waveName: wave.name })}
       imageInteractionClassName={imageInteractionClassName}
       horizontalOnMobile={horizontalOnMobile}
       showArtworkOverlay={showArtworkOverlay}
