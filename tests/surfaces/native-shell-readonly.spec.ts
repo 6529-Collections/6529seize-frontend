@@ -1,6 +1,7 @@
 import { defineMobileVideoBatteryTest } from "../media/mobileVideoBatteryCases";
 import type { Locator, Page } from "@playwright/test";
 
+import { LANGUAGE_FLAGS_URL } from "../../i18n/languageFlags";
 import { expect, test } from "../testHelpers";
 import { gotoReady, RESPONSE_TIMEOUT_MS } from "../support/routeReadiness";
 import {
@@ -269,7 +270,7 @@ test.describe("Native and Electron simulated shell read-only coverage @surface @
       const option = list.getByRole("option", { name, exact: true });
       await expect(
         list.getByRole("option", { name, exact: true }).locator("svg use")
-      ).toHaveAttribute("href", "/language-flags.svg#" + locale);
+      ).toHaveAttribute("href", `${LANGUAGE_FLAGS_URL}#${locale}`);
       await option.tap();
       await expect(list).toBeHidden();
       const selected = drawer.getByRole("button", { name: label, exact: true });
@@ -279,7 +280,7 @@ test.describe("Native and Electron simulated shell read-only coverage @surface @
         drawer
           .getByRole("button", { name: label, exact: true })
           .locator("svg use")
-      ).toHaveAttribute("href", "/language-flags.svg#" + locale);
+      ).toHaveAttribute("href", `${LANGUAGE_FLAGS_URL}#${locale}`);
       await selected.tap();
       await expect(option).toHaveAttribute("aria-selected", "true");
       await page.keyboard.press("Escape");
