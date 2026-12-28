@@ -19,7 +19,7 @@ const profile = {
   wallets: [],
 } as unknown as ApiIdentity;
 
-const content = {
+const content: IdentityContent = {
   ...signedDetails(
     new Map([
       ["classification", "PSEUDONYM"],
@@ -32,8 +32,15 @@ const content = {
       ["statement.NFT_ACCOUNTS.OPENSEA.0", "https://opensea.io/skies"],
     ])
   ),
+  about: null,
+  picture: null,
+  bannerImage: null,
+  bannerColors: null,
+  website: signedWebsite,
+  sitePicture: false,
+  siteBanner: false,
   imported: false,
-} as IdentityContent;
+};
 
 function site(
   id: string,
