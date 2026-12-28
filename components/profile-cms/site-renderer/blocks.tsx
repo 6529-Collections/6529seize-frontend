@@ -4,6 +4,7 @@ import {
   type CmsArtInspectionItem,
 } from "@/components/profile-cms/CmsArtLightbox";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-cms-studio";
 import { t } from "@/i18n/messages";
 import type { CmsAssetV1, CmsBlockV1 } from "@/lib/profile-cms/protocol/v1";
 import {

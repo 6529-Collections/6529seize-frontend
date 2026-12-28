@@ -6,6 +6,7 @@ import HeaderUserConnect from "@/components/header/user/HeaderUserConnect";
 import { COMPETITION_BUTTON } from "@/components/competitions/CompetitionState";
 import { presentationCompetition } from "@/helpers/competition-presentation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import MemesArtSubmissionContainer from "./MemesArtSubmissionContainer";
 import MemesArtSubmissionLoading from "./MemesArtSubmissionLoading";

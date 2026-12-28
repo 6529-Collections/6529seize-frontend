@@ -9,6 +9,7 @@ import {
 } from "@/helpers/waves/proposal-card.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWaveProposalCardRecipe } from "@/hooks/waves/useWaveProposalCardRecipe";
+import "@/i18n/namespaces/submission-discovery";
 import { t } from "@/i18n/messages";
 import { PlayCircleIcon } from "@heroicons/react/24/outline";
 import { useMemo, type ReactNode } from "react";

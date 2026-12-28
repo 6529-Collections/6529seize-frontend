@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import clsx from "clsx";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import type { SingleWaveDropVoteMode } from "@/components/waves/drop/SingleWaveDropVote.types";
 import type { VoteControlVariant } from "./VoteControl.styles";

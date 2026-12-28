@@ -10,6 +10,8 @@ import {
 } from "@/helpers/navigation.helpers";
 import { formatNumber, selectPluralCategory } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/competitions";
+import "@/i18n/namespaces/meme-collaborations";
 import { t } from "@/i18n/messages";
 import {
   DROP_POLL_VOTED_NOTIFICATION_CAUSE,

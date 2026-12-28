@@ -22,6 +22,8 @@ import { useRouter } from "next/navigation";
 import { hasPendingInlineImageUploadDrop } from "@/helpers/waves/inline-image-upload.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/competitions";
+import "@/i18n/namespaces/wave-creation";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-creation-settings";
 import "@/i18n/namespaces/chain-identity";

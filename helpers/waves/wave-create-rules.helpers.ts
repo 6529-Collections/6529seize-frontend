@@ -8,6 +8,7 @@ import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { getCreateWaveEndDate } from "@/helpers/waves/create-wave.helpers";
 import { normalizeWaveCustomRules } from "@/helpers/waves/wave-metadata.helpers";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 import { WAVE_TYPE_LABEL_KEYS } from "@/helpers/waves/waves.constants";
 import type { CreateWaveConfig } from "@/types/waves.types";

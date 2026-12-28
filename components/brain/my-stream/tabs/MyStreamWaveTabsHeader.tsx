@@ -7,6 +7,7 @@ import IconButton from "@/components/utils/button/IconButton";
 
 import { useWaveInformation } from "@/contexts/WaveInformationContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 
 import React, { useLayoutEffect, useRef, useState } from "react";

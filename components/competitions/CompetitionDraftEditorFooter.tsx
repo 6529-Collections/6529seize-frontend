@@ -1,6 +1,7 @@
 import Button from "@/components/utils/button/Button";
 import type { ReactElement } from "react";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 
 const MOBILE_EDITOR_ACTION =

@@ -101,6 +101,17 @@ import { WAVE_STREAM_CONTROLS_MESSAGES } from "@/i18n/namespaces/wave-stream-con
 import { WAVE_CHAIN_SETTINGS_MESSAGES } from "@/i18n/namespaces/wave-chain-settings";
 import { WAVE_SIDEBAR_MESSAGES } from "@/i18n/namespaces/wave-sidebar";
 import { XTDH_RECORD_MESSAGES } from "@/i18n/namespaces/xtdh-record";
+import { TRANSFER_MESSAGES } from "@/i18n/namespaces/transfer";
+import { COMPETITION_MESSAGES } from "@/i18n/namespaces/competitions";
+import { PROFILE_CURATION_MESSAGES } from "@/i18n/namespaces/profile-curation";
+import { MODERATION_CHECK_MESSAGES } from "@/i18n/namespaces/moderation-checks";
+import { SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/namespaces/submission-discovery";
+import { PROFILE_CMS_STUDIO_MESSAGES } from "@/i18n/namespaces/profile-cms-studio";
+import { WAVES_RIGHT_PANEL_MESSAGES } from "@/i18n/namespaces/waves-right-panel";
+import { MEME_COLLABORATION_MESSAGES } from "@/i18n/namespaces/meme-collaborations";
+import { SHARE_DROPS_IMAGE_MESSAGES } from "@/i18n/namespaces/share-drops-image";
+import { TOOLS_MESSAGES } from "@/i18n/namespaces/tools";
+import { WAVE_CREATION_MESSAGES } from "@/i18n/namespaces/wave-creation";
 
 /**
  * The complete en-US source dictionary: the root dictionary plus every feature
@@ -217,6 +228,17 @@ export const EN_US_MESSAGES = {
   ...WAVE_CHAIN_SETTINGS_MESSAGES,
   ...WAVE_SIDEBAR_MESSAGES,
   ...XTDH_RECORD_MESSAGES,
+  ...TRANSFER_MESSAGES,
+  ...COMPETITION_MESSAGES,
+  ...PROFILE_CURATION_MESSAGES,
+  ...MODERATION_CHECK_MESSAGES,
+  ...SUBMISSION_DISCOVERY_MESSAGES,
+  ...PROFILE_CMS_STUDIO_MESSAGES,
+  ...WAVES_RIGHT_PANEL_MESSAGES,
+  ...MEME_COLLABORATION_MESSAGES,
+  ...SHARE_DROPS_IMAGE_MESSAGES,
+  ...TOOLS_MESSAGES,
+  ...WAVE_CREATION_MESSAGES,
 } as const;
 
 export type MessageKey = keyof typeof EN_US_MESSAGES;

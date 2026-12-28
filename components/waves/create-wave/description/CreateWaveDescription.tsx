@@ -20,6 +20,7 @@ import { CreateDropType } from "@/components/drops/create/types";
 import { CreateDropScreenType } from "@/components/drops/create/utils/CreateDropWrapper";
 import { MentionSearchScopeProvider } from "@/components/drops/create/lexical/plugins/mentions/MentionSearchScopeContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-creation";
 import { t } from "@/i18n/messages";
 import CreateWaveStepHeader from "../utils/CreateWaveStepHeader";
 export interface CreateWaveDescriptionHandles {

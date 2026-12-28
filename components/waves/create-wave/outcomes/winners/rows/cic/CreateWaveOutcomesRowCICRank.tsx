@@ -1,5 +1,6 @@
 import "@/i18n/namespaces/wave-stream-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-creation";
 import { t } from "@/i18n/messages";
 import { formatNumber } from "@/i18n/format";
 import type { CreateWaveOutcomeConfig } from "@/types/waves.types";

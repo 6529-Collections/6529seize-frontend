@@ -2,6 +2,7 @@ import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { Tooltip } from "react-tooltip";
 import { useId } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-creation";
 import { t } from "@/i18n/messages";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import type { CreateWaveOutcomeConfig } from "@/types/waves.types";

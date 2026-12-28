@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/competitions";
 import "@/i18n/namespaces/wave-stream-controls";
 
 // Supported MIME types when creators embed hosted interactive experiences.

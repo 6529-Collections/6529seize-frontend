@@ -253,6 +253,49 @@ function findBrowserModules(sources: ReadonlyMap<string, string>): Set<string> {
   return browserModules;
 }
 
+// Follows runtime imports from `entries`, without dynamic imports.
+function findStaticModules(
+  sources: ReadonlyMap<string, string>,
+  entries: readonly string[]
+): Set<string> {
+  const modules = new Set<string>();
+  const pending = [...entries];
+  while (pending.length > 0) {
+    const file = pending.pop()!;
+    if (modules.has(file)) {
+      continue;
+    }
+    modules.add(file);
+    const source = sources.get(file) ?? fs.readFileSync(file, "utf8");
+    for (const match of source.matchAll(MODULE_REFERENCE)) {
+      const specifier = match[1] === undefined && (match[2] ?? match[3]);
+      const resolved = specifier
+        ? (BROWSER_ALIASES.get(specifier) ?? resolveModule(file, specifier))
+        : null;
+      if (resolved) {
+        pending.push(resolved);
+      }
+    }
+  }
+  return modules;
+}
+
+// Browser modules that every page downloads: the client modules of the root
+// layout and what they import statically.
+function findSharedModules(sources: ReadonlyMap<string, string>): Set<string> {
+  const layoutModules = findStaticModules(sources, [
+    path.join(REPO_ROOT, "app", "layout.tsx"),
+  ]);
+  return findStaticModules(
+    sources,
+    [...layoutModules].filter((file) =>
+      hasUseClientDirective(
+        sources.get(file) ?? fs.readFileSync(file, "utf8")
+      )
+    )
+  );
+}
+
 // The module that `file` imports `identifier` from, if it is a local module.
 function findImportedModule(
   file: string,
@@ -311,6 +354,22 @@ const sources = new Map(
   ).map((file) => [file, fs.readFileSync(file, "utf8")])
 );
 const browserModules = findBrowserModules(sources);
+const sharedModules = findSharedModules(sources);
+// Namespaces that no shared module may use. Importing one from code that every
+// page loads would put its copy back into every page's download.
+const PAGE_ONLY_NAMESPACES = [
+  "competitions",
+  "meme-collaborations",
+  "moderation-checks",
+  "profile-cms-studio",
+  "profile-curation",
+  "share-drops-image",
+  "submission-discovery",
+  "tools",
+  "transfer",
+  "wave-creation",
+  "waves-right-panel",
+];
 const keyScanSources = [...sources].filter(
   ([file]) =>
     !KEY_SCAN_IGNORED_DIRS.some((directory) => file.startsWith(directory))
@@ -403,6 +462,19 @@ describe("en-US message namespaces", () => {
     }
 
     expect(missingImports).toEqual([]);
+  });
+
+  it("keep page-only copy out of the code that every page loads", () => {
+    expect(sharedModules.size).toBeGreaterThan(100);
+    const names = new Set(namespaces.map(({ name }) => name));
+    expect(PAGE_ONLY_NAMESPACES.filter((name) => !names.has(name))).toEqual([]);
+
+    const pageOnly = PAGE_ONLY_NAMESPACES.map((name) =>
+      path.join(NAMESPACE_DIR, `${name}.ts`)
+    );
+    expect(
+      pageOnly.filter((file) => sharedModules.has(file)).map(toRepoPath)
+    ).toEqual([]);
   });
 
   it("are not handed from server modules to client components as props", () => {

@@ -38,6 +38,7 @@ import {
 import { WaveInformationPanelContext } from "../mobile/WaveInformationPanelContext";
 import MobileWrapperDialogHeader from "@/components/mobile-wrapper-dialog/MobileWrapperDialogHeader";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { useMediaQuery } from "@/hooks/useMediaQuery";

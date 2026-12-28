@@ -32,6 +32,7 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useCountdownState } from "@/hooks/useCountdown";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 import HeaderSearchButton from "./header-search/HeaderSearchButton";
 import { getBoostedDropsDisplayPreferenceMenuItems } from "@/components/waves/boosted-drops/BoostedDropsDisplayPreference";

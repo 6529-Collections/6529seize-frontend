@@ -1,5 +1,6 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/date-controls";
 import { useId, useMemo, useState, type ChangeEvent } from "react";

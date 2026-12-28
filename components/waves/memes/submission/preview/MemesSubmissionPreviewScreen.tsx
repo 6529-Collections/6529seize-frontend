@@ -4,6 +4,7 @@ import { LocalImagePreviewContext } from "@/components/drops/view/item/content/m
 import Button from "@/components/utils/button/Button";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/meme-collaborations";
 import { t } from "@/i18n/messages";
 import { motion } from "framer-motion";
 import { useCallback } from "react";

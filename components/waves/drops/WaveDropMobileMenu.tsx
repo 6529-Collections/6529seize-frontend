@@ -19,6 +19,7 @@ import { useDropCurationMembershipMutation } from "@/hooks/drops/useDropCuration
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import { getProfileWaveIdentity } from "@/hooks/useProfileWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-curation";
 import { t } from "@/i18n/messages";
 import useCapacitor from "@/hooks/useCapacitor";
 import { PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";

@@ -21,6 +21,7 @@ import { useApprovalWaveStatus } from "@/hooks/waves/useApprovalWaveStatus";
 import { memo, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLayout } from "../layout/LayoutContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-curation";
 import { t } from "@/i18n/messages";
 
 interface MyStreamWaveCurationContentProps {

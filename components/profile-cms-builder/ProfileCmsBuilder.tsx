@@ -28,6 +28,7 @@ import {
 } from "@/components/profile-cms-builder/ProfileCmsBuilderStatusPanels";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/profile-cms-studio";
 import { t, type MessageKey } from "@/i18n/messages";
 import {
   createCmsBuilderSchemaBundle,

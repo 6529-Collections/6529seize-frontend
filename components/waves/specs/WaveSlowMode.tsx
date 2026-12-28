@@ -2,6 +2,7 @@
 import "@/i18n/namespaces/wave-stream-controls";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import {

@@ -7,6 +7,7 @@ import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { CreateWaveStep } from "@/types/waves.types";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import { CREATE_WAVE_VALIDATION_ERROR } from "@/helpers/waves/create-wave.validation";
 

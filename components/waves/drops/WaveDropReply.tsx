@@ -6,6 +6,7 @@ import { type ReactNode, useMemo } from "react";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { useCompactMode } from "@/contexts/CompactModeContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { ApiDropModerationStatus } from "@/generated/models/ApiDropModerationStatus";

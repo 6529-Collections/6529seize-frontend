@@ -40,6 +40,7 @@ import {
 } from "@/helpers/waves/wave-submission-experience.helpers";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-curation";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-composition";
 import { useModerationRejectedDropDelivery } from "./useModerationRejectedDropDelivery";

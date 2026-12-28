@@ -17,6 +17,7 @@ import type { CREATE_WAVE_VALIDATION_ERROR } from "@/helpers/waves/create-wave.v
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { formatList } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { chainLeftOut } from "./chainDecisionDraft";

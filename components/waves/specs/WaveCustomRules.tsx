@@ -16,6 +16,7 @@ import { canEditWave } from "@/helpers/waves/waves.helpers";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { useWaveMetadata } from "@/hooks/waves/useWaveMetadata";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 import { replaceWaveMetadata } from "@/services/api/wave-metadata-replacement";
 import { useQueryClient } from "@tanstack/react-query";

@@ -1,5 +1,6 @@
 import "@/i18n/namespaces/wave-results-panel";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/submission-discovery";
 import { t } from "@/i18n/messages";
 import { AuthContext } from "@/components/auth/Auth";
 import type { ApiWave } from "@/generated/models/ApiWave";

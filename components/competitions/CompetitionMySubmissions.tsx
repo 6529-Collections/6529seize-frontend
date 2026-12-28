@@ -7,6 +7,7 @@ import WaveLeaderboardError from "@/components/waves/leaderboard/WaveLeaderboard
 import { useCompetition } from "@/contexts/CompetitionContext";
 import { useCompetitionResource } from "@/hooks/competitions/useCompetitionQueries";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/submission-discovery";
 import { t } from "@/i18n/messages";
 import { useState, type ReactNode } from "react";
 import CompetitionEntryCard from "./CompetitionEntryCard";

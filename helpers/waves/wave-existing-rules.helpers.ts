@@ -12,6 +12,7 @@ import {
 } from "@/helpers/waves/wave-metadata.helpers";
 import { WAVE_TYPE_LABEL_KEYS } from "@/helpers/waves/waves.constants";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 import {
   LOCAL_DISPLAY_TIME_ZONE,

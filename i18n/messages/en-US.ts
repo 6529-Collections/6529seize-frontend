@@ -3,18 +3,13 @@ import searchMessages from "@/i18n/catalogs/header-search/en-US.json";
 import { BOOKMARK_MESSAGES } from "@/i18n/messages/bookmarks";
 import { NOTIFICATIONS_INBOX_MESSAGES } from "@/i18n/messages/notifications-inbox";
 import { VOTING_CREDIT_RETURN_MESSAGES } from "@/i18n/messages/voting-credit-returns";
-import { MEME_COLLABORATION_MESSAGES } from "@/i18n/messages/meme-collaborations";
 import additionalActionMessages from "@/i18n/messages/additionalAction.en-US.json";
-import { EN_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
-import waveCreationMessages from "@/i18n/messages/wave-creation.en-US.json";
-import { COMPETITION_MESSAGES } from "@/i18n/messages/competitions";
 import { EN_US_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { EN_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
 import { EN_US_ARTWORK_SHARE_MESSAGES as artworkShareMessages } from "@/i18n/messages/artwork-share";
 import pageShareMessages from "@/i18n/catalogs/page-share/en-US.json";
 import appWalletRecoveryFilesMessages from "@/i18n/messages/appWalletRecoveryFiles.en-US.json";
 /* eslint max-lines: "off" */
-import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.en-US.json";
 
 import {
   DISTRIBUTION_MESSAGES,
@@ -36,12 +31,9 @@ import aboutMessages from "@/i18n/messages/about.en-US.json";
 import homeNewcomerMessages from "@/i18n/messages/homeNewcomer.en-US.json";
 import identityGettingStartedMessages from "@/i18n/messages/identityGettingStarted.en-US.json";
 import pageMetadataMessages from "@/i18n/messages/pageMetadata.en-US.json";
-import toolsMessages from "@/i18n/messages/tools.en-US.json";
 import utcScheduleMessages from "@/i18n/messages/utcSchedule.en-US.json";
 import identityMoveMessages from "@/i18n/messages/identityMove.en-US.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.en-US.json";
-import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.en-US.json";
-import wavesRightPanelMessages from "@/i18n/messages/wavesRightPanel.en-US.json";
 import wavesMoveMessages from "@/i18n/messages/wavesMove.en-US.json";
 import { QR_SCANNER_MESSAGES } from "@/i18n/messages/qr-scanner";
 import { CAPACITOR_CONNECT_MESSAGES } from "@/i18n/messages/capacitor-connect";
@@ -49,19 +41,15 @@ import { E2EE_MESSAGES } from "@/i18n/messages/e2ee";
 import { LEGACY_BROWSER_MESSAGES } from "@/i18n/messages/legacy-browser";
 import { EN_US_PAGINATION_MESSAGES } from "@/i18n/messages/pagination";
 import { EN_US_DATE_COUNTDOWN_MESSAGES } from "@/i18n/messages/date-countdown";
-import profileCmsArtDisplayMessages from "@/i18n/messages/profileCmsArtDisplay.en-US.json";
 import { EN_US_THE_MEMES_COLLECTORS_MESSAGES } from "@/i18n/messages/the-memes-collectors";
-import { TRANSFER_MESSAGES } from "@/i18n/messages/transfer";
 import { THE_MEMES_MINT_SUCCESS_MESSAGES } from "@/i18n/messages/the-memes-mint-success";
 import { THE_MEMES_MINT_PROGRESS_MESSAGES } from "@/i18n/messages/the-memes-mint-progress";
 import { EN_US_RECEIPT_MESSAGES } from "@/i18n/messages/collect-receipts";
 import { CONTENT_MODERATION_MESSAGES } from "@/i18n/messages/content-moderation";
 import { SIGNED_MESSAGES_MESSAGES } from "@/i18n/messages/signed-messages";
-import { MODERATION_CHECK_MESSAGES } from "@/i18n/messages/moderation-checks";
 import { EULA_MESSAGES } from "@/i18n/messages/eula";
 import { GLOBAL_ERROR_MESSAGES } from "@/i18n/messages/global-error";
 import { MAPPING_TOOL_MESSAGES } from "@/i18n/messages/mapping-tools";
-import { PROFILE_CURATION_MESSAGES } from "@/i18n/messages/profile-curation";
 import { ARTWORK_DOCUMENTATION_INTEGRATION_MESSAGES } from "@/i18n/messages/artwork-documentation-integration";
 import { COLLECT_MESSAGES } from "@/i18n/messages/collect";
 import { COLLECT_TDH_TARGET_MESSAGES } from "@/i18n/messages/collect-tdh-target";
@@ -3432,7 +3420,6 @@ export const EN_US_ROOT_MESSAGES = {
   "waves.historyGap.retry": "Could not load messages. Try again",
 
   ...NOTIFICATIONS_INBOX_MESSAGES,
-  ...MEME_COLLABORATION_MESSAGES,
   ...VOTING_CREDIT_RETURN_MESSAGES,
   "tokenList.thumbnail.loading": "Loading thumbnail",
   "tokenList.thumbnail.failed": "Failed to load thumbnail",
@@ -3457,10 +3444,7 @@ export const EN_US_ROOT_MESSAGES = {
   "waves.information.choosePicture": "Choose photo",
   "waves.information.picturePreview": "Wave picture preview",
   "waves.information.open": "About {name}",
-  ...EN_SUBMISSION_DISCOVERY_MESSAGES,
   ...additionalActionMessages,
-  ...waveCreationMessages,
-  ...COMPETITION_MESSAGES,
   ...EN_DROP_REQUIREMENT_MESSAGES,
   ...EN_US_DROP_METADATA_MESSAGES,
   "delegation.consolidation.instructions.title":
@@ -3559,7 +3543,6 @@ export const EN_US_ROOT_MESSAGES = {
   ...COLLECT_MESSAGES,
   ...COLLECT_TDH_TARGET_MESSAGES,
   ...DROP_FORGE_ADMIN_MESSAGES,
-  ...profileCmsStudioMessages,
   ...appWalletRecoveryFilesMessages,
   "nftActivity.loading": "Loading NFT activity…",
   "nftActivity.error": "Could not load NFT activity.",
@@ -5164,7 +5147,6 @@ export const EN_US_ROOT_MESSAGES = {
   "profileCms.walletGallery.summary.many": "{count} wallets",
   "profileCms.walletGallery.blockNumber": "Block",
   "profileCms.walletGallery.capturedAt": "Captured",
-  ...profileCmsArtDisplayMessages,
   "profileCms.interactive.deepZoom.title": "Deep zoom preview",
   "profileCms.interactive.deepZoom.description":
     "This V1 renderer keeps deep zoom static until the interactive viewer is enabled.",
@@ -5354,7 +5336,6 @@ export const EN_US_ROOT_MESSAGES = {
   ...PROFILE_FOLLOW_MESSAGES,
   "waves.sidebar.pinControl.viewerChanged":
     "The active profile changed. Please try again.",
-  ...wavesRightPanelMessages,
   ...wavesMoveMessages,
   ...QUICK_DM_MESSAGES,
   ...NOTIFICATIONS_FOLLOW_BUTTON_MESSAGES,
@@ -5421,11 +5402,9 @@ export const EN_US_ROOT_MESSAGES = {
   ...aboutMessages,
   ...emmaSnapshotsMessages,
   ...pageMetadataMessages,
-  ...toolsMessages,
   ...utcScheduleMessages,
   ...identityMoveMessages,
   ...displayTimeZoneMessages,
-  ...shareDropsImageMessages,
   ...ABOUT_TECH_MESSAGES,
   ...REVIEWBOT_USAGE_MESSAGES,
   ...REMEMES_DETAIL_MESSAGES,
@@ -5472,7 +5451,6 @@ export const EN_US_ROOT_MESSAGES = {
   ...TITLE_CONTEXT_MESSAGES,
   ...WAVE_NAVIGATION_MESSAGES,
   ...MY_STREAM_CURATION_MESSAGES,
-  ...PROFILE_CURATION_MESSAGES,
   ...BOOKMARK_MESSAGES,
   ...ARTWORK_DOCUMENTATION_INTEGRATION_MESSAGES,
   ...WAVE_SCORE_NAVIGATION_MESSAGES,
@@ -5500,12 +5478,10 @@ export const EN_US_ROOT_MESSAGES = {
   ...WAVE_MY_VOTES_MESSAGES,
   ...WAVE_POLL_MESSAGES,
   ...WAVE_SUBMISSION_BUTTON_LABEL_MESSAGES,
-  ...TRANSFER_MESSAGES,
   ...THE_MEMES_MINT_SUCCESS_MESSAGES,
   ...THE_MEMES_MINT_PROGRESS_MESSAGES,
   ...CONTENT_MODERATION_MESSAGES,
   ...SIGNED_MESSAGES_MESSAGES,
-  ...MODERATION_CHECK_MESSAGES,
   ...EN_US_RECEIPT_MESSAGES,
   "collect.selection.processing": "Processing",
   "collect.goal.updatingAfterPurchase": "Updating your collection progress…",

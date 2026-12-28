@@ -8,6 +8,7 @@ import {
 import { getStructuredApiErrorCode } from "@/services/api/common-api";
 import { postDropUpdate } from "@/services/api/signed-drop-writes";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/moderation-checks";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-drop-controls";
 import type { ApiUpdateDropRequest } from "@/generated/models/ApiUpdateDropRequest";

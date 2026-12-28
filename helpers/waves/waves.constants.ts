@@ -1,5 +1,6 @@
 import "@/i18n/namespaces/wave-feedback";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/waves-right-panel";
 import { t, type MessageKey } from "@/i18n/messages";
 import { ApiWaveCreditScope } from "@/generated/models/ApiWaveCreditScope";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";

@@ -1,6 +1,7 @@
 import { CREATE_WAVE_VALIDATION_ERROR } from "@/helpers/waves/create-wave.validation";
 import CommonAnimationHeight from "@/components/utils/animation/CommonAnimationHeight";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-creation";
 import { t } from "@/i18n/messages";
 
 export default function CreateWaveNameInput({
