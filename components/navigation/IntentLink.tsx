@@ -3,12 +3,7 @@
 import Link from "next/link";
 import { type ComponentProps, useState } from "react";
 
-import { useAfterStartup } from "@/hooks/useAfterStartup";
-
-type IntentLinkProps = Omit<ComponentProps<typeof Link>, "prefetch"> & {
-  // Also prefetches once the page has settled, without waiting for intent.
-  readonly prefetchWhenIdle?: boolean | undefined;
-};
+type IntentLinkProps = Omit<ComponentProps<typeof Link>, "prefetch">;
 
 /**
  * A Link that prefetches when someone points at it, focuses it or touches it.
@@ -16,20 +11,18 @@ type IntentLinkProps = Omit<ComponentProps<typeof Link>, "prefetch"> & {
  * whole chat app on every page that shows a link to /waves or /messages.
  */
 export default function IntentLink({
-  prefetchWhenIdle = false,
   onPointerEnter,
   onFocus,
   onTouchStart,
   ...props
 }: IntentLinkProps) {
   const [hasIntent, setHasIntent] = useState(false);
-  const isIdleWarm = useAfterStartup(prefetchWhenIdle);
 
   return (
     <Link
       {...props}
       // null restores the default prefetch; Next runs it for a visible link.
-      prefetch={hasIntent || isIdleWarm ? null : false}
+      prefetch={hasIntent ? null : false}
       onPointerEnter={(event) => {
         setHasIntent(true);
         onPointerEnter?.(event);

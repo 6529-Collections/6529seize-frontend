@@ -5,6 +5,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { trapTabFocus } from "@/components/utils/modal/focusTrap";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import {
   useEffect,
@@ -36,6 +37,8 @@ import { useAdaptiveSidebarRows } from "./useAdaptiveSidebarRows";
 import WebSidebarUser from "./WebSidebarUser";
 import WebSidebarVersionUpdate from "./WebSidebarVersionUpdate";
 import DesktopNotifications from "@/components/notifications/inbox/DesktopNotifications";
+
+const WavesWarmup = dynamic(() => import("./WavesWarmup"), { ssr: false });
 
 interface WebSidebarProps {
   readonly isCollapsed: boolean;
@@ -263,10 +266,10 @@ function WebSidebar({
                   <WebSidebarNav
                     ref={navRef}
                     isCollapsed={shouldShowCollapsed}
-                    warmWaves={
-                      hasValidWalletAuth && !isMobile && !isConstrainedNetwork
-                    }
                   />
+                  {hasValidWalletAuth && !isMobile && !isConstrainedNetwork && (
+                    <WavesWarmup />
+                  )}
                 </div>
 
                 <div

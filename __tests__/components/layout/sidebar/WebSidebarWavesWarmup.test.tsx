@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import WebSidebar from "@/components/layout/sidebar/WebSidebar";
@@ -36,9 +36,11 @@ jest.mock("@/hooks/useIsTouchDevice", () => ({
 }));
 jest.mock("@/components/layout/sidebar/WebSidebarNav", () => ({
   __esModule: true,
-  default: ({ warmWaves }: { readonly warmWaves?: boolean }) => (
-    <output aria-label="Warm Waves">{String(warmWaves)}</output>
-  ),
+  default: () => null,
+}));
+jest.mock("@/components/layout/sidebar/WavesWarmup", () => ({
+  __esModule: true,
+  default: () => <output aria-label="Warm Waves" />,
 }));
 jest.mock("@/components/layout/sidebar/WebSidebarHeader", () => ({
   __esModule: true,
@@ -63,13 +65,13 @@ jest.mock("@/components/header/header-search/HeaderSearchModal", () => ({
 jest.mock("react-tooltip", () => ({ Tooltip: () => null }));
 
 it.each([
-  { signedIn: true, isMobile: false, constrained: false, warm: "true" },
-  { signedIn: false, isMobile: false, constrained: false, warm: "false" },
-  { signedIn: true, isMobile: true, constrained: false, warm: "false" },
-  { signedIn: true, isMobile: false, constrained: true, warm: "false" },
+  { signedIn: true, isMobile: false, constrained: false, warm: 1 },
+  { signedIn: false, isMobile: false, constrained: false, warm: 0 },
+  { signedIn: true, isMobile: true, constrained: false, warm: 0 },
+  { signedIn: true, isMobile: false, constrained: true, warm: 0 },
 ])(
   "warms Waves only for signed-in desktop readers on a good connection: %o",
-  ({ signedIn, isMobile, constrained, warm }) => {
+  async ({ signedIn, isMobile, constrained, warm }) => {
     jest.mocked(useSeizeConnectContext).mockReturnValue({
       address: undefined,
       hasValidWalletAuth: signedIn,
@@ -87,6 +89,10 @@ it.each([
       />
     );
 
-    expect(screen.getByLabelText("Warm Waves")).toHaveTextContent(warm);
+    // The warm-up is a separate download, so let its import settle.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.queryAllByLabelText("Warm Waves")).toHaveLength(warm);
   }
 );

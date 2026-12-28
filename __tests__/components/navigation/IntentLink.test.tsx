@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 import IntentLink from "@/components/navigation/IntentLink";
@@ -64,54 +64,5 @@ describe("IntentLink", () => {
     expect(onPointerEnter).toHaveBeenCalledTimes(1);
     expect(onFocus).toHaveBeenCalledTimes(1);
     expect(onTouchStart).toHaveBeenCalledTimes(1);
-  });
-
-  describe("prefetchWhenIdle", () => {
-    const idleHost = globalThis as { requestIdleCallback?: unknown };
-    const originalRequestIdleCallback = idleHost.requestIdleCallback;
-    const requestIdleCallback = jest.fn();
-
-    beforeEach(() => {
-      jest.useFakeTimers();
-      requestIdleCallback.mockReset();
-      idleHost.requestIdleCallback = requestIdleCallback;
-    });
-
-    afterEach(() => {
-      jest.useRealTimers();
-      idleHost.requestIdleCallback = originalRequestIdleCallback;
-    });
-
-    // First: a page settles once, so later tests start already settled.
-    it("cancels when it is turned off or removed first", () => {
-      const { rerender, unmount } = render(
-        <IntentLink href="/waves" prefetchWhenIdle>
-          Waves
-        </IntentLink>
-      );
-      rerender(<IntentLink href="/waves">Waves</IntentLink>);
-      act(() => jest.advanceTimersByTime(10_000));
-
-      expect(requestIdleCallback).not.toHaveBeenCalled();
-      expect(link()).toHaveAttribute("data-prefetch", "false");
-      unmount();
-    });
-
-    it("prefetches two seconds after load, once the browser is idle", () => {
-      render(
-        <IntentLink href="/waves" prefetchWhenIdle>
-          Waves
-        </IntentLink>
-      );
-
-      act(() => jest.advanceTimersByTime(1999));
-      expect(requestIdleCallback).not.toHaveBeenCalled();
-
-      act(() => jest.advanceTimersByTime(1));
-      expect(link()).toHaveAttribute("data-prefetch", "false");
-
-      act(() => requestIdleCallback.mock.calls[0][0]());
-      expect(link()).toHaveAttribute("data-prefetch", "null");
-    });
   });
 });

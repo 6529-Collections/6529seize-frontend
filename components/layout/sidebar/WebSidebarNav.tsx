@@ -47,8 +47,6 @@ import { isSidebarNavItemActive } from "./nav/sidebarActive";
 
 interface WebSidebarNavProps {
   readonly isCollapsed: boolean;
-  // True for signed-in members on desktop, who are likely to open Waves next.
-  readonly warmWaves?: boolean | undefined;
 }
 
 type BrowserGlobal = typeof globalThis & {
@@ -72,7 +70,7 @@ const getSafePathname = (pathname: string | null): string => pathname ?? "";
 const WebSidebarNav = React.forwardRef<
   { closeSubmenu: () => void },
   WebSidebarNavProps
->(({ isCollapsed = false, warmWaves = false }, ref) => {
+>(({ isCollapsed = false }, ref) => {
   const locale = useBrowserLocale();
   const membershipNavigation = useMembershipNavigation();
   const pathname = usePathname();
@@ -423,7 +421,6 @@ const WebSidebarNav = React.forwardRef<
       <li key={section.key}>
         <WebSidebarNavItem
           href={primaryItem.href}
-          prefetchWhenIdle={warmWaves && section.key === "waves"}
           icon={section.icon}
           active={hasActiveSectionItem}
           ariaCurrent={isPrimaryItemActive ? "page" : "location"}
