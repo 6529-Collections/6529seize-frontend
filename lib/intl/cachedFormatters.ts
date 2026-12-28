@@ -5,8 +5,9 @@
 const MAX_FORMATTERS_PER_KIND = 200;
 
 /**
- * Changes when the device moves to a zone with other clock rules, so a
- * formatter that uses the device zone is never reused after a trip.
+ * Changes when the device moves to a zone with other clock rules, so an open
+ * page never keeps showing the old local time. Zones with the same offsets
+ * this year, such as Paris and Berlin, share a formatter until a reload.
  */
 const getDeviceZoneSignature = (): string => {
   const year = new Date().getFullYear();
