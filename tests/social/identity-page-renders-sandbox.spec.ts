@@ -1603,10 +1603,9 @@ test("ID statements omit a matching signed classification when there are no sign
   await seedSignedOut(context);
   await page.goto(`/${north.handle}`, { timeout: 180_000 });
   await settle(page);
-  await expect(page.locator("a[data-header-website]:visible")).toHaveAttribute(
-    "href",
-    IDENTITY_PAGE_DOCUMENT.website
-  );
+  await expect(
+    page.getByRole("main").locator("a[data-header-website]:visible")
+  ).toHaveAttribute("href", IDENTITY_PAGE_DOCUMENT.website);
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     if (width < 1024) {

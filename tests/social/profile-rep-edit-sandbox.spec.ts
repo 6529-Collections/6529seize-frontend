@@ -5300,6 +5300,9 @@ test.describe("Profile Given rating management @auth @medium @local-only", () =>
         .getByRole("button", { name: "ID Statements", exact: true })
         .click();
       const statements = page.getByRole("region", { name: /ID Statements$/ });
+      const card = page
+        .getByRole("region", { name: /ID Statements$/ })
+        .locator(":scope > div");
       const heading = statements.getByRole("heading", {
         name: /ID Statements$/,
         level: 3,
@@ -5312,7 +5315,6 @@ test.describe("Profile Given rating management @auth @medium @local-only", () =>
       await expect(heading).toHaveCSS("padding-right", "0px");
       for (const width of [320, 768]) {
         await page.setViewportSize({ width, height: 844 });
-        const card = statements.locator(":scope > div");
         await expect(card).toHaveCSS("background-color", "rgb(8, 9, 11)");
         await expect(card).toHaveCSS("border-top-width", "1px");
         const cardBox = await card.boundingBox();
