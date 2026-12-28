@@ -7033,6 +7033,7 @@
   "dropForge.feedback.researchPhase": "Loftdrop til Research",
   "dropForge.feedback.resolveENS": "Gat ekki flett upp ENS-nafni",
   "dropForge.feedback.resolvePayment": "Ekki tókst að leysa ENS greiðslufangið.",
+  "dropForge.feedback.scheduleUnavailable": "Tímaáætlun fyrir mint er ekki tiltæk",
   "dropForge.feedback.scheduled": "Áætlað: {date}",
   "dropForge.feedback.statusAirdropResearch": "Loftdrop til Research",
   "dropForge.feedback.statusAirdropResearchHint": "Myntunarfösum er lokið. Næst kemur loftdrop til Research",

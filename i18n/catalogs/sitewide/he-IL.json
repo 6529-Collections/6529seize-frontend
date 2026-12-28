@@ -7033,6 +7033,7 @@
   "dropForge.feedback.researchPhase": "הפצה ל-Research",
   "dropForge.feedback.resolveENS": "לא ניתן היה לפענח את שם ה-ENS",
   "dropForge.feedback.resolvePayment": "לא ניתן היה לפענח את ה-ENS של כתובת התשלום.",
+  "dropForge.feedback.scheduleUnavailable": "לוח הזמנים להנפקה אינו זמין",
   "dropForge.feedback.scheduled": "מתוזמן ל-{date}",
   "dropForge.feedback.statusAirdropResearch": "הפצה ל-Research",
   "dropForge.feedback.statusAirdropResearchHint": "שלבי ההנפקה הושלמו. האירודרופ ל-Research הוא הבא",

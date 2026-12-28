@@ -7033,6 +7033,7 @@
   "dropForge.feedback.researchPhase": "空投給 Research",
   "dropForge.feedback.resolveENS": "無法解析 ENS 名稱",
   "dropForge.feedback.resolvePayment": "無法解析付款地址的 ENS。",
+  "dropForge.feedback.scheduleUnavailable": "無法取得鑄造時間表",
   "dropForge.feedback.scheduled": "預定於 {date} 進行",
   "dropForge.feedback.statusAirdropResearch": "空投給 Research",
   "dropForge.feedback.statusAirdropResearchHint": "鑄造階段已完成。下一步為對 Research 的空投",

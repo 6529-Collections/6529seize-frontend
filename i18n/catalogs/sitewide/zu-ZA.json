@@ -7033,6 +7033,7 @@
   "dropForge.feedback.researchPhase": "I-Airdrop Eya Ku-Research",
   "dropForge.feedback.resolveENS": "Akukwazekanga ukuthola ikheli lekhwama legama le-ENS",
   "dropForge.feedback.resolvePayment": "Akukwazekanga ukuthola ikheli lekhwama le-ENS yokukhokha.",
+  "dropForge.feedback.scheduleUnavailable": "Ishejuli yokushaya ama-NFT ayitholakali",
   "dropForge.feedback.scheduled": "Kuhlelelwe {date}",
   "dropForge.feedback.statusAirdropResearch": "I-Airdrop Eya Ku-Research",
   "dropForge.feedback.statusAirdropResearchHint": "Izigaba zokushaya seziqediwe. Okulandelayo yi-airdrop eya ku-Research",

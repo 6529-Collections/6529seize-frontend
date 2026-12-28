@@ -7033,6 +7033,7 @@
   "dropForge.feedback.researchPhase": "Research වෙත Airdrop කිරීම",
   "dropForge.feedback.resolveENS": "ENS නාමයට අදාළ පසුම්බි ලිපිනය සොයාගත නොහැකි විය",
   "dropForge.feedback.resolvePayment": "ගෙවීම් ලිපිනයේ ENS නාමයට අදාළ පසුම්බි ලිපිනය සොයාගත නොහැකි විය.",
+  "dropForge.feedback.scheduleUnavailable": "Mint කාලසටහන ලබා ගත නොහැක",
   "dropForge.feedback.scheduled": "{date} සඳහා නියමිතයි",
   "dropForge.feedback.statusAirdropResearch": "Research වෙත Airdrop කිරීම",
   "dropForge.feedback.statusAirdropResearchHint": "Mint අදියරයන් සම්පූර්ණයි. ඊළඟට Research airdrop.",

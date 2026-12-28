@@ -7033,6 +7033,7 @@
   "dropForge.feedback.researchPhase": "Airdrop dla Research",
   "dropForge.feedback.resolveENS": "Nie udało się rozwiązać nazwy ENS",
   "dropForge.feedback.resolvePayment": "Nie udało się rozwiązać adresu płatności ENS.",
+  "dropForge.feedback.scheduleUnavailable": "Harmonogram mintowania jest niedostępny",
   "dropForge.feedback.scheduled": "Zaplanowano: {date}",
   "dropForge.feedback.statusAirdropResearch": "Airdrop dla Research",
   "dropForge.feedback.statusAirdropResearchHint": "Fazy mintowania są zakończone. Następny jest airdrop dla Research",

@@ -7033,6 +7033,7 @@
   "dropForge.feedback.researchPhase": "การแจกจ่ายให้ Research",
   "dropForge.feedback.resolveENS": "ไม่สามารถแปลงชื่อ ENS ได้",
   "dropForge.feedback.resolvePayment": "ไม่สามารถแปลง ENS ของที่อยู่สำหรับชำระเงินได้",
+  "dropForge.feedback.scheduleUnavailable": "ไม่มีกำหนดการมิ้นต์ให้แสดง",
   "dropForge.feedback.scheduled": "กำหนดไว้สำหรับ {date}",
   "dropForge.feedback.statusAirdropResearch": "การแจกจ่ายให้ Research",
   "dropForge.feedback.statusAirdropResearchHint": "เฟสมิ้นต์เสร็จสิ้นแล้ว ขั้นต่อไปคือการแจกจ่ายให้ Research",
