@@ -241,6 +241,8 @@ The separate Activity Log stays available below. Its filters apply only to
 that log. On a narrow screen, look below **All**, **REP** and **NIC** for
 the direction filters **All**, **Incoming** and **Outgoing**.
 
+If a REP or NIC rating is still pending, check History before trying again. The same browser keeps checking after a reload when local storage is available. While it waits for a block, it holds off another change to the same rating. You can still give NIC alongside REP or use a different REP category.
+
 ## Network rules
 
 - A handle is 3 to 15 characters: a to z, 0 to 9 and \_.
