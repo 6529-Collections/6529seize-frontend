@@ -1346,6 +1346,7 @@ test.describe("Native and Electron simulated shell read-only coverage @surface @
   test("the Discover dock link shows its outline only for keyboard navigation", async ({
     page,
   }, testInfo) => {
+    // Only the iOS and Android simulations render the floating dock.
     test.skip(
       !isCapacitorSimulationProject(testInfo.project.name),
       "The floating dock belongs to native app layouts"

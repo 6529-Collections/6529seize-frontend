@@ -39,7 +39,7 @@ function formatWaveActivity(
     kind === "duration"
       ? t(locale, "waves.explore.card.elapsed", { timeAgo })
       : timeAgo;
-  const age = now === undefined ? NaN : now - timestamp;
+  const age = now === undefined ? Number.NaN : now - timestamp;
   if (!Number.isFinite(age) || age < 0 || age >= RECENT_DROP_MS) {
     return t(locale, key, { timeAgo: time, count });
   }
