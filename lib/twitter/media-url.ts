@@ -51,4 +51,5 @@ export const isTwitterMediaUrl = (value: string): boolean => {
   }
 };
 
-export const isSafeTwitterImageUrl = isTwitterMediaUrl;
+export const isSafeTwitterImageUrl = (value: string): boolean =>
+  isTwitterMediaUrl(value) && isImageUrl(value);

@@ -1,5 +1,9 @@
 import { parseSyndicationArticle } from "./article";
-import { getGifVideoUrl, isImageUrl, isTwitterMediaUrl } from "./media-url";
+import {
+  getGifVideoUrl,
+  isSafeTwitterImageUrl,
+  isTwitterMediaUrl,
+} from "./media-url";
 import type {
   TweetPreview,
   TweetPreviewMedia,
@@ -469,7 +473,7 @@ const pushUniqueMedia = (
 const createImageMedia = (
   url: string | undefined
 ): TweetPreviewMedia | undefined =>
-  url && isImageUrl(url) && isTwitterMediaUrl(url)
+  url && isSafeTwitterImageUrl(url)
     ? { type: "image", imageUrl: url }
     : undefined;
 
@@ -495,7 +499,7 @@ const createVideoMedia = (
   ) {
     media.isAnimatedGif = true;
   }
-  if (posterUrl && isImageUrl(posterUrl) && isTwitterMediaUrl(posterUrl)) {
+  if (posterUrl && isSafeTwitterImageUrl(posterUrl)) {
     media.posterUrl = posterUrl;
   }
   if (videoResult.videoHlsUrl) {
