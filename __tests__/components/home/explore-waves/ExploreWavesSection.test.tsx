@@ -1,5 +1,7 @@
 import { renderWithQueryClient } from "../../../utils/reactQuery";
 import { ExploreWavesSection } from "@/components/home/explore-waves/ExploreWavesSection";
+import HomeExploreWavesSection from "@/components/home/explore-waves/HomeExploreWavesSection";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { fetchWavesV2Page } from "@/services/api/waves-v2-api";
 import {
   act,
@@ -13,6 +15,17 @@ import { ApiWavesOverviewType } from "@/generated/models/ApiWavesOverviewType";
 
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: jest.fn(),
+}));
+
+jest.mock("@/hooks/useMediaQuery", () => ({ useMediaQuery: jest.fn() }));
+jest.mock("@/components/waves/discovery/MobileDiscoverWaves", () => ({
+  MobileDiscoverWaves: ({
+    home,
+    waves,
+  }: {
+    readonly home: boolean;
+    readonly waves: readonly { readonly name: string }[];
+  }) => <div data-home-list={home}>{waves[0]?.name}</div>,
 }));
 
 jest.mock("@/components/home/explore-waves/ExploreWaveCard", () => ({
@@ -56,6 +69,31 @@ describe("ExploreWavesSection", () => {
       page: 1,
       next: null,
     });
+  });
+
+  it("keeps the home heading and links while switching layouts without a second request", async () => {
+    useAuthMock.mockReturnValue({ connectedProfile: null });
+    jest.mocked(useMediaQuery).mockReturnValue(true);
+    const view = renderWithQueryClient(<HomeExploreWavesSection />);
+    expect(await screen.findByText("Scored wave")).toHaveAttribute(
+      "data-home-list",
+      "true"
+    );
+    const heading = screen.getByRole("heading", {
+      level: 2,
+      name: "Tired of bot replies?",
+    });
+    const link = screen.getByRole("link", { name: "View all" });
+    expect(link).toHaveAttribute("href", "/waves");
+    jest.mocked(useMediaQuery).mockReturnValue(false);
+    view.rerender(<HomeExploreWavesSection />);
+    expect(screen.getByText("Scored wave")).toHaveAttribute(
+      "data-artwork-overlay",
+      "true"
+    );
+    expect(heading).toBeInTheDocument();
+    expect(link).toBeInTheDocument();
+    expect(fetchWavesV2PageMock).toHaveBeenCalledTimes(1);
   });
 
   it.each(["default", "page"] as const)(

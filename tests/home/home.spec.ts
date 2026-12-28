@@ -1307,6 +1307,12 @@ test.describe("Home Page @smoke @medium @large", () => {
     await waitForRouteReady(page);
   }
 
+  function homeWaves(page: Page) {
+    return page
+      .getByRole("heading", { name: "Tired of bot replies?", level: 2 })
+      .locator('xpath=ancestor::section[@data-home-section="Explore waves"]');
+  }
+
   test("hero keeps the approved copy and actions in a responsive typography layout @smoke", async ({
     page,
   }, testInfo) => {
@@ -1534,7 +1540,7 @@ test.describe("Home Page @smoke @medium @large", () => {
       })
     );
     await openHomePage(page);
-    const section = page.locator('[data-home-section="Explore waves"]');
+    const section = homeWaves(page);
     const link = section.getByRole("link", { name: /^(?:View|Open) wave / });
     const preview = section.getByRole("button", { name: "Open preview image" });
     for (const width of [390, 1440]) {
@@ -1579,10 +1585,19 @@ test.describe("Home Page @smoke @medium @large", () => {
       wave_score: { visibility_score: 97, hotness_score: 89 },
       wave_rep: { total_rep: 2110529 },
     }));
-    let requests = 0;
+    const requests: { sort: string | null; size: string | null }[] = [];
     await page.route("**/api/v2/waves?*", (route) => {
-      if (new URL(route.request().url()).searchParams.get("page_size") === "6")
-        requests++;
+      const { searchParams } = new URL(route.request().url());
+      const size = searchParams.get("page_size");
+      const sort = searchParams.get("score_sort");
+      // The app shell can also request its own highly rated sidebar list.
+      if (
+        sort === "QUALITY" &&
+        size === "10" &&
+        searchParams.get("direct_message") === "false"
+      )
+        return route.fallback();
+      requests.push({ sort, size });
       return route.fulfill({
         json: { page: 1, next: false, count: waves.length, data: waves },
       });
@@ -1596,8 +1611,9 @@ test.describe("Home Page @smoke @medium @large", () => {
     );
     await page.setViewportSize({ width: 390, height: 1000 });
     await openHomePage(page);
-    const section = page.locator('[data-home-section="Explore waves"]');
-    const cards = section.getByRole("link", { name: /^(?:View|Open) wave / });
+    const section = homeWaves(page);
+    const waveLinks = { name: /^(?:View|Open) wave / };
+    const cards = section.getByRole("link", waveLinks);
     await expect(cards).toHaveCount(6, { timeout: RESPONSE_TIMEOUT_MS });
     await expect(
       section.getByRole("heading", { name: "Tired of bot replies?", level: 2 })
@@ -1614,6 +1630,9 @@ test.describe("Home Page @smoke @medium @large", () => {
       );
       await expect(cards).toHaveCount(6);
       await expectNoHorizontalOverflow(page);
+      await expect(
+        section.getByRole("heading", { name: "Active discussions", level: 3 })
+      ).toHaveCount(mobile ? 1 : 0);
       if (mobile) {
         await expect(
           cards.first().getByText("Open wave", { exact: true })
@@ -1630,7 +1649,9 @@ test.describe("Home Page @smoke @medium @large", () => {
         await expect(
           card.getByText("+2,110,529", { exact: true })
         ).toBeVisible();
-        const description = card
+        const description = section
+          .getByRole("link", waveLinks)
+          .nth(i)
           .locator(".tw-line-clamp-1, .tw-line-clamp-2")
           .filter({ hasText: "Original description " + (i + 1) });
         await expect(description).toHaveCSS(
@@ -1638,10 +1659,9 @@ test.describe("Home Page @smoke @medium @large", () => {
           mobile && i > 0 ? "1" : "2"
         );
         await card.scrollIntoViewIfNeeded();
-        const image =
-          mobile && i > 0
-            ? card.locator("img")
-            : card.locator("..").locator("img");
+        const image = section.getByAltText(`Wave ${i + 1} cover`, {
+          exact: true,
+        });
         await expect(image).toBeVisible();
         // Measure the frame and link together. Hover can zoom the image inside it.
         const { cover, box } = await card.evaluate(
@@ -1723,7 +1743,7 @@ test.describe("Home Page @smoke @medium @large", () => {
         .first()
         .evaluate((el) => getComputedStyle(el, "::after").boxShadow)
     ).not.toBe("none");
-    expect(requests).toBe(1);
+    expect(requests).toEqual([{ sort: "BALANCED", size: "6" }]);
   });
 
   test("Discover keeps artwork overlays and descriptions at every breakpoint", async ({
@@ -1900,12 +1920,7 @@ test.describe("Home Page @smoke @medium @large", () => {
       viewportWidth < 768 ? "28px" : "32px"
     );
     // Both section actions belong in the header and must leave the title clear.
-    for (const section of [
-      comingUp,
-      page
-        .getByRole("heading", { name: "Tired of bot replies?", exact: true })
-        .locator('xpath=ancestor::*[@data-home-section="Explore waves"]'),
-    ]) {
+    for (const section of [comingUp, homeWaves(page)]) {
       await expect(
         section.getByRole("link", { name: "View all", exact: true })
       ).toHaveCount(1);
@@ -2291,8 +2306,15 @@ test.describe("Home Page @smoke @medium @large", () => {
     page,
   }, testInfo) => {
     await openHomePage(page);
-    const waveLink = page
-      .getByRole("link", { name: /^(?:View|Open) wave / })
+    const waves = homeWaves(page);
+    const waveLinks = { name: /^(?:View|Open) wave / };
+    const waveLink = waves.getByRole("link", waveLinks).first();
+    const card = waves.getByRole("link", waveLinks).first().locator("..");
+    const cover = waves
+      .getByRole("link", waveLinks)
+      .first()
+      .locator("..")
+      .locator("img")
       .first();
     await expect(waveLink).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     const comingUp = page.getByRole("region", {
@@ -2354,7 +2376,6 @@ test.describe("Home Page @smoke @medium @large", () => {
       await comingUpTitle.hover();
       await expect(comingUpTitle).toHaveCSS("color", "rgb(206, 207, 212)");
 
-      const card = waveLink.locator("..");
       await card.scrollIntoViewIfNeeded();
       await page.mouse.move(0, 0);
       await expect(card).toHaveCSS("transform", "none");
@@ -2368,12 +2389,16 @@ test.describe("Home Page @smoke @medium @large", () => {
         "box-shadow",
         /rgba\(255, 255, 255, 0\.16\)/
       );
-      await expect(card.locator("img").first()).toHaveCSS(
+      await expect(cover).toHaveCSS(
         "transform",
         "matrix(1.06, 0, 0, 1.06, 0, 0)"
       );
       await expect(
-        waveLink.locator("span.tw-break-words.tw-font-semibold").first()
+        waves
+          .getByRole("link", waveLinks)
+          .first()
+          .locator("span.tw-break-words.tw-font-semibold")
+          .first()
       ).toHaveCSS("color", "rgb(255, 255, 255)");
       const after = await card.boundingBox();
       expect(after!.y).toBeCloseTo(before!.y - 4, 0);
@@ -2424,15 +2449,11 @@ test.describe("Home Page @smoke @medium @large", () => {
     await expect(arrow).toHaveCSS("transition-property", "none");
     await expect(viewAll).toHaveCSS("transition-property", "none");
     if (isDesktopWebProject(testInfo.project.name)) {
-      const card = waveLink.locator("..");
       await waveLink.hover();
       await expect(card).toHaveCSS("transition-property", "none");
       await expect(card).toHaveCSS("transform", "none");
-      await expect(card.locator("img").first()).toHaveCSS("transform", "none");
-      await expect(card.locator("img").first()).toHaveCSS(
-        "transition-property",
-        "none"
-      );
+      await expect(cover).toHaveCSS("transform", "none");
+      await expect(cover).toHaveCSS("transition-property", "none");
     } else {
       await expect(waveLink).toHaveCSS("transform", "none");
     }

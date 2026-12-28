@@ -1,62 +1,48 @@
-# Home Waves Discovery
+# Find Waves on the homepage
 
-## Overview
+The [homepage](README.md) shows up to six active Waves under
+`Tired of bot replies?`, below [Coming up](feature-home-latest-drop-and-coming-up.md).
+[Discover](../waves/discovery/feature-discover-cards.md) shows up to 20 results.
 
-After `Coming up` on `/`, the `Tired of bot replies?` section introduces Waves
-and shows up to six active waves. The homepage no longer includes a Boosted
-Drops section. Boosting and boosted-drop preferences inside Waves are unchanged.
+## Open a Wave
 
-## Location and Entry Points
-
-- Open `/` and scroll below `Coming up`.
 - `View all` opens `/waves`.
-- Each card opens `/waves/{waveId}`, or `/messages/{waveId}` for a direct-message
-  wave. Each card has one keyboard-accessible Wave link.
+- Each card has one keyboard-accessible link to `/waves/{waveId}` or, for a
+  direct message, `/messages/{waveId}`. See
+  [Wave navigation and posting](../waves/troubleshooting-wave-navigation-and-posting.md)
+  if you have trouble opening a Wave.
+- The [Waves](../waves/README.md) section has the controls for boosting
+  drops and managing your boost preferences.
 
-## Layout and Content
+## What the cards show
 
 - When The Memes - Main Stage appears first, its card shows the latest winning
   artwork with the Wave logo in the corner. The information button opens a
   preview with the title and artist. The rest of the card opens the Wave.
 - The card reuses the winner data that `Coming up` loads. If the artwork is
   missing or fails to load, the card shows the usual Wave cover. Main Stage
-  keeps its usual cover in every other position.
+  shows its usual cover in every other position.
 - The cards use the [Discover layout](../waves/discovery/feature-discover-cards.md).
   Below 640px, the first card has a large cover, up to two lines of
   description and an `Open wave` button. The other Waves appear in compact
   rows with one line of description. Select `Scores` to show or hide Score,
-  Hot and REP.
+  Hot and REP. This layout uses a fixed background without sampling images.
 - At 640px and above, the grid fits one to three cards per row. Each card
   has a dark fade over the image, space for two lines of description and
-  visible scores. The browser samples the tint from the loaded cover.
+  visible scores. The browser samples the tint from the loaded cover. If it
+  cannot read the image, the background stays dark gray.
 - Each card uses the Wave description and shows recent activity and the full
   drop count. The grid and compact rows mark activity in the last 10 minutes
-  in green. REP totals appear in full when available.
+  in green. When a Wave has a REP total, the card shows it in full.
 - Section headings are 28px on mobile and 38px from `768px`. `View all` is an
   underlined text action below the subtitle on mobile and beside it on desktop.
-- On desktop, hovering lifts the card and zooms its cover. Keyboard focus
-  remains visible. Reduced motion disables the lift and zoom.
-- The homepage footer keeps all social, legal, API, contact, and status links,
-  with wrapping rows and bottom safe-area spacing.
+- On desktop, hovering lifts the card and zooms its cover. If you turn on
+  reduced motion, the cards stay still. Keyboard focus remains visible.
 
-## Loading, Empty, and Error States
+## If the section is missing
 
 - Loading placeholders match the layout at each screen width.
-- Empty or failed requests hide the section. Refresh `/` to retry, or open
-  `/waves` directly.
-- A missing description keeps the card spacing and its wave navigation.
-
-## Limitations
-
-- Discovery data and ranking are unchanged by the homepage styling.
-- The homepage shows up to six Waves. `/discover` shows up to 20 results.
-
-## Related Pages
-
-- [Home Index](README.md)
-- [Home Latest Drop and Coming Up](feature-home-latest-drop-and-coming-up.md)
-- [Home Route and Section Visibility Troubleshooting](troubleshooting-home-route-and-section-visibility.md)
-- [Wave Discover Cards](../waves/discovery/feature-discover-cards.md)
-- [Waves Index](../waves/README.md)
-- [Wave Navigation and Posting](../waves/troubleshooting-wave-navigation-and-posting.md)
-- [Docs Home](../README.md)
+- If a Wave has no description, you can still open its card.
+- The homepage hides the section if the request fails or
+  returns no Waves. If the section [doesn’t appear](troubleshooting-home-route-and-section-visibility.md),
+  refresh `/` to retry or open `/waves` directly.

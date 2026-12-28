@@ -886,8 +886,10 @@
       "source_refs": [
         "components/home/newcomer/HomeNewcomerIntro.tsx",
         "components/home/newcomer/HomeHowToStart.tsx",
+        "components/home/explore-waves/HomeExploreWavesSection.tsx",
         "components/home/explore-waves/ExploreWavesSection.tsx",
         "components/home/explore-waves/ExploreWaveCard.tsx",
+        "components/waves/discovery/MobileDiscoverWaves.tsx",
         "components/waves/discovery/MainStageArtwork.tsx",
         "components/home/next-mint-leading/NextMintLeadingSection.tsx",
         "components/home/now-minting/LatestDropSection.tsx",

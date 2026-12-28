@@ -38,6 +38,7 @@ export function MobileDiscoverWaves({
 }) {
   const [scores, setScores] = useState(false);
   const [first, ...rest] = waves;
+  const ListTitle = home ? "h3" : "span";
   if (!first)
     return (
       <>
@@ -56,12 +57,12 @@ export function MobileDiscoverWaves({
         cacheOnly={home}
       />
       <div className="tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-gap-x-2">
-        <span
+        <ListTitle
           aria-hidden={!home}
           className="tw-m-0 tw-min-w-0 tw-flex-1 tw-break-words tw-text-lg tw-font-semibold tw-leading-6 tw-tracking-tight tw-text-white"
         >
           {title}
-        </span>
+        </ListTitle>
         <DiscoverScoresToggle
           scores={scores}
           onToggle={() => setScores(!scores)}
