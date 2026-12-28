@@ -180,13 +180,20 @@ it.each([true, false])(
     act(() => close.focus());
     act(() => jest.advanceTimersByTime(30_000));
     expect(close).toHaveFocus();
+    expect(screen.getByText("Wave cover")).toBeInTheDocument();
     expect(sessionStorage.getItem("6529:discover:main-stage:v1")).toBeNull();
     fireEvent.click(close);
     // The real dialog restores focus to its opener after the transition.
     act(() => trigger.focus());
     expect(trigger).toHaveFocus();
-    act(() => trigger.blur());
-    expect(screen.getByText("Wave cover")).toBeInTheDocument();
+    expect(trigger).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(trigger);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    jest.spyOn(document, "hasFocus").mockReturnValue(false);
+    fireEvent.blur(trigger, { relatedTarget: null });
+    expect(trigger).toBeInTheDocument();
+    fireEvent.blur(trigger, { relatedTarget: document.body });
+    expect(trigger).not.toBeInTheDocument();
   }
 );
 

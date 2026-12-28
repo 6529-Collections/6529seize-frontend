@@ -201,30 +201,35 @@ function WinnerImage({
   );
   const [preview, setPreview] = useState<"idle" | "focused" | "open">("idle");
   const open = preview === "open";
-  // Expire the saved copy on time, but keep the dialog and its focus target
-  // until the reader moves on.
-  if (status === "failed" || (expired && preview === "idle")) return fallback;
+  // Replace expired artwork immediately. Keep an open dialog and its focus
+  // target until the reader moves on.
+  const showControls = status === "ready" && (!expired || preview !== "idle");
+  if (status === "failed") return fallback;
   return (
     <>
-      <Image
-        src={src}
-        loading="eager"
-        fill
-        alt=""
-        sizes={sizes}
-        className="tw-object-cover"
-        onLoad={() => {
-          onImageResult(src);
-          setStatus("ready");
-        }}
-        onError={() => {
-          onImageResult(null);
-          setStatus("failed");
-        }}
-      />
-      {status === "ready" && (
+      {expired ? (
+        fallback
+      ) : (
+        <Image
+          src={src}
+          loading="eager"
+          fill
+          alt=""
+          sizes={sizes}
+          className="tw-object-cover"
+          onLoad={() => {
+            onImageResult(src);
+            setStatus("ready");
+          }}
+          onError={() => {
+            onImageResult(null);
+            setStatus("failed");
+          }}
+        />
+      )}
+      {showControls && (
         <>
-          {cover && (
+          {!expired && cover && (
             <span className="tw-absolute tw-left-3 tw-top-3 tw-size-10 tw-overflow-hidden tw-rounded-lg tw-bg-iron-950 tw-ring-1 tw-ring-white/15">
               <Image
                 src={getScaledImageUri(cover, ImageScale.AUTOx450)}
@@ -242,11 +247,14 @@ function WinnerImage({
             aria-describedby={titleId}
             aria-haspopup="dialog"
             aria-expanded={open}
+            aria-disabled={expired}
             onFocus={() => setPreview("focused")}
-            onBlur={() =>
-              setPreview((state) => (state === "open" ? state : "idle"))
-            }
+            onBlur={(event) => {
+              if (!event.relatedTarget && !document.hasFocus()) return;
+              setPreview((state) => (state === "open" ? state : "idle"));
+            }}
             onClick={(event) => {
+              if (expired) return;
               event.currentTarget.focus({ preventScroll: true });
               setPreview("open");
             }}

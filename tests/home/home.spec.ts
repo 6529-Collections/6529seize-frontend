@@ -1140,6 +1140,10 @@ test("Discover keeps winning artwork on desktop refresh without requesting a win
   await expect(dialog.getByRole("button", { name: "Close" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(preview).toBeFocused();
+  await expect(preview).toBeDisabled();
+  await expect(
+    panel.getByRole("img", { name: /Coming Up fixture/ })
+  ).toBeVisible();
   await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
   await expect(desktopLink).toBeFocused();
   await expect(preview).not.toBeAttached();
