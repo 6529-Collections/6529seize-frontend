@@ -5,6 +5,7 @@ import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatList, formatNumber } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/e2ee-backup-setup";
 import type {

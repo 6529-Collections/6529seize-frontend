@@ -5,6 +5,7 @@ import DirectMessageRecipients, {
 } from "@/components/waves/create-dm/DirectMessageRecipients";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { type E2eeSelectedPerson, EligibilityStatus } from "./E2eePeoplePicker";
 import type { useE2eeEligibility } from "./useE2eeEligibility";

@@ -20,6 +20,7 @@ import React, { memo, useEffect, useId, useRef, useState } from "react";
 import MyStreamActionTooltip from "@/components/brain/my-stream/MyStreamActionTooltip";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { useAuth } from "@/components/auth/Auth";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";

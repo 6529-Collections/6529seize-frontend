@@ -20,6 +20,7 @@ import { VolumeType } from "@/entities/INFT";
 import type { SortDirection } from "@/entities/ISort";
 import { addProtocol } from "@/helpers/Helpers";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { MemeLabSort } from "@/types/enums";
 import { useRouter } from "next/navigation";

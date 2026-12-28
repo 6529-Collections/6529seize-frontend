@@ -2,6 +2,7 @@ import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
 import type { ApiMarketBatchOperation } from "@/generated/models/ApiMarketBatchOperation";
 import { formatDecimalString } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t, type MessageKey } from "@/i18n/messages";
 import { formatUnits, zeroAddress } from "viem";
 import { formatCollectReviewWei } from "./collect-review-amounts";

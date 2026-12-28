@@ -358,7 +358,9 @@ const sharedModules = findSharedModules(sources);
 // Namespaces that no shared module may use. Importing one from code that every
 // page loads would put its copy back into every page's download.
 const PAGE_ONLY_NAMESPACES = [
+  "collect",
   "competitions",
+  "e2ee",
   "meme-collaborations",
   "moderation-checks",
   "profile-cms-studio",

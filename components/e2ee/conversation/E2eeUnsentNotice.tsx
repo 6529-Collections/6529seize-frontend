@@ -4,6 +4,7 @@ import { ExclamationCircleIcon } from "@heroicons/react/24/outline";
 import { useId, useState } from "react";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import type { E2eeConversation, E2eeMessage } from "@/lib/e2ee/types";
 import type { E2eeMessageActions } from "./E2eeMessageActionsMenu";

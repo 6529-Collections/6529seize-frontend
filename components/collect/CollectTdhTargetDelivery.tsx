@@ -6,6 +6,7 @@ import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { useId, useMemo, useRef, useState } from "react";
 import { getAddress, isAddress } from "viem";

@@ -8,6 +8,7 @@ import { createDropGifPickerLoader } from "@/components/waves/CreateDropGifPicke
 import LazyCreateDropGifPicker from "@/components/waves/LazyCreateDropGifPicker";
 import { publicEnv } from "@/config/env";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { downloadGiphyGif, GifDownloadError } from "@/lib/e2ee/giphy";
 import { E2eeComposerActionButton } from "./E2eeComposerActions";

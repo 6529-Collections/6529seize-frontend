@@ -1,4 +1,5 @@
 import { E2EE_MESSAGES } from "../../i18n/messages/e2ee";
+import { E2EE_SHARED_MESSAGES } from "../../i18n/messages/e2ee-shared";
 import { expect, test } from "../testHelpers";
 import {
   closeE2eeUsers,
@@ -37,7 +38,7 @@ async function upgrade(session: E2eeUserSession) {
     timeout: E2EE_SYNC_TIMEOUT_MS,
   });
   const card = page.getByRole("region", {
-    name: E2EE_MESSAGES["e2ee.upgrade.title"],
+    name: E2EE_SHARED_MESSAGES["e2ee.upgrade.title"],
   });
   await expect
     .poll(() =>

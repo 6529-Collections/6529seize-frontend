@@ -19,6 +19,7 @@ import { useNearViewport } from "@/hooks/useNearViewport";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatNumber } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/save-to-device";
 import { isSafeInlineImageMime } from "@/lib/e2ee/media";

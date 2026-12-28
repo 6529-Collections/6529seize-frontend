@@ -11,6 +11,7 @@ import Button from "@/components/utils/button/Button";
 import { getEncryptedConversationRoute } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import {
   groupConversationThreads,

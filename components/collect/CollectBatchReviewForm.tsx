@@ -5,6 +5,7 @@ import Button from "@/components/utils/button/Button";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatNumber } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { useId, useState, type ReactNode } from "react";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";

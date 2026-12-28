@@ -37,22 +37,21 @@ import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.en-US.json"
 import wavesMoveMessages from "@/i18n/messages/wavesMove.en-US.json";
 import { QR_SCANNER_MESSAGES } from "@/i18n/messages/qr-scanner";
 import { CAPACITOR_CONNECT_MESSAGES } from "@/i18n/messages/capacitor-connect";
-import { E2EE_MESSAGES } from "@/i18n/messages/e2ee";
+import { E2EE_SHARED_MESSAGES } from "@/i18n/messages/e2ee-shared";
 import { LEGACY_BROWSER_MESSAGES } from "@/i18n/messages/legacy-browser";
 import { EN_US_PAGINATION_MESSAGES } from "@/i18n/messages/pagination";
 import { EN_US_DATE_COUNTDOWN_MESSAGES } from "@/i18n/messages/date-countdown";
 import { EN_US_THE_MEMES_COLLECTORS_MESSAGES } from "@/i18n/messages/the-memes-collectors";
 import { THE_MEMES_MINT_SUCCESS_MESSAGES } from "@/i18n/messages/the-memes-mint-success";
 import { THE_MEMES_MINT_PROGRESS_MESSAGES } from "@/i18n/messages/the-memes-mint-progress";
-import { EN_US_RECEIPT_MESSAGES } from "@/i18n/messages/collect-receipts";
+import { EN_US_RECEIPT_SHARED_MESSAGES } from "@/i18n/messages/collect-receipts-shared";
 import { CONTENT_MODERATION_MESSAGES } from "@/i18n/messages/content-moderation";
 import { SIGNED_MESSAGES_MESSAGES } from "@/i18n/messages/signed-messages";
 import { EULA_MESSAGES } from "@/i18n/messages/eula";
 import { GLOBAL_ERROR_MESSAGES } from "@/i18n/messages/global-error";
 import { MAPPING_TOOL_MESSAGES } from "@/i18n/messages/mapping-tools";
 import { ARTWORK_DOCUMENTATION_INTEGRATION_MESSAGES } from "@/i18n/messages/artwork-documentation-integration";
-import { COLLECT_MESSAGES } from "@/i18n/messages/collect";
-import { COLLECT_TDH_TARGET_MESSAGES } from "@/i18n/messages/collect-tdh-target";
+import { COLLECT_SHARED_MESSAGES } from "@/i18n/messages/collect-shared";
 import { DROP_FORGE_ADMIN_MESSAGES } from "@/i18n/messages/drop-forge-admins";
 
 type MessageEntry = readonly [key: string, value: string];
@@ -3540,8 +3539,7 @@ export const EN_US_ROOT_MESSAGES = {
   "singleDrop.closeChat": "Close chat",
   ...artworkShareMessages,
   ...pageShareMessages,
-  ...COLLECT_MESSAGES,
-  ...COLLECT_TDH_TARGET_MESSAGES,
+  ...COLLECT_SHARED_MESSAGES,
   ...DROP_FORGE_ADMIN_MESSAGES,
   ...appWalletRecoveryFilesMessages,
   "nftActivity.loading": "Loading NFT activity…",
@@ -5317,7 +5315,7 @@ export const EN_US_ROOT_MESSAGES = {
   "walletAddress.copy.copiedTooltip": "Copied",
   ...QR_SCANNER_MESSAGES,
   ...CAPACITOR_CONNECT_MESSAGES,
-  ...E2EE_MESSAGES,
+  ...E2EE_SHARED_MESSAGES,
   ...LEGACY_BROWSER_MESSAGES,
   "drops.additionalActionBadge.label": "Additional Action",
   "drops.additionalActionBadge.tooltip":
@@ -5482,7 +5480,7 @@ export const EN_US_ROOT_MESSAGES = {
   ...THE_MEMES_MINT_PROGRESS_MESSAGES,
   ...CONTENT_MODERATION_MESSAGES,
   ...SIGNED_MESSAGES_MESSAGES,
-  ...EN_US_RECEIPT_MESSAGES,
+  ...EN_US_RECEIPT_SHARED_MESSAGES,
   "collect.selection.processing": "Processing",
   "collect.goal.updatingAfterPurchase": "Updating your collection progress…",
   "collect.goal.updatePending":

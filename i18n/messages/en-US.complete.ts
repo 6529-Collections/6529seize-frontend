@@ -112,6 +112,8 @@ import { MEME_COLLABORATION_MESSAGES } from "@/i18n/namespaces/meme-collaboratio
 import { SHARE_DROPS_IMAGE_MESSAGES } from "@/i18n/namespaces/share-drops-image";
 import { TOOLS_MESSAGES } from "@/i18n/namespaces/tools";
 import { WAVE_CREATION_MESSAGES } from "@/i18n/namespaces/wave-creation";
+import { E2EE_MESSAGES } from "@/i18n/namespaces/e2ee";
+import { COLLECT_MESSAGES } from "@/i18n/namespaces/collect";
 
 /**
  * The complete en-US source dictionary: the root dictionary plus every feature
@@ -239,6 +241,8 @@ export const EN_US_MESSAGES = {
   ...SHARE_DROPS_IMAGE_MESSAGES,
   ...TOOLS_MESSAGES,
   ...WAVE_CREATION_MESSAGES,
+  ...E2EE_MESSAGES,
+  ...COLLECT_MESSAGES,
 } as const;
 
 export type MessageKey = keyof typeof EN_US_MESSAGES;

@@ -7,6 +7,7 @@ import Button from "@/components/utils/button/Button";
 import type { ApiCollectPlan } from "@/generated/models/ApiCollectPlan";
 import type { ApiCollectRuleDefinition } from "@/generated/models/ApiCollectRuleDefinition";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { formatDate } from "@/i18n/format";
 import { createCollectRule } from "@/services/api/collect-rules-api";

@@ -11,6 +11,7 @@ import type { ApiCollectRulePrepare } from "@/generated/models/ApiCollectRulePre
 import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { formatDate } from "@/i18n/format";
 import {
