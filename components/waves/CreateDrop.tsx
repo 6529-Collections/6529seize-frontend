@@ -19,6 +19,7 @@ import {
   getStructuredApiErrorCode,
   getStructuredApiErrorStatus,
 } from "@/services/api/common-api";
+import { getDefaultIsDropMode } from "./create-drop-content/default-drop-mode";
 import { submitQueuedDrop } from "./create-drop-content/submit-queued-drop";
 import { useSavedDropRecovery } from "./create-drop-content/useSavedDropRecovery";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
@@ -156,18 +157,6 @@ export default function CreateDrop({
   const canUseChatComposer =
     wave.chat.authenticated_user_eligible ||
     privileges.chatRestriction === ChatRestriction.SLOW_MODE;
-  const getDefaultIsDropMode = () => {
-    if (fixedDropMode === DropMode.CHAT) {
-      return false;
-    }
-    if (fixedDropMode === DropMode.PARTICIPATION) {
-      return true;
-    }
-    if (canUseChatComposer) return false;
-    if (entriesPausedForMove) return false; // chat while the move pauses entries
-    if (wave.participation.authenticated_user_eligible) return true;
-    return false;
-  };
 
   const activeDropScope =
     activeDrop === null
@@ -176,7 +165,12 @@ export default function CreateDrop({
   const modeScopeToken =
     `${wave.id}:${fixedDropMode}:${canUseChatComposer}:` +
     `${wave.participation.authenticated_user_eligible}:${activeDropScope}`;
-  const defaultIsDropMode = getDefaultIsDropMode();
+  const defaultIsDropMode = getDefaultIsDropMode({
+    canUseChatComposer,
+    entriesPausedForMove,
+    fixedDropMode,
+    isParticipationEligible: wave.participation.authenticated_user_eligible,
+  });
   const isDropMode =
     dropModeOverride?.scopeKey === modeScopeToken
       ? dropModeOverride.value
