@@ -80,10 +80,9 @@ the reply unless you’ve already chosen whether to include it.
 Dialogs, sheets and decision cards open in slider mode. Compact cards
 outside decisions open in numeric mode and omit the reply option.
 
-The slider uses a logarithmic scale. The track and handle are separate
-`Tab` stops that change the same amount. The handle shows a focus ring
-when you reach it by keyboard. A screen reader can announce
-`Your vote amount` with its unit.
+The slider uses a logarithmic scale. The track and handle share one
+`Tab` stop. The handle shows a focus ring when you reach it by keyboard.
+A screen reader can announce `Your vote amount` with its unit.
 
 In numeric mode, the arrows and amount share a border. The field shows
 keyboard focus and keeps the unit beside the amount. Compact cards use a

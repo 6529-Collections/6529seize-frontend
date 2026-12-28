@@ -12636,17 +12636,24 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         await expect(save).toHaveCSS("font-weight", "600");
         await expect(save).toHaveCSS("line-height", "16px");
         await expect(save).toHaveCSS("padding-inline", "12px");
-        const label = explain.locator("xpath=ancestor::label[1]");
+        const label = dialog
+          .getByRole("switch", { name: "Explain vote" })
+          .locator("xpath=ancestor::label[1]");
         await expect(label).toHaveCSS("font-size", "12px");
         await expect(label).toHaveCSS("font-weight", "500");
-        const credits = dialog.locator("[data-vote-credits]");
+        const credits = dialog
+          .getByRole("group", { name: "Vote controls", exact: true })
+          .locator("[data-vote-credits]");
         await expect(credits).toHaveCSS("font-size", "12px");
         await expect(credits).toHaveCSS("line-height", "16px");
         await expect(credits).toHaveCSS(
           "font-variant-numeric",
           "proportional-nums"
         );
-        await expect(credits.locator("bdi")).toHaveCSS("font-weight", "600");
+        await expect(credits.getByText("100", { exact: true })).toHaveCSS(
+          "font-weight",
+          "600"
+        );
         await expect(credits).toContainText("100 TDH left");
         await expect(credits).toContainText("0 of 100 spent");
         await expect
@@ -13228,19 +13235,23 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       ).toBeLessThan(2);
     };
     await expectCenteredVoteHeader();
-    const creditSummary = dialog.locator(".is-vote-panel dl");
+    const creditSummary = dialog
+      .getByRole("group", { name: "Vote controls", exact: true })
+      .locator("dl");
     await expect(creditSummary).toHaveClass(/tw-sr-only/);
-    await expect(creditSummary.locator("dt")).toHaveText([
+    await expect(creditSummary.getByRole("term")).toHaveText([
       "Remaining credits",
       "Spent credits",
       "Available credits",
     ]);
-    await expect(creditSummary.locator("dd")).toHaveText([
+    await expect(creditSummary.getByRole("definition")).toHaveText([
       "100 TDH",
       "0",
       "100",
     ]);
-    const creditGroups = dialog.locator("[data-vote-credits] > span");
+    const creditGroups = dialog
+      .getByRole("group", { name: "Vote controls", exact: true })
+      .locator("[data-vote-credits] > span");
     await expect(creditGroups).toHaveText(["100 TDH left", "0 of 100 spent"]);
     const creditBoxes = await Promise.all([
       creditGroups.nth(0).boundingBox(),
