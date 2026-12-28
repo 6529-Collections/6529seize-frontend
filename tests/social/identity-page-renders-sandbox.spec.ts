@@ -726,6 +726,12 @@ for (const width of WIDTHS) {
         }
         if (scenario.name === "northlight-own") {
           const main = page.getByRole("main");
+          await expect(
+            main.getByRole("button", { name: "Edit your details", exact: true })
+          ).toBeVisible();
+          await expect(
+            page.getByRole("main").locator("[data-profile-edit-trigger]")
+          ).toHaveCount(0);
           const details = page
             .getByRole("main")
             .locator("[data-header-details]");

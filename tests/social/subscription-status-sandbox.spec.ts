@@ -15,6 +15,7 @@ import {
   useLocalSandboxMutationGuard,
 } from "../support/localSandbox";
 import { RESPONSE_TIMEOUT_MS } from "../support/routeReadiness";
+import { routeIdentityPageGateway } from "../support/identityPageGateway";
 import {
   installSubscriptionFixtures,
   subscriptionCoverageFixture,
@@ -307,6 +308,10 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     "PLAYWRIGHT_AUTH_SANDBOX",
     "Requires the local subscription sandbox."
   );
+  test.beforeEach(async ({ page }) => {
+    await routeIdentityPageGateway(page, []);
+  });
+
   test("keeps the owner subscription shortcut clear of the picture and opens Top up", async ({
     page,
     context,
@@ -359,6 +364,9 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     for (const width of [320, 639, 640]) {
       await page.setViewportSize({ width, height: 850 });
       await expect(preferences).toBeVisible();
+      await expect(
+        page.getByRole("main").locator("[data-profile-edit-trigger]")
+      ).toHaveCount(0);
       const [picture, button, settings, title, action] = await Promise.all([
         avatar.boundingBox(),
         shortcut.boundingBox(),
@@ -444,6 +452,9 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     await expect(
       tabs.getByRole("link", { name: "Abonnements", exact: true })
     ).toHaveAttribute("aria-current", "page", { timeout: RESPONSE_TIMEOUT_MS });
+    await expect(
+      page.getByRole("main").locator("[data-profile-edit-trigger]")
+    ).toHaveCount(0);
     for (const label of ["Identité", "Validateurs", "Historique"]) {
       await expect(
         tabs.getByRole("link", { name: label, exact: true })

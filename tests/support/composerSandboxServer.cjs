@@ -121,6 +121,8 @@ const CHAIN_IN_BLOCK_NETWORK_ID = `0x${"0".repeat(60)}6529`;
 // PLAYWRIGHT_IDENTITY_PAGE_SWITCHES=on turns it on.
 const isIdentityPageSandbox =
   process.env.PLAYWRIGHT_IDENTITY_PAGE_SANDBOX === "1";
+const isSubscriptionsSandbox =
+  process.env.PLAYWRIGHT_SUBSCRIPTIONS_SANDBOX === "1";
 const identityPageSwitchesOn =
   process.env.PLAYWRIGHT_IDENTITY_PAGE_SWITCHES === "on";
 const identityPageSandbox = isIdentityPageSandbox
@@ -165,8 +167,7 @@ const localProfile = {
   query: SANDBOX_HANDLE,
   handle: SANDBOX_HANDLE,
   normalised_handle: SANDBOX_HANDLE,
-  consolidation_key:
-    process.env.PLAYWRIGHT_SUBSCRIPTIONS_SANDBOX === "1" ? SANDBOX_WALLET : "",
+  consolidation_key: isSubscriptionsSandbox ? SANDBOX_WALLET : "",
   display: SANDBOX_HANDLE,
   banner1: null,
   banner2: null,
@@ -3838,7 +3839,7 @@ function buildPublicRuntime() {
           NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: "2026-11-30T02:00:00Z",
         }
       : {}),
-    ...(isIdentityPageSandbox
+    ...(isIdentityPageSandbox || isSubscriptionsSandbox
       ? {
           // A run may set its own gateway address, which its spec answers.
           NEXT_PUBLIC_CHAIN_GATEWAY_URL:
@@ -3846,8 +3847,14 @@ function buildPublicRuntime() {
             identityPageFixture.gateway,
           NEXT_PUBLIC_CHAIN_NETWORK_ID: identityPageFixture.networkId,
           NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: "true",
-          NEXT_PUBLIC_IDENTITY_FREEZE_AT: "2026-11-29T00:00:00Z",
-          NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: "2026-11-30T02:00:00Z",
+          // Subscription forecasts run on fixed clocks starting in October.
+          // The move must already be complete on those clocks, too.
+          NEXT_PUBLIC_IDENTITY_FREEZE_AT: isSubscriptionsSandbox
+            ? "2026-01-01T00:00:00Z"
+            : "2026-11-29T00:00:00Z",
+          NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: isSubscriptionsSandbox
+            ? "2026-01-02T00:00:00Z"
+            : "2026-11-30T02:00:00Z",
           ...(identityPageSwitchesOn
             ? {
                 NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: "true",
