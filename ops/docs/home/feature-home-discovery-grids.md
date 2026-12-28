@@ -26,7 +26,9 @@ The [homepage](README.md) shows up to six active Waves under
   Below 640px, the first card has a large cover, up to two lines of
   description and an `Open wave` button. The other Waves appear in compact
   rows with one line of description. Select `Scores` to show or hide Score,
-  Hot and REP. This layout uses a fixed background without sampling images.
+  Hot and REP. When a row has less than 11rem of space (176px at the default
+  text size), the thumbnail moves above the text and the arrow disappears.
+  This layout uses a fixed background without sampling images.
 - At 640px and above, the grid fits one to three cards per row. Each card
   has a dark fade over the image, space for two lines of description and
   visible scores. The browser samples the tint from the loaded cover. If it

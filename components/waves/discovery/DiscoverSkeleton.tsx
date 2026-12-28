@@ -38,15 +38,15 @@ export function DiscoverResultsSkeleton() {
         {ROWS.map((id) => (
           <div
             key={id}
-            className={`${DISCOVER_CARD_HEIGHT} tw-flex tw-items-center tw-gap-3 tw-py-3 max-sm:tw-border-0 max-sm:tw-border-b max-sm:tw-border-solid max-sm:tw-border-white/10 sm:tw-rounded-xl sm:tw-bg-iron-950 sm:tw-p-4`}
+            className={`${DISCOVER_CARD_HEIGHT} tw-flex tw-flex-col tw-items-start tw-gap-3 tw-py-3 @[11rem]/discover-grid:tw-flex-row @[11rem]/discover-grid:tw-items-center max-sm:tw-border-0 max-sm:tw-border-b max-sm:tw-border-solid max-sm:tw-border-white/10 sm:tw-rounded-xl sm:tw-bg-iron-950 sm:tw-p-4`}
           >
-            <div className="tw-size-[clamp(3.5rem,17vw,4.25rem)] tw-shrink-0 tw-rounded-lg tw-bg-iron-900 sm:tw-hidden" />
-            <div className="tw-flex tw-flex-1 tw-flex-col tw-gap-2 sm:tw-self-end">
+            <div className="tw-aspect-square tw-w-[clamp(3.5rem,17vw,4.25rem)] tw-max-w-full tw-shrink-0 tw-rounded-lg tw-bg-iron-900 sm:tw-hidden" />
+            <div className="tw-flex tw-w-full tw-flex-col tw-gap-2 @[11rem]/discover-grid:tw-flex-1 sm:tw-self-end">
               <div className="tw-h-4 tw-w-2/3 tw-rounded tw-bg-iron-900" />
               <div className="tw-h-3 tw-rounded tw-bg-iron-900" />
               <div className="tw-h-3 tw-w-1/2 tw-rounded tw-bg-iron-900" />
             </div>
-            <div className="tw-size-7 tw-rounded-full tw-bg-iron-950 sm:tw-hidden" />
+            <div className="tw-hidden tw-size-7 tw-rounded-full tw-bg-iron-950 max-sm:@[11rem]/discover-grid:tw-block" />
           </div>
         ))}
       </div>

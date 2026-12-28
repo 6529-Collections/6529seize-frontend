@@ -1217,7 +1217,7 @@ test("Active Votes shows the open wave count and every metric at responsive widt
 test.describe("Localized Wave cards", () => {
   test.use({ locale: "de-DE" });
 
-  test("keeps all scores visible at 320px with 200% text @smoke @medium @large", async ({
+  test("keeps all scores visible after opening them at 320px with 200% text @smoke @medium @large", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 800 });
@@ -1242,13 +1242,21 @@ test.describe("Localized Wave cards", () => {
     );
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const atlas = page.getByRole("link", {
-      name: /^Wave Atlas ansehen\..*Wave-REP positiv 2\.100\.001$/,
+      name: "Wave öffnen Atlas",
+      exact: true,
     });
     const orion = page.getByRole("link", {
       name: /^Wave Orion ansehen\..*Wave-REP positiv 273\.456$/,
     });
     await expect(atlas).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
-    await expect(atlas.getByText("+2,1 Mio.", { exact: true })).toBeVisible();
+    await expect(atlas).toHaveAccessibleDescription(
+      /Wave-REP positiv 2\.100\.001/
+    );
+    const scores = page.getByRole("button", { name: "Werte", exact: true });
+    await expect(scores).toHaveAttribute("aria-pressed", "false");
+    await scores.click();
+    await expect(scores).toHaveAttribute("aria-pressed", "true");
+    await expect(atlas.getByText("+2.100.001", { exact: true })).toBeVisible();
     await expect(orion.getByText("+273.456", { exact: true })).toBeVisible();
     await expect(orion.getByText("+273.456", { exact: true })).toHaveCSS(
       "overflow-wrap",
