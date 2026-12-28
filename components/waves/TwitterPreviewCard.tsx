@@ -19,8 +19,8 @@ import type { TweetPreview, TweetPreviewMedia } from "@/lib/twitter";
 import { parseTweetUrl } from "@/lib/twitter/url";
 import { useTwitterPreview } from "@/hooks/useTwitterPreview";
 import { TwitterPreviewArticle } from "./twitter-preview/TwitterPreviewArticle";
+import { TweetGif } from "./twitter-preview/TwitterPreviewGif";
 import {
-  TweetGif,
   TweetMediaGridVideo,
   TweetVideo,
 } from "./twitter-preview/TwitterPreviewVideo";
@@ -471,49 +471,41 @@ function TweetMediaGrid({
   );
 }
 
-function TweetImage({
-  alt,
+function TweetMediaLink({
   href,
   imageUrl,
+  alt,
 }: {
-  readonly alt: string;
   readonly href: string;
-  readonly imageUrl: string;
+  readonly imageUrl?: string | undefined;
+  readonly alt?: string | undefined;
 }) {
+  const locale = useBrowserLocale();
   const [failed, setFailed] = useState(false);
-  if (failed) return <TweetMediaLink mediaLink={href} />;
-
+  const image = !failed && imageUrl;
   return (
     <Link
       href={href}
       target="_blank"
       rel="noopener noreferrer nofollow"
       onClick={stopCardEvent}
-      className="tw-relative tw-block tw-aspect-video tw-min-h-40 tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-black tw-no-underline"
+      className={
+        image
+          ? "tw-relative tw-block tw-aspect-video tw-min-h-40 tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-black tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+          : "tw-flex tw-min-h-24 tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900/60 tw-p-4 tw-text-center tw-text-sm tw-font-semibold tw-text-iron-300 tw-no-underline tw-transition hover:tw-border-iron-600 hover:tw-text-iron-100"
+      }
     >
-      {/* Twitter media URLs are raw embed assets; keep <img> and reserve the frame to avoid late height changes. */}
-      <img
-        src={imageUrl}
-        onError={() => setFailed(true)}
-        alt={alt}
-        className="tw-h-full tw-w-full tw-object-contain"
-        loading="lazy"
-      />
-    </Link>
-  );
-}
-
-function TweetMediaLink({ mediaLink }: { readonly mediaLink: string }) {
-  const locale = useBrowserLocale();
-  return (
-    <Link
-      href={mediaLink}
-      target="_blank"
-      rel="noopener noreferrer nofollow"
-      onClick={stopCardEvent}
-      className="tw-flex tw-min-h-24 tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900/60 tw-p-4 tw-text-center tw-text-sm tw-font-semibold tw-text-iron-300 tw-no-underline tw-transition hover:tw-border-iron-600 hover:tw-text-iron-100"
-    >
-      {t(locale, "waves.linkPreview.x.mediaOnX")}
+      {image ? (
+        <img
+          src={image}
+          onError={() => setFailed(true)}
+          alt={alt}
+          className="tw-h-full tw-w-full tw-object-contain"
+          loading="lazy"
+        />
+      ) : (
+        t(locale, "waves.linkPreview.x.mediaOnX")
+      )}
     </Link>
   );
 }
@@ -540,20 +532,13 @@ function TweetMedia({
   if (preview.mediaVideoUrl) {
     if (preview.media?.[0]?.isAnimatedGif) {
       return (
-        <TweetGif
-          key={preview.mediaVideoUrl}
-          alt={preview.text ?? authorName}
-          videoUrl={preview.mediaVideoUrl}
-        >
-          {preview.mediaPosterUrl ? (
-            <TweetImage
-              alt={preview.text ?? authorName}
-              href={href}
-              imageUrl={preview.mediaPosterUrl}
-            />
-          ) : (
-            <TweetMediaLink mediaLink={href} />
-          )}
+        <TweetGif key={preview.mediaVideoUrl} videoUrl={preview.mediaVideoUrl}>
+          <TweetMediaLink
+            key={preview.mediaPosterUrl}
+            alt={preview.text ?? authorName}
+            href={href}
+            imageUrl={preview.mediaPosterUrl}
+          />
         </TweetGif>
       );
     }
@@ -570,7 +555,7 @@ function TweetMedia({
 
   if (preview.mediaImageUrl) {
     return (
-      <TweetImage
+      <TweetMediaLink
         key={preview.mediaImageUrl}
         alt={preview.text ?? authorName}
         href={href}
@@ -580,7 +565,7 @@ function TweetMedia({
   }
 
   if (preview.mediaLink) {
-    return <TweetMediaLink mediaLink={preview.mediaLink} />;
+    return <TweetMediaLink href={preview.mediaLink} />;
   }
 
   return null;

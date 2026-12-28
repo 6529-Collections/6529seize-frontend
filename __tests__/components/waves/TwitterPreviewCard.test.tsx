@@ -277,9 +277,14 @@ describe("TwitterPreviewCard", () => {
       mediaPosterUrl: posterUrl,
       media: [{ type: "video", isAnimatedGif: true, posterUrl, videoUrl }],
     });
-    render(<TwitterPreviewCard href={href} tweetId="43" />);
+    const { queryClient } = render(
+      <TwitterPreviewCard href={href} tweetId="43" />
+    );
     const card = await screen.findByTestId("twitter-post-preview");
-    const video = screen.getByLabelText<HTMLVideoElement>("Moving art");
+    const link = screen.getByRole("link", { name: "Moving art" });
+    link.focus();
+    const video = screen.getByTestId<HTMLVideoElement>("twitter-gif");
+    expect(video).toHaveAttribute("aria-hidden", "true");
     expect(video).toHaveAttribute("src", videoUrl);
     expect(video).toHaveAttribute("preload", "none");
     expect(video.muted).toBe(true);
@@ -290,18 +295,40 @@ describe("TwitterPreviewCard", () => {
       screen.getByRole("button", { name: "Play animation" })
     ).toBeInTheDocument();
     fireEvent.playing(video);
+    expect(link).toHaveFocus();
+    expect(link).toHaveAttribute("href", href);
     expect(
       screen.getByRole("button", { name: "Pause animation" })
     ).toBeInTheDocument();
+    fireEvent.pause(video);
+    expect(link).toHaveFocus();
     fireEvent.error(video);
+    expect(link).toHaveFocus();
     expect(card.querySelector("video")).toBeNull();
     const poster = screen.getByRole("img", { name: "Moving art" });
     expect(poster).toHaveAttribute("src", posterUrl);
     fireEvent.error(poster);
+    expect(link).toHaveFocus();
     expect(screen.getByRole("link", { name: "Media on X" })).toHaveAttribute(
       "href",
       href
     );
+
+    const newPoster = posterUrl.replace("large", "small");
+    mockedFetchTwitterPreview.mockResolvedValue({
+      tweetId: "43",
+      url: href,
+      text: "Moving art",
+      mediaVideoUrl: videoUrl,
+      mediaPosterUrl: newPoster,
+      media: [
+        { type: "video", isAnimatedGif: true, posterUrl: newPoster, videoUrl },
+      ],
+    });
+    await queryClient.invalidateQueries();
+    expect(
+      await screen.findByRole("img", { name: "Moving art" })
+    ).toHaveAttribute("src", newPoster);
   });
 
   it("renders playable video media when available", async () => {

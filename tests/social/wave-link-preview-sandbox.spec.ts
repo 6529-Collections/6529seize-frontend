@@ -169,12 +169,29 @@ test.describe("Embedded wave preview sandbox @auth @local-only", () => {
     const card = page
       .getByRole("region", { name: "Wave chat file upload area" })
       .getByTestId("twitter-post-preview");
-    const video = card.locator("video");
+    const video = card.getByTestId("twitter-gif");
     await card.scrollIntoViewIfNeeded();
     await expect(card.getByRole("img", { name: preview.text })).toBeVisible();
     await expect(video).toHaveJSProperty("paused", true);
     const frame = await video.boundingBox();
-    await card.getByRole("button", { name: "Play animation" }).click();
+    const mediaLink = card.getByRole("link", { name: preview.text });
+    const play = card.getByRole("button", { name: "Play animation" });
+    await mediaLink.focus();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(
+      card.getByRole("button", { name: "Pause animation" })
+    ).toBeVisible();
+    await expect(mediaLink).toBeFocused();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(video).toHaveJSProperty("paused", true);
+    await expect(mediaLink).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(play).toBeFocused();
+    await expect(play).toHaveCSS("outline-style", "solid");
+    const target = await play.boundingBox();
+    expect(target?.width).toBeGreaterThanOrEqual(24);
+    expect(target?.height).toBeGreaterThanOrEqual(24);
+    await page.keyboard.press("Enter");
     await expect
       .poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime))
       .toBeGreaterThan(0);
@@ -182,7 +199,14 @@ test.describe("Embedded wave preview sandbox @auth @local-only", () => {
     await expect(video).toHaveJSProperty("muted", true);
     await expect(video).toHaveJSProperty("loop", true);
     expect((await video.boundingBox())?.height).toBeCloseTo(frame!.height, 0);
-    await card.getByRole("button", { name: "Pause animation" }).press("Space");
+    const pause = card.getByRole("button", { name: "Pause animation" });
+    await expect(pause).toBeFocused();
+    await expect(pause).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Shift+Tab");
+    await expect(mediaLink).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(pause).toBeFocused();
+    await page.keyboard.press("Space");
     await expect(video).toHaveJSProperty("paused", true);
     await expectNoHorizontalOverflow(page);
     await expectNoUnsafeSandboxMutations(baseURL);

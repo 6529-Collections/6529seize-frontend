@@ -1,131 +1,68 @@
-# Wave Drop Twitter/X Link Previews
+# Twitter/X link previews in wave drops
 
-Parent: [Wave Link Previews Index](README.md)
+Open a drop with a Twitter/X post link to read the post and view its media
+in the drop. Each supported link gets its own [preview card](README.md).
+Select the card to open the original post on X.
 
-## Overview
+## Where cards appear
 
-Supported Twitter/X status URLs render as inline tweet cards instead of plain
-links. Cards are rendered by the frontend using native UI fed by the
-server-side Twitter oEmbed preview endpoint, not by embedding the third-party
-X/Twitter widget.
+- In waves (`/waves/{waveId}`) and direct messages (`/messages/{waveId}`), use
+  the actions beside the card to open or copy the link.
+- Wave leaderboards that show drop text and boosted cards on the homepage
+  (`/`) use the same preview without the side actions. A boosted card shows
+  the post when the drop's selected preview link points to it.
 
-This page covers:
+If you [hide previews](feature-link-preview-toggle.md) on your drop, the
+links stay plain. To show them again, open your drop in the thread on desktop
+and select `More` > `Restore link previews`.
 
-- wave and direct-message markdown drops
-- wave leaderboard cards that render markdown in home style
-- boosted cards on `/` when the card preview URL resolves to a supported
-  Twitter/X status URL
+## Playing a GIF
 
-## Location in the Site
+A GIF loops silently while its card is in view. Scroll past the card to pause
+it. Select `Pause animation` in the lower left to keep it paused when you
+scroll back. Select `Play animation` to resume.
 
-- Public or group waves: `/waves/{waveId}`
-- Direct messages: `/messages/{waveId}`
-- Boosted cards on `/`
-- Wave leaderboard card content that reuses markdown rendering
+If you prefer reduced motion or your browser blocks autoplay, select
+`Play animation` to start the GIF. With a keyboard, press Tab to move from
+the media link to the button, then press Enter or Space.
 
-## Supported URL Patterns
+If the GIF fails to load, the card shows its still image. If the image also
+fails, select `Media on X` to open the post.
 
-- Hosts: `twitter.com` and `x.com`, including subdomains (for example
-  `mobile.twitter.com`)
-- Path must contain `status/{numericId}` or `statuses/{numericId}`
-- `i/web` variants are supported (for example `.../i/web/status/{id}`)
-- Legacy hash-bang links are supported (for example
-  `https://twitter.com/#!/user/status/{id}`)
-- Query parameters after the tweet ID are supported
+## Which links work
 
-Links that do not match these rules stay regular links.
+The link must point to `twitter.com`, `x.com` or a subdomain such as
+`mobile.twitter.com`. It must include `status/{numericId}` or
+`statuses/{numericId}`. These forms also work.
 
-## Entry Points
+- `https://x.com/i/web/status/{numericId}`
+- `https://twitter.com/#!/user/status/{numericId}`
+- Post links with query parameters after the ID
 
-- Open or publish a drop that contains a supported Twitter/X status URL.
-- Open a shared drop route where markdown contains a supported Twitter/X status
-  URL.
-- Open a boosted drop on `/` where the selected preview URL is a supported
-  Twitter/X status URL.
-- If previews are hidden on your thread drop, use desktop `More` >
-  `Restore link previews` when available.
+A Twitter/X link with a missing or nonnumeric post ID stays a regular link.
 
-## User Journey
+## What loads in the card
 
-1. Open a surface with a supported Twitter/X status link.
-2. The renderer validates the link and extracts the tweet ID.
-3. A tweet-shaped loading state appears.
-4. The app requests `/api/twitter/preview`, which loads X's server-side
-   syndication metadata and falls back to Twitter oEmbed when needed.
-5. If preview metadata loads, the source, author, post text, media, timestamp,
-   and available engagement facts render inline. X Articles render their
-   canonical title, excerpt, cover image, and article link instead of exposing
-   the raw redirect URL used by X.
-6. Engagement facts are passive labels. The card links to the original post,
-   while wave side actions provide open/copy controls where that layout supports
-   them.
-7. In wave/DM chat layouts, side actions (open/copy) appear beside the card.
-   In home-style layouts, side actions are hidden.
+A placeholder appears while 6529 requests the post from X. The card shows the
+author, text, media, timestamp and counts that X supplies. The counts are
+read-only and reflect the preview at the time it loaded. The card formats
+counts and timestamps for your language. When X sends a date as text, the
+card shows it as written.
 
-## Common Scenarios
+If X identifies the post as an X Article, the card shows the title, excerpt,
+cover image and article link below the author's commentary. A `t.co` link
+alone does not make a post an article.
 
-- Multiple supported Twitter/X links in one drop each render their own tweet card.
-- GIFs play silently on a loop while the card is in view. Use `Pause animation`
-  or `Play animation` in the lower left. If you prefer reduced motion or your
-  browser blocks autoplay, select `Play animation` to start the GIF.
-- X Article posts render as article cards. Commentary added to the post remains
-  visible above the article, while X's article redirect URL is hidden.
-- If previews are hidden for a drop, Twitter/X links stay plain until previews are
-  shown again.
-- Hidden previews can be restored from the desktop `More` menu on eligible
-  thread drops.
-- During serial-jump or history-load scroll operations, the card uses the same
-  local Twitter preview card and server-side oEmbed metadata cache.
+The preview can still show text when X omits the media. If X supplies a GIF
+thumbnail, 6529 can try to play the matching video. When you
+[jump to a drop or load earlier messages](../chat/feature-scroll-behavior.md),
+the card can reuse the same preview for up to ten minutes.
 
-## Edge Cases
+If 6529 cannot load the post, use `Open on X` or copy the original URL.
+If the card itself cannot appear in the drop, the link stays available.
 
-- Non-numeric tweet IDs do not render as tweet cards.
-- Links missing `status`/`statuses` do not render as tweet cards.
-- Invalid Twitter/X links do not fall back to generic OpenGraph cards; they remain
-  regular links.
-- Supported links render with the local Twitter preview card instead of the generic
-  OpenGraph card.
-- A post is treated as an X Article only when X's preview payload includes
-  canonical article metadata. Ordinary posts containing `t.co` links keep their
-  existing post and link behavior.
+## Other previews
 
-## Failure and Recovery
-
-- If the GIF fails to load, the card shows its still image. If the image also
-  fails, select `Media on X` to open the post.
-- If oEmbed metadata is unavailable, users still see a native fallback card with
-  the original URL and `Open on X`.
-- If local Twitter preview card rendering throws in markdown-rendered cards, the
-  renderer falls back to a regular link.
-- In boosted cards on `/`, supported Twitter/X status URLs use the same local
-  Twitter preview card.
-
-## Limitations / Notes
-
-- Only Twitter/X status URL patterns listed above are supported.
-- This page covers tweet cards in wave/DM markdown, leaderboard markdown, and
-  boosted `/` cards.
-- This page does not cover non-drop tweet surfaces.
-- Real-time X engagement counts are not fetched. Any engagement facts shown come
-  from the preview payload and are not interactive X intent actions.
-
-### Localization fallback debt
-
-- Component: `TwitterPreviewCard`.
-- Article-specific labels and accessible names use the supported locale message
-  dictionaries.
-- Remaining post-card copy and date/count formatting still use the card's
-  established `en-US` fallback, so non-English users can see English text around
-  otherwise localized article labels.
-- Ownership and remediation: frontend localization follow-up should migrate the
-  remaining X preview copy and formatting through the shared message and `Intl`
-  helpers as one coherent surface.
-
-## Related Pages
-
-- [Wave Link Previews Index](README.md)
-- [Wave Drop Link Preview Toggle](feature-link-preview-toggle.md)
-- [Wave Drop External Link Previews](feature-external-link-previews.md)
-- [Wave Drop YouTube Link Previews](feature-youtube-link-previews.md)
-- [Wave Drop Social Platform Previews](feature-social-platform-previews.md)
-- [Wave Chat Scroll Behavior](../chat/feature-scroll-behavior.md)
+- [External links](feature-external-link-previews.md)
+- [YouTube videos](feature-youtube-link-previews.md)
+- [Other social platforms](feature-social-platform-previews.md)
