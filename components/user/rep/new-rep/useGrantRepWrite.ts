@@ -41,6 +41,8 @@ export function useGrantRepWrite(profile: ApiIdentity) {
   const { requestAuth } = useContext(AuthContext);
   const chainWrite = useChainRatingWriter();
 
+  const pendingToast = (error: unknown) =>
+    chainWrite ? pendingRatingToast(locale, error) : null;
   const failureField = (error: unknown): "save" | "wallet" =>
     error instanceof ChainOperationError &&
     error.reason === "signer_mismatch" &&
@@ -97,9 +99,9 @@ export function useGrantRepWrite(profile: ApiIdentity) {
       chainWrite ? { success: true } : await requestAuth(),
     failureField,
     failureDescription,
-    isPending: (error: unknown) => pendingRatingToast(locale, error) !== null,
+    isPending: (error: unknown) => pendingToast(error) !== null,
     failureToast: (error: unknown) =>
-      pendingRatingToast(locale, error) ?? {
+      pendingToast(error) ?? {
         type: "error" as const,
         title: t(
           locale,
