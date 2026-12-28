@@ -245,6 +245,7 @@ describe("ExploreWaveCard", () => {
       expect(screen.queryByRole("presentation")).toBeNull();
       mockNextMint.mockReturnValue({
         waveId: wave.id,
+        decisionsUpdatedAt: Date.now(),
         nextMintTitle: "Original artwork",
         nextMint: {
           author: { handle: "Artist" },
@@ -302,7 +303,12 @@ describe("ExploreWaveCard", () => {
       <ExploreWaveCard wave={other} artworkOverlay firstRecommendation />
     );
     expect(screen.getByRole("img")).toHaveAttribute("src", other.picture);
-    mockNextMint.mockReturnValue({ waveId: main.id, nextMint: null });
+    mockNextMint.mockReturnValue({
+      waveId: main.id,
+      decisionsUpdatedAt: null,
+      isLoading: false,
+      nextMint: null,
+    });
     rerender(
       <ExploreWaveCard wave={main} artworkOverlay firstRecommendation />
     );

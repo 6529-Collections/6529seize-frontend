@@ -4,17 +4,37 @@ import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrappe
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { SCALABLE_IMAGE_PREFIXES } from "@/helpers/image-resize-cdn";
 import { getDropPreviewImageUrl } from "@/helpers/waves/drop.helpers";
+import { useLatestTimeBoundary } from "@/hooks/useLatestTimeBoundary";
 import { useNextMintDrop } from "@/hooks/useNextMintDrop";
+import type { ApiDropV2View } from "@/services/api/drop-v2-view.types";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useSeizeSettings } from "@/contexts/SeizeSettingsContext";
 import type { SidebarWave } from "@/types/waves.types";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
-import { useState, useId, type ReactNode } from "react";
+import {
+  memo,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useId,
+  type ReactNode,
+} from "react";
+import {
+  MAIN_STAGE_PREVIEW_MAX_AGE_MS,
+  readMainStagePreview,
+  saveMainStagePreview,
+  type MainStagePreview,
+} from "./mainStagePreview";
 
 type ArtworkProps = {
-  readonly wave: Pick<SidebarWave, "id" | "picture">;
+  readonly wave: Pick<
+    SidebarWave,
+    "id" | "picture" | "isPrivate" | "isDirectMessage"
+  >;
   readonly fallback: ReactNode;
   readonly cacheOnly?: boolean;
 };
@@ -35,26 +55,109 @@ export function MainStageArtwork({
     ) : (
       fallback
     );
-  return <NextMintArtwork wave={wave} fallback={cover} cacheOnly={cacheOnly} />;
+  return (
+    <NextMintArtwork
+      key={wave.id}
+      wave={wave}
+      fallback={cover}
+      cacheOnly={cacheOnly}
+    />
+  );
 }
 
-function NextMintArtwork({ wave, fallback, cacheOnly }: ArtworkProps) {
-  const { nextMint, nextMintTitle, waveId, isError, isLoading } =
-    useNextMintDrop({ enabled: !cacheOnly });
-  const locale = useBrowserLocale();
-  if (isLoading) return null;
-  if (isError || !nextMint || wave.id !== waveId) return fallback;
+function getWinnerSrc(nextMint: ApiDropV2View | null) {
+  if (!nextMint) return null;
   const media = nextMint.parts[0]?.media[0];
   const url = media?.mime_type.startsWith("image/")
     ? media.url
     : getDropPreviewImageUrl(nextMint.metadata);
   if (!url || !SCALABLE_IMAGE_PREFIXES.some((prefix) => url.startsWith(prefix)))
-    return fallback;
-  const src = getScaledImageUri(url, ImageScale.AUTOx600);
+    return null;
+  return getScaledImageUri(url, ImageScale.AUTOx600);
+}
+
+// The image and schedule can finish in either order. Only persist a loaded
+// image, and keep schedule updates out of the image's render path.
+function usePreviewCache(entry: MainStagePreview | null, discard: boolean) {
+  const pending = useRef<MainStagePreview | null>(null);
+  const loadedSrc = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    pending.current = entry;
+    if (discard) {
+      saveMainStagePreview(null);
+    } else if (entry?.src === loadedSrc.current) {
+      saveMainStagePreview(entry);
+    }
+  }, [entry, discard]);
+
+  return useCallback((src: string | null) => {
+    loadedSrc.current = src;
+    if (!src) saveMainStagePreview(null);
+    else if (pending.current?.src === src)
+      saveMainStagePreview(pending.current);
+  }, []);
+}
+
+function NextMintArtwork({ wave, fallback, cacheOnly }: ArtworkProps) {
+  const {
+    nextMint,
+    nextMintTitle,
+    waveId,
+    isError,
+    isLoading,
+    decisionsUpdatedAt,
+    nextDecisionTime,
+  } = useNextMintDrop({ enabled: !cacheOnly });
+  const isPublic = wave.isPrivate === false && wave.isDirectMessage === false;
+  const canRestore = cacheOnly && isPublic && decisionsUpdatedAt === null;
+  const [saved] = useState(() =>
+    canRestore ? readMainStagePreview(wave.id) : null
+  );
+  const restored = canRestore ? saved : null;
+  const src = getWinnerSrc(nextMint) ?? restored?.src;
+  const title = restored ? restored.title : nextMintTitle;
+  const artist =
+    src && nextMint
+      ? (nextMint.author.handle ?? null)
+      : (restored?.artist ?? null);
+  const expiresAt = Math.min(
+    nextDecisionTime ?? Infinity,
+    decisionsUpdatedAt === null
+      ? (restored?.expiresAt ?? Infinity)
+      : decisionsUpdatedAt + MAIN_STAGE_PREVIEW_MAX_AGE_MS
+  );
+  const deadline = cacheOnly ? expiresAt : (nextDecisionTime ?? Infinity);
+  const boundaries = useMemo(
+    () => (src && Number.isFinite(deadline) ? [deadline] : []),
+    [src, deadline]
+  );
+  const expired = useLatestTimeBoundary(boundaries) === deadline;
+  const unavailable = isError || waveId !== wave.id;
+  const discard =
+    unavailable ||
+    !isPublic ||
+    expired ||
+    (decisionsUpdatedAt !== null && !src);
+  const shouldSave = !discard && expiresAt !== restored?.expiresAt;
+  const entry = useMemo(
+    () =>
+      shouldSave && src
+        ? { wave: wave.id, expiresAt, src, title, artist }
+        : null,
+    [shouldSave, wave.id, expiresAt, src, title, artist]
+  );
+  const onImageResult = usePreviewCache(entry, discard);
+
+  if (isLoading) return null;
+  if (unavailable || !src) return fallback;
   return (
-    <WinnerImage
+    <MemoizedWinnerImage
       key={src}
       src={src}
+      expired={expired}
+      title={title}
+      artist={artist}
+      onImageResult={onImageResult}
       sizes={
         cacheOnly
           ? "(min-width: 1280px) 380px, (min-width: 768px) 50vw, 100vw"
@@ -62,53 +165,71 @@ function NextMintArtwork({ wave, fallback, cacheOnly }: ArtworkProps) {
       }
       cover={wave.picture}
       fallback={fallback}
-      title={
-        nextMintTitle?.trim()
-          ? nextMintTitle
-          : t(locale, "home.nextMint.untitled")
-      }
-      artist={nextMint.author.handle ?? t(locale, "home.nextMint.anonymous")}
     />
   );
 }
 
+const MemoizedWinnerImage = memo(WinnerImage);
+
 function WinnerImage({
   src,
+  expired,
+  title: rawTitle,
+  artist: handle,
+  onImageResult,
   sizes,
   cover,
   fallback,
-  title,
-  artist,
 }: {
   readonly src: string;
+  readonly expired: boolean;
+  readonly title: string | null;
+  readonly artist: string | null;
+  readonly onImageResult: (src: string | null) => void;
   readonly sizes: string;
   readonly cover: string | null;
   readonly fallback: ReactNode;
-  readonly title: string;
-  readonly artist: string;
 }) {
   const locale = useBrowserLocale();
+  const title = rawTitle?.trim()
+    ? rawTitle
+    : t(locale, "home.nextMint.untitled");
+  const artist = handle ?? t(locale, "home.nextMint.anonymous");
   const titleId = useId();
   const [status, setStatus] = useState<"loading" | "ready" | "failed">(
     "loading"
   );
-  const [open, setOpen] = useState(false);
+  const [preview, setPreview] = useState<"idle" | "focused" | "open">("idle");
+  const open = preview === "open";
+  // Replace expired artwork immediately. Keep an open dialog and its focus
+  // target until the reader moves on.
+  const showControls = status === "ready" && (!expired || preview !== "idle");
   if (status === "failed") return fallback;
   return (
     <>
-      <Image
-        src={src}
-        loading="eager"
-        fill
-        alt=""
-        sizes={sizes}
-        className="tw-object-cover"
-        onLoad={() => setStatus("ready")}
-        onError={() => setStatus("failed")}
-      />
-      {status === "ready" && (
+      {expired ? (
+        fallback
+      ) : (
+        <Image
+          src={src}
+          loading="eager"
+          fill
+          alt=""
+          sizes={sizes}
+          className="tw-object-cover"
+          onLoad={() => {
+            onImageResult(src);
+            setStatus("ready");
+          }}
+          onError={() => {
+            onImageResult(null);
+            setStatus("failed");
+          }}
+        />
+      )}
+      {showControls && (
         <>
-          {cover && (
+          {!expired && cover && (
             <span className="tw-absolute tw-left-3 tw-top-3 tw-size-10 tw-overflow-hidden tw-rounded-lg tw-bg-iron-950 tw-ring-1 tw-ring-white/15">
               <Image
                 src={getScaledImageUri(cover, ImageScale.AUTOx450)}
@@ -126,9 +247,16 @@ function WinnerImage({
             aria-describedby={titleId}
             aria-haspopup="dialog"
             aria-expanded={open}
+            aria-disabled={expired}
+            onFocus={() => setPreview("focused")}
+            onBlur={(event) => {
+              if (!event.relatedTarget && !document.hasFocus()) return;
+              setPreview((state) => (state === "open" ? state : "idle"));
+            }}
             onClick={(event) => {
+              if (expired) return;
               event.currentTarget.focus({ preventScroll: true });
-              setOpen(true);
+              setPreview("open");
             }}
           >
             <span id={titleId} className="tw-sr-only">
@@ -141,7 +269,7 @@ function WinnerImage({
           </button>
           <MobileWrapperDialog
             isOpen={open}
-            onClose={() => setOpen(false)}
+            onClose={() => setPreview("focused")}
             title={title}
             focusTitleOnOpen
           >
