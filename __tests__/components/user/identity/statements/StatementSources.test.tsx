@@ -103,9 +103,16 @@ it("keeps the signed claims and site actions separate, including after expanding
   const saved = screen
     .getByRole("heading", { name: "Earlier statements from 6529.io" })
     .closest("section")!;
-  expect(
-    within(network).getByText("Signing does not verify account ownership.")
-  ).toBeVisible();
+  const notice = "Signing does not verify account ownership.";
+  const info = within(network).getByRole("button", {
+    name: "Signed network details",
+  });
+  expect(screen.queryByText(notice)).not.toBeInTheDocument();
+  fireEvent.click(info);
+  expect(screen.getByRole("tooltip")).toHaveTextContent(notice);
+  expect(info).toHaveAccessibleDescription(notice);
+  fireEvent.keyDown(info, { key: "Escape" });
+  expect(screen.queryByText(notice)).not.toBeInTheDocument();
   expect(
     screen.getAllByRole("heading", { name: /ID Statements/ })
   ).toHaveLength(1);
@@ -117,9 +124,7 @@ it("keeps the signed claims and site actions separate, including after expanding
   ).toHaveAttribute("href", "https://skies.substack.com/");
   expect(within(network).getByText("threads.com/@skies")).toBeVisible();
   expect(within(network).getByText("Posts about the sky")).toBeVisible();
-  expect(
-    within(network).getByText("Pseudonym", { exact: false })
-  ).toBeVisible();
+  expect(within(network).getByText("Classification · Pseudonym")).toBeVisible();
   expect(within(network).getByRole("button", { name: "Copy X" })).toBeEnabled();
   expect(within(network).queryByRole("link", { name: "Open X" })).toBeNull();
   expect(
@@ -159,6 +164,9 @@ it("keeps all matches discoverable and visible again if the signed data goes awa
   mockIdentity.mockReturnValue({ content: { ...content, imported: true } });
   result.rerender(<UserPageIdentityStatements profile={profile} />);
   expect(screen.queryByText("Signed on the 6529 Network")).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Signed network details" })
+  ).toBeNull();
   expect(screen.getByRole("button", { name: "Delete 1" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Delete 2" })).toBeVisible();
 });

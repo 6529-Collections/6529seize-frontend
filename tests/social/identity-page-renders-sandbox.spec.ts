@@ -1596,9 +1596,9 @@ test("ID statement labels stay above their values as the card changes width", as
   context,
   baseURL,
 }) => {
-  const { checkPage } = await monitorProfilePage(page, "fixture");
+  const { checkPage } = await monitorProfilePage(page, "profile-document");
   await routeIdentityPageApi(page, baseURL);
-  await routeIdentityPageGateway(page, [], "fixture");
+  await routeIdentityPageGateway(page, [], "profile-document");
   await hideNextDevOverlay(context);
   await seedSignedOut(context);
   await page.goto(`/${north.handle}`, { timeout: 180_000 });
@@ -1609,11 +1609,32 @@ test("ID statement labels stay above their values as the card changes width", as
     .filter({ hasText: /northlight\.example$/ });
   const label = website.getByText("Website", { exact: true });
   const value = website.getByText("northlight.example", { exact: true });
+  const title = page.getByRole("heading", {
+    name: "Signed on the 6529 Network",
+  });
+  const info = page.getByRole("button", { name: "Signed network details" });
+  const classification = page
+    .getByRole("paragraph")
+    .filter({ hasText: "Classification · Pseudonym" });
+  const notice = "Signing does not verify account ownership.";
   for (const width of [1440, 768, 320]) {
     await page.setViewportSize({ width, height: 900 });
     if (width < 1024) {
       await page.getByRole("button", { name: "ID Statements" }).click();
     }
+    await expect(classification).toBeVisible();
+    const titleBox = await title.boundingBox();
+    const classificationBox = await classification.boundingBox();
+    expect(classificationBox!.x).toBeCloseTo(titleBox!.x, 0);
+    expect(classificationBox!.y).toBeGreaterThanOrEqual(
+      titleBox!.y + titleBox!.height
+    );
+    await expect(page.getByText(notice)).toHaveCount(0);
+    await info.click();
+    await expect(page.getByRole("tooltip")).toHaveText(notice);
+    await expect(info).toHaveAccessibleDescription(notice);
+    await page.keyboard.press("Escape");
+    await expect(page.getByText(notice)).toHaveCount(0);
     await expect(label).toHaveCSS("font-size", "12px");
     await expect(label).toHaveCSS("color", "rgb(147, 147, 159)");
     await expect(value).toHaveCSS("font-size", "14px");

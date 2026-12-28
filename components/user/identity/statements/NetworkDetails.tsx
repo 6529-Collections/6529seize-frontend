@@ -1,4 +1,5 @@
 import { profileClassificationLabel } from "@/components/user/utils/profile/profileClassificationLabel";
+import GuidanceButton from "@/components/utils/tooltip/GuidanceButton";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
@@ -19,20 +20,20 @@ export default function NetworkDetails({
   const locale = useBrowserLocale();
   return (
     <section>
-      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-4 tw-gap-y-1">
+      <div className="tw-flex tw-items-center">
         <h4 className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100">
           {t(locale, "user.profile.identity.statements.signedOnNetwork")}
         </h4>
-        {classification !== undefined && (
-          <span className="tw-text-xs tw-text-iron-400">
-            {t(locale, "identityPage.networkClassification")} ·{" "}
-            {profileClassificationLabel(locale, classification)}
-          </span>
-        )}
+        <GuidanceButton label={t(locale, "identityPage.networkDetails")} inline>
+          {t(locale, "identityPage.networkNotice")}
+        </GuidanceButton>
       </div>
-      <p className="tw-m-0 tw-mt-1.5 tw-text-xs tw-leading-5 tw-text-iron-400">
-        {t(locale, "identityPage.networkNotice")}
-      </p>
+      {classification !== undefined && (
+        <p className="tw-m-0 tw-mt-1 tw-text-xs tw-text-iron-400">
+          {t(locale, "identityPage.networkClassification")} ·{" "}
+          {profileClassificationLabel(locale, classification)}
+        </p>
+      )}
       {categories.map(
         (category) =>
           network[category].length > 0 && (

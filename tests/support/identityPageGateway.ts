@@ -162,6 +162,7 @@ export const IDENTITY_PAGE_DOCUMENT = {
     "Northern skies, the Memes since season 2, and a few generative pieces.",
   banner1: "#312e81",
   banner2: "#be185d",
+  classification: "PSEUDONYM",
   website: "https://northlight.example/skies",
 } as const;
 /**
@@ -193,6 +194,7 @@ function documentBytes(
     readonly about: string;
     readonly banner1: string;
     readonly banner2: string;
+    readonly classification?: string;
     readonly website: string;
   }
 ): Buffer {
@@ -201,6 +203,9 @@ function documentBytes(
     ["banner1", values.banner1],
     ["banner2", values.banner2],
     ["bio", values.about],
+    ...(values.classification
+      ? [["classification", values.classification] as const]
+      : []),
     ["displayName", north.handle],
     ["website", values.website],
   ];
