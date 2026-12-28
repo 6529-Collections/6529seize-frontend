@@ -18,8 +18,9 @@ const mockRouterReplace = jest.fn();
 const mockUseQuery = jest.fn();
 const mockRequestMainWavesList = jest.fn();
 
-jest.mock("react-use", () => ({
-  createBreakpoint: () => () => mockBreakpoint,
+const mockMinWidths: Record<string, number> = { XL: 1400, LG: 1024, S: 0 };
+jest.mock("@/hooks/useMinWidth", () => ({
+  useMinWidth: (width: number) => (mockMinWidths[mockBreakpoint] ?? 0) >= width,
 }));
 
 jest.mock("framer-motion", () => {

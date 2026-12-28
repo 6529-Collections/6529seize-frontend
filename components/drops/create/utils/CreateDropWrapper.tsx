@@ -31,7 +31,7 @@ import type {
   MentionedWave,
   ReferencedNft,
 } from "@/entities/IDrop";
-import { createBreakpoint } from "react-use";
+import { useMinWidth } from "@/hooks/useMinWidth";
 import type { CreateDropType } from "../types";
 import { CreateDropViewType } from "../types";
 import { MENTION_TRANSFORMER } from "../lexical/transformers/MentionTransformer";
@@ -119,8 +119,6 @@ interface CreateDropWrapperProps {
     | undefined;
 }
 
-const useBreakpoint = createBreakpoint({ LG: 1024, S: 0 });
-
 let fallbackDropPartClientId = 0;
 
 const createDropPartClientId = (): string => {
@@ -178,7 +176,7 @@ const CreateDropWrapper = forwardRef<
   ) => {
     const { isSafeWallet, address, hasValidWalletAuth } =
       useSeizeConnectContext();
-    const breakpoint = useBreakpoint();
+    const isDesktopWidth = useMinWidth(1024);
 
     // SECURITY: Fail-fast if wallet is not properly authenticated
     useEffect(() => {
@@ -201,7 +199,7 @@ const CreateDropWrapper = forwardRef<
     // cannot host a page-flow step (dismissing it would kill the step).
     const screenType: CreateDropScreenType =
       forceScreenType ??
-      (breakpoint === "LG"
+      (isDesktopWidth
         ? CreateDropScreenType.DESKTOP
         : CreateDropScreenType.MOBILE);
 

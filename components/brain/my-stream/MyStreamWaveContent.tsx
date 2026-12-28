@@ -54,7 +54,6 @@ import {
   useWaveOutcomeVisibility,
   useWaveSubmissionButtonLabelOverride,
 } from "@/hooks/waves/useWaveMetadata";
-import { createBreakpoint } from "react-use";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import { useWaveViewMode } from "@/hooks/useWaveViewMode";
 import { useWave } from "@/hooks/useWave";
@@ -112,8 +111,6 @@ const MyStreamWaveLeaderboard = dynamic(
 /** Give tabs and their panels the same stable accessibility identifier. */
 const getContentTabPanelId = (tab: MyStreamWaveTab): string =>
   `my-stream-wave-tabpanel-${tab.toLowerCase()}`;
-
-const useBreakpoint = createBreakpoint({ LG: 1024, S: 0 });
 
 /** Coordinate shared chat and competition views within the current wave. */
 const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
@@ -351,8 +348,6 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
 
     setViewMode("chat");
   }, [hasSerialTarget, setViewMode, showGalleryToggle, viewMode, wave]);
-
-  useBreakpoint();
 
   // For handling clicks on drops
   const onDropClick = (drop: ExtendedDrop) => {

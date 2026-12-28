@@ -30,6 +30,12 @@ jest.mock("next/navigation", () => ({
   usePathname: () => "/waves",
 }));
 
+const mockMinWidths: Record<string, number> = { LG: 1024, MD: 768, S: 0 };
+jest.mock("@/hooks/useMinWidth", () => ({
+  useMinWidth: (width: number) =>
+    (mockMinWidths[mockUseBreakpoint()] ?? 0) >= width,
+}));
+
 jest.mock("react-use", () => {
   const actual = jest.requireActual("react-use");
   return {
@@ -39,10 +45,6 @@ jest.mock("react-use", () => {
       { value: undefined, noUserInteraction: true },
       mockCopyToClipboard,
     ],
-    createBreakpoint:
-      () =>
-      (...args: any[]) =>
-        mockUseBreakpoint(...args),
   };
 });
 

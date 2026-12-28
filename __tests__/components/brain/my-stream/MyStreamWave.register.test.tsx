@@ -160,9 +160,7 @@ jest.mock("next/navigation", () => ({
   useSearchParams: () => mockSearchParams,
 }));
 
-jest.mock("react-use", () => ({
-  createBreakpoint: () => () => "LG",
-}));
+jest.mock("@/hooks/useMinWidth", () => ({ useMinWidth: () => true }));
 
 jest.mock("@/contexts/TitleContext", () => ({
   useSetWaveData: (waveData: unknown) => mockSetWaveData(waveData),
