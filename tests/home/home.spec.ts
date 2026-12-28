@@ -1102,14 +1102,15 @@ test("Active Votes shows the open wave count and every metric at responsive widt
     await expect(subtitle).toBeVisible();
     await expect
       .poll(async () => {
-        const note = await subtitle.boundingBox();
-        const card = await (
-          width < 640 ? cards.last() : cards.first()
-        ).boundingBox();
-        if (!note || !card) return false;
-        return width < 640
-          ? note.y >= card.y + card.height
-          : note.y + note.height <= card.y;
+        const [title, note, card] = await Promise.all([
+          countHeading.boundingBox(),
+          subtitle.boundingBox(),
+          cards.first().boundingBox(),
+        ]);
+        if (!title || !note || !card) return false;
+        return (
+          note.y >= title.y + title.height && note.y + note.height <= card.y
+        );
       })
       .toBe(true);
     const thumbnailWidth = width === 320 ? "50px" : "62px";

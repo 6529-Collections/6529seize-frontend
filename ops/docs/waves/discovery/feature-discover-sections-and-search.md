@@ -9,16 +9,16 @@ Wave, sign in with a profile that has access.
 
 Open `/discover?view=active-votes`, or select `View all` in the Active Votes
 sidebar heading. The heading counts the waves open for voting that you can
-view. Select a wave to check your eligibility and vote.
+view. The note below the heading explains that each Wave sets its own voting
+rules. Select a Wave to check your eligibility and vote.
 
 Below 640px, each row shows the Wave cover, name, voting status and one line
 of its description. Score, Hot and the full REP total appear below the
-description when available. The voting eligibility note follows the list.
+description when available.
 
-At 640px and above, the eligibility note appears under the heading.
-Each card shows the cover on the left, a single-line title and one line of
-description. Score, Hot and REP wrap below the description as needed.
-The card border brightens on hover.
+At 640px and above, each card shows the cover on the left, a single-line
+title and one line of description. Score, Hot and REP wrap below the
+description as needed. The card border brightens on hover.
 
 Approval waves show the number of submissions open for voting. A muted zero
 means there are no open submissions. Other waves show the earlier of the next
