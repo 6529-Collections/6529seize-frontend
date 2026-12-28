@@ -26,6 +26,20 @@ const BEFORE = Date.UTC(2026, 11, 4, 18, 0);
 const AFTER = Date.UTC(2026, 11, 4, 19, 0);
 
 describe("what the sender is told as a write a block took moves on", () => {
+  it("reports expiry without saying a never-included rating lost a block", () => {
+    const pending = record("lapsed", {
+      primaryType: "RatingSet",
+      height: 0,
+      write: null,
+      scope: "rating:a",
+    });
+    expect(inBlockNotice("en-US", pending, "waiting", AFTER)).toMatchObject({
+      type: "warning",
+      description:
+        "The change expired before the 6529 Network took it. Try again.",
+    });
+  });
+
   it("names the write, and waits for a block until its expiry, then without the time", async () => {
     const before = await inBlockNotice(
       "en-US",
