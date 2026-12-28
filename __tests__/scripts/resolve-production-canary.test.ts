@@ -163,9 +163,11 @@ describe("production canary deployment discovery", () => {
       const json = jest
         .fn()
         .mockRejectedValue(new SyntaxError("HTML response"));
+      const cancel = jest.fn().mockResolvedValue(undefined);
       const fetchImpl = jest.fn().mockResolvedValue({
         status: httpStatus,
         headers: new Headers({ "cache-control": "no-store" }),
+        body: { cancel },
         json,
       });
       await expect(liveProductionVersion(fetchImpl)).rejects.toThrow(
@@ -173,14 +175,16 @@ describe("production canary deployment discovery", () => {
       );
       expect(fetchImpl).toHaveBeenCalledTimes(1);
       expect(json).toHaveBeenCalledTimes(httpStatus === 200 ? 1 : 0);
+      expect(cancel).toHaveBeenCalledTimes(httpStatus === 200 ? 0 : 1);
     }
   );
 
   it("retries a timeout and an HTTP 503 with fresh request deadlines", async () => {
+    const cancel = jest.fn().mockResolvedValue(undefined);
     const fetchImpl = jest
       .fn()
       .mockRejectedValueOnce(new DOMException("timed out", "TimeoutError"))
-      .mockResolvedValueOnce({ status: 503 })
+      .mockResolvedValueOnce({ status: 503, body: { cancel } })
       .mockResolvedValueOnce({
         status: 200,
         headers: new Headers({ "cache-control": "no-store" }),
@@ -189,6 +193,7 @@ describe("production canary deployment discovery", () => {
     const wait = jest.fn().mockResolvedValue(undefined);
     await expect(liveProductionVersion(fetchImpl, wait)).resolves.toBe(sha);
     expect(wait.mock.calls).toEqual([[1000], [2000]]);
+    expect(cancel).toHaveBeenCalledTimes(1);
     expect(
       new Set(fetchImpl.mock.calls.map(([, options]) => options.signal)).size
     ).toBe(3);
@@ -204,6 +209,23 @@ describe("production canary deployment discovery", () => {
     );
     expect(fetchImpl).toHaveBeenCalledTimes(3);
     expect(wait).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports response validation errors without retrying", async () => {
+    const validationError = new TypeError("Invalid response headers");
+    const get = jest.fn(() => {
+      throw validationError;
+    });
+    const fetchImpl = jest.fn().mockResolvedValue({
+      status: 200,
+      headers: { get },
+    });
+    const wait = jest.fn();
+    await expect(liveProductionVersion(fetchImpl, wait)).rejects.toBe(
+      validationError
+    );
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(wait).not.toHaveBeenCalled();
   });
 
   it("requires an uncached successful live version response", async () => {

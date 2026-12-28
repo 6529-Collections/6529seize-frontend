@@ -12,6 +12,7 @@ const PAGE_SIZE = 100;
 const VERSION_ENDPOINT = "https://6529.io/api/version";
 const VERSION_ATTEMPTS = 3;
 const VERSION_TIMEOUT_MS = 10000;
+const INVALID_VERSION = "Production version is unavailable, stale, or invalid.";
 const TRANSIENT_VERSION_STATUSES = new Set([408, 500, 502, 503, 504]);
 const TRANSIENT_API_ERROR =
   /HTTP 5[0-9]{2}|dial tcp|TLS handshake timeout|i\/o timeout|connection reset|unexpected EOF|context deadline exceeded/;
@@ -43,41 +44,9 @@ function githubJson(endpoint, execute = execFileSync) {
 
 class TransientVersionError extends Error {}
 
-async function readProductionVersion(fetchImpl) {
-  const invalidVersion =
-    "Production version is unavailable, stale, or invalid.";
-  const signal = AbortSignal.timeout(VERSION_TIMEOUT_MS);
+async function awaitVersionRead(pending, signal) {
   try {
-    const response = await fetchImpl(VERSION_ENDPOINT, {
-      headers: { Accept: "application/json", "Cache-Control": "no-cache" },
-      cache: "no-store",
-      redirect: "manual",
-      signal,
-    });
-    if (TRANSIENT_VERSION_STATUSES.has(response.status)) {
-      await response.body?.cancel().catch(() => undefined);
-      throw new TransientVersionError(
-        `${invalidVersion} HTTP ${response.status}.`
-      );
-    }
-    if (
-      response.status !== 200 ||
-      !response.headers.get("cache-control")?.toLowerCase().includes("no-store")
-    ) {
-      throw new Error(invalidVersion);
-    }
-
-    const body = await response.json();
-    if (
-      typeof body?.version !== "string" ||
-      !SHA_PATTERN.test(body.version) ||
-      body.stale === true ||
-      (body.announced_version !== undefined &&
-        body.announced_version !== body.version)
-    ) {
-      throw new Error(invalidVersion);
-    }
-    return body.version;
+    return await pending;
   } catch (error) {
     if (
       error?.name === "TimeoutError" ||
@@ -94,17 +63,54 @@ async function readProductionVersion(fetchImpl) {
       });
     }
     if (error instanceof SyntaxError) {
-      throw new Error(invalidVersion, { cause: error });
+      throw new Error(INVALID_VERSION, { cause: error });
     }
     throw error;
   }
+}
+
+async function readProductionVersion(fetchImpl) {
+  const signal = AbortSignal.timeout(VERSION_TIMEOUT_MS);
+  const response = await awaitVersionRead(
+    fetchImpl(VERSION_ENDPOINT, {
+      headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+      cache: "no-store",
+      redirect: "manual",
+      signal,
+    }),
+    signal
+  );
+  if (
+    response.status !== 200 ||
+    !response.headers.get("cache-control")?.toLowerCase().includes("no-store")
+  ) {
+    await response.body?.cancel().catch(() => undefined);
+    if (TRANSIENT_VERSION_STATUSES.has(response.status)) {
+      throw new TransientVersionError(
+        `${INVALID_VERSION} HTTP ${response.status}.`
+      );
+    }
+    throw new Error(INVALID_VERSION);
+  }
+
+  const body = await awaitVersionRead(response.json(), signal);
+  if (
+    typeof body?.version !== "string" ||
+    !SHA_PATTERN.test(body.version) ||
+    body.stale === true ||
+    (body.announced_version !== undefined &&
+      body.announced_version !== body.version)
+  ) {
+    throw new Error(INVALID_VERSION);
+  }
+  return body.version;
 }
 
 async function liveProductionVersion(
   fetchImpl = globalThis.fetch,
   wait = delay
 ) {
-  for (let attempt = 1; ; attempt++) {
+  for (let attempt = 1; attempt <= VERSION_ATTEMPTS; attempt++) {
     try {
       return await readProductionVersion(fetchImpl);
     } catch (error) {
@@ -116,6 +122,7 @@ async function liveProductionVersion(
       await wait(1000 * 2 ** (attempt - 1));
     }
   }
+  throw new Error("Production version request exhausted its attempts.");
 }
 
 function deployRunId(status, repository) {

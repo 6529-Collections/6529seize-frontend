@@ -10,6 +10,7 @@ import {
 import { gotoReady, gotoReadyWithApiResponse } from "../support/routeReadiness";
 import { isMobileSurfaceProject } from "../support/surfaceSimulation";
 import { installReadonlyMutationGuard } from "../support/readonlyMutationGuard";
+import { expectUrlState } from "../support/urlState";
 
 const SETTLE_TIMEOUT_MS = 45000;
 const NEXTGEN_TOKEN_ID = "10000000315";
@@ -476,7 +477,8 @@ test.describe("NextGen and collections read-only coverage @surface @medium @larg
     } finally {
       resolve();
     }
-    await expect(page).toHaveURL(
+    await expectUrlState(
+      page,
       (url) =>
         url.searchParams.get("sort") === "age" &&
         url.searchParams.get("sort_dir") === "asc"
