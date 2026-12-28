@@ -1,6 +1,8 @@
 "use client";
 
-import { ChevronDownIcon, GlobeAltIcon } from "@heroicons/react/24/outline";
+import { faClockRotateLeft } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useId, useState, type ReactNode } from "react";
 import type { CicStatement } from "@/entities/IProfile";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -124,7 +126,8 @@ export default function UserPageIdentityStatements({
           >
             {hasNetwork && (
               <h4 className="tw-m-0 tw-mb-2 tw-flex tw-items-center tw-gap-2 tw-text-base tw-font-semibold tw-text-iron-100">
-                <GlobeAltIcon
+                <FontAwesomeIcon
+                  icon={faClockRotateLeft}
                   aria-hidden="true"
                   className="tw-size-4 tw-shrink-0 tw-text-iron-400"
                 />
