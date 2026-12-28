@@ -21,8 +21,9 @@ score threshold.
   `Open wave` button.
 - When `The Memes - Main Stage` comes first, its card reserves space for the
   latest winning artwork. The Wave emblem appears in the corner. Tap the
-  information icon to see the artwork, title and artist. If no image is
-  available or it fails to load, the card shows the original Wave cover.
+  information icon to see the artwork, title and artist. At the next scheduled
+  decision, the card shows the original Wave cover until the app receives
+  the new result. The cover also appears if the image is missing or fails to load.
 - Each row below the card shows a thumbnail and up to one line of description.
   A green time means someone posted a drop in that Wave less than 10 minutes
   ago. The drop count stays gray.
@@ -37,9 +38,12 @@ space for cards. Loading placeholders follow the same layout.
 Use the sort and score controls above the grid. If some controls are offscreen, scroll
 the row or use the arrows at its edges.
 
-When `The Memes - Main Stage` comes first, its card shows the original Wave
-cover unless the app already has the winning artwork. Select the information
-icon on the artwork to see its title and artist.
+When `The Memes - Main Stage` comes first, the grid uses winning artwork
+the app has already loaded. If you refresh the same tab, the grid can reuse
+the last public preview for up to 15 minutes or until the next scheduled
+decision, whichever comes first. Otherwise, the card shows the original
+Wave cover. Select the information icon on the artwork to see its title and
+artist.
 
 Each card shows the latest activity and drop count below the Wave name.
 A green dot and time mark a drop posted less than 10 minutes ago.
