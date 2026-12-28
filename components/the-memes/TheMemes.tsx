@@ -183,6 +183,31 @@ function getSortQueryParam(sort: MemesSort, volumeType: VolumeType): string {
   return found === undefined ? sort.toLowerCase() : found[0].toLowerCase();
 }
 
+function syncTheMemesBrowseUrl(
+  href: string,
+  router: { push(href: string): void },
+  isDefaultBrowse: boolean
+) {
+  const currentUrl = new URL(globalThis.location.href);
+  if (href === currentUrl.pathname + currentUrl.search) return;
+
+  const hasBrowseParams = ["sort", "sort_dir", "szn", "year"].some((key) =>
+    currentUrl.searchParams.has(key)
+  );
+  if (
+    isDefaultBrowse &&
+    currentUrl.pathname === "/the-memes" &&
+    !hasBrowseParams
+  ) {
+    // Recording the implicit defaults should preserve the mounted controls
+    // and the current focus when the season metadata finishes loading.
+    globalThis.history.replaceState(null, "", href + currentUrl.hash);
+    return;
+  }
+
+  router.push(href);
+}
+
 export default function TheMemesComponent({
   initialData,
   locale: linkLocale = DEFAULT_LOCALE,
@@ -371,7 +396,13 @@ export default function TheMemesComponent({
       sortDir: sortDir.toLowerCase(),
       yearId: activeYearId,
     });
-    router.push(href);
+
+    const isDefaultBrowse =
+      sort === MemesSort.AGE &&
+      sortDir === SortDirection.ASC &&
+      activeSeasonId === null &&
+      activeYearId === null;
+    syncTheMemesBrowseUrl(href, router, isDefaultBrowse);
   }, [
     activeSeasonId,
     activeYearId,
