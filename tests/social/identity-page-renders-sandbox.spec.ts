@@ -1627,7 +1627,7 @@ test("ID statements omit a matching signed classification when there are no sign
       page.getByRole("button", { name: "Signed network details" })
     ).toHaveCount(0);
     await expect(
-      page.getByRole("heading", { name: "Earlier statements from 6529.io" })
+      page.getByRole("heading", { name: "Earlier profile statements" })
     ).toHaveCount(0);
   }
   checkPage();
@@ -1673,7 +1673,7 @@ test("ID statement labels stay above their values as the card changes width", as
       page.getByRole("button", { name: "Copy Discord" })
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Earlier statements from 6529.io" })
+      page.getByRole("heading", { name: "Earlier profile statements" })
     ).toBeVisible();
     const titleBox = await title.boundingBox();
     const classificationBox = await classification.boundingBox();

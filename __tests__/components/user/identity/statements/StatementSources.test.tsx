@@ -118,7 +118,7 @@ it("shows one muted empty message only after both sources resolve without statem
   result.rerender(<UserPageIdentityStatements profile={profile} />);
   expect(screen.getByText(empty)).toHaveClass("tw-italic", "tw-text-iron-500");
   expect(screen.queryByText("Signed on the 6529 Network")).toBeNull();
-  expect(screen.queryByText("Earlier statements from 6529.io")).toBeNull();
+  expect(screen.queryByText("Earlier profile statements")).toBeNull();
 
   mockIdentity.mockReturnValue({ content, isResolved: true });
   result.rerender(<UserPageIdentityStatements profile={profile} />);
@@ -158,7 +158,7 @@ it("offers a network retry instead of a blank card when the site has no statemen
   expect(screen.getByRole("alert")).toHaveTextContent(
     "Couldn't read the 6529 Network."
   );
-  expect(screen.getByText("Earlier statements from 6529.io")).toBeVisible();
+  expect(screen.getByText("Earlier profile statements")).toBeVisible();
   expect(screen.getByRole("button", { name: "Copy Threads" })).toBeVisible();
 
   mockQuery.mockReturnValue({ data: [] });
@@ -197,7 +197,7 @@ it("shows site statements directly when only the header classification is signed
   render(<UserPageIdentityStatements profile={profile} />);
   expect(screen.queryByText("No ID statements yet.")).toBeNull();
   expect(screen.queryByText("Signed on the 6529 Network")).toBeNull();
-  expect(screen.queryByText("Earlier statements from 6529.io")).toBeNull();
+  expect(screen.queryByText("Earlier profile statements")).toBeNull();
   expect(screen.queryByText("Classification · Pseudonym")).toBeNull();
   expect(
     screen.queryByRole("button", { name: "Signed network details" })
@@ -219,7 +219,7 @@ it.each([ApiProfileClassification.Organization, undefined])(
     render(<UserPageIdentityStatements profile={header} />);
     expect(screen.getByText("Signed on the 6529 Network")).toBeVisible();
     expect(screen.getByText("Classification · Pseudonym")).toBeVisible();
-    expect(screen.getByText("Earlier statements from 6529.io")).toBeVisible();
+    expect(screen.getByText("Earlier profile statements")).toBeVisible();
   }
 );
 
@@ -229,7 +229,7 @@ it("keeps signed statements and site actions separate even when classifications 
     .getByRole("heading", { name: "Signed on the 6529 Network" })
     .closest("section")!;
   const saved = screen
-    .getByRole("heading", { name: "Earlier statements from 6529.io" })
+    .getByRole("heading", { name: "Earlier profile statements" })
     .closest("section")!;
   const notice =
     "The holder signed these details. Signing does not verify ownership of a linked account.";
