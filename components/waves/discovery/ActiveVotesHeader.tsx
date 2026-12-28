@@ -31,16 +31,16 @@ export function ActiveVotesHeader({
       {loading ? (
         <div
           aria-hidden="true"
-          className="tw-flex tw-h-[52px] tw-items-center sm:tw-mb-1.5 sm:tw-h-8"
+          className="tw-mb-1 tw-mt-3.5 tw-flex tw-h-6 tw-items-center sm:tw-mb-1.5 sm:tw-mt-0 sm:tw-h-8"
         >
           <span className="tw-h-5 tw-w-56 tw-max-w-full tw-rounded tw-bg-iron-900 sm:tw-h-6 sm:tw-w-72" />
         </div>
       ) : (
-        <h1 className="tw-m-0 tw-flex tw-min-h-[52px] tw-items-center tw-text-lg tw-font-semibold tw-leading-6 tw-tracking-[-0.035em] tw-text-white sm:tw-mb-1.5 sm:tw-min-h-0 sm:tw-text-2xl sm:tw-leading-8 sm:tw-tracking-[-0.02em]">
+        <h1 className="tw-mx-0 tw-mb-1 tw-mt-3.5 tw-text-lg tw-font-semibold tw-leading-6 tw-tracking-[-0.035em] tw-text-white max-[350px]:tw-text-[17px] sm:tw-mb-1.5 sm:tw-mt-0 sm:tw-text-2xl sm:tw-leading-8 sm:tw-tracking-[-0.02em]">
           {label}
         </h1>
       )}
-      <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400 max-sm:tw-order-last max-sm:tw-mt-4 sm:tw-mb-6">
+      <p className="tw-m-0 tw-mb-2.5 tw-text-sm tw-leading-5 tw-text-iron-400 sm:tw-mb-6">
         {t(locale, "waves.discovery.voteDescription")}
       </p>
     </>
