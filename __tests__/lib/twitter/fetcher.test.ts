@@ -666,7 +666,7 @@ describe("fetchTweetPreview", () => {
       const videoUrl = `https://video.twimg.com/tweet_video/${mediaId}.mp4`;
       mockFetchPublicUrl.mockResolvedValueOnce(
         createPageResponse(`
-      <link rel="preload" href="${posterUrl.replace("&", "&amp;")}" as="image">
+      <link rel="preload" href="${posterUrl.replaceAll("&", "&amp;")}" as="image">
       <meta property="og:url" content="${url}">
       <meta content="https://jf.x.com/images/media-preview/${tweetId}" property="og:image">`)
       );
