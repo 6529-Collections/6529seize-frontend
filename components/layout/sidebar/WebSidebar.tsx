@@ -23,6 +23,7 @@ import LazyHeaderSearchModal, {
 } from "@/components/header/header-search/LazyHeaderSearchModal";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
+import useIsConstrainedNetwork from "@/hooks/useIsConstrainedNetwork";
 import useIsTouchDevice from "@/hooks/useIsTouchDevice";
 import { useAuth } from "../../auth/Auth";
 import { useSeizeConnectContext } from "../../auth/SeizeConnectContext";
@@ -69,6 +70,7 @@ function WebSidebar({
     }
   );
   const isTouchScreen = useIsTouchDevice();
+  const isConstrainedNetwork = useIsConstrainedNetwork();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   const showDesktopSearch = !isMobile;
@@ -261,6 +263,9 @@ function WebSidebar({
                   <WebSidebarNav
                     ref={navRef}
                     isCollapsed={shouldShowCollapsed}
+                    warmWaves={
+                      hasValidWalletAuth && !isMobile && !isConstrainedNetwork
+                    }
                   />
                 </div>
 

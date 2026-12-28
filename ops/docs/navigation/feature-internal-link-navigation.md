@@ -64,6 +64,12 @@ Hash links jump to a section when the target ID exists.
   refused as invalid codes.
 - Mention links keep the mentioned handle inside one profile path segment.
 - Browser modifiers (Cmd/Ctrl-click or middle-click) can still open a new tab.
+- Links in the web sidebar, web header, home page and The Memes cards load
+  their destination when someone points at, focuses or touches them. A link
+  that is only on screen downloads nothing.
+- Signed-in members on desktop also get `/waves` loaded in the background. This
+  starts two seconds after the page loads, when the browser is idle. It does
+  not run with data saving on, or on a cellular, 3G or slower connection.
 - Invalid or malformed markdown URLs are not rendered as clickable links.
 
 ## Failure and Recovery

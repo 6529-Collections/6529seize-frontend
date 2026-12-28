@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useMemo } from "react";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import type { SidebarNavItem } from "@/components/navigation/navTypes";
 import { isSidebarNavItemActive } from "./sidebarActive";
