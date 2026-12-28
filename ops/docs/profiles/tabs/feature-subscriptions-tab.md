@@ -288,11 +288,12 @@ On the web and Android, the tab appears after the page loads.
   During a transaction, the existing transaction-status dialog replaces the
   amount-picker dialog. Dismissing success or error returns
   to the amount picker.
-- The shared profile header and notifications retain the API status thresholds:
-  - `Covered`: at least 7 consecutive intended drops are fully funded
-  - `Plan a top up`: 4-6 drops are fully funded
-  - `Running low`: 2-3 drops are fully funded
-  - `Action required`: 0-1 drops are fully funded
+- The profile header and coverage notifications count consecutive fully
+  funded drops, starting with your next selected drop.
+  - **Covered** means 7 or more drops are funded.
+  - **Plan a top up** means 4 to 6 drops are funded.
+  - **Running low** means 1 to 3 drops are funded.
+  - **Action required** means the next selected drop needs more funding.
 - The Subscription minting card uses the selected forecast to explain those
   numbers. It says `Covered` when at least one selected drop is funded and no
   unfunded drop is identified. One funded drop before an identified shortfall
