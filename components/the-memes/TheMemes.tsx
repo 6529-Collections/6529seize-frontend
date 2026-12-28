@@ -185,7 +185,7 @@ function getSortQueryParam(sort: MemesSort, volumeType: VolumeType): string {
 
 function syncTheMemesBrowseUrl(
   href: string,
-  push: (href: string) => void,
+  router: { push(href: string): void },
   isDefaultBrowse: boolean
 ) {
   const currentUrl = new URL(globalThis.location.href);
@@ -205,7 +205,7 @@ function syncTheMemesBrowseUrl(
     return;
   }
 
-  push(href);
+  router.push(href);
 }
 
 export default function TheMemesComponent({
@@ -402,7 +402,7 @@ export default function TheMemesComponent({
       sortDir === SortDirection.ASC &&
       activeSeasonId === null &&
       activeYearId === null;
-    syncTheMemesBrowseUrl(href, router.push, isDefaultBrowse);
+    syncTheMemesBrowseUrl(href, router, isDefaultBrowse);
   }, [
     activeSeasonId,
     activeYearId,
