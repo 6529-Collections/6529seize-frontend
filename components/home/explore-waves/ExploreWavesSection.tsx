@@ -236,29 +236,19 @@ export function ExploreWavesSection({
     content = renderMobileResults(waves ?? []);
   } else {
     const grid = (
-      <div
-        className={
-          headingVariant === "page"
-            ? DISCOVER_GRID_CLASSES
-            : "tw-grid tw-grid-cols-1 tw-gap-x-3 tw-gap-y-4 sm:tw-grid-cols-2 sm:tw-gap-6 lg:tw-grid-cols-3"
-        }
-      >
+      <div className={DISCOVER_GRID_CLASSES}>
         {isLoading
           ? Array.from({ length: limit }).map((_, index) => (
               <div key={`skeleton-${index}`} className="tw-h-full tw-w-full">
-                <ExploreWaveCardSkeleton
-                  horizontalOnMobile={headingVariant === "default"}
-                  artworkOverlay={headingVariant === "page"}
-                />
+                <ExploreWaveCardSkeleton artworkOverlay />
               </div>
             ))
           : waves?.map((wave, index) => (
               <div key={wave.id} className="tw-h-full tw-w-full">
                 <ExploreWaveCard
                   wave={wave}
-                  firstRecommendation={headingVariant === "page" && index === 0}
-                  horizontalOnMobile={headingVariant === "default"}
-                  artworkOverlay={headingVariant === "page"}
+                  firstRecommendation={index === 0}
+                  artworkOverlay
                   subtleHover
                 />
               </div>
@@ -266,7 +256,7 @@ export function ExploreWavesSection({
       </div>
     );
     content =
-      headingVariant === "page" && waves && waves.length > 0 ? (
+      waves && waves.length > 0 ? (
         <DiscoverActivityClock waves={waves}>{grid}</DiscoverActivityClock>
       ) : (
         grid
@@ -291,7 +281,10 @@ export function ExploreWavesSection({
             : undefined
         }
       >
-        {(!renderMobileResults || hasNoWaves || hasLoadError) && (
+        {(headingVariant === "default" ||
+          !renderMobileResults ||
+          hasNoWaves ||
+          hasLoadError) && (
           <div className={headerClassName}>
             <div className={titleClassName}>
               {headingVariant === "page" ? (
@@ -354,7 +347,7 @@ export function ExploreWavesSection({
           ref={resultsRef}
           tabIndex={-1}
           className={
-            headingVariant === "page" && !renderMobileResults
+            !renderMobileResults
               ? "tw-@container/discover-grid focus:tw-outline-none"
               : "focus:tw-outline-none"
           }
