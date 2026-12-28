@@ -144,6 +144,7 @@ describe("production canary deployment discovery", () => {
     { version: oldSha, announced_version: sha },
     { version: sha, stale: true },
     { version: "invalid" },
+    { version: [sha] },
   ])("rejects an invalid or unsettled live version: %j", async (body) => {
     const fetchImpl = jest.fn().mockResolvedValue({
       status: 200,
@@ -153,9 +154,10 @@ describe("production canary deployment discovery", () => {
     await expect(liveProductionVersion(fetchImpl)).rejects.toThrow(
       "stale, or invalid"
     );
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
-  it.each([200, 503])(
+  it.each([200, 403])(
     "reports a malformed HTTP %s version response clearly",
     async (httpStatus) => {
       const json = jest
@@ -169,9 +171,40 @@ describe("production canary deployment discovery", () => {
       await expect(liveProductionVersion(fetchImpl)).rejects.toThrow(
         "Production version is unavailable, stale, or invalid."
       );
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
       expect(json).toHaveBeenCalledTimes(httpStatus === 200 ? 1 : 0);
     }
   );
+
+  it("retries a timeout and an HTTP 503 with fresh request deadlines", async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockRejectedValueOnce(new DOMException("timed out", "TimeoutError"))
+      .mockResolvedValueOnce({ status: 503 })
+      .mockResolvedValueOnce({
+        status: 200,
+        headers: new Headers({ "cache-control": "no-store" }),
+        json: async () => ({ version: sha }),
+      });
+    const wait = jest.fn().mockResolvedValue(undefined);
+    await expect(liveProductionVersion(fetchImpl, wait)).resolves.toBe(sha);
+    expect(wait.mock.calls).toEqual([[1000], [2000]]);
+    expect(
+      new Set(fetchImpl.mock.calls.map(([, options]) => options.signal)).size
+    ).toBe(3);
+  });
+
+  it("stops retrying after three transport failures", async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockRejectedValue(new TypeError("fetch failed"));
+    const wait = jest.fn().mockResolvedValue(undefined);
+    await expect(liveProductionVersion(fetchImpl, wait)).rejects.toThrow(
+      "Production version transport failed."
+    );
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(wait).toHaveBeenCalledTimes(2);
+  });
 
   it("requires an uncached successful live version response", async () => {
     const fetchImpl = jest.fn().mockResolvedValue({
