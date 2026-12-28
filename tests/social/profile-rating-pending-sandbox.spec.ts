@@ -77,11 +77,11 @@ test("pending profile ratings survive reload and keep NIC independent of REP", a
         setup(builder) {
           builder.onLoad({ filter: /\.[jt]sx?$/ }, ({ path }) => {
             const name = path.replaceAll("\\", "/").replace(/\.[jt]sx?$/, "");
-            const fixture = Object.keys(fixtures).find((key) =>
+            const fixture = Object.entries(fixtures).find(([key]) =>
               name.endsWith("/" + key)
             );
             return fixture
-              ? { contents: fixtures[fixture], resolveDir: process.cwd() }
+              ? { contents: fixture[1], resolveDir: process.cwd() }
               : undefined;
           });
         },
