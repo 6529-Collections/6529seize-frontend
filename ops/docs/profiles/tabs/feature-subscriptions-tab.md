@@ -58,11 +58,12 @@ On the web and Android, the tab appears after the page loads.
 
 - Open `/{user}/subscriptions` directly.
 - Open a profile and choose the `Subscriptions` tab.
-- On your own profile, select **Subscriptions · Covered** beside your profile
-  picture to go to the subscription overview. The checkmark and text open
-  the same section. Below 1024px, select **Minting settings** on the
-  Subscriptions page to open the settings sheet. If the profile button shows
-  **Top up**, **Set up**, or **Choose drops**, it opens that action directly.
+- On your own profile, the [Subscriptions button](../navigation/feature-header-summary.md#common-tasks)
+  beside your picture opens the overview when you see **Covered**. Select
+  **Plan a top up**, **Running low · Top up** or **Action required · Top up**
+  to open **Top up**. The icon and text open the same section.
+  Below 1024px, select **Minting settings** on the Subscriptions page to
+  open the settings sheet.
 - On the web and Android, open a subscription top-up notification. It links to
   `Top up` (`/{user}/subscriptions#profile-subscriptions-top-up`).
   Once loaded, the dialog opens and focuses its heading in every owner coverage

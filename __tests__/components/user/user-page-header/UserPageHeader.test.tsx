@@ -1090,6 +1090,9 @@ describe("UserPageHeader", () => {
           within(container).queryAllByRole("link", { name: "Preferences" })
             .length > 0
         ).toBe(showsPreferences);
+        expect(
+          within(container).queryAllByTestId("subscription-status")
+        ).toHaveLength(viewer === "owner" ? 1 : 0);
         expect(within(container).queryAllByTestId("follow").length > 0).toBe(
           viewer === "visitor"
         );

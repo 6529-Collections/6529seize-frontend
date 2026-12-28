@@ -1,6 +1,8 @@
 import type { CicStatement } from "@/entities/IProfile";
 import { STATEMENT_TYPE } from "@/helpers/Types";
-import WebsiteIcon from "../utils/icons/WebsiteIcon";
+import { TWITTER_DOMAINS } from "@/lib/twitter/url";
+import { matchesDomainOrSubdomain } from "@/lib/url/domains";
+import SocialStatementIcon from "../utils/icons/SocialStatementIcon";
 
 const WEBSITE_STATEMENT_TYPE: CicStatement["statement_type"] =
   STATEMENT_TYPE.WEBSITE;
@@ -28,10 +30,35 @@ function shortLabel(label: string): string {
     : `${characters.slice(0, WEBSITE_LABEL_MAX - 1).join("")}…`;
 }
 
+const SOCIAL_DOMAINS: readonly [STATEMENT_TYPE, readonly string[]][] = [
+  [STATEMENT_TYPE.X, TWITTER_DOMAINS],
+  [STATEMENT_TYPE.FACEBOOK, ["facebook.com", "fb.com"]],
+  [STATEMENT_TYPE.LINKED_IN, ["linkedin.com"]],
+  [STATEMENT_TYPE.INSTAGRAM, ["instagram.com"]],
+  [STATEMENT_TYPE.TIK_TOK, ["tiktok.com"]],
+  [STATEMENT_TYPE.GITHUB, ["github.com"]],
+  [STATEMENT_TYPE.REDDIT, ["reddit.com", "redd.it"]],
+  [STATEMENT_TYPE.WEIBO, ["weibo.com", "weibo.cn"]],
+  [STATEMENT_TYPE.SUBSTACK, ["substack.com"]],
+  [STATEMENT_TYPE.MEDIUM, ["medium.com"]],
+  [STATEMENT_TYPE.MIRROR_XYZ, ["mirror.xyz"]],
+  [STATEMENT_TYPE.YOUTUBE, ["youtube.com", "youtu.be"]],
+  [STATEMENT_TYPE.LINKTREE, ["linktr.ee"]],
+  [STATEMENT_TYPE.DISCORD, ["discord.com", "discord.gg", "discordapp.com"]],
+  [STATEMENT_TYPE.TELEGRAM, ["t.me", "telegram.me", "telegram.org"]],
+  [STATEMENT_TYPE.WECHAT, ["wechat.com", "weixin.qq.com"]],
+];
+
+function websiteIconType(hostname: string): STATEMENT_TYPE {
+  return (
+    SOCIAL_DOMAINS.find(([, domains]) =>
+      domains.some((domain) => matchesDomainOrSubdomain(hostname, domain))
+    )?.[0] ?? STATEMENT_TYPE.WEBSITE
+  );
+}
+
 /** The website's address as a link; null when it isn't a web address. */
-function websiteLink(
-  value: string
-): { readonly href: string; readonly label: string } | null {
+function websiteLink(value: string) {
   const raw = value.trim();
   const withScheme = /^https?:/i.test(raw) ? raw : "https://" + raw;
   if (!URL.canParse(withScheme)) {
@@ -42,7 +69,11 @@ function websiteLink(
     return null;
   }
   const path = url.pathname === "/" ? "" : url.pathname;
-  return { href: url.href, label: shortLabel(url.host + path) };
+  return {
+    href: url.href,
+    label: shortLabel(url.host + path),
+    icon: websiteIconType(url.hostname),
+  };
 }
 
 /** The identity's website, beside the figures. */
@@ -60,8 +91,8 @@ export default function HeaderWebsite({ value }: { readonly value: string }) {
       title={link.href}
       data-header-website=""
     >
-      <span className="tw-inline-flex tw-shrink-0">
-        <WebsiteIcon />
+      <span aria-hidden="true" className="tw-inline-flex tw-size-5 tw-shrink-0">
+        <SocialStatementIcon statementType={link.icon} />
       </span>
       {/* A long path wraps inside the header rather than widening it. */}
       <span className="tw-min-w-0 tw-self-baseline tw-break-all">

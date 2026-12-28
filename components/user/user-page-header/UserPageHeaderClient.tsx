@@ -130,12 +130,15 @@ function ProfileHeaderActionColumn({
   }
 
   let visibilityClass = isApp ? "tw-hidden" : "tw-hidden lg:tw-flex";
-  if (followHandle || canManageProfilePreferences) visibilityClass = "tw-flex";
+  if (followHandle) visibilityClass = "tw-flex";
+  if (canManageProfilePreferences) visibilityClass = "tw-flex tw-w-full";
   return (
     <div
       className={`tw-col-start-2 tw-row-start-1 tw-min-w-0 tw-flex-col tw-items-end tw-gap-4 tw-justify-self-end ${isApp ? "" : "lg:tw-self-end"} ${visibilityClass}`}
     >
-      <div className="tw-flex tw-w-full tw-max-w-full tw-flex-wrap tw-items-center tw-gap-2 md:tw-w-auto md:tw-justify-end">
+      <div
+        className={`tw-flex tw-w-full tw-max-w-full tw-flex-wrap tw-items-center tw-gap-2 ${canManageProfilePreferences ? "tw-justify-end" : "md:tw-w-auto md:tw-justify-end"}`}
+      >
         {canManageProfilePreferences && (
           <UserPageHeaderSubscriptionStatus profile={profile} layout="button" />
         )}

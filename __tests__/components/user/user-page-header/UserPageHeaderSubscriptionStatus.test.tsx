@@ -120,8 +120,10 @@ describe("UserPageHeaderSubscriptionStatus", () => {
 
   it("keeps Top up visible and gives the full coverage on keyboard focus", async () => {
     const link = renderButton();
-    expect(link).toHaveClass("!tw-bg-iron-950", "tw-h-9");
-    expect(link).toHaveAccessibleName("Subscriptions Top up");
+    expect(link).toHaveClass("!tw-bg-iron-950", "tw-min-h-9");
+    expect(link).toHaveAccessibleName(
+      "Subscriptions Running low\u00a0· Top up"
+    );
     expect(link).toHaveAttribute(
       "href",
       "/sesamenoodles/subscriptions#profile-subscriptions-top-up"
@@ -139,7 +141,10 @@ describe("UserPageHeaderSubscriptionStatus", () => {
     jest.mocked(useIsTouchDevice).mockReturnValue(true);
     const link = renderButton();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(link.querySelector("svg")).toBeInTheDocument();
+    expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(link).toHaveAccessibleName(
+      "Subscriptions Running low\u00a0· Top up"
+    );
     expect(link).not.toHaveAttribute("data-tooltip-id");
     expect(link).toHaveAccessibleDescription(
       "Running low · through The Memes #560, Oct 12, 2026"
@@ -159,15 +164,21 @@ describe("UserPageHeaderSubscriptionStatus", () => {
     ],
     [
       ApiSubscriptionCoverageStatus.EarlyWarning,
-      "Subscriptions Top up",
+      "Subscriptions Plan a top up",
       "top-up",
       "tw-text-amber-200",
     ],
     [
       ApiSubscriptionCoverageStatus.ActionRequired,
-      "Subscriptions Top up",
+      "Subscriptions Action required\u00a0· Top up",
       "top-up",
-      "tw-text-red-300",
+      "tw-text-error",
+    ],
+    [
+      ApiSubscriptionCoverageStatus.Unknown,
+      "Subscriptions Coverage unavailable",
+      "settings",
+      "tw-text-iron-400",
     ],
     [
       ApiSubscriptionCoverageStatus.NoCurrentEligibility,
@@ -208,6 +219,26 @@ describe("UserPageHeaderSubscriptionStatus", () => {
       expect(link.querySelector("svg")).toHaveClass(color);
     }
   );
+
+  it("shows Running low on the button while one drop is still funded", () => {
+    useSubscriptionCoverageMock.mockReturnValue({
+      data: {
+        status: ApiSubscriptionCoverageStatus.ActionRequired,
+        fully_funded_drops: 1,
+        funded_through: null,
+      },
+      isLoading: false,
+    } as ReturnType<typeof useSubscriptionCoverage>);
+    const link = renderButton();
+    expect(link).toHaveAccessibleName(
+      "Subscriptions Running low\u00a0· Top up"
+    );
+    expect(link.querySelector("svg")).toHaveClass("tw-text-amber-200");
+    expect(link).toHaveAttribute(
+      "href",
+      "/sesamenoodles/subscriptions#profile-subscriptions-top-up"
+    );
+  });
 
   it("keeps the link usable and explains unavailable coverage", async () => {
     useSubscriptionCoverageMock.mockReturnValue({

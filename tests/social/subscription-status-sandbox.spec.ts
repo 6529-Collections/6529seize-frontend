@@ -307,6 +307,91 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     "PLAYWRIGHT_AUTH_SANDBOX",
     "Requires the local subscription sandbox."
   );
+  test("keeps the owner subscription shortcut clear of the picture and opens Top up", async ({
+    page,
+    context,
+  }, testInfo) => {
+    await hideNextDevOverlay(context);
+    await setSubscriptionViewer(page, true);
+    await installSubscriptionFixtures(page);
+    let coverageRequested = false;
+    page.on("request", (request) => {
+      if (request.url().includes("/subscriptions/consolidation/coverage/")) {
+        coverageRequested = true;
+      }
+    });
+    await page.setViewportSize({ width: 320, height: 850 });
+    await page.goto("/playwright/subscriptions", {
+      waitUntil: "domcontentloaded",
+    });
+    const header = page
+      .getByRole("main")
+      .locator('section[aria-labelledby="profile-heading"]');
+    const shortcut = header.getByRole("link", { name: /^Subscriptions/ });
+    if (testInfo.project.name === "capacitor-ios-sim") {
+      await expect(page).toHaveURL(/\/playwright$/, {
+        timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+      });
+      await expect(header).toBeVisible();
+      await expect(shortcut).toHaveCount(0);
+      expect(coverageRequested).toBe(false);
+      await expect(
+        page
+          .getByRole("navigation", { name: "Identity sections" })
+          .getByRole("link", { name: "Subscriptions" })
+      ).toHaveCount(0);
+      return;
+    }
+    await expect(shortcut).toHaveAccessibleName(
+      "Subscriptions Running low · Top up",
+      { timeout: RESPONSE_TIMEOUT_MS }
+    );
+    await expect(shortcut).toHaveAttribute(
+      "href",
+      "/playwright/subscriptions#profile-subscriptions-top-up"
+    );
+    const avatar = page.getByRole("main").locator("[data-profile-avatar]");
+    const preferences = header.getByRole("link", {
+      name: "Preferences",
+      exact: true,
+    });
+    for (const width of [320, 639, 640]) {
+      await page.setViewportSize({ width, height: 850 });
+      const [picture, button, settings] = await Promise.all([
+        avatar.boundingBox(),
+        shortcut.boundingBox(),
+        preferences.boundingBox(),
+      ]);
+      if (!picture || !button || !settings)
+        throw new Error("Missing owner header controls");
+      expect(button.x - picture.x - picture.width).toBeGreaterThanOrEqual(12);
+      expect(button.height).toBeGreaterThanOrEqual(44);
+      expect(button.x + button.width).toBeLessThanOrEqual(width - 16);
+      if (width < 640) {
+        expect(settings.y + settings.height).toBeLessThan(button.y);
+      } else {
+        expect(settings.x - button.x - button.width).toBeCloseTo(8, 0);
+        expect(settings.y + settings.height / 2).toBeCloseTo(
+          button.y + button.height / 2,
+          0
+        );
+      }
+    }
+    if (testInfo.project.use.hasTouch) {
+      await header
+        .getByRole("link", { name: /^Subscriptions/ })
+        .locator("svg")
+        .tap();
+    } else {
+      await shortcut.press("Enter");
+    }
+    const heading = page
+      .getByRole("dialog", { name: "Top up", exact: true })
+      .getByRole("heading", { name: "Top up", exact: true });
+    await expect(heading).toBeVisible();
+    await expect(heading).toBeFocused();
+  });
+
   test("keeps the active Subscriptions tab and top-up options in French after reloading", async ({
     page,
     context,
