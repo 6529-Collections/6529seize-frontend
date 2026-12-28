@@ -79,7 +79,11 @@ describe("following writes a block took", () => {
     expect(mockReadTx).not.toHaveBeenCalled();
     watch.finishRatingWait(TX, false);
     mockReadTx.mockResolvedValue({
-      tx: { status: "failed", final: true, result: { name: "STALE_VERSION" } },
+      tx: {
+        status: "failed",
+        final: true,
+        result: { code: "0x1001", name: "STALE_VERSION", detail: 458752 },
+      },
       heights,
     });
     await tick();
