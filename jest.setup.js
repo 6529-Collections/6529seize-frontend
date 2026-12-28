@@ -281,6 +281,12 @@ if (globalThis.URL !== undefined) {
   globalThis.URL.revokeObjectURL = globalThis.URL.revokeObjectURL ?? jest.fn();
 }
 
+// Desktop width by default, as __mocks__/react-use.js gives createBreakpoint.
+// Suites that test another width mock the hook themselves.
+jest.mock("@/hooks/useMinWidth", () => ({
+  useMinWidth: () => true,
+}));
+
 jest.mock("@testing-library/react", () => {
   const React = require("react");
   const actual = jest.requireActual("@testing-library/react");

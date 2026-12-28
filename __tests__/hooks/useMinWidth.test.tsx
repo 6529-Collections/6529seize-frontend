@@ -4,6 +4,9 @@ import { renderToString } from "react-dom/server";
 
 import { useMinWidth } from "@/hooks/useMinWidth";
 
+// jest.setup.js mocks this hook for every other suite.
+jest.unmock("@/hooks/useMinWidth");
+
 // Answers min-width queries from a viewport width, as a browser does.
 const installViewport = (initialWidth: number) => {
   let viewport = initialWidth;
