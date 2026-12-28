@@ -121,6 +121,29 @@ describe("renderWavesPageContent data paths", () => {
     );
   });
 
+  it("sends reaction counts to the browser without the reactors", async () => {
+    const reactors = Array.from({ length: 73 }, (_, id) => ({ id: `${id}` }));
+    jest.mocked(commonApiFetch).mockResolvedValue({
+      ...wave,
+      description_drop: {
+        id: "description",
+        reactions: [{ reaction: ":+1:", profiles: reactors }],
+      },
+    });
+
+    await renderWavesPageContent({ waveId: wave.id, searchParams: {} });
+
+    expect(setQueryData).toHaveBeenCalledWith(
+      getWaveQueryKey(wave.id),
+      expect.objectContaining({
+        description_drop: {
+          id: "description",
+          reactions: [{ reaction: ":+1:", count: 73, profiles: [] }],
+        },
+      })
+    );
+  });
+
   it("hydrates only the mounted wave metadata query for /waves/{waveId}", async () => {
     (commonApiFetch as jest.Mock).mockResolvedValue(wave);
 

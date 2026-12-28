@@ -28,6 +28,7 @@ import type { ApiOgMetadataProfile } from "@/generated/models/ApiOgMetadataProfi
 import { ApiDropMainType } from "@/generated/models/ApiDropMainType";
 import { formatAddress } from "@/helpers/Helpers";
 import { isPublicNonDirectMessageWave } from "@/helpers/waves/wave.helpers";
+import { withDescriptionReactionCounts } from "@/helpers/waves/wave-description-reactions.helpers";
 import { isChainId } from "@/helpers/chain-id.helpers";
 import ChainWaveIdRedirect from "@/components/waves/ChainWaveIdRedirect";
 import { DEFAULT_LOCALE, resolveExplicitLocale } from "@/i18n/locales";
@@ -136,10 +137,12 @@ const fetchWaveCached = cache(
     try {
       return {
         ok: true,
-        wave: await commonApiFetch<ApiWave>({
-          endpoint: `waves/${waveId}`,
-          headers,
-        }),
+        wave: withDescriptionReactionCounts(
+          await commonApiFetch<ApiWave>({
+            endpoint: `waves/${waveId}`,
+            headers,
+          })
+        ),
       };
     } catch (error) {
       console.warn("Failed to fetch wave", { waveId, error });
