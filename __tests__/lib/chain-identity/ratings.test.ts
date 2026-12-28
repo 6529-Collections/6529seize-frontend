@@ -1,3 +1,4 @@
+import { SIGNED_OPS } from "@/lib/chain-transactions/signedOps";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { repCategoryId } from "@/lib/chain/codec/ids";
@@ -312,7 +313,10 @@ describe("the steps a rating reaches", () => {
       const requests = (draftOperation as jest.Mock).mock.calls.map(
         ([request]) => request
       );
-      expect(requests.map((request) => request.nonceLane ?? 0)).toEqual([3, 0]);
+      const lanes = requests.map((request) => request.nonceLane ?? 0);
+      expect(lanes).toEqual([7, 0]);
+      for (const lane of lanes)
+        expect(SIGNED_OPS.RATING_SET.lanes).toContain(lane);
       expect(requests.map((request) => request.keyType ?? 1)).toEqual(
         useSession ? [2, 2] : [1, 1]
       );

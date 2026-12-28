@@ -14,6 +14,7 @@ import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/React
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import { commonApiPost } from "@/services/api/common-api";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -103,6 +104,7 @@ export function useRatingSave(matter: Matter, rater: string | null = null) {
     setIsSaving(true);
     setError(null);
     const savedProfiles = new Map<string, ApiIdentity>();
+    let remaining = updates.length;
     try {
       // On the 6529 Network each rating carries its own signature.
       const { success } = chainWrite ? { success: true } : await requestAuth();
@@ -116,6 +118,7 @@ export function useRatingSave(matter: Matter, rater: string | null = null) {
       // Sequential writes make released credit available to the next recipient.
       for (const update of updates) {
         if (!isCurrentSession()) return false;
+        remaining--;
         if (chainWrite) {
           await chainWrite({
             matter,
@@ -135,6 +138,13 @@ export function useRatingSave(matter: Matter, rater: string | null = null) {
     } catch (cause) {
       const pending = chainWrite && pendingRatingToast(locale, cause);
       if (pending) {
+        // Later changes may depend on credit released by this one.
+        // Stop and identify just those that have not been attempted.
+        if (remaining > 0) {
+          setError(
+            `${t(locale, "competitions.unsaved")} (${formatInteger(locale, remaining)})`
+          );
+        }
         setToast(pending);
         return false;
       }

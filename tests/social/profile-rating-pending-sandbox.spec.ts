@@ -34,7 +34,8 @@ createRoot(document.querySelector("main")).render(<><Rating matter="REP" categor
 const fixtures: Record<string, string> = {
   "i18n/messages": "export const t=(_locale,key)=>key",
   "i18n/namespaces/chain-identity": "export {};",
-  "i18n/format": "export const formatDecimalString=value=>value",
+  "i18n/format":
+    "export const formatDecimalString=value=>value,formatInteger=(_,value)=>String(value)",
   "config/env": "export const publicEnv={}",
   "chain-identity/session": "export const usableSessionKey=async()=>null",
   "chain-identity/signers": `
@@ -109,18 +110,18 @@ test("pending profile ratings survive reload and keep NIC independent of REP", a
   await sign("Art");
   await expect.poll(signed).toBe("0:0,");
   await sign("NIC");
-  await expect.poll(signed).toBe("0:0,3:0,");
+  await expect.poll(signed).toBe("0:0,7:0,");
   await sign("Code");
-  await expect.poll(signed).toBe("0:0,3:0,0:1,");
+  await expect.poll(signed).toBe("0:0,7:0,0:1,");
   await page.clock.runFor(185000);
-  await expect(page.locator("output")).toContainText("info:");
+  await expect(page.getByRole("status")).toContainText("info:");
   await page.reload();
   await load();
   await sign("NIC");
-  await expect(page.locator("output")).toContainText("info:");
-  expect(await signed()).toBe("0:0,3:0,0:1,");
+  await expect(page.getByRole("status")).toContainText("info:");
+  expect(await signed()).toBe("0:0,7:0,0:1,");
   await page.evaluate(() => localStorage.setItem("landed", "yes"));
   await page.clock.runFor(30000);
-  await expect(page.locator("output")).toHaveText("final");
-  expect(await signed()).toBe("0:0,3:0,0:1,");
+  await expect(page.getByRole("status")).toHaveText("final");
+  expect(await signed()).toBe("0:0,7:0,0:1,");
 });

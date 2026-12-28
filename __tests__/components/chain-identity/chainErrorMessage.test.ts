@@ -419,6 +419,12 @@ it("tells a profile page's rater, before any prompt, that the identity can't pay
 });
 
 it("separates pending ratings from actual failures", () => {
+  expect(
+    pendingRatingToast(
+      L,
+      new ChainOperationError("timeout", "x", "RATING_PENDING")
+    )?.description
+  ).toContain("Another change");
   for (const reason of ["NOT_IN_BLOCK", "UNCONFIRMED"]) {
     expect(
       pendingRatingToast(L, new ChainOperationError("timeout", "x", reason))

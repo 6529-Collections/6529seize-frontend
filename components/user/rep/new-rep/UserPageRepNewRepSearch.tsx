@@ -1,6 +1,5 @@
 "use client";
 
-import { pendingRatingToast } from "@/components/chain-identity/chainErrorMessage";
 import {
   queryOptions,
   useMutation,
@@ -406,21 +405,7 @@ function GrantRepForm({
       onSuccess?.();
     },
     onError: (error) => {
-      const pending = pendingRatingToast(locale, error);
-      if (pending) {
-        setToast(pending);
-        return;
-      }
-      setToast({
-        type: "error",
-        title: t(
-          locale,
-          grantRep.failureField(error) === "wallet"
-            ? "rep.categories.grant.errors.walletTitle"
-            : "rep.categories.grant.toast.updateFailed"
-        ),
-        description: grantRep.failureDescription(error, "toast"),
-      });
+      setToast(grantRep.failureToast(error));
     },
   });
 
@@ -440,7 +425,7 @@ function GrantRepForm({
       }
       await addRepMutation.mutateAsync({ amount, category: activeCategory });
     } catch (error: unknown) {
-      if (pendingRatingToast(locale, error)) return;
+      if (grantRep.isPending(error)) return;
       setError({
         message: grantRep.failureDescription(error, "inline"),
         field: grantRep.failureField(error),

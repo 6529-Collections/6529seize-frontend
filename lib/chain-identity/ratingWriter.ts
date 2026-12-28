@@ -156,13 +156,14 @@ async function writeChainRatingOnce(
       throw new ChainOperationError(
         "timeout",
         "A rating is pending.",
-        "NOT_IN_BLOCK"
+        "RATING_PENDING"
       );
     }
   };
   ensureAvailable();
   // Separate profile NIC from REP so a held nonce in one cannot stall
-  // the other. Both wallet and session drafts sign and verify this lane.
+  // the other. Lane 7 is an everyday rating lane. Settlements can also
+  // use 7, but have the zero principal and thus a different nonce namespace.
   const operationFor = (actor: ChainActor) => {
     const operation = ratingSet(allowance.rater, actor, {
       matter: input.matter,
@@ -172,7 +173,7 @@ async function writeChainRatingOnce(
       priorVersion: allowance.version,
     });
     if (input.matter === "REP") return operation;
-    return { ...operation, request: { ...operation.request, nonceLane: 3 } };
+    return { ...operation, request: { ...operation.request, nonceLane: 7 } };
   };
   // Followed with the rater's wallet, so the site's notices tell the rater
   // when its block isn't kept or a final block refuses it, and named as

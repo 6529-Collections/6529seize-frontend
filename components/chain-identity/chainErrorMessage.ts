@@ -443,12 +443,17 @@ export function pendingRatingToast(locale: SupportedLocale, error: unknown) {
   if (
     !(error instanceof ChainOperationError) ||
     error.reason !== "timeout" ||
-    (error.resultName !== "NOT_IN_BLOCK" && error.resultName !== "UNCONFIRMED")
+    (error.resultName !== "NOT_IN_BLOCK" &&
+      error.resultName !== "UNCONFIRMED" &&
+      error.resultName !== "RATING_PENDING")
   )
     return null;
   return {
     type: "info" as const,
     title: t(locale, "chainIdentity.waves.decision.stage.waiting"),
-    description: chainRatingFailureText(locale, error),
+    description:
+      error.resultName === "RATING_PENDING"
+        ? t(locale, "chainIdentity.error.REPLACEMENT_UNDERPRICED")
+        : chainRatingFailureText(locale, error),
   };
 }

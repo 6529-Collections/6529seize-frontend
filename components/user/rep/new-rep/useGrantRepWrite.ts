@@ -4,6 +4,7 @@ import { AuthContext } from "@/components/auth/Auth";
 import {
   chainRatingBlockedText,
   chainRatingFailureText,
+  pendingRatingToast,
 } from "@/components/chain-identity/chainErrorMessage";
 import {
   ratingSavedToast,
@@ -40,6 +41,42 @@ export function useGrantRepWrite(profile: ApiIdentity) {
   const { requestAuth } = useContext(AuthContext);
   const chainWrite = useChainRatingWriter();
 
+  const failureField = (error: unknown): "save" | "wallet" =>
+    error instanceof ChainOperationError &&
+    error.reason === "signer_mismatch" &&
+    WALLET_REFUSALS.has(error.resultName)
+      ? "wallet"
+      : "save";
+  const failureDescription = (error: unknown, surface: "inline" | "toast") => {
+    // The signer check runs before submission. Only the open dialog can
+    // promise that the current draft is still available.
+    if (
+      chainWrite &&
+      surface === "inline" &&
+      error instanceof ChainOperationError &&
+      error.reason === "signer_mismatch" &&
+      error.resultName === "NO_WALLET"
+    ) {
+      return t(locale, "rep.categories.grant.errors.connectWallet");
+    }
+    if (chainWrite) return chainRatingFailureText(locale, error);
+    const status = getStructuredApiErrorStatus(error);
+    if (status === 401)
+      return t(locale, "rep.categories.grant.toast.loginRequired");
+    if (status === 403)
+      return t(locale, "rep.categories.grant.errors.forbidden");
+    if (status === 429)
+      return t(locale, "rep.categories.grant.errors.rateLimited");
+    if (status === 400) {
+      const body = getStructuredApiErrorBody(error);
+      const message = body?.["error"] ?? body?.["message"];
+      if (typeof message === "string" && message.trim()) {
+        return localizeSanitizedError(locale, sanitizeErrorForUser(message));
+      }
+    }
+    return t(locale, "rep.categories.grant.errors.unconfirmed");
+  };
+
   return {
     write: async ({
       amount,
@@ -58,41 +95,20 @@ export function useGrantRepWrite(profile: ApiIdentity) {
     // On the 6529 Network the rating carries its own signature.
     signIn: async (): Promise<{ success: boolean }> =>
       chainWrite ? { success: true } : await requestAuth(),
-    failureField: (error: unknown): "save" | "wallet" =>
-      error instanceof ChainOperationError &&
-      error.reason === "signer_mismatch" &&
-      WALLET_REFUSALS.has(error.resultName)
-        ? "wallet"
-        : "save",
-    failureDescription: (error: unknown, surface: "inline" | "toast") => {
-      // The signer check runs before submission. Only the open dialog can
-      // promise that the current draft is still available.
-      if (
-        chainWrite &&
-        surface === "inline" &&
-        error instanceof ChainOperationError &&
-        error.reason === "signer_mismatch" &&
-        error.resultName === "NO_WALLET"
-      ) {
-        return t(locale, "rep.categories.grant.errors.connectWallet");
-      }
-      if (chainWrite) return chainRatingFailureText(locale, error);
-      const status = getStructuredApiErrorStatus(error);
-      if (status === 401)
-        return t(locale, "rep.categories.grant.toast.loginRequired");
-      if (status === 403)
-        return t(locale, "rep.categories.grant.errors.forbidden");
-      if (status === 429)
-        return t(locale, "rep.categories.grant.errors.rateLimited");
-      if (status === 400) {
-        const body = getStructuredApiErrorBody(error);
-        const message = body?.["error"] ?? body?.["message"];
-        if (typeof message === "string" && message.trim()) {
-          return localizeSanitizedError(locale, sanitizeErrorForUser(message));
-        }
-      }
-      return t(locale, "rep.categories.grant.errors.unconfirmed");
-    },
+    failureField,
+    failureDescription,
+    isPending: (error: unknown) => pendingRatingToast(locale, error) !== null,
+    failureToast: (error: unknown) =>
+      pendingRatingToast(locale, error) ?? {
+        type: "error" as const,
+        title: t(
+          locale,
+          failureField(error) === "wallet"
+            ? "rep.categories.grant.errors.walletTitle"
+            : "rep.categories.grant.toast.updateFailed"
+        ),
+        description: failureDescription(error, "toast"),
+      },
     blockedText: (chainError: unknown) =>
       chainRatingBlockedText(locale, chainError),
     // On the 6529 Network: final in a few minutes, and 6529.io's REP
