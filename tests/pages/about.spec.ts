@@ -400,11 +400,16 @@ test.describe("About Pages @smoke @medium @large", () => {
         root.style.setProperty("--desktop-titlebar-height", "34px");
         root.style.setProperty("--desktop-app-version", '"0.1.0-rc.12"');
       });
-      const toolbar = page.locator(
-        '[data-desktop-drag-region][role="toolbar"]'
+      const title = { name: "عنوان پنجره 6529 Desktop" };
+      const toolbar = page.getByRole("toolbar", title);
+      await expect(page.getByRole("toolbar", title).locator("bdi")).toHaveCSS(
+        "direction",
+        "ltr"
       );
-      await expect(toolbar.locator("bdi")).toHaveCSS("direction", "ltr");
-      const trigger = page.locator("button[data-language-selector]:visible");
+      const trigger = page.getByRole("button", {
+        name: "زبان فارسی آزمایشی",
+        exact: true,
+      });
       await trigger.press("Enter");
       const automatic = page.getByRole("option", {
         name: "خودکار (زبان مرورگر)",
