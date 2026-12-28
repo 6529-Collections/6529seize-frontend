@@ -592,6 +592,7 @@ describe("DesktopTitleStrip", () => {
     render(<DesktopTitleStrip />);
 
     const version = await screen.findByText("1.2.3 local");
+    expect(version).toHaveAttribute("dir", "ltr");
     expect(version.parentElement).toHaveTextContent("Version 1.2.3 local");
   });
 
@@ -629,7 +630,10 @@ describe("DesktopTitleStrip", () => {
 
       // No second copy appears (or fades in) once the app reports it.
       expect(screen.queryByText("1.2.3 local")).not.toBeInTheDocument();
-      expect(container.querySelector(".hostVersion")).not.toBeNull();
+      expect(container.querySelector(".hostVersion")).toHaveAttribute(
+        "dir",
+        "ltr"
+      );
       expect(css).toMatch(
         /\.hostVersion::after\s*\{\s*content:\s*var\(--desktop-app-version, ""\);/
       );
