@@ -49,7 +49,6 @@ describe("UserPageIdentityAddStatementsHeader", () => {
           <MobileStatementsTabContent
             profile={viewedProfile}
             canEditStatements={false}
-            statementCount={3}
           />
         </RouteLanguageContext.Provider>
       );

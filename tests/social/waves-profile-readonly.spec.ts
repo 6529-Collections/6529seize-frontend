@@ -2868,15 +2868,12 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       await expect(statements).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     }
     if (await statements.isVisible()) {
-      // Mobile section buttons contain labels; the count is in the content.
       await expect(statements).toHaveAccessibleName("ID Statements");
       await statements.click();
       await expect(statements).toHaveAttribute("aria-pressed", "true");
-      await expect(
-        page
-          .getByRole("region", { name: /ID Statements$/ })
-          .getByText(/^[0-9,]+ statements?$/)
-      ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+      const panel = page.getByRole("region", { name: /ID Statements$/ });
+      await expect(panel).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+      await expect(panel.getByText(/^[0-9,]+ statements?$/)).toHaveCount(0);
     }
     const statementsHeading = page.getByRole("heading", {
       name: /ID Statements$/,

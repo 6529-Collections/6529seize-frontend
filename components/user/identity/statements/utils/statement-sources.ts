@@ -90,6 +90,5 @@ export function statementSources(
     hasNetwork: signed.length > 0 || details?.classification !== undefined,
     site,
     matches,
-    count: signed.length + distinct.length,
   };
 }

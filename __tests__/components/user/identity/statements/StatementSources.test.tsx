@@ -192,7 +192,8 @@ it("matches only the same handle on the same platform and keeps verification pos
   expect(groups.matches).toEqual([ordinary[0], discord]);
   expect(groups.site.socialMediaAccounts).toEqual([github, query]);
   expect(groups.site.socialMediaVerificationPosts).toEqual([post]);
-  expect(groups.count).toBe(10);
+  expect(Object.values(groups.network).flat()).toHaveLength(6);
+  expect(Object.values(groups.site).flat()).toHaveLength(4);
 });
 
 it.each([

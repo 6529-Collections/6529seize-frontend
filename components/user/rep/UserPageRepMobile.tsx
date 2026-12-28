@@ -7,7 +7,6 @@ import { AuthContext } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import type { ActivityLogParams } from "@/components/profile-activity/ProfileActivityLogs";
-import { useProfileStatements } from "../identity/statements/useProfileStatements";
 import type { ApiRepOverview } from "@/generated/models/ApiRepOverview";
 import type { ApiRepCategory } from "@/generated/models/ApiRepCategory";
 import type { ApiCicOverview } from "@/generated/models/ApiCicOverview";
@@ -101,8 +100,6 @@ export default function UserPageRepMobile({
       (w) => w.wallet.toLowerCase() === address?.toLowerCase()
     );
 
-  const { count: identityStatementCount } = useProfileStatements(profile);
-
   return (
     <div>
       <MobileTabCards activeTab={activeTab} onTabChange={setActiveTab} />
@@ -168,7 +165,6 @@ export default function UserPageRepMobile({
             <MobileStatementsTabContent
               profile={profile}
               canEditStatements={canEditStatements}
-              statementCount={identityStatementCount}
             />
           </motion.div>
         )}

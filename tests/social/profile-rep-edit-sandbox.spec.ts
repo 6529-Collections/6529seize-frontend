@@ -5300,10 +5300,16 @@ test.describe("Profile Given rating management @auth @medium @local-only", () =>
         .getByRole("button", { name: "ID Statements", exact: true })
         .click();
       const statements = page.getByRole("region", { name: /ID Statements$/ });
-      const statementCount = statements.getByText(/^[0-9,]+ statements?$/);
-      await expect(statementCount).toBeVisible();
-      await expect(statementCount).toHaveCSS("padding-left", "0px");
-      await expect(statementCount).toHaveCSS("padding-right", "0px");
+      const heading = statements.getByRole("heading", {
+        name: /ID Statements$/,
+        level: 3,
+      });
+      await expect(heading).toBeVisible();
+      await expect(statements.getByText(/^[0-9,]+ statements?$/)).toHaveCount(
+        0
+      );
+      await expect(heading).toHaveCSS("padding-left", "0px");
+      await expect(heading).toHaveCSS("padding-right", "0px");
       for (const width of [320, 768]) {
         await page.setViewportSize({ width, height: 844 });
         const sectionBox = await statements.boundingBox();

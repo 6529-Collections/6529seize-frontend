@@ -33,7 +33,6 @@ export function useProfileStatements(profile: ApiIdentity) {
   );
   return {
     ...sources,
-    count: statements ? sources.count : null,
     isLoading: hasHydrated ? isLoading : Boolean(user),
     isError: hasHydrated && isError,
     isFetching,
