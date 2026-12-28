@@ -76,7 +76,8 @@ it("never calls an unanswered change unsent: it says to check first", async () =
     reason: "timeout",
     resultName: "UNCONFIRMED",
   });
-  expect(submitted.mock.calls).toEqual([[false]]);
+  // A missing response may still land. Only a hard refusal releases the rating.
+  expect(submitted.mock.calls).toEqual([[false, true]]);
   // About half a minute of looking, not the full wait.
   expect(gateway["getTx"]).toHaveBeenCalledTimes(10);
 });

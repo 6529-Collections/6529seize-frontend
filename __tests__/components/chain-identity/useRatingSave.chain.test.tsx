@@ -1,3 +1,4 @@
+import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { AuthContext } from "@/components/auth/Auth";
@@ -131,4 +132,28 @@ it("keeps 6529.io's own rating request before the switch-on", async () => {
   });
   expect(onProfileRepModify).toHaveBeenCalledTimes(1);
   expect(scheduleIndexRefresh).not.toHaveBeenCalled();
+});
+
+it("reports a pending first rating separately from the unsent rest of a batch", async () => {
+  const chainWrite = jest
+    .fn()
+    .mockRejectedValueOnce(
+      new ChainOperationError("timeout", "pending", "NOT_IN_BLOCK")
+    );
+  (useChainRatingWriter as jest.Mock).mockReturnValue(chainWrite);
+  const { result } = renderHook(() => useRatingSave("REP"), { wrapper });
+  await act(async () => {
+    await result.current.save(
+      ["Art", "Code", "Help"].map((category) => ({
+        profile: profile as never,
+        category,
+        amount: 25,
+      }))
+    );
+  });
+  expect(chainWrite).toHaveBeenCalledTimes(1);
+  expect(setToast).toHaveBeenCalledWith(
+    expect.objectContaining({ type: "info" })
+  );
+  expect(result.current.error).toBe("Unsaved changes (2)");
 });
