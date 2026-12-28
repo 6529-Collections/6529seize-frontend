@@ -3,6 +3,7 @@ import {
   type ApiDropForgeManualRequest,
 } from "@/generated/models/ApiDropForgeManualRequest";
 import { ApiDropForgeAirdropReservationStateEnum as State } from "@/generated/models/ApiDropForgeAirdropReservation";
+import type { ApiDropForgeManualResponse } from "@/generated/models/ApiDropForgeManualResponse";
 import { createFakeLocks } from "@/__tests__/lib/e2ee/support/fakeLocks";
 import {
   abandonReservedAirdrop,
@@ -25,10 +26,14 @@ const row = {
   batches: [batch],
 };
 function setup() {
-  const send = jest.fn(async (_request: ApiDropForgeManualRequest) => ({
-    lease_id: "artist",
-    reservations: [row],
-  }));
+  const send = jest.fn(
+    async (
+      _request: ApiDropForgeManualRequest
+    ): Promise<ApiDropForgeManualResponse> => ({
+      lease_id: "artist",
+      reservations: [row],
+    })
+  );
   const write = jest.fn(async () => hash);
   return {
     batch,
