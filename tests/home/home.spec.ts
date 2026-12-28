@@ -1190,7 +1190,7 @@ test("Active Votes shows the open wave count and every metric at responsive widt
     "Explore ongoing TDH votes. Voting eligibility depends on each wave’s rules.",
     { exact: true }
   );
-  for (const width of [320, 390, 639, 640, 768, 1024, 1060, 1280, 1440]) {
+  for (const width of [320, 390, 639, 640, 768, 1024, 1060, 1279, 1280, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await expectNoHorizontalOverflow(page);
     await expect(countHeading).toBeVisible();
@@ -1214,7 +1214,7 @@ test("Active Votes shows the open wave count and every metric at responsive widt
       "width",
       width < 640 ? thumbnailWidth : "96px"
     );
-    if (width >= 1024) {
+    if (width >= 640) {
       await expect
         .poll(() =>
           cards.evaluateAll((elements) => {
@@ -1293,7 +1293,7 @@ test("Active Votes shows the open wave count and every metric at responsive widt
         expect(layout.card.height).toBe(116);
       }
     }
-    if (width === 390 || width === 1440) {
+    if ([390, 1279, 1280, 1440].includes(width)) {
       await page.screenshot({
         path: testInfo.outputPath(`active-votes-${width}.png`),
       });

@@ -16,8 +16,8 @@ Below 640px, each row shows the Wave cover, name, voting status and one line
 of its description. Score, Hot and the full REP total appear below the
 description when available.
 
-At 640px and above, the grid shows two cards per row. It fits three when
-the grid has at least 1,088px of space after navigation and padding.
+The grid shows two cards per row from 640px to 1,279px and three
+cards per row at 1,280px and above.
 Each card shows the cover on the left, a single-line title and one line of
 description. Score, Hot and REP wrap below the description as needed. The
 card border brightens on hover.
