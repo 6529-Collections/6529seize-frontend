@@ -57,8 +57,10 @@ their own allowed range.
   visible keyboard focus. Credit labels remain beside the amount. A visible
   border frames the numeric field and its two arrows in full panels and compact
   submission cards.
-- In full-size dialogs and sheets, `Explain vote` uses a chat icon on its own
-  row. Its reply field opens below that row, followed by a full-width `Vote`
+- Select `Explain vote` to open the reply field. The chat icon changes to
+  an X. Select `Explain vote` again to close the field and keep your draft.
+- In full-size dialogs and sheets, `Explain vote` has its own row. The
+  reply field opens below that row, followed by a full-width `Vote`
   button, including on desktop. Compact decision submission cards that offer
   replies keep `Explain vote` on the left and a small `Vote` button on the right
   of one footer row; their reply field opens above the footer. Positive amounts
@@ -94,17 +96,18 @@ their own allowed range.
 
 ### Decision Submission Popups
 
-Artist submissions place the voting footer inside each artwork card. When the
-wallet is disconnected, the compact footer is hidden, including the connection
-message and its spacing. Cards keep
-their own height when an explanation is open. Artist submissions and participant
-entries place the vote label and mode switch above the input. A compact credit
-line below the input shows the remaining balance on the left and spent credits
-out of available credits on the right, for example `679 remaining` and
-`33,591 of 34,270 credits spent`. On narrow cards it wraps between those two groups;
-numbers stay with their words. Full credit labels remain available to screen
-readers. When replies are available, the footer keeps the chat-icon `Explain vote`
-control on the left and a compact `Vote` button on the right. The reply field opens above that row,
+Each artwork card has its own voting controls. Disconnecting your wallet
+hides the voting area. Opening an explanation on one card leaves the other
+cards at their own height.
+
+Under the slider or numeric field, check how much you have left. For example,
+`20,389 TDH left` uses the same unit as the Vote button. The amount on the
+right, `16,403 of 36,792 spent`, shows how much of your budget you’ve used.
+It moves to the next line when space is tight. Screen readers announce
+`Remaining credits`, `Spent credits` and `Available credits`.
+
+When replies are available, the footer keeps `Explain vote` on the left and
+a compact `Vote` button on the right. The reply field opens above that row,
 with its public-reply note below the text field. It opens and closes with a short
 expand/fade transition, respecting reduced-motion settings. Generated text such
 as `Vote rationale (0 at time of posting):` appears as a placeholder, so typing
