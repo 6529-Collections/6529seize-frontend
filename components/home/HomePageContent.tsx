@@ -19,10 +19,7 @@ import { MemesMintingRootsProvider } from "@/contexts/MemesMintingRootsContext";
 import type { HomeDropSelection } from "./now-minting/homeDropSelection";
 
 const ExploreWavesSection = dynamic(
-  () =>
-    import("./explore-waves/ExploreWavesSection").then(
-      (module) => module.ExploreWavesSection
-    ),
+  () => import("./explore-waves/HomeExploreWavesSection"),
   { ssr: false }
 );
 
