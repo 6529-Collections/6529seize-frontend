@@ -8,6 +8,7 @@ import { getTimeAgo } from "@/helpers/Helpers";
 import type { CreateWaveDraft } from "@/helpers/waves/create-wave-draft.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-creation";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 
 export default function CreateWaveDraftsSection({

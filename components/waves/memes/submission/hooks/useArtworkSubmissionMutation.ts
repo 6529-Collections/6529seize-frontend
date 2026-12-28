@@ -14,6 +14,7 @@ import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiDropMedia } from "@/generated/models/ApiDropMedia";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/memes-submission";
 import { t } from "@/i18n/messages";
 import type { MessageLocale } from "@/i18n/locales";
 import { formatInteger, formatList } from "@/i18n/format";

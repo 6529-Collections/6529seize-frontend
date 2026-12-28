@@ -1,4 +1,5 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { getMessageLocale, t } from "@/i18n/messages";
 
 interface DropCardOpenButtonProps {

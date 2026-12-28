@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useInView } from "@/hooks/useInView";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/competitions";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { formatInteger, formatNumber } from "@/i18n/format";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";

@@ -23,6 +23,7 @@ import {
 import "@/i18n/namespaces/chain-identity";
 import WavesMoveNotice from "@/components/waves-move/WavesMoveNotice";
 import "@/i18n/namespaces/wave-creation";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
 import { getCreateSubwaveTitle } from "@/helpers/waves/create-subwave-title.helpers";

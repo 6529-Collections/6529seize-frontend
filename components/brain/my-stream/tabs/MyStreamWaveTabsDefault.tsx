@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import WaveSubmissionHelpDialog from "@/components/waves/header/WaveSubmissionHelpDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-stream-controls";
 import {

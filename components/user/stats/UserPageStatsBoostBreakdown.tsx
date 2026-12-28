@@ -3,6 +3,7 @@ import type { ConsolidatedTDH, TDHBoostBreakdown } from "@/entities/ITDH";
 import { buildTooltipId } from "@/helpers/tooltip.helpers";
 import { formatNumber, roundTo } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/user-collected-stats";
 import { t, type MessageKey } from "@/i18n/messages";
 import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";

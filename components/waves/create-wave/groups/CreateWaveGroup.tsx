@@ -18,6 +18,7 @@ import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
 import { fetchGroupById } from "@/services/api/groups-api";

@@ -359,17 +359,23 @@ const sharedModules = findSharedModules(sources);
 // page loads would put its copy back into every page's download.
 const PAGE_ONLY_NAMESPACES = [
   "collect",
+  "collection-delegation",
   "competitions",
   "e2ee",
   "meme-collaborations",
+  "memes-submission",
   "moderation-checks",
   "profile-cms-studio",
   "profile-curation",
+  "profile-rep",
   "share-drops-image",
   "submission-discovery",
   "tools",
   "transfer",
+  "user-collected-stats",
+  "wave-create",
   "wave-creation",
+  "wave-thread",
   "waves-right-panel",
 ];
 const keyScanSources = [...sources].filter(

@@ -4,6 +4,7 @@ import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 interface WaveLeaderboardGalleryItemVotesProps {

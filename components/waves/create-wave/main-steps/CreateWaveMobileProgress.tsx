@@ -5,6 +5,7 @@ import {
   getCreateWaveMainSteps,
 } from "@/helpers/waves/waves.constants";
 import "@/i18n/namespaces/wave-creation";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import type { CreateWaveStep } from "@/types/waves.types";
 import { CreateWaveStep as Step } from "@/types/waves.types";

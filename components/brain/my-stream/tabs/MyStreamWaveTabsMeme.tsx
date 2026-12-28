@@ -7,6 +7,7 @@ import { HeaderDropActionButton } from "@/components/header/PhoneWaveHeaderActio
 import WaveSubmissionHelpDialog from "@/components/waves/header/WaveSubmissionHelpDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { getMemesSubmissionHelp } from "./memesSubmissionHelp";
 import { useWave, SubmissionStatus } from "@/hooks/useWave";

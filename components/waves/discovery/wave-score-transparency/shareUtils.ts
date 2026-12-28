@@ -5,6 +5,8 @@ import type { ApiWaveScore } from "@/generated/models/ApiWaveScore";
 import type { ApiWaveScoreFormula } from "@/generated/models/ApiWaveScoreFormula";
 import type { ApiWaveScoreQualityGate } from "@/generated/models/ApiWaveScoreQualityGate";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 
 import {

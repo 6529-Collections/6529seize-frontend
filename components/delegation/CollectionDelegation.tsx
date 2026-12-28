@@ -9,6 +9,7 @@ import { DELEGATION_CONTRACT } from "@/constants/constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { delegationCollectionLabel } from "./delegation-labels";
+import "@/i18n/namespaces/collection-delegation";
 import { t } from "@/i18n/messages";
 import { DelegationCenterSection } from "@/types/enums";
 import Button from "@/components/utils/button/Button";

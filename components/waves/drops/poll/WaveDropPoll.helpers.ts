@@ -9,6 +9,8 @@ import {
 } from "@/i18n/format";
 import type { MessageLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/e2ee";
+import "@/i18n/namespaces/wave-thread";
+import "@/i18n/namespaces/memes-submission";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/group-criteria";
 import "@/i18n/namespaces/wave-stream-controls";

@@ -29,6 +29,7 @@ import {
 } from "../waveDropAction.helpers";
 import type { WaveSubmissionHelpAction } from "@/components/waves/header/WaveSubmissionHelpDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t, type MessageKey } from "@/i18n/messages";
 import { formatInteger, selectPluralCategory } from "@/i18n/format";
 import { getMemesSubmissionHelp } from "./memesSubmissionHelp";

@@ -1,6 +1,7 @@
 import { ChartBarIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import type { CollectedCollectionType } from "@/entities/IProfile";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/user-collected-stats";
 import { t as translate } from "@/i18n/messages";
 import type { CollectedHeaderMetric } from "../types";
 

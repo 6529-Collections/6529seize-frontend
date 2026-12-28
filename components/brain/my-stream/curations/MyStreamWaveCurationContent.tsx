@@ -22,6 +22,7 @@ import { memo, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLayout } from "../layout/LayoutContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/profile-curation";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 interface MyStreamWaveCurationContentProps {

@@ -8,6 +8,7 @@ import type { TimeLeft } from "@/helpers/waves/time.utils";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { formatDate } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { withDisplayTimeZoneDate } from "@/lib/display-time-zone/displayTimeZone";
 import { CompactTimeCountdown } from "./CompactTimeCountdown";

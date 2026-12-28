@@ -22,6 +22,7 @@ import TimeWeightedVoting from "./TimeWeightedVoting";
 import type { TimeWeightedVotingConfig } from "./types";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/competitions";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import type { MessageLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/wave-creation-settings";

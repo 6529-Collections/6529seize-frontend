@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";

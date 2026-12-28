@@ -13,6 +13,7 @@ import { PollVoteOption } from "@/components/waves/drops/poll/PollVoteOption";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatList } from "@/i18n/format";
 import "@/i18n/namespaces/e2ee";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type {
   E2eeConversation,

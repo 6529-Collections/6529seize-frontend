@@ -2,6 +2,7 @@
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/competitions";
+import "@/i18n/namespaces/wave-create";
 import { t, type MessageKey } from "@/i18n/messages";
 import { getCreateWaveOptionStyles } from "../../utils/createWaveFormStyles";
 

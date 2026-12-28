@@ -1,5 +1,6 @@
 import type { KeyboardEventHandler } from "react";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/user-collected-stats";
 import { t, type MessageKey } from "@/i18n/messages";
 import { USER_PAGE_ACTIVITY_TAB } from "../activity.types";
 import { getActivityPanelId, getActivityTabId } from "./activity-tabs.helpers";

@@ -4,6 +4,7 @@ import { WAVE_CUSTOM_RULES_MAX_LENGTH } from "@/helpers/waves/wave-metadata.help
 import type { CreateWaveConfig } from "@/types/waves.types";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/competitions";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import CreateWaveStepHeader from "./utils/CreateWaveStepHeader";
 import {

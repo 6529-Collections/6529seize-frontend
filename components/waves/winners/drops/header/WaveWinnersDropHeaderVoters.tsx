@@ -4,6 +4,7 @@ import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import WaveWinnersDropHeaderVoter from "./WaveWinnersDropHeaderVoter";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 interface WaveWinnersDropHeaderVotersProps {

@@ -9,6 +9,7 @@ import { COMPOSER_ACTION_ICON_CLASS_NAME } from "@/components/waves/composerPres
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/e2ee";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import {
   MAX_POLL_OPTION,

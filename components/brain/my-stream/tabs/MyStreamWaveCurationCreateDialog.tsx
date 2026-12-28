@@ -19,6 +19,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getWaveCurationsQueryKey } from "@/hooks/waves/useWaveCurations";
 import type { SupportedLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/profile-curation";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import {
   commonApiPost,

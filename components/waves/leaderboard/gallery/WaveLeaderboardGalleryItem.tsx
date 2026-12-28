@@ -36,6 +36,7 @@ import { isOfficiallyApprovedDrop } from "@/helpers/waves/approve-wave.helpers";
 import { AdditionalActionPromiseBadge } from "@/components/waves/drops/AdditionalActionPromiseBadge";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/competitions";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { MemesArtEditActionSlot } from "@/components/waves/memes/submission/edit/MemesArtEditActionSlot";

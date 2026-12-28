@@ -7,6 +7,7 @@ import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { useRef, useState } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-creation";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import { getCreateSubwaveTitle } from "@/helpers/waves/create-subwave-title.helpers";
 import type { ApiIdentity } from "../../../generated/models/ApiIdentity";

@@ -11,6 +11,7 @@ import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { getDropPreviewImageUrl } from "@/helpers/waves/drop.helpers";
 import { markdownToPlainText } from "@/helpers/waves/waveDescriptionPreview";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { ChevronRightIcon } from "@heroicons/react/20/solid";
 import React, { useCallback, useMemo } from "react";

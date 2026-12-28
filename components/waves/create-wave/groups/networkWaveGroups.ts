@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-create";
 import { createContext, useContext } from "react";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { chainGroupIdOf } from "@/lib/chain-waves/groupIds";

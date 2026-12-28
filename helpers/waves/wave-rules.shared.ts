@@ -27,6 +27,8 @@ import {
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { formatWaveCount } from "@/i18n/wave-counts";
 import "@/i18n/namespaces/waves-right-panel";
+import "@/i18n/namespaces/wave-create";
+import "@/i18n/namespaces/wave-thread";
 import { t, type MessageKey } from "@/i18n/messages";
 import {
   LOCAL_DISPLAY_TIME_ZONE,

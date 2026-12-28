@@ -2,6 +2,7 @@ import { SubmissionStatus } from "@/hooks/useWave";
 import "@/i18n/namespaces/wave-stream-controls";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 interface LeaderboardParticipation {

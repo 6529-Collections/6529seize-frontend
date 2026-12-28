@@ -4,6 +4,7 @@ import type { CreateDropConfig, CreateDropPart } from "@/entities/IDrop";
 import DropPartContent from "@/components/drops/view/part/DropPartContent";
 import { useObjectUrls } from "@/hooks/useObjectUrl";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import { CREATE_WAVE_FORM_STYLES } from "../utils/createWaveFormStyles";
 

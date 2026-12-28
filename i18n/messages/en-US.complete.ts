@@ -114,6 +114,12 @@ import { TOOLS_MESSAGES } from "@/i18n/namespaces/tools";
 import { WAVE_CREATION_MESSAGES } from "@/i18n/namespaces/wave-creation";
 import { E2EE_MESSAGES } from "@/i18n/namespaces/e2ee";
 import { COLLECT_MESSAGES } from "@/i18n/namespaces/collect";
+import { WAVE_CREATE_MESSAGES } from "@/i18n/namespaces/wave-create";
+import { WAVE_THREAD_MESSAGES } from "@/i18n/namespaces/wave-thread";
+import { USER_COLLECTED_STATS_MESSAGES } from "@/i18n/namespaces/user-collected-stats";
+import { PROFILE_REP_MESSAGES } from "@/i18n/namespaces/profile-rep";
+import { COLLECTION_DELEGATION_MESSAGES } from "@/i18n/namespaces/collection-delegation";
+import { MEMES_SUBMISSION_MESSAGES } from "@/i18n/namespaces/memes-submission";
 
 /**
  * The complete en-US source dictionary: the root dictionary plus every feature
@@ -243,6 +249,12 @@ export const EN_US_MESSAGES = {
   ...WAVE_CREATION_MESSAGES,
   ...E2EE_MESSAGES,
   ...COLLECT_MESSAGES,
+  ...WAVE_CREATE_MESSAGES,
+  ...WAVE_THREAD_MESSAGES,
+  ...USER_COLLECTED_STATS_MESSAGES,
+  ...PROFILE_REP_MESSAGES,
+  ...COLLECTION_DELEGATION_MESSAGES,
+  ...MEMES_SUBMISSION_MESSAGES,
 } as const;
 
 export type MessageKey = keyof typeof EN_US_MESSAGES;

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/user-collected-stats";
 import { useMemo } from "react";
 import type { ApiRecentTdhHistoryItem } from "@/generated/models/ApiRecentTdhHistoryItem";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";

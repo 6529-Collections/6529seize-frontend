@@ -1,5 +1,6 @@
 import type { SupportedLocale } from "@/i18n/locales";
 import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";

@@ -23,6 +23,7 @@ import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { withViewerVote } from "@/lib/chain-waves/optimistic";
 import { formatInteger } from "@/i18n/format";
 import "@/i18n/namespaces/competitions";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { MyVotesInput } from "./MyVotesInput";
 import { triggerVoteSuccessHaptic } from "@/helpers/vote-haptics";

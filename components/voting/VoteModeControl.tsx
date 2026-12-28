@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type { SingleWaveDropVoteMode } from "../waves/drop/SingleWaveDropVote.types";
 import {

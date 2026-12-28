@@ -25,6 +25,7 @@ import DropActionTooltip from "@/components/waves/drops/DropActionTooltip";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/e2ee";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 export function E2eeComposerAttachButton({

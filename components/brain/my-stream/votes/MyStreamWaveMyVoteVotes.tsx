@@ -3,6 +3,7 @@ import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 interface MyStreamWaveMyVoteVotesProps {

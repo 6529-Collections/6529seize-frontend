@@ -1,5 +1,6 @@
 import { WaveSubmissionExperience } from "@/helpers/waves/wave-submission-experience.helpers";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type { ApiWave } from "@/generated/models/ApiWave";
 

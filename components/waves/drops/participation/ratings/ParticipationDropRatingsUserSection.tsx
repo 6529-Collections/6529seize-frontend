@@ -2,6 +2,7 @@ import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type { RatingsSectionProps, RatingsData } from "./types";
 

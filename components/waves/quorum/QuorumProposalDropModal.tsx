@@ -5,6 +5,8 @@ import { getDropdownTriggerClasses } from "@/components/utils/select/dropdown/dr
 import { presentationCompetition } from "@/helpers/competition-presentation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/competitions";
+import "@/i18n/namespaces/wave-create";
+import "@/i18n/namespaces/wave-thread";
 import { t, type MessageKey } from "@/i18n/messages";
 
 import { AuthContext } from "@/components/auth/Auth";

@@ -28,6 +28,7 @@ import UserPageIdentityHeaderCICRateStats from "./UserPageIdentityHeaderCICRateS
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/profile-rep";
 import { t, tRich } from "@/i18n/messages";
 
 import { isRatingValue } from "@/components/user/rep/ratingsManagement";

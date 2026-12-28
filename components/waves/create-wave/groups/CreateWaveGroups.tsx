@@ -9,6 +9,7 @@ import {
   getCreateWaveGroupLabel,
 } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import { CreateWaveGroupConfigType } from "@/types/waves.types";
 import type { WaveGroupsConfig } from "@/types/waves.types";
