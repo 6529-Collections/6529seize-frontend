@@ -1,4 +1,4 @@
-import React, { createRef } from "react";
+import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 
 import CreateDropInput, {
@@ -96,10 +96,13 @@ const RESTORABLE_DRAFT = JSON.stringify({
   },
 });
 
-const renderInput = (initialEditorStateJson: string | null) =>
+const renderInput = (
+  initialEditorStateJson: string | null,
+  ref?: React.Ref<CreateDropInputHandles>
+) =>
   render(
     <CreateDropInput
-      ref={createRef<CreateDropInputHandles>()}
+      ref={ref}
       waveId={WAVE_ID}
       editorState={null}
       initialEditorStateJson={initialEditorStateJson}
@@ -118,6 +121,19 @@ const renderInput = (initialEditorStateJson: string | null) =>
 beforeEach(() => {
   jest.clearAllMocks();
 });
+
+it.each([null, "{"])(
+  "places the caret in an empty editor focused on mount (saved draft: %p)",
+  async (draft) => {
+    renderInput(draft, (input) => input?.focus());
+
+    const editor = screen.getByRole("textbox");
+    await waitFor(() => {
+      const anchorNode = window.getSelection()?.anchorNode ?? null;
+      expect(editor.contains(anchorNode)).toBe(true);
+    });
+  }
+);
 
 it("seeds a fresh editor from a restorable draft", async () => {
   renderInput(RESTORABLE_DRAFT);
