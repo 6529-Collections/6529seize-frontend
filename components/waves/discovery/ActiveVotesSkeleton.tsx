@@ -10,7 +10,7 @@ const arrow =
 export const mobileVoteClasses = { list, row, entry, thumbnail, arrow };
 
 export const VOTE_GRID_CLASSES =
-  "tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-2 lg:tw-grid-cols-3";
+  "tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-2 xl:tw-grid-cols-3";
 
 const VOTE_PLACEHOLDERS = [
   "first",
