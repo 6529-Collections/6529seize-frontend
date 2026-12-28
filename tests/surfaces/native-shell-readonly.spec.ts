@@ -3,6 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { LANGUAGE_FLAGS_URL } from "../../i18n/languageFlags";
 import { expect, test } from "../testHelpers";
+import { hideNextDevOverlay } from "../support/localSandbox";
 import { gotoReady, RESPONSE_TIMEOUT_MS } from "../support/routeReadiness";
 import {
   expectPersonalCollectedActionsAbsent,
@@ -1340,6 +1341,41 @@ test.describe("Native and Electron simulated shell read-only coverage @surface @
       "href",
       "/open-data/meme-subscriptions"
     );
+  });
+
+  test("the Discover dock link shows its outline only for keyboard navigation", async ({
+    page,
+  }, testInfo) => {
+    // Only the iOS and Android simulations render the floating dock.
+    test.skip(
+      !isCapacitorSimulationProject(testInfo.project.name),
+      "The floating dock belongs to native app layouts"
+    );
+    await hideNextDevOverlay(page.context());
+    await mockCountryCheck(page, "US");
+    await gotoReady(page, "/network");
+    const dock = page.getByRole("navigation", {
+      name: "Primary navigation",
+      exact: true,
+    });
+    const discovery = dock.getByRole("link", {
+      name: "Discovery",
+      exact: true,
+    });
+    await discovery.tap();
+    await expect(
+      page.getByRole("button", { name: "Wave discovery sort: Balanced" })
+    ).toBeVisible();
+    await expect(discovery).toHaveAttribute("aria-current", "page");
+    await expect(discovery).toHaveCSS("outline-style", "none");
+    const isIos = testInfo.project.name === "capacitor-ios-sim";
+    if (isIos) await expect(discovery).not.toBeFocused();
+
+    await dock.getByRole("link", { name: "Waves", exact: true }).focus();
+    // WebKit uses Option+Tab to include links in keyboard navigation.
+    await page.keyboard.press(isIos ? "Shift+Alt+Tab" : "Shift+Tab");
+    await expect(discovery).toBeFocused();
+    await expect(discovery).toHaveCSS("outline-style", "solid");
   });
 
   test("selected dock highlight stays horizontal across phone widths", async ({

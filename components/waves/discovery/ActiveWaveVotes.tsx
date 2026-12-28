@@ -2,38 +2,39 @@
 
 import { useActiveWaveVotes } from "@/hooks/useActiveWaveVotes";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
-import { ExploreWaveCardSkeleton } from "@/components/home/explore-waves/ExploreWaveCardSkeleton";
 import { ActiveWaveVoteCard } from "./ActiveWaveVoteCard";
+import { ActiveVotesHeader } from "./ActiveVotesHeader";
+import { ActiveVotesSkeleton, VOTE_GRID_CLASSES } from "./ActiveVotesSkeleton";
+import { MobileVoteList } from "./MobileVoteList";
 
-export function ActiveWaveVotes() {
+export function ActiveWaveVotes({
+  phone = false,
+  hydrating = false,
+}: {
+  readonly phone?: boolean;
+  readonly hydrating?: boolean;
+}) {
   const locale = useBrowserLocale();
   const votes = useActiveWaveVotes();
-  const count = votes.data?.pages[0]?.count;
+  const loading = hydrating || votes.isPending;
+  const pages = loading ? undefined : votes.data?.pages;
+  const entries = pages?.flatMap((page) => page.data) ?? [];
+  const count = pages?.[0]?.count;
   return (
     <section
-      className="tw-px-4 tw-pb-6 tw-pt-4 md:tw-px-6 lg:tw-px-8"
+      className="tw-px-4 tw-pb-6 tw-pt-[3px] max-sm:tw-flex max-sm:tw-flex-col sm:tw-pt-4 md:tw-px-6 lg:tw-px-8"
       aria-label={t(locale, "waves.discovery.activeVotes")}
-      aria-busy={votes.isPending}
+      aria-busy={loading}
     >
-      <h1 className="tw-m-0 tw-mb-1.5 tw-flex tw-items-center tw-gap-3 tw-text-2xl tw-font-semibold tw-leading-8 tw-tracking-[-0.02em] tw-text-white">
-        {t(locale, "waves.discovery.activeVotes")}
-        {count !== undefined && (
-          <span className="tw-inline-flex tw-aspect-square tw-min-w-[22px] tw-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-bg-iron-800 tw-px-1 tw-text-[13px] tw-font-medium tw-leading-4 tw-text-iron-400">
-            {formatInteger(locale, count)}
-          </span>
-        )}
-      </h1>
-      <p className="tw-m-0 tw-mb-6 tw-text-sm tw-leading-5 tw-text-iron-400">
-        {t(locale, "waves.discovery.voteDescription")}
-      </p>
-      {votes.isPending && (
+      {loading && (
         <output className="tw-sr-only">
           {t(locale, "waves.discovery.loading")}
         </output>
       )}
-      {votes.isError && (
+      <ActiveVotesHeader loading={loading} count={count} />
+      {loading && <ActiveVotesSkeleton />}
+      {!loading && votes.isError && (
         <p role="alert" className="tw-text-iron-400">
           {t(locale, "waves.discovery.error")}{" "}
           <button
@@ -45,23 +46,20 @@ export function ActiveWaveVotes() {
           </button>
         </p>
       )}
-      {!votes.isPending && !votes.isError && count === 0 && (
+      {!loading && !votes.isError && count === 0 && (
         <output className="tw-block tw-italic tw-text-iron-400">
           {t(locale, "waves.discovery.emptyVotes")}
         </output>
       )}
-      <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-2 lg:tw-grid-cols-3">
-        {votes.isPending &&
-          Array.from({ length: 6 }, (_, index) => (
-            <ExploreWaveCardSkeleton key={`vote-skeleton-${index}`} compact />
-          ))}
-        {votes.data?.pages
-          .flatMap((page) => page.data)
-          .map((vote) => (
+      {phone && entries.length > 0 && <MobileVoteList votes={entries} />}
+      {!phone && entries.length > 0 && (
+        <div className={VOTE_GRID_CLASSES}>
+          {entries.map((vote) => (
             <ActiveWaveVoteCard key={vote.wave.id} vote={vote} />
           ))}
-      </div>
-      {votes.hasNextPage && (
+        </div>
+      )}
+      {!loading && votes.hasNextPage && (
         <button
           type="button"
           disabled={votes.isFetchingNextPage}

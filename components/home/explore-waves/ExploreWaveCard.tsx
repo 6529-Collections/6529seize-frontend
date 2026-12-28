@@ -1,30 +1,35 @@
 "use client";
 
+import "@/i18n/namespaces/wave-link-previews";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
-import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
+import { MainStageArtwork } from "@/components/waves/discovery/MainStageArtwork";
 import ContentDisplay from "@/components/waves/drops/ContentDisplay";
 import {
   buildProcessedContent,
   type ProcessedContent,
 } from "@/components/waves/drops/media-utils";
 import { getRandomColorWithSeed } from "@/helpers/Helpers";
-import { getTimeAgoShortParts } from "@/helpers/timeDisplayHelpers";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
+import { parseSeizeQuoteLink } from "@/helpers/SeizeLinkParser";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { markdownToPlainText } from "@/helpers/waves/waveDescriptionPreview";
 import type { SidebarWave } from "@/types/waves.types";
 import { formatInteger, formatNumber } from "@/i18n/format";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import {
-  ClockIcon,
+  ArrowRightIcon,
+  LinkIcon,
   FireIcon,
+  GifIcon,
   ScaleIcon,
   ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { DiscoverActivityRow, WaveActivityRow } from "./DiscoverActivity";
+import { DISCOVER_CARD_HEIGHT } from "./discoverGridClasses";
 import { getWaveCardTint } from "./getWaveCardTint";
 
 interface ExploreWaveCardProps {
@@ -35,6 +40,7 @@ interface ExploreWaveCardProps {
   readonly horizontalOnMobile?: boolean;
   readonly subtleHover?: boolean;
   readonly artworkOverlay?: boolean;
+  readonly firstRecommendation?: boolean;
 }
 
 interface ExploreWaveMetric {
@@ -49,51 +55,6 @@ interface ExploreWaveMetric {
 const METRIC_CHIP_CLASSES =
   "tw-inline-flex tw-max-w-full tw-cursor-help tw-flex-wrap tw-items-center [overflow-wrap:anywhere]";
 const METRIC_ICON_CLASSES = "tw-size-3 tw-flex-shrink-0";
-
-const getDropsCountMessageKey = (
-  locale: SupportedLocale,
-  count: number,
-  includeAgo: boolean
-):
-  | "waves.explore.card.dropsCount.one"
-  | "waves.explore.card.dropsCount.other"
-  | "waves.explore.card.dropsCountAgo.one"
-  | "waves.explore.card.dropsCountAgo.other" => {
-  const pluralCategory = new Intl.PluralRules(locale).select(count);
-
-  if (includeAgo) {
-    return pluralCategory === "one"
-      ? "waves.explore.card.dropsCountAgo.one"
-      : "waves.explore.card.dropsCountAgo.other";
-  }
-
-  return pluralCategory === "one"
-    ? "waves.explore.card.dropsCount.one"
-    : "waves.explore.card.dropsCount.other";
-};
-
-function formatWaveActivity(
-  locale: SupportedLocale,
-  wave: SidebarWave,
-  timeZone: string | undefined,
-  now: number | undefined
-): string {
-  const timestamp = wave.latestDropTimestamp;
-  if (timestamp === null) return t(locale, "waves.explore.card.noDropsYet");
-
-  const { text: timeAgo, kind } = getTimeAgoShortParts(timestamp, now, false, {
-    locale,
-    timeZone,
-  });
-  return t(
-    locale,
-    getDropsCountMessageKey(locale, wave.totalDropsCount, kind === "duration"),
-    {
-      count: formatInteger(locale, wave.totalDropsCount),
-      timeAgo,
-    }
-  );
-}
 
 const formatScore = (
   locale: SupportedLocale,
@@ -307,15 +268,14 @@ function getWaveCardClassNames(
       cardInteractionClassName:
         "tw-transition-[transform,box-shadow] tw-duration-500 md:motion-safe:desktop-hover:hover:-tw-translate-y-1 desktop-hover:hover:tw-shadow-[0_0_0_1px_rgba(255,255,255,0.16),0_30px_60px_-20px_rgba(0,0,0,0.6)]",
       imageInteractionClassName,
-      cardDirectionClassName:
-        "tw-min-h-72 tw-w-full tw-min-w-0 tw-aspect-square tw-flex-col tw-justify-end md:tw-min-h-0",
+      cardDirectionClassName: `${DISCOVER_CARD_HEIGHT} tw-w-full tw-min-w-0 tw-flex-col tw-justify-end tw-@container/discover-card`,
       cardSurfaceClassName:
         "tw-rounded-xl tw-border-0 tw-bg-iron-950 tw-shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_10px_28px_rgba(0,0,0,0.2)]",
       titleClassName:
         "tw-line-clamp-1 tw-text-[21px] tw-leading-[1.2] tw-tracking-[-0.025em] tw-text-white desktop-hover:group-hover:tw-text-white",
-      imageSizeClassName: "tw-absolute tw-inset-0 tw-h-full tw-w-full",
+      imageSizeClassName: "tw-absolute tw-inset-x-0 tw-top-0 tw-bottom-[111px]",
       contentPaddingClassName:
-        "tw-flex-none tw-px-[22px] tw-pb-5 tw-pt-16 tw-bg-[image:linear-gradient(to_top,rgb(var(--card-tint,19_19_22))_0%,rgb(var(--card-tint,19_19_22))_calc(100%_-_60px),rgb(var(--card-tint,19_19_22)/0.8)_calc(100%_-_34px),transparent_100%)]",
+        "tw-flex-none tw-px-4 @[22rem]/discover-card:tw-px-5 tw-pb-4 tw-pt-20 tw-bg-[image:linear-gradient(to_top,rgb(var(--card-tint,19_19_22))_calc(100%_-_100px),rgb(var(--card-tint,19_19_22)/0.8)_calc(100%_-_64px),transparent_100%)]",
     };
   }
   const cardDirectionClassName = horizontalOnMobile
@@ -337,9 +297,9 @@ function getWaveCardClassNames(
     cardInteractionClassName,
     imageInteractionClassName,
     cardDirectionClassName,
-    cardSurfaceClassName,
+    cardSurfaceClassName: `${cardSurfaceClassName} tw-border tw-shadow-[0_10px_28px_rgba(0,0,0,0.2)]`,
     titleClassName,
-    imageSizeClassName,
+    imageSizeClassName: `${imageSizeClassName} tw-relative`,
     contentPaddingClassName,
   };
 }
@@ -349,15 +309,12 @@ export function useExploreWaveDetails(
   {
     isApp = false,
     fullRep = false,
-    activityNow,
   }: {
     readonly isApp?: boolean;
     readonly fullRep?: boolean;
-    readonly activityNow?: number | undefined;
   } = {}
 ) {
   const locale = useBrowserLocale();
-  const { timeZone } = useDisplayTimeZone();
   const waveHref = getWaveRoute({
     waveId: wave.id,
     isDirectMessage: wave.isDirectMessage,
@@ -372,7 +329,6 @@ export function useExploreWaveDetails(
       }
     : undefined;
 
-  const activity = formatWaveActivity(locale, wave, timeZone, activityNow);
   const metrics = getExploreWaveMetrics(locale, wave, fullRep);
   const scoreSummaryLabel = getMetricsSummaryLabel(metrics);
   const cardAriaLabel =
@@ -388,37 +344,32 @@ export function useExploreWaveDetails(
   return {
     waveHref,
     imageAreaStyle,
-    hasDrops: wave.latestDropTimestamp !== null,
-    activity,
     metrics,
     cardAriaLabel,
   };
 }
 
-export function ExploreWaveCard({
-  wave,
-  headingDetails,
-  isApp = false,
-  compact = false,
-  horizontalOnMobile = false,
-  subtleHover = false,
-  artworkOverlay = false,
-}: ExploreWaveCardProps) {
-  const locale = useBrowserLocale();
-  const showArtworkOverlay = artworkOverlay && !compact;
+function WaveCardCover({
+  src,
+  alt,
+  imageInteractionClassName,
+  horizontalOnMobile,
+  showArtworkOverlay,
+  detailsRef,
+}: {
+  readonly src: string;
+  readonly alt: string;
+  readonly imageInteractionClassName: string;
+  readonly horizontalOnMobile: boolean;
+  readonly showArtworkOverlay: boolean;
+  readonly detailsRef: RefObject<HTMLDivElement | null>;
+}) {
   const imageRef = useRef<HTMLImageElement>(null);
-  const detailsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const image = imageRef.current;
     const details = detailsRef.current;
-    if (
-      (!horizontalOnMobile && !showArtworkOverlay) ||
-      compact ||
-      !wave.picture ||
-      !image ||
-      !details
-    )
+    if ((!horizontalOnMobile && !showArtworkOverlay) || !image || !details)
       return;
 
     const desktop = window.matchMedia("(min-width: 768px)");
@@ -440,7 +391,37 @@ export function ExploreWaveCard({
       desktop.removeEventListener("change", updateTint);
       details.style.removeProperty("--card-tint");
     };
-  }, [horizontalOnMobile, showArtworkOverlay, compact, wave.picture]);
+  }, [detailsRef, horizontalOnMobile, showArtworkOverlay, src]);
+
+  return (
+    <Image
+      ref={imageRef}
+      src={src}
+      alt={alt}
+      fill
+      sizes={
+        horizontalOnMobile
+          ? "(max-width: 639px) 33vw, (max-width: 767px) 17vw, (max-width: 1023px) 50vw, 33vw"
+          : "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+      }
+      className={`tw-object-cover ${imageInteractionClassName}`}
+    />
+  );
+}
+
+export function ExploreWaveCard({
+  wave,
+  headingDetails,
+  isApp = false,
+  compact = false,
+  horizontalOnMobile = false,
+  subtleHover = false,
+  artworkOverlay = false,
+  firstRecommendation = false,
+}: ExploreWaveCardProps) {
+  const locale = useBrowserLocale();
+  const showArtworkOverlay = artworkOverlay && !compact;
+  const detailsRef = useRef<HTMLDivElement>(null);
 
   const {
     cardInteractionClassName,
@@ -456,37 +437,48 @@ export function ExploreWaveCard({
     showArtworkOverlay,
     compact
   );
-  const {
-    waveHref,
-    imageAreaStyle,
-    hasDrops,
-    activity,
-    metrics,
-    cardAriaLabel,
-  } = useExploreWaveDetails(wave, { isApp });
-  const activityClassName = showArtworkOverlay
-    ? "tw-mt-1.5 tw-font-medium tw-text-iron-400"
-    : "tw-mt-2.5 tw-text-iron-500";
-  const activityRow = !compact && (
+  const { waveHref, imageAreaStyle, metrics, cardAriaLabel } =
+    useExploreWaveDetails(wave, { isApp, fullRep: showArtworkOverlay });
+  const activityRow = !compact && !showArtworkOverlay && (
+    <WaveActivityRow wave={wave} horizontalOnMobile={horizontalOnMobile} />
+  );
+  const cover = !compact && wave.picture && (
+    <WaveCardCover
+      src={getScaledImageUri(wave.picture, ImageScale.AUTOx450)}
+      alt={t(locale, "waves.explore.card.coverAlt", { waveName: wave.name })}
+      imageInteractionClassName={imageInteractionClassName}
+      horizontalOnMobile={horizontalOnMobile}
+      showArtworkOverlay={showArtworkOverlay}
+      detailsRef={detailsRef}
+    />
+  );
+  const artwork = !compact && (
     <div
-      className={`${horizontalOnMobile ? "tw-mt-1 tw-font-medium tw-text-iron-500 md:tw-mt-1.5 md:tw-text-iron-400" : activityClassName} tw-flex tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1 tw-text-xs`}
+      className={`${imageSizeClassName} tw-flex-shrink-0 tw-overflow-hidden tw-bg-iron-900`}
+      style={imageAreaStyle}
     >
-      {!horizontalOnMobile && hasDrops && (
-        <ClockIcon
-          aria-hidden="true"
-          className="tw-size-3 tw-flex-shrink-0"
-          strokeWidth={1.75}
-        />
+      {firstRecommendation && showArtworkOverlay ? (
+        <MainStageArtwork wave={wave} fallback={cover} cacheOnly />
+      ) : (
+        cover
       )}
-      <span className="[overflow-wrap:anywhere]">{activity}</span>
+      <div
+        aria-hidden="true"
+        className={`${horizontalOnMobile || showArtworkOverlay ? "tw-hidden" : ""} tw-pointer-events-none tw-absolute tw-inset-x-0 tw-bottom-0 tw-h-2/3 tw-bg-gradient-to-t tw-from-iron-950 tw-via-iron-950/50 tw-to-transparent`}
+      />
     </div>
   );
-  return (
+  const cardClassName = `${cardDirectionClassName} ${cardSurfaceClassName} ${cardInteractionClassName} tw-group tw-relative tw-flex tw-h-full tw-overflow-hidden tw-border-solid tw-text-left tw-no-underline tw-ease-out focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 motion-reduce:tw-transform-none motion-reduce:tw-transition-none`;
+  const link = (
     <Link
       data-home-action="Open wave"
       href={waveHref}
       prefetch={false}
-      className={`${cardDirectionClassName} ${cardSurfaceClassName} ${cardInteractionClassName} ${!compact && !showArtworkOverlay ? "tw-border tw-shadow-[0_10px_28px_rgba(0,0,0,0.2)]" : ""} tw-group tw-relative tw-flex tw-h-full tw-overflow-hidden tw-border-solid tw-text-left tw-no-underline tw-ease-out focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 motion-reduce:tw-transform-none motion-reduce:tw-transition-none`}
+      className={
+        showArtworkOverlay
+          ? "tw-relative tw-flex tw-flex-1 tw-flex-col tw-justify-end tw-rounded-xl tw-text-left tw-no-underline focus-visible:tw-outline-none focus-visible:after:tw-absolute focus-visible:after:tw-inset-0 focus-visible:after:tw-z-20 focus-visible:after:tw-rounded-xl focus-visible:after:tw-ring-2 focus-visible:after:tw-ring-inset focus-visible:after:tw-ring-primary-400"
+          : cardClassName
+      }
       aria-label={cardAriaLabel}
     >
       {compact && (
@@ -511,33 +503,7 @@ export function ExploreWaveCard({
           />
         </div>
       )}
-      {!compact && (
-        <div
-          className={`${imageSizeClassName} ${showArtworkOverlay ? "" : "tw-relative"} tw-flex-shrink-0 tw-overflow-hidden tw-bg-iron-900`}
-          style={imageAreaStyle}
-        >
-          {wave.picture && (
-            <Image
-              ref={imageRef}
-              src={getScaledImageUri(wave.picture, ImageScale.AUTOx450)}
-              alt={t(locale, "waves.explore.card.coverAlt", {
-                waveName: wave.name,
-              })}
-              fill
-              sizes={
-                horizontalOnMobile
-                  ? "(max-width: 639px) 33vw, (max-width: 767px) 17vw, (max-width: 1023px) 50vw, 33vw"
-                  : "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
-              }
-              className={`tw-object-cover ${imageInteractionClassName}`}
-            />
-          )}
-          <div
-            aria-hidden="true"
-            className={`${horizontalOnMobile || showArtworkOverlay ? "tw-hidden" : ""} tw-pointer-events-none tw-absolute tw-inset-x-0 tw-bottom-0 tw-h-2/3 tw-bg-gradient-to-t tw-from-iron-950 tw-via-iron-950/50 tw-to-transparent`}
-          />
-        </div>
-      )}
+      {!showArtworkOverlay && artwork}
 
       <div
         ref={detailsRef}
@@ -553,7 +519,11 @@ export function ExploreWaveCard({
           </span>
         </div>
 
-        {(horizontalOnMobile || showArtworkOverlay) && activityRow}
+        {showArtworkOverlay ? (
+          <DiscoverActivityRow wave={wave} />
+        ) : (
+          horizontalOnMobile && activityRow
+        )}
 
         {headingDetails}
 
@@ -582,11 +552,20 @@ export function ExploreWaveCard({
           compact={compact}
           horizontalOnMobile={horizontalOnMobile}
           artworkOverlay={showArtworkOverlay}
+          discoverGrid={showArtworkOverlay}
         />
 
         {!horizontalOnMobile && !showArtworkOverlay && activityRow}
       </div>
     </Link>
+  );
+  if (!showArtworkOverlay) return link;
+  // The artwork credit opens a dialog and must stay outside the Wave link.
+  return (
+    <div className={cardClassName}>
+      {artwork}
+      {link}
+    </div>
   );
 }
 
@@ -595,7 +574,9 @@ export function ExploreWaveCompactMetrics({
   compact,
   horizontalOnMobile,
   artworkOverlay,
+  discoverGrid = false,
 }: {
+  readonly discoverGrid?: boolean;
   readonly metrics: readonly ExploreWaveMetric[];
   readonly compact: boolean;
   readonly horizontalOnMobile: boolean;
@@ -603,16 +584,23 @@ export function ExploreWaveCompactMetrics({
 }) {
   let defaultSpacingClassName = compact ? "tw-mt-2.5" : "tw-mt-3";
   if (artworkOverlay) defaultSpacingClassName = "tw-mt-0";
-  const metricIconClassName = artworkOverlay ? "tw-opacity-70" : "";
+  let metricIconClassName = artworkOverlay ? "tw-opacity-70" : "";
   const metricValueWeightClassName = compact
     ? "tw-font-medium"
     : "tw-font-semibold tw-tabular-nums";
-  const metricsLayoutClassName = compact
+  let metricsLayoutClassName = compact
     ? "tw-gap-x-[9px] tw-gap-y-1.5 tw-text-xs tw-leading-4"
     : "tw-min-h-5 tw-gap-x-3 tw-gap-y-1.5";
-  const metricValueClassName = artworkOverlay
+  let metricValueClassName = artworkOverlay
     ? "tw-text-white/70"
     : "tw-text-iron-200";
+  if (discoverGrid) {
+    metricValueClassName = "tw-text-iron-100/90";
+    metricIconClassName =
+      "tw-opacity-85 @[22rem]/discover-card:[&>svg]:tw-size-3.5";
+    metricsLayoutClassName =
+      "tw-min-h-5 tw-gap-x-2 tw-gap-y-1.5 @[22rem]/discover-card:tw-gap-x-4";
+  }
   const spacingClassName = horizontalOnMobile
     ? "tw-mt-auto tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-2.5 md:tw-mt-0 md:tw-border-t-0 md:tw-pt-0"
     : defaultSpacingClassName;
@@ -646,8 +634,73 @@ export function ExploreWaveCompactMetrics({
           </span>
         </span>
       ))}
+      {discoverGrid && (
+        <ArrowRightIcon
+          aria-hidden="true"
+          className="tw-ml-auto tw-hidden tw-size-5 tw-shrink-0 tw-text-iron-100 tw-opacity-0 tw-transition-opacity group-focus-within:tw-opacity-100 @[22rem]/discover-card:tw-block desktop-hover:group-hover:tw-opacity-100 touch-only:tw-opacity-100 motion-reduce:tw-transition-none"
+        />
+      )}
     </span>
   );
+}
+
+// Only shorten standalone links. Keep normal prose, markdown and attachments intact.
+function getDiscoverLinkPreview(
+  content: ProcessedContent,
+  locale: SupportedLocale
+) {
+  const [segment] = content.segments;
+  if (
+    content.apiMedia.length ||
+    content.segments.length !== 1 ||
+    segment?.type !== "text"
+  )
+    return null;
+  const href = segment.content;
+  if (!/^https?:\/\/[^\s]+$/i.test(href)) return null;
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return null;
+  }
+  if (url.hostname === "6529.io") {
+    const number = parseSeizeQuoteLink(url.pathname + url.search)?.serialNo;
+    if (number)
+      return {
+        href,
+        icon: LinkIcon,
+        label: tRich<ReactNode>(locale, "waves.explore.card.linkPreview.drop", {
+          host: (
+            <bdi key="host" dir="ltr">
+              {url.hostname}
+            </bdi>
+          ),
+          dropTitle: (
+            <bdi key="drop">
+              {t(locale, "waves.publicDrop.title", { number })}
+            </bdi>
+          ),
+        }),
+      };
+  }
+  if (
+    /^media\d*\.giphy\.com$/.test(url.hostname) &&
+    url.pathname.endsWith(".gif")
+  ) {
+    return {
+      href,
+      icon: GifIcon,
+      label: tRich<ReactNode>(locale, "waves.explore.card.linkPreview.gif", {
+        host: (
+          <bdi key="host" dir="ltr">
+            {url.hostname}
+          </bdi>
+        ),
+      }),
+    };
+  }
+  return null;
 }
 
 function MessagePreviewContent({
@@ -659,12 +712,13 @@ function MessagePreviewContent({
   readonly compact: boolean;
   readonly artworkOverlay: boolean;
 }) {
+  const locale = useBrowserLocale();
   const compactPreviewClassName = "tw-mt-2 tw-h-[18px]";
   const previewClassName = artworkOverlay
-    ? "tw-mb-4 tw-mt-3 tw-min-h-9"
+    ? "tw-mb-3 tw-mt-[9px] tw-min-h-9 [&>span]:tw-self-start"
     : "tw-mt-1.5 tw-min-h-9";
   let previewTextClassName = "tw-text-iron-500";
-  if (artworkOverlay) previewTextClassName = "tw-text-white/55";
+  if (artworkOverlay) previewTextClassName = "tw-text-iron-300/80";
   if (compact) previewTextClassName = "tw-text-iron-400";
   const emptyPreviewClassName = artworkOverlay
     ? previewClassName
@@ -678,6 +732,22 @@ function MessagePreviewContent({
     );
   }
 
+  const preview = artworkOverlay
+    ? getDiscoverLinkPreview(previewContent, locale)
+    : null;
+  if (preview !== null) {
+    return (
+      <div className={previewClassName} title={preview.href}>
+        <span className="tw-flex tw-items-center tw-gap-1.5 tw-text-[13px] tw-leading-[18px] tw-text-iron-300/80">
+          <preview.icon
+            className="tw-size-3.5 tw-shrink-0"
+            aria-hidden="true"
+          />
+          <span className="tw-truncate">{preview.label}</span>
+        </span>
+      </div>
+    );
+  }
   return (
     <ContentDisplay
       content={previewContent}
