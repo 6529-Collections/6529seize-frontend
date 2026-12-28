@@ -1099,8 +1099,19 @@ test("Active Votes shows the open wave count and every metric at responsive widt
     await expectNoHorizontalOverflow(page);
     await expect(countHeading).toBeVisible();
     await expect(countHeading.getByRole("button")).not.toBeAttached();
-    if (width < 640) await expect(subtitle).not.toBeVisible();
-    else await expect(subtitle).toBeVisible();
+    await expect(subtitle).toBeVisible();
+    await expect
+      .poll(async () => {
+        const note = await subtitle.boundingBox();
+        const card = await (
+          width < 640 ? cards.last() : cards.first()
+        ).boundingBox();
+        if (!note || !card) return false;
+        return width < 640
+          ? note.y >= card.y + card.height
+          : note.y + note.height <= card.y;
+      })
+      .toBe(true);
     const thumbnailWidth = width === 320 ? "50px" : "62px";
     await expect(firstCover).toHaveCSS(
       "width",

@@ -10,27 +10,31 @@ import { MobileVoteList } from "./MobileVoteList";
 
 export function ActiveWaveVotes({
   phone = false,
+  hydrating = false,
 }: {
   readonly phone?: boolean;
+  readonly hydrating?: boolean;
 }) {
   const locale = useBrowserLocale();
   const votes = useActiveWaveVotes();
-  const entries = votes.data?.pages.flatMap((page) => page.data) ?? [];
-  const count = votes.data?.pages[0]?.count;
+  const loading = hydrating || votes.isPending;
+  const pages = loading ? undefined : votes.data?.pages;
+  const entries = pages?.flatMap((page) => page.data) ?? [];
+  const count = pages?.[0]?.count;
   return (
     <section
-      className="tw-px-4 tw-pb-6 tw-pt-[3px] sm:tw-pt-4 md:tw-px-6 lg:tw-px-8"
+      className="tw-px-4 tw-pb-6 tw-pt-[3px] max-sm:tw-flex max-sm:tw-flex-col sm:tw-pt-4 md:tw-px-6 lg:tw-px-8"
       aria-label={t(locale, "waves.discovery.activeVotes")}
-      aria-busy={votes.isPending}
+      aria-busy={loading}
     >
-      {votes.isPending && (
+      {loading && (
         <output className="tw-sr-only">
           {t(locale, "waves.discovery.loading")}
         </output>
       )}
-      <ActiveVotesHeader loading={votes.isPending} count={count} />
-      {votes.isPending && <ActiveVotesSkeleton />}
-      {votes.isError && (
+      <ActiveVotesHeader loading={loading} count={count} />
+      {loading && <ActiveVotesSkeleton />}
+      {!loading && votes.isError && (
         <p role="alert" className="tw-text-iron-400">
           {t(locale, "waves.discovery.error")}{" "}
           <button
@@ -42,7 +46,7 @@ export function ActiveWaveVotes({
           </button>
         </p>
       )}
-      {!votes.isPending && !votes.isError && count === 0 && (
+      {!loading && !votes.isError && count === 0 && (
         <output className="tw-block tw-italic tw-text-iron-400">
           {t(locale, "waves.discovery.emptyVotes")}
         </output>
@@ -55,7 +59,7 @@ export function ActiveWaveVotes({
           ))}
         </div>
       )}
-      {votes.hasNextPage && (
+      {!loading && votes.hasNextPage && (
         <button
           type="button"
           disabled={votes.isFetchingNextPage}

@@ -1,4 +1,6 @@
 {
+  "waves.explore.card.linkPreview.drop": "{host} · {dropTitle}",
+  "waves.explore.card.linkPreview.gif": "GIF · {host}",
   "waves.linkPreview.artBlocks.closeLiveRenderLabel": "Close live render",
   "waves.linkPreview.artBlocks.features": "Features",
   "waves.linkPreview.artBlocks.liveRender": "Live render",

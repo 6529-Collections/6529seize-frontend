@@ -225,10 +225,16 @@ export function DiscoverWaveExplorer() {
   // Only recommendation controls need the viewport before they can mount.
   const hydrated = useHasHydrated();
   if (!hydrated && !isActiveVotesView(params)) return <DiscoverFallback />;
-  return <DiscoverViews params={params} />;
+  return <DiscoverViews params={params} hydrated={hydrated} />;
 }
 
-function DiscoverViews({ params }: { readonly params: DiscoverySearchParams }) {
+function DiscoverViews({
+  params,
+  hydrated,
+}: {
+  readonly params: DiscoverySearchParams;
+  readonly hydrated: boolean;
+}) {
   const locale = useBrowserLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -304,7 +310,11 @@ function DiscoverViews({ params }: { readonly params: DiscoverySearchParams }) {
           hidden={active !== (view === ACTIVE_VOTES_VIEW)}
         >
           {active === (view === ACTIVE_VOTES_VIEW) &&
-            (active ? <ActiveWaveVotes phone={phone} /> : results)}
+            (active ? (
+              <ActiveWaveVotes phone={phone} hydrating={!hydrated} />
+            ) : (
+              results
+            ))}
         </div>
       ))}
     </>

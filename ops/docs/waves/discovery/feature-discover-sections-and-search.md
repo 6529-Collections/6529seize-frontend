@@ -1,10 +1,9 @@
-# Wave Discovery
-
-## Overview
+# Wave discovery
 
 `/discover` shows `Worth Checking Out` first and `Active Votes` second.
 The names and positions of both tabs stay the same when you switch views.
-You can browse both tabs without a wallet. Wave visibility rules apply.
+You can browse public Waves on both tabs without a wallet. To see a restricted
+Wave, sign in with a profile that has access.
 
 ## Active Votes
 
@@ -12,14 +11,14 @@ Open `/discover?view=active-votes`, or select `View all` in the Active Votes
 sidebar heading. The heading counts the waves open for voting that you can
 view. Select a wave to check your eligibility and vote.
 
-Below 640px, each row shows the wave cover, name, voting status and one line
-of its description.
-Each card shows Score, Hot and the full REP total below the description when
-those values are available.
+Below 640px, each row shows the Wave cover, name, voting status and one line
+of its description. Score, Hot and the full REP total appear below the
+description when available. The voting eligibility note follows the list.
 
-At 640px and above, each card shows the cover along the left edge, a single-line
-title and a one-line description. Score, Hot and REP stay visible below the
-description and wrap as needed. The card border brightens on hover.
+At 640px and above, the eligibility note appears under the heading.
+Each card shows the cover on the left, a single-line title and one line of
+description. Score, Hot and REP wrap below the description as needed.
+The card border brightens on hover.
 
 Approval waves show the number of submissions open for voting. A muted zero
 means there are no open submissions. Other waves show the earlier of the next
@@ -31,25 +30,25 @@ waves with active leaderboard entries appear above waves with zero. Within
 each group, the waves with the highest total Wave REP appear first.
 Use `Load more` to browse additional results.
 
-The list includes waves with ongoing TDH votes and card-set TDH votes, whether
-or not you have joined or pinned the wave. Older `TDH + xTDH` waves are
-included; they count TDH alone since xTDH was retired. Upcoming, ended, completed and unresolved-result waves are
-excluded. DMs, subwaves of DMs and inaccessible waves are excluded, even when
-you can read the DM parent. Visibility does not guarantee
-that your profile meets a wave's voting rules.
+The list includes ongoing TDH and card-set TDH votes, even in Waves you have
+not joined or pinned. Waves labeled `TDH + xTDH` count TDH alone. You won’t
+see votes before they start or after they close, direct messages or
+their subwaves. Each Wave sets its own voting requirements.
 
-Loading placeholders match the rows or cards. No-active-votes and request-failure
-states are explicit. Select
-`Try again` after a request failure. The count and list refresh periodically.
+The list and count refresh every minute while the view is active.
+If there are no results, you’ll see `No active TDH votes right now.`
+If the request fails, select `Try again`.
 
 ## Worth Checking Out
 
-Open `/discover?view=recommendations&sort=QUALITY` from the sidebar's
-`View all` link in the Worth Checking Out sidebar heading. Switching views preserves the
-sort and score filter in the URL. Recommendations focus on waves outside the viewer's followed set.
-Signed-out visitors see the heading `Active discussions`, without following
-language. Signed-in personal views say `Active discussions you are not yet
-following`. The Newest sort uses `Newest waves` for everyone.
+Select `View all` beside `Worth Checking Out` in the sidebar to open
+`/discover?view=recommendations&sort=QUALITY`. The
+[Wave cards](feature-discover-cards.md) show recent activity and scores.
+
+Signed-out visitors see `Active discussions`. When you use your own profile,
+the list excludes Waves you follow and the heading reads
+`Active discussions you are not yet following`. Choose `Newest` to see
+`Newest waves` in either view.
 
 Use Balanced, Quality, Hot, REP, Newest, or Latest Posts to choose the order.
 On compact layouts, select the current sort button to open all six choices in a
@@ -76,25 +75,21 @@ The score page keeps the originating Discover view, including its sort and
 threshold. In the app, use Back in the header to return to that view. The page's
 `Back to previous page` link provides the same return path on the web.
 
-Selecting a wave opens its thread. Existing auth and access rules still apply
-when interacting there.
+Select a Wave to open its thread. To post or vote, sign in and check the
+[participation rules](../flow-wave-participation.md) for that Wave.
 
-## Navigation and Search
+## Navigation and search
 
-The `Discovery` destination remains available in web navigation, app drawer,
-mobile navigation and header search Pages results. The Profile Waves Feed content header has a labeled `Discover Waves` link
-with a compass, aligned right on desktop and below the description on smaller
-screens. The sidebar uses each section’s `View all` link.
+Open `Discovery` from the web navigation, the app drawer, the bottom
+navigation or the `Pages` results in the header search. In the profile’s
+Waves feed, look for `Discover Waves` beside the heading on desktop or
+below the description on smaller screens.
 
-In the native app, opening `Discover Waves` from Profile Waves Feed shows a
-header `Back` button that returns to the feed at its saved reading position.
-Switching Discover tabs, sort, or score filters keeps this return path. Opening
-Discovery directly or from main navigation keeps its usual menu control.
+In the app, if you open `Discover Waves` from a profile’s Waves feed,
+`Back` returns you to your reading position in the feed. You can change
+tabs, sort or filters before going back. If you enter from the main
+navigation or a direct link, the header shows the menu button.
 
-The sidebar's `Find a wave…` searches accessible waves across collections;
-there is no new relevance algorithm or route-local search on `/discover`.
-
-## Related Pages
-
-- [Wave List Navigation](../sidebars/feature-wave-list-navigation.md)
-- [Discover Cards](feature-discover-cards.md)
+To search across collections, use `Find a wave…` in the
+[sidebar](../sidebars/feature-wave-list-navigation.md). Search results
+include only Waves you can access.

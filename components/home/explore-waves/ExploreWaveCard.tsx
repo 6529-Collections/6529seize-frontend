@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-link-previews";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { MainStageArtwork } from "@/components/waves/discovery/MainStageArtwork";
@@ -15,10 +16,9 @@ import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { markdownToPlainText } from "@/helpers/waves/waveDescriptionPreview";
 import type { SidebarWave } from "@/types/waves.types";
 import { formatInteger, formatNumber } from "@/i18n/format";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import {
   ArrowRightIcon,
-  ClockIcon,
   LinkIcon,
   FireIcon,
   GifIcon,
@@ -27,8 +27,8 @@ import {
 } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, type ReactNode } from "react";
-import { DiscoverActivityRow, WaveActivityLabel } from "./DiscoverActivity";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { DiscoverActivityRow, WaveActivityRow } from "./DiscoverActivity";
 import { DISCOVER_CARD_HEIGHT } from "./discoverGridClasses";
 import { getWaveCardTint } from "./getWaveCardTint";
 
@@ -297,9 +297,9 @@ function getWaveCardClassNames(
     cardInteractionClassName,
     imageInteractionClassName,
     cardDirectionClassName,
-    cardSurfaceClassName,
+    cardSurfaceClassName: `${cardSurfaceClassName} tw-border tw-shadow-[0_10px_28px_rgba(0,0,0,0.2)]`,
     titleClassName,
-    imageSizeClassName,
+    imageSizeClassName: `${imageSizeClassName} tw-relative`,
     contentPaddingClassName,
   };
 }
@@ -349,31 +349,27 @@ export function useExploreWaveDetails(
   };
 }
 
-export function ExploreWaveCard({
-  wave,
-  headingDetails,
-  isApp = false,
-  compact = false,
-  horizontalOnMobile = false,
-  subtleHover = false,
-  artworkOverlay = false,
-  firstRecommendation = false,
-}: ExploreWaveCardProps) {
-  const locale = useBrowserLocale();
-  const showArtworkOverlay = artworkOverlay && !compact;
+function WaveCardCover({
+  src,
+  alt,
+  imageInteractionClassName,
+  horizontalOnMobile,
+  showArtworkOverlay,
+  detailsRef,
+}: {
+  readonly src: string;
+  readonly alt: string;
+  readonly imageInteractionClassName: string;
+  readonly horizontalOnMobile: boolean;
+  readonly showArtworkOverlay: boolean;
+  readonly detailsRef: RefObject<HTMLDivElement | null>;
+}) {
   const imageRef = useRef<HTMLImageElement>(null);
-  const detailsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const image = imageRef.current;
     const details = detailsRef.current;
-    if (
-      (!horizontalOnMobile && !showArtworkOverlay) ||
-      compact ||
-      !wave.picture ||
-      !image ||
-      !details
-    )
+    if ((!horizontalOnMobile && !showArtworkOverlay) || !image || !details)
       return;
 
     const desktop = window.matchMedia("(min-width: 768px)");
@@ -395,7 +391,37 @@ export function ExploreWaveCard({
       desktop.removeEventListener("change", updateTint);
       details.style.removeProperty("--card-tint");
     };
-  }, [horizontalOnMobile, showArtworkOverlay, compact, wave.picture]);
+  }, [detailsRef, horizontalOnMobile, showArtworkOverlay, src]);
+
+  return (
+    <Image
+      ref={imageRef}
+      src={src}
+      alt={alt}
+      fill
+      sizes={
+        horizontalOnMobile
+          ? "(max-width: 639px) 33vw, (max-width: 767px) 17vw, (max-width: 1023px) 50vw, 33vw"
+          : "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+      }
+      className={`tw-object-cover ${imageInteractionClassName}`}
+    />
+  );
+}
+
+export function ExploreWaveCard({
+  wave,
+  headingDetails,
+  isApp = false,
+  compact = false,
+  horizontalOnMobile = false,
+  subtleHover = false,
+  artworkOverlay = false,
+  firstRecommendation = false,
+}: ExploreWaveCardProps) {
+  const locale = useBrowserLocale();
+  const showArtworkOverlay = artworkOverlay && !compact;
+  const detailsRef = useRef<HTMLDivElement>(null);
 
   const {
     cardInteractionClassName,
@@ -414,38 +440,21 @@ export function ExploreWaveCard({
   const { waveHref, imageAreaStyle, metrics, cardAriaLabel } =
     useExploreWaveDetails(wave, { isApp, fullRep: showArtworkOverlay });
   const activityRow = !compact && !showArtworkOverlay && (
-    <div
-      className={`${horizontalOnMobile ? "tw-mt-1 tw-font-medium tw-text-iron-500 md:tw-mt-1.5 md:tw-text-iron-400" : "tw-mt-2.5 tw-text-iron-500"} tw-flex tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1 tw-text-xs`}
-    >
-      {!horizontalOnMobile && wave.latestDropTimestamp !== null && (
-        <ClockIcon
-          aria-hidden="true"
-          className="tw-size-3 tw-flex-shrink-0"
-          strokeWidth={1.75}
-        />
-      )}
-      <WaveActivityLabel wave={wave} />
-    </div>
+    <WaveActivityRow wave={wave} horizontalOnMobile={horizontalOnMobile} />
   );
   const cover = !compact && wave.picture && (
-    <Image
-      ref={imageRef}
+    <WaveCardCover
       src={getScaledImageUri(wave.picture, ImageScale.AUTOx450)}
-      alt={t(locale, "waves.explore.card.coverAlt", {
-        waveName: wave.name,
-      })}
-      fill
-      sizes={
-        horizontalOnMobile
-          ? "(max-width: 639px) 33vw, (max-width: 767px) 17vw, (max-width: 1023px) 50vw, 33vw"
-          : "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
-      }
-      className={`tw-object-cover ${imageInteractionClassName}`}
+      alt={t(locale, "waves.explore.card.coverAlt", { waveName: wave.name })}
+      imageInteractionClassName={imageInteractionClassName}
+      horizontalOnMobile={horizontalOnMobile}
+      showArtworkOverlay={showArtworkOverlay}
+      detailsRef={detailsRef}
     />
   );
   const artwork = !compact && (
     <div
-      className={`${imageSizeClassName} ${showArtworkOverlay ? "" : "tw-relative"} tw-flex-shrink-0 tw-overflow-hidden tw-bg-iron-900`}
+      className={`${imageSizeClassName} tw-flex-shrink-0 tw-overflow-hidden tw-bg-iron-900`}
       style={imageAreaStyle}
     >
       {firstRecommendation && showArtworkOverlay ? (
@@ -459,7 +468,7 @@ export function ExploreWaveCard({
       />
     </div>
   );
-  const cardClassName = `${cardDirectionClassName} ${cardSurfaceClassName} ${cardInteractionClassName} ${!compact && !showArtworkOverlay ? "tw-border tw-shadow-[0_10px_28px_rgba(0,0,0,0.2)]" : ""} tw-group tw-relative tw-flex tw-h-full tw-overflow-hidden tw-border-solid tw-text-left tw-no-underline tw-ease-out focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 motion-reduce:tw-transform-none motion-reduce:tw-transition-none`;
+  const cardClassName = `${cardDirectionClassName} ${cardSurfaceClassName} ${cardInteractionClassName} tw-group tw-relative tw-flex tw-h-full tw-overflow-hidden tw-border-solid tw-text-left tw-no-underline tw-ease-out focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 motion-reduce:tw-transform-none motion-reduce:tw-transition-none`;
   const link = (
     <Link
       data-home-action="Open wave"
@@ -648,22 +657,48 @@ function getDiscoverLinkPreview(
   )
     return null;
   const href = segment.content;
-  if (!/^https?:\/\/[^\s]+$/i.test(href) || !URL.canParse(href)) return null;
-  const url = new URL(href);
+  if (!/^https?:\/\/[^\s]+$/i.test(href)) return null;
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return null;
+  }
   if (url.hostname === "6529.io") {
     const number = parseSeizeQuoteLink(url.pathname + url.search)?.serialNo;
     if (number)
       return {
         href,
         icon: LinkIcon,
-        label: `${url.hostname} · ${t(locale, "waves.publicDrop.title", { number })}`,
+        label: tRich<ReactNode>(locale, "waves.explore.card.linkPreview.drop", {
+          host: (
+            <bdi key="host" dir="ltr">
+              {url.hostname}
+            </bdi>
+          ),
+          dropTitle: (
+            <bdi key="drop">
+              {t(locale, "waves.publicDrop.title", { number })}
+            </bdi>
+          ),
+        }),
       };
   }
   if (
     /^media\d*\.giphy\.com$/.test(url.hostname) &&
     url.pathname.endsWith(".gif")
   ) {
-    return { href, icon: GifIcon, label: `GIF · ${url.hostname}` };
+    return {
+      href,
+      icon: GifIcon,
+      label: tRich<ReactNode>(locale, "waves.explore.card.linkPreview.gif", {
+        host: (
+          <bdi key="host" dir="ltr">
+            {url.hostname}
+          </bdi>
+        ),
+      }),
+    };
   }
   return null;
 }

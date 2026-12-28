@@ -10,9 +10,10 @@ import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { getWaveCardTint } from "@/components/home/explore-waves/getWaveCardTint";
 
 jest.mock("@/components/home/explore-waves/getWaveCardTint");
+let mockSettingsLoaded = true;
 jest.mock("@/contexts/SeizeSettingsContext", () => ({
   useSeizeSettings: () => ({
-    isLoaded: true,
+    isLoaded: mockSettingsLoaded,
     seizeSettings: { memes_wave_id: "main" },
   }),
 }));
@@ -57,6 +58,7 @@ jest.mock("@/helpers/Helpers", () => ({
 
 describe("ExploreWaveCard", () => {
   beforeEach(() => {
+    mockSettingsLoaded = true;
     jest.clearAllMocks();
     mockContentDisplay.mockClear();
     jest.useFakeTimers({ now: 122_000 });
@@ -103,9 +105,20 @@ describe("ExploreWaveCard", () => {
       const wave = createWave({ descriptionDrop: { contents, media: [] } });
       render(<ExploreWaveCard wave={wave} artworkOverlay />);
       expect(screen.getByTitle(contents)).toHaveTextContent(label);
+      expect(
+        screen.getByTitle(contents).querySelector('bdi[dir="ltr"]')
+      ).toHaveTextContent(new URL(contents).hostname);
       expect(screen.getByRole("link")).toHaveAttribute("href", "/waves/wave-1");
     }
   );
+
+  it("keeps malformed standalone URLs as plain previews", () => {
+    const contents = "https://[broken";
+    const wave = createWave({ descriptionDrop: { contents, media: [] } });
+    render(<ExploreWaveCard wave={wave} artworkOverlay />);
+    expect(screen.getByTestId("content-display")).toBeInTheDocument();
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/waves/wave-1");
+  });
 
   it("localizes activity and Drop counts while preserving the Wave name and destination", async () => {
     const locale = "de-DE";
@@ -247,6 +260,29 @@ describe("ExploreWaveCard", () => {
       changeBreakpoint
     );
     unmount();
+    mediaSpy.mockRestore();
+  });
+
+  it("tints the first recommendation when its cover mounts after settings load", () => {
+    const mediaSpy = jest.spyOn(window, "matchMedia").mockReturnValue({
+      matches: true,
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+    } as unknown as MediaQueryList);
+    jest.mocked(getWaveCardTint).mockReturnValue("20 30 40");
+    const wave = createWave({ picture: "https://example.com/cover.png" });
+    mockSettingsLoaded = false;
+    const { rerender } = render(
+      <ExploreWaveCard wave={wave} artworkOverlay firstRecommendation />
+    );
+    expect(getWaveCardTint).not.toHaveBeenCalled();
+    mockSettingsLoaded = true;
+    rerender(
+      <ExploreWaveCard wave={wave} artworkOverlay firstRecommendation />
+    );
+    const details = screen.getByRole("link").lastElementChild as HTMLElement;
+    expect(details.style.getPropertyValue("--card-tint")).toBe("20 30 40");
+    expect(getWaveCardTint).toHaveBeenCalledTimes(1);
     mediaSpy.mockRestore();
   });
 

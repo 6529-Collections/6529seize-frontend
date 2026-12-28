@@ -140,6 +140,19 @@ it("shows the mobile count as a plain heading after loading", () => {
   );
 });
 
+it("waits for the viewport before displaying cached vote results", () => {
+  mockVotes.mockReturnValue(state({ count: 13, hasNextPage: true }));
+  const { rerender } = render(<ActiveWaveVotes hydrating />);
+  expect(screen.getByRole("status")).toHaveTextContent("Loading waves");
+  expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  rerender(<ActiveWaveVotes phone />);
+  expect(screen.getByRole("heading")).toHaveTextContent(
+    "13 waves open for voting"
+  );
+  expect(screen.getByRole("button", { name: "Load more" })).toBeVisible();
+});
+
 it("shows accessible shimmer loading without a visible loading message", () => {
   mockVotes.mockReturnValue(state({ isPending: true }));
   const { rerender } = render(<ActiveWaveVotes />);

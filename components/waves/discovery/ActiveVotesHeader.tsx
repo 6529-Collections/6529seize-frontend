@@ -40,7 +40,7 @@ export function ActiveVotesHeader({
           {label}
         </h1>
       )}
-      <p className="tw-m-0 tw-mb-6 tw-hidden tw-text-sm tw-leading-5 tw-text-iron-400 sm:tw-block">
+      <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400 max-sm:tw-order-last max-sm:tw-mt-4 sm:tw-mb-6">
         {t(locale, "waves.discovery.voteDescription")}
       </p>
     </>
