@@ -1,7 +1,5 @@
 "use client";
 
-import { faClockRotateLeft } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useId, useState, type ReactNode } from "react";
 import type { CicStatement } from "@/entities/IProfile";
@@ -125,12 +123,7 @@ export default function UserPageIdentityStatements({
             }
           >
             {hasNetwork && (
-              <h4 className="tw-m-0 tw-mb-2 tw-flex tw-items-center tw-gap-2 tw-text-base tw-font-semibold tw-text-iron-100">
-                <FontAwesomeIcon
-                  icon={faClockRotateLeft}
-                  aria-hidden="true"
-                  className="tw-size-4 tw-shrink-0 tw-text-iron-400"
-                />
+              <h4 className="tw-m-0 tw-mb-2 tw-text-base tw-font-semibold tw-text-iron-100">
                 {t(locale, "user.profile.identity.statements.savedOnSite")}
               </h4>
             )}

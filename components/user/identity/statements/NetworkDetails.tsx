@@ -1,5 +1,3 @@
-import { faSignature } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { profileClassificationLabel } from "@/components/user/utils/profile/profileClassificationLabel";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -22,12 +20,7 @@ export default function NetworkDetails({
   return (
     <section>
       <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-4 tw-gap-y-1">
-        <h4 className="tw-m-0 tw-flex tw-items-center tw-gap-2 tw-text-base tw-font-semibold tw-text-iron-100">
-          <FontAwesomeIcon
-            icon={faSignature}
-            aria-hidden="true"
-            className="tw-size-4 tw-shrink-0 tw-text-iron-400"
-          />
+        <h4 className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100">
           {t(locale, "user.profile.identity.statements.signedOnNetwork")}
         </h4>
         {classification !== undefined && (
