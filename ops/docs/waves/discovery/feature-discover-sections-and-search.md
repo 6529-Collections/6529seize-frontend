@@ -8,32 +8,34 @@ Wave, sign in with a profile that has access.
 ## Active Votes
 
 Open `/discover?view=active-votes`, or select `View all` in the Active Votes
-sidebar heading. The heading counts the waves open for voting that you can
-view. Select a wave to check your eligibility and vote.
+sidebar heading. The heading counts the Waves open for voting that you can
+view. The note below the heading explains that each Wave sets its own voting
+rules. Select a Wave to check your eligibility and vote.
 
 Below 640px, each row shows the Wave cover, name, voting status and one line
 of its description. Score, Hot and the full REP total appear below the
-description when available. The voting eligibility note follows the list.
+description when available.
 
-At 640px and above, the eligibility note appears under the heading.
+The grid shows two cards per row from 640px to 1,279px and three
+cards per row at 1,280px and above.
 Each card shows the cover on the left, a single-line title and one line of
-description. Score, Hot and REP wrap below the description as needed.
-The card border brightens on hover.
+description. Score, Hot and REP wrap below the description as needed. The
+card border brightens on hover.
 
-Approval waves show the number of submissions open for voting. A muted zero
-means there are no open submissions. Other waves show the earlier of the next
+Approval Waves show the number of submissions open for voting. A muted zero
+means there are no open submissions. Other Waves show the earlier of the next
 result and voting deadline. If neither has a date, the status reads
 `Voting open`.
 
-The Memes - Main Stage appears first whenever it has active voting. Remaining
-waves with active leaderboard entries appear above waves with zero. Within
-each group, the waves with the highest total Wave REP appear first.
+The Memes - Main Stage appears first when voting is open. The list then
+shows Waves with active leaderboard entries, followed by Waves with none.
+Within each group, Waves with the highest total Wave REP appear first.
 Use `Load more` to browse additional results.
 
 The list includes ongoing TDH and card-set TDH votes, even in Waves you have
-not joined or pinned. Waves labeled `TDH + xTDH` count TDH alone. You won’t
-see votes before they start or after they close, direct messages or
-their subwaves. Each Wave sets its own voting requirements.
+not joined or pinned. Waves labeled `TDH + xTDH` count TDH alone. Votes
+appear when they start and disappear when they close. The list excludes
+direct messages and their subwaves.
 
 The list and count refresh every minute while the view is active.
 If there are no results, you’ll see `No active TDH votes right now.`
@@ -57,7 +59,8 @@ the backdrop closes it without changing the sort. Wider content areas show the
 six choices inline.
 
 Below 640px, tap the sliders beside the tabs to sort or select All, Score 50+,
-Hot 60+, or REP 60+. A dot marks an active threshold when space is tight.
+Hot 60+, or REP 60+. When the space beside the tabs is narrower than
+11rem (176px at the default text size), a dot replaces the threshold label.
 Choosing a threshold updates results immediately. Close the sheet to see them.
 On wider screens, the thresholds appear in the sort row. Swipe or scroll the
 row when it does not fit the available width. The
@@ -90,6 +93,7 @@ In the app, if you open `Discover Waves` from a profile’s Waves feed,
 tabs, sort or filters before going back. If you enter from the main
 navigation or a direct link, the header shows the menu button.
 
-To search across collections, use `Find a wave…` in the
-[sidebar](../sidebars/feature-wave-list-navigation.md). Search results
-include only Waves you can access.
+Type at least three characters in `Find a wave…` in the
+[sidebar](../sidebars/feature-wave-list-navigation.md). Search covers all
+Waves you can access except direct messages, regardless of which collection
+you selected.
