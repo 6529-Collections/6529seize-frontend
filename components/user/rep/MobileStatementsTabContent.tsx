@@ -2,6 +2,7 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import IdentityStatementHeading from "../identity/statements/header/IdentityStatementHeading";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import UserPageIdentityStatementsAddButton from "../identity/statements/add/UserPageIdentityStatementsAddButton";
+import ProfileIdentityCard from "./ProfileIdentityCard";
 import UserPageIdentityStatements from "../identity/statements/UserPageIdentityStatements";
 
 export default function MobileStatementsTabContent({
@@ -23,7 +24,7 @@ export default function MobileStatementsTabContent({
         locale={locale}
         handle={profile.handle}
       />
-      <div className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.06]">
+      <ProfileIdentityCard>
         <UserPageIdentityStatements
           profile={profile}
           headerAction={
@@ -35,7 +36,7 @@ export default function MobileStatementsTabContent({
             ) : undefined
           }
         />
-      </div>
+      </ProfileIdentityCard>
     </section>
   );
 }

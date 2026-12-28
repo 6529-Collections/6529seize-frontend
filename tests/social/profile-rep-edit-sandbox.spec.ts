@@ -5312,21 +5312,24 @@ test.describe("Profile Given rating management @auth @medium @local-only", () =>
       await expect(heading).toHaveCSS("padding-right", "0px");
       for (const width of [320, 768]) {
         await page.setViewportSize({ width, height: 844 });
-        const sectionBox = await statements.boundingBox();
-        expect(sectionBox).not.toBeNull();
-        // The wallets list that led this section is on the Wallets tab now.
-        for (const content of [
-          statements.getByRole("heading", { level: 3 }).first(),
-          statements.getByRole("heading", { level: 3 }).last(),
-        ]) {
-          const box = await content.boundingBox();
-          expect(box).not.toBeNull();
-          if (box && sectionBox) {
-            expect(box.x).toBeCloseTo(sectionBox.x, 0);
-            expect(box.x + box.width).toBeLessThanOrEqual(
-              sectionBox.x + sectionBox.width + 1
-            );
-          }
+        const card = statements.locator(":scope > div");
+        await expect(card).toHaveCSS("background-color", "rgb(8, 9, 11)");
+        await expect(card).toHaveCSS("border-top-width", "1px");
+        const cardBox = await card.boundingBox();
+        const headingBox = await heading.boundingBox();
+        expect(cardBox).not.toBeNull();
+        expect(headingBox).not.toBeNull();
+        if (cardBox && headingBox) {
+          const rem = await page.evaluate(() =>
+            Number.parseFloat(
+              getComputedStyle(document.documentElement).fontSize
+            )
+          );
+          const inset = 1 + (width < 640 ? rem : 1.5 * rem);
+          expect(headingBox.x).toBeCloseTo(cardBox.x + inset, 0);
+          expect(headingBox.x + headingBox.width).toBeLessThanOrEqual(
+            cardBox.x + cardBox.width - inset + 1
+          );
         }
         await expectNoHorizontalOverflow(page);
       }
