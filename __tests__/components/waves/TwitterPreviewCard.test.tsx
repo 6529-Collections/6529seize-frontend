@@ -264,6 +264,74 @@ describe("TwitterPreviewCard", () => {
     );
   });
 
+  it("falls back from a silent looping GIF to the thumbnail, then to the original post", async () => {
+    const href = "https://x.com/artist/status/43";
+    const videoUrl = "https://video.twimg.com/tweet_video/HaY5mUnbQAAkzjY.mp4";
+    const posterUrl =
+      "https://pbs.twimg.com/tweet_video_thumb/HaY5mUnbQAAkzjY?format=webp&name=large";
+    mockedFetchTwitterPreview.mockResolvedValue({
+      tweetId: "43",
+      url: href,
+      text: "Moving art",
+      mediaVideoUrl: videoUrl,
+      mediaPosterUrl: posterUrl,
+      media: [{ type: "video", isAnimatedGif: true, posterUrl, videoUrl }],
+    });
+    const { queryClient } = render(
+      <TwitterPreviewCard href={href} tweetId="43" />
+    );
+    const card = await screen.findByTestId("twitter-post-preview");
+    const link = screen.getByRole("link", { name: "Moving art" });
+    link.focus();
+    const video = screen.getByTestId<HTMLVideoElement>("twitter-gif");
+    expect(video).toHaveAttribute("inert");
+    expect(video).toHaveAttribute("src", videoUrl);
+    expect(video).toHaveAttribute("preload", "none");
+    expect(video.muted).toBe(true);
+    expect(video.loop).toBe(true);
+    expect(video.playsInline).toBe(true);
+    expect(video.controls).toBe(false);
+    expect(
+      screen.getByRole("button", { name: "Play animation" })
+    ).toBeInTheDocument();
+    fireEvent.playing(video);
+    expect(link).toHaveFocus();
+    expect(link).toHaveAttribute("href", href);
+    expect(
+      screen.getByRole("button", { name: "Pause animation" })
+    ).toBeInTheDocument();
+    fireEvent.pause(video);
+    expect(link).toHaveFocus();
+    fireEvent.error(video);
+    expect(link).toHaveFocus();
+    expect(card.querySelector("video")).toBeNull();
+    const poster = screen.getByRole("img", { name: "Moving art" });
+    expect(poster).toHaveAttribute("src", posterUrl);
+    fireEvent.error(poster);
+    expect(link).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Media on X" })).toHaveAttribute(
+      "href",
+      href
+    );
+
+    const newPoster = posterUrl.replace("large", "small");
+    mockedFetchTwitterPreview.mockResolvedValue({
+      tweetId: "43",
+      url: href,
+      text: "Moving art",
+      mediaVideoUrl: videoUrl,
+      mediaPosterUrl: newPoster,
+      media: [
+        { type: "video", isAnimatedGif: true, posterUrl: newPoster, videoUrl },
+      ],
+    });
+    await queryClient.invalidateQueries();
+    expect(
+      await screen.findByRole("img", { name: "Moving art" })
+    ).toHaveAttribute("src", newPoster);
+    expect(screen.getByTestId("twitter-gif")).toHaveAttribute("src", videoUrl);
+  });
+
   it("renders playable video media when available", async () => {
     mockedFetchTwitterPreview.mockResolvedValue({
       tweetId: "2057727911914844378",
