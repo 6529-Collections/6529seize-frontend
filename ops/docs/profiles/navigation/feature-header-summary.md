@@ -165,8 +165,10 @@ also offers a direct shortcut to add or edit an optional About statement.
 - In the app, the standard app header stays above the banner, retaining Search,
   Share page, and the usual Back or account-menu control. There is no separate
   profile Back overlay.
-- On phones and tablets, your **Subscriptions** button shows the status or
-  action below the title. **Covered** means your subscription is funded. Select
+- On the web and Android, your **Subscriptions** button sits beside your
+  profile picture. On phones and tablets, the status or action appears below
+  the title. The iOS app hides the button and the Subscriptions tab.
+  **Covered** means your subscription is funded. Select
   anywhere on the button, including the checkmark, to go to the subscription
   overview. It shows the last funded Meme and its date when available.
   On desktop, hover over the button or focus it with the keyboard to preview
@@ -177,9 +179,6 @@ also offers a direct shortcut to add or edit an optional About statement.
   before **Action required**.
 - **Choose drops** opens `Upcoming Drops`. **Set up** and **No current
   eligibility** open **Minting settings**.
-- **Coverage unavailable** opens **Minting settings** if the service reports
-  unknown coverage. If the service does not respond, the button opens the
-  Subscriptions page.
 - `Followers` opens a modal list; it does not navigate to a followers tab.
 - `Following` shows the total number of identities you follow, including rows
   not yet loaded. The list loads when you open it and shows profile images,
@@ -225,8 +224,9 @@ also offers a direct shortcut to add or edit an optional About statement.
 - **New message** shows encrypted-message eligibility and any chat creation
   errors after you open it from a profile.
 - If profile header edits fail, users get a toast or inline error and can retry.
-- If coverage cannot load, the button shows **Coverage unavailable** with
-  a question mark. You can still open **Subscriptions**.
+- A question mark means **Coverage unavailable**. If the service reports
+  unknown coverage, select the button to open **Minting settings**. If the
+  service fails to respond, the button opens the **Subscriptions** page.
 - If the profile cannot be resolved, users see the shared not-found screen:
   - [Route Error and Not-Found Screens](../../shared/feature-route-error-and-not-found.md).
 

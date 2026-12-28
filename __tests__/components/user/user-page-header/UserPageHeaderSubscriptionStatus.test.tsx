@@ -103,7 +103,7 @@ describe("UserPageHeaderSubscriptionStatus", () => {
     );
   });
 
-  function renderButton() {
+  function renderShortcut() {
     render(
       <UserPageHeaderSubscriptionStatus
         profile={
@@ -115,8 +115,23 @@ describe("UserPageHeaderSubscriptionStatus", () => {
         layout="button"
       />
     );
+  }
+
+  function renderButton() {
+    renderShortcut();
     return screen.getByRole("link", { name: /Subscriptions/ });
   }
+
+  it("names the loading status without offering a link", () => {
+    useSubscriptionCoverageMock.mockReturnValue({
+      isLoading: true,
+    } as ReturnType<typeof useSubscriptionCoverage>);
+    renderShortcut();
+    expect(screen.getByRole("status")).toHaveAccessibleName(
+      "Loading subscription coverage"
+    );
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
 
   it("keeps Top up visible and gives the full coverage on keyboard focus", async () => {
     const link = renderButton();
@@ -176,6 +191,12 @@ describe("UserPageHeaderSubscriptionStatus", () => {
     ],
     [
       ApiSubscriptionCoverageStatus.Unknown,
+      "Subscriptions Coverage unavailable",
+      "settings",
+      "tw-text-iron-400",
+    ],
+    [
+      "FUTURE_STATUS" as ApiSubscriptionCoverageStatus,
       "Subscriptions Coverage unavailable",
       "settings",
       "tw-text-iron-400",

@@ -91,7 +91,7 @@ function ButtonText({
 }>) {
   const topUp = getSubscriptionCoverageActionLabel(locale, "top_up", true);
   return (
-    <span className={styles.text}>
+    <span className={styles["text"]}>
       <span>{t(locale, SUBSCRIPTIONS_TITLE_KEY)}</span>
       <span
         data-required={topUpLabel(
@@ -102,7 +102,7 @@ function ButtonText({
           t(locale, "subscriptions.coverage.status.runningLow"),
           topUp
         )}
-        className={styles.status}
+        className={styles["status"]}
       >
         <span className={tone && BUTTON_TONE[tone]}>{label}</span>
       </span>
@@ -112,7 +112,7 @@ function ButtonText({
 
 function ButtonPlaceholder({ locale }: Readonly<{ locale: SupportedLocale }>) {
   return (
-    <span aria-hidden="true" className={styles.placeholder}>
+    <span aria-hidden="true" className={styles["placeholder"]}>
       <span className="tw-size-4 tw-shrink-0" />
       <ButtonText locale={locale} />
     </span>
@@ -148,6 +148,7 @@ function SubscriptionLoading({
   if (layout === "button") {
     return (
       <div
+        role="status"
         aria-label={label}
         className={clsx(
           BUTTON_SPACE_CLASS,
@@ -407,10 +408,15 @@ export default function UserPageHeaderSubscriptionStatus({
     );
   }
 
-  const status = getDisplayedSubscriptionCoverageStatus(
-    coverage.status,
-    coverage.fully_funded_drops
-  );
+  // A newer API may return a status this client cannot display yet.
+  const status = Object.values(ApiSubscriptionCoverageStatus).includes(
+    coverage.status
+  )
+    ? getDisplayedSubscriptionCoverageStatus(
+        coverage.status,
+        coverage.fully_funded_drops
+      )
+    : ApiSubscriptionCoverageStatus.Unknown;
   const presentation = getSubscriptionCoveragePresentation(locale, status);
   const actionLabel = getSubscriptionCoverageActionLabel(
     locale,

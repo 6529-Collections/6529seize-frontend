@@ -346,6 +346,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       "Subscriptions Running low · Top up",
       { timeout: RESPONSE_TIMEOUT_MS }
     );
+    expect(coverageRequested).toBe(true);
     await expect(shortcut).toHaveAttribute(
       "href",
       "/playwright/subscriptions#profile-subscriptions-top-up"
@@ -357,23 +358,25 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     });
     for (const width of [320, 639, 640]) {
       await page.setViewportSize({ width, height: 850 });
+      await expect(preferences).toBeVisible();
       const [picture, button, settings] = await Promise.all([
         avatar.boundingBox(),
         shortcut.boundingBox(),
         preferences.boundingBox(),
       ]);
-      if (!picture || !button || !settings)
+      if (!picture || !button || !settings) {
         throw new Error("Missing owner header controls");
+      }
       expect(button.x - picture.x - picture.width).toBeGreaterThanOrEqual(12);
       expect(button.height).toBeGreaterThanOrEqual(44);
       expect(button.x + button.width).toBeLessThanOrEqual(width - 16);
       if (width < 640) {
         expect(settings.y + settings.height).toBeLessThan(button.y);
       } else {
-        expect(settings.x - button.x - button.width).toBeCloseTo(8, 0);
+        expect(settings.x - button.x - button.width).toBeCloseTo(8, 1);
         expect(settings.y + settings.height / 2).toBeCloseTo(
           button.y + button.height / 2,
-          0
+          1
         );
       }
     }
@@ -388,7 +391,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     const heading = page
       .getByRole("dialog", { name: "Top up", exact: true })
       .getByRole("heading", { name: "Top up", exact: true });
-    await expect(heading).toBeVisible();
+    await expect(heading).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(heading).toBeFocused();
   });
 
