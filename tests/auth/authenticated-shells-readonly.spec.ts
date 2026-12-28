@@ -288,33 +288,18 @@ test.describe("Authenticated read-only route shells @auth @medium @readonly", ()
       name: "About identity statements",
       exact: true,
     });
-    await expect(statementHelp).toBeVisible();
-    await expect(
-      page
-        .getByRole("button", { name: "About identity statements", exact: true })
-        .locator("svg")
-    ).toHaveCSS("width", "18px");
-    await expect(
-      page
-        .getByRole("button", { name: "About identity statements", exact: true })
-        .locator("svg")
-    ).toHaveCSS("height", "18px");
-    await expect(statementHelp).toHaveCSS("width", "32px");
-    await expect(statementHelp).toHaveCSS("height", "32px");
+    await expect(statementHelp).toHaveCount(0);
     const checkerBox = await walletChecker.boundingBox();
     const addWalletBox = await addWallet.boundingBox();
     const statementHeadingBox = await statementsHeading.boundingBox();
     const addStatementBox = await addStatement.boundingBox();
-    const helpBox = await statementHelp.boundingBox();
     expect(checkerBox).not.toBeNull();
     expect(addWalletBox).not.toBeNull();
     expect(statementHeadingBox).not.toBeNull();
     expect(addStatementBox).not.toBeNull();
-    expect(helpBox).not.toBeNull();
     expect(
       statementHeadingBox!.x + statementHeadingBox!.width
-    ).toBeLessThanOrEqual(helpBox!.x);
-    expect(helpBox!.x + helpBox!.width).toBeLessThanOrEqual(addStatementBox!.x);
+    ).toBeLessThanOrEqual(addStatementBox!.x);
     const walletActionSizes = await page
       .getByRole("link", {
         name: /^(Wallet Checker|Safe Collecting|Add another wallet)$/,

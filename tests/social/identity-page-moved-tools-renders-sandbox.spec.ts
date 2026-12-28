@@ -2579,6 +2579,21 @@ for (const width of WIDTHS) {
           await expect(trigger).toBeFocused();
           await trigger.click();
         }
+        if (label === "Statement type") {
+          const menu = page.getByRole("menu", { name: label });
+          const threads = menu.getByRole("menuitem", {
+            name: "Threads",
+            exact: true,
+          });
+          const nft = menu.getByRole("menuitem", {
+            name: "NFT account link",
+            exact: true,
+          });
+          await expect(threads).toBeVisible();
+          await nft.scrollIntoViewIfNeeded();
+          await expect(nft).toBeInViewport();
+          await expect(page.getByRole("dialog")).toHaveCount(1);
+        }
         const item = page.getByRole("menuitem", { name: choice, exact: true });
         if (width.mobile) await item.tap();
         else await item.click();

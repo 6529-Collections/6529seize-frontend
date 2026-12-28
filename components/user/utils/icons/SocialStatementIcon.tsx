@@ -39,6 +39,18 @@ export default function SocialStatementIcon({
   readonly statementType: string;
 }) {
   switch (statementType) {
+    case "THREADS":
+      return (
+        <svg aria-hidden="true" viewBox="0 0 32 32" className="tw-size-full">
+          <circle cx="16" cy="16" r="16" fill="#262629" />
+          <path
+            d="M25 12.5C24 7.7 20.7 5 16 5 9.8 5 6.5 9.2 6.5 16S9.9 27 16 27c5.4 0 9-3 9-7.1 0-3.5-3.3-5.8-8.3-5.8-3.5 0-5.6 1.6-5.6 3.9 0 2 1.6 3.3 3.8 3.3 3.1 0 4.9-2.4 4.9-6.3 0-3.4-1.6-5.4-4.5-5.4-1.9 0-3.2.7-4.3 2.1"
+            fill="none"
+            stroke="white"
+            strokeWidth="2.15"
+          />
+        </svg>
+      );
     case STATEMENT_TYPE.X:
       return <XIcon aria-hidden="true" />;
     case STATEMENT_TYPE.FACEBOOK:
