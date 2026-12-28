@@ -23,6 +23,7 @@ import type { ApiDropForgeAirdropReservation as Reservation } from "@/generated/
 import { coordinateForgeAirdrop } from "@/services/api/drop-forge-api";
 import { forgeLaunchKey } from "@/hooks/drop-forge-query-keys";
 import {
+  abandonReservedAirdrop,
   findAirdropReservation,
   recoverAirdrops,
   canDismissReservation,
@@ -54,6 +55,7 @@ export function useAirdropReservations({
   const { requestAuth, setToast } = useAuth();
   const client = useQueryClient();
   const locale = useBrowserLocale();
+  const lockName = `drop-forge:airdrop-wallet:${chainId}:${contract.toLowerCase()}:${claim}`;
   const key = useMemo(
     () => ["forge-airdrops", chainId, contract, claim, address] as const,
     [chainId, contract, claim, address]
@@ -94,15 +96,19 @@ export function useAirdropReservations({
         if (hash)
           await send({ operation: Op.RecoverAirdrop, lease_id: id, hash });
         else {
-          if (!canDismissReservation(id))
-            throw new Error(t(locale, "dropForge.airdrop.reserved"));
-          await send({ operation: Op.AbandonAirdrop, lease_id: id });
+          await abandonReservedAirdrop({
+            send,
+            id,
+            lockName,
+            reserved: t(locale, "dropForge.airdrop.reserved"),
+            current: () => current.current?.key === key,
+          });
         }
       } finally {
         refresh();
       }
     },
-    [requestAuth, key, send, refresh, locale]
+    [requestAuth, key, send, refresh, locale, lockName]
   );
   const execute = useCallback<ExecuteAirdrop>(
     async (batch, write) => {
@@ -115,6 +121,8 @@ export function useAirdropReservations({
       try {
         await sendReservedAirdrop({
           send,
+          lockName,
+          reserved: t(locale, "dropForge.airdrop.reserved"),
           batch,
           write,
           current: valid,
@@ -130,7 +138,7 @@ export function useAirdropReservations({
         refresh();
       }
     },
-    [requestAuth, key, fingerprint, locale, send, refresh, setToast]
+    [requestAuth, key, fingerprint, locale, send, refresh, setToast, lockName]
   );
   const value = useMemo(
     () => ({ rows, chainId, recover }),

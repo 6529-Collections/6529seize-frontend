@@ -112,6 +112,44 @@ export function canDismissReservation(id: string) {
   return !openPrompts.has(id) && !saved(id);
 }
 
+function browserWalletLock(
+  name: string,
+  mode: LockMode,
+  reserved: string,
+  run: () => Promise<void>
+) {
+  const browser: { navigator?: Partial<Pick<Navigator, "locks">> } = globalThis;
+  const locks = browser.navigator?.locks;
+  if (locks === undefined) {
+    // Keep wallet sends and hash recovery available. Explicit release needs
+    // confirmation that another tab is not in the middle of a send.
+    return mode === "shared" ? run() : Promise.reject(new Error(reserved));
+  }
+  return locks.request(name, { mode, ifAvailable: true }, async (lock) => {
+    if (!lock) throw new Error(reserved);
+    await run();
+  });
+}
+
+export function abandonReservedAirdrop({
+  send,
+  id,
+  lockName,
+  reserved,
+  current,
+}: {
+  send: Send;
+  id: string;
+  lockName: string;
+  reserved: string;
+  current: () => boolean;
+}) {
+  return browserWalletLock(lockName, "exclusive", reserved, async () => {
+    if (!current() || !canDismissReservation(id)) throw new Error(reserved);
+    await send({ operation: Op.AbandonAirdrop, lease_id: id });
+  });
+}
+
 async function registerAirdrop(send: Send, id: string, hash: Hash) {
   remember(id, hash);
   const result = await send({
@@ -170,8 +208,10 @@ export async function recoverAirdrops(send: Send, retryMessage: string) {
   );
 }
 
-export async function sendReservedAirdrop({
+export function sendReservedAirdrop({
   send,
+  lockName,
+  reserved,
   batch,
   write,
   current,
@@ -180,6 +220,8 @@ export async function sendReservedAirdrop({
   onUnrecorded,
 }: {
   send: Send;
+  lockName: string;
+  reserved: string;
   batch: Batch;
   write: () => Promise<Hash>;
   current: () => boolean;
@@ -187,31 +229,35 @@ export async function sendReservedAirdrop({
   unavailable: string;
   onUnrecorded: (hash: Hash) => void;
 }) {
-  const { lease_id: id } = await send({
-    operation: Op.ReserveAirdrop,
-    batches: [batch],
+  // Acquire before reserving so release in another tab cannot race the
+  // reserve response or the unsigned wallet prompt. Sends can share the lock.
+  return browserWalletLock(lockName, "shared", reserved, async () => {
+    const { lease_id: id } = await send({
+      operation: Op.ReserveAirdrop,
+      batches: [batch],
+    });
+    if (!id) throw new Error(unavailable);
+    refresh();
+    const reject = () => send({ operation: Op.RejectAirdrop, lease_id: id });
+    if (!current()) {
+      await reject();
+      throw new Error(unavailable);
+    }
+    let hash: Hash;
+    openPrompts.add(id);
+    try {
+      hash = await write();
+    } catch (error) {
+      if (definitelyNotSent(error)) await reject();
+      else remember(id, "uncertain");
+      throw error;
+    } finally {
+      openPrompts.delete(id);
+    }
+    try {
+      await registerAirdrop(send, id, hash);
+    } catch {
+      onUnrecorded(hash);
+    }
   });
-  if (!id) throw new Error(unavailable);
-  refresh();
-  const reject = () => send({ operation: Op.RejectAirdrop, lease_id: id });
-  if (!current()) {
-    await reject();
-    throw new Error(unavailable);
-  }
-  let hash: Hash;
-  openPrompts.add(id);
-  try {
-    hash = await write();
-  } catch (error) {
-    if (definitelyNotSent(error)) await reject();
-    else remember(id, "uncertain");
-    throw error;
-  } finally {
-    openPrompts.delete(id);
-  }
-  try {
-    await registerAirdrop(send, id, hash);
-  } catch {
-    onUnrecorded(hash);
-  }
 }

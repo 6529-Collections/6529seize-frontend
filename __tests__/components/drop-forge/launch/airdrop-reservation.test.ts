@@ -3,7 +3,9 @@ import {
   type ApiDropForgeManualRequest,
 } from "@/generated/models/ApiDropForgeManualRequest";
 import { ApiDropForgeAirdropReservationStateEnum as State } from "@/generated/models/ApiDropForgeAirdropReservation";
+import { createFakeLocks } from "@/__tests__/lib/e2ee/support/fakeLocks";
 import {
+  abandonReservedAirdrop,
   canDismissReservation,
   rememberReplacement,
   findAirdropReservation,
@@ -35,6 +37,8 @@ function setup() {
     refresh: jest.fn(),
     current: () => true,
     unavailable: "unavailable",
+    lockName: "drop-forge:airdrop-wallet:1:0xabc:595",
+    reserved: "reserved",
     onUnrecorded: jest.fn(),
   };
 }
@@ -195,6 +199,101 @@ it("keeps an open prompt reserved and releases after a definite rejection", asyn
   });
   await expect(sendReservedAirdrop(request)).rejects.toThrow("Rejected");
   expect(canDismissReservation(id)).toBe(true);
+});
+
+describe("releasing an unsigned reservation", () => {
+  const descriptor = Object.getOwnPropertyDescriptor(navigator, "locks");
+  const id = "release-prompt";
+
+  function installLocks(locks?: LockManager) {
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: locks,
+    });
+  }
+
+  afterEach(() => {
+    if (descriptor) Object.defineProperty(navigator, "locks", descriptor);
+    else Reflect.deleteProperty(navigator, "locks");
+  });
+
+  it("blocks release in a second tab before and during the first tab's wallet prompt", async () => {
+    const locks = createFakeLocks();
+    installLocks(locks);
+    const first = setup();
+    const second = { ...setup(), id };
+    const otherClaim = { ...setup(), lockName: first.lockName + "-other" };
+    const { promise: reservation, resolve: finishReserve } =
+      Promise.withResolvers<Awaited<ReturnType<typeof first.send>>>();
+    const { promise: walletOpened, resolve: openWallet } =
+      Promise.withResolvers<void>();
+    const { promise: wallet, reject: rejectWallet } =
+      Promise.withResolvers<typeof hash>();
+    first.send.mockReturnValueOnce(reservation);
+    first.write.mockImplementationOnce(() => {
+      openWallet();
+      return wallet;
+    });
+    first.send.mockRejectedValueOnce(new Error("release request failed"));
+    const write = sendReservedAirdrop(first);
+    const outcome = expect(write).rejects.toThrow("release request failed");
+
+    try {
+      expect(locks.isHeld(first.lockName)).toBe(true);
+      await expect(abandonReservedAirdrop(second)).rejects.toThrow("reserved");
+      finishReserve({ lease_id: id, reservations: [] });
+      await walletOpened;
+
+      await expect(abandonReservedAirdrop(second)).rejects.toThrow("reserved");
+      expect(second.send).not.toHaveBeenCalled();
+      await sendReservedAirdrop(otherClaim);
+      expect(otherClaim.write).toHaveBeenCalledTimes(1);
+    } finally {
+      finishReserve({ lease_id: id, reservations: [] });
+      rejectWallet(Object.assign(new Error("Rejected"), { code: 4001 }));
+      await outcome;
+    }
+
+    await abandonReservedAirdrop(second);
+    expect(second.send).toHaveBeenCalledWith({
+      operation: Op.AbandonAirdrop,
+      lease_id: id,
+    });
+  });
+
+  it("keeps a locally saved transaction reserved after the browser lock is released", async () => {
+    installLocks(createFakeLocks());
+    const first = setup();
+    const second = { ...setup(), id };
+    first.send
+      .mockResolvedValueOnce({ lease_id: id, reservations: [] })
+      .mockRejectedValueOnce(new Error("offline"));
+    await sendReservedAirdrop(first);
+
+    await expect(abandonReservedAirdrop(second)).rejects.toThrow("reserved");
+    expect(second.send).not.toHaveBeenCalled();
+
+    second.send.mockResolvedValueOnce({
+      lease_id: id,
+      reservations: [{ ...row, id }],
+    });
+    await recoverAirdrops(second.send, "retry");
+    expect(second.send).toHaveBeenLastCalledWith({
+      operation: Op.RecordAirdrop,
+      lease_id: id,
+      hash,
+    });
+  });
+
+  it("requires browser coordination for explicit release while keeping wallet sends available", async () => {
+    installLocks(undefined);
+    const request = { ...setup(), id };
+    await expect(abandonReservedAirdrop(request)).rejects.toThrow("reserved");
+    expect(request.send).not.toHaveBeenCalled();
+
+    await sendReservedAirdrop(request);
+    expect(request.write).toHaveBeenCalledTimes(1);
+  });
 });
 
 it("recovers a wallet replacement after reload for the submitting operator alone", async () => {
