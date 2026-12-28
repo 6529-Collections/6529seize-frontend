@@ -6851,6 +6851,7 @@
   "dropForge.feedback.researchPhase": "Airdrop pour Research",
   "dropForge.feedback.resolveENS": "Impossible de résoudre le nom ENS",
   "dropForge.feedback.resolvePayment": "Impossible de résoudre l’ENS de l’adresse de paiement.",
+  "dropForge.feedback.scheduleUnavailable": "Calendrier du mint indisponible",
   "dropForge.feedback.scheduled": "Prévu pour le {date}",
   "dropForge.feedback.selectAirdropPhase": "Sélectionnez une phase de l’airdrop avant de l’envoyer.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop pour Research",

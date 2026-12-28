@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop para Research",
   "dropForge.feedback.resolveENS": "Não foi possível resolver o nome ENS",
   "dropForge.feedback.resolvePayment": "Não foi possível resolver o ENS do endereço de pagamento.",
+  "dropForge.feedback.scheduleUnavailable": "Cronograma de emissão indisponível",
   "dropForge.feedback.scheduled": "Agendado para {date}",
   "dropForge.feedback.selectAirdropPhase": "Selecione uma fase do airdrop antes de enviar.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop para Research",

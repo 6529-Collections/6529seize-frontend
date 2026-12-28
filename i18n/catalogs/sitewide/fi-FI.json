@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Ilmaisjako Researchille",
   "dropForge.feedback.resolveENS": "ENS-nimeä ei voitu selvittää",
   "dropForge.feedback.resolvePayment": "Maksuosoitteen ENS-nimeä ei voitu selvittää.",
+  "dropForge.feedback.scheduleUnavailable": "Minttauksen aikataulu ei ole saatavilla",
   "dropForge.feedback.scheduled": "Ajastettu ajankohdalle {date}",
   "dropForge.feedback.selectAirdropPhase": "Valitse airdropin vaihe ennen lähettämistä.",
   "dropForge.feedback.statusAirdropResearch": "Ilmaisjako Researchille",

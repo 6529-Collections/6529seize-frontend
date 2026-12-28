@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop naar Research",
   "dropForge.feedback.resolveENS": "Kan ENS-naam niet omzetten",
   "dropForge.feedback.resolvePayment": "Kan de ENS-naam van het betaaladres niet omzetten.",
+  "dropForge.feedback.scheduleUnavailable": "Mintplanning niet beschikbaar",
   "dropForge.feedback.scheduled": "Gepland voor {date}",
   "dropForge.feedback.selectAirdropPhase": "Kies een airdropfase voordat je verstuurt.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop naar Research",

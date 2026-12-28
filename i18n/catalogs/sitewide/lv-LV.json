@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop saņēmējam Research",
   "dropForge.feedback.resolveENS": "Neizdevās atrast ENS nosaukumam atbilstošo adresi",
   "dropForge.feedback.resolvePayment": "Neizdevās atrast maksājuma ENS nosaukumam atbilstošo adresi.",
+  "dropForge.feedback.scheduleUnavailable": "Kalšanas grafiks nav pieejams",
   "dropForge.feedback.scheduled": "Ieplānots {date}",
   "dropForge.feedback.selectAirdropPhase": "Pirms nosūtīšanas izvēlies airdrop posmu.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop saņēmējam Research",

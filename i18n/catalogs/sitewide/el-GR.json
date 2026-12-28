@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop στη Research",
   "dropForge.feedback.resolveENS": "Δεν ήταν δυνατή η επίλυση του ονόματος ENS",
   "dropForge.feedback.resolvePayment": "Δεν ήταν δυνατή η επίλυση του ENS της διεύθυνσης πληρωμής",
+  "dropForge.feedback.scheduleUnavailable": "Το πρόγραμμα mint δεν είναι διαθέσιμο",
   "dropForge.feedback.scheduled": "Προγραμματισμένο για {date}",
   "dropForge.feedback.selectAirdropPhase": "Επιλέξτε φάση airdrop πριν από την αποστολή.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop στη Research",

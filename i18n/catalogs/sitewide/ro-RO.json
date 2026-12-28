@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop către Research",
   "dropForge.feedback.resolveENS": "Nu s-a putut rezolva numele ENS",
   "dropForge.feedback.resolvePayment": "Nu s-a putut rezolva adresa de plată prin ENS.",
+  "dropForge.feedback.scheduleUnavailable": "Calendarul de mintare nu este disponibil",
   "dropForge.feedback.scheduled": "Programat pentru {date}",
   "dropForge.feedback.selectAirdropPhase": "Alege o fază a airdropului înainte de a trimite.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop către Research",

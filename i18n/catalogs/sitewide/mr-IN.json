@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Research ला एअरड्रॉप",
   "dropForge.feedback.resolveENS": "ENS नाव रिझॉल्व्ह करता आले नाही",
   "dropForge.feedback.resolvePayment": "पेमेंट पत्त्याचा ENS रिझॉल्व्ह करता आला नाही.",
+  "dropForge.feedback.scheduleUnavailable": "मिंटचे वेळापत्रक उपलब्ध नाही",
   "dropForge.feedback.scheduled": "{date} साठी नियोजित",
   "dropForge.feedback.selectAirdropPhase": "पाठवण्यापूर्वी एअरड्रॉपचा टप्पा निवडा.",
   "dropForge.feedback.statusAirdropResearch": "Research ला एअरड्रॉप",

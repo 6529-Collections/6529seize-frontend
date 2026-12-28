@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Истражувачки airdrop",
   "dropForge.feedback.resolveENS": "Не можеше да се разреши ENS-името",
   "dropForge.feedback.resolvePayment": "Не можеше да се разреши ENS за адресата за плаќање.",
+  "dropForge.feedback.scheduleUnavailable": "Распоредот за ковање не е достапен",
   "dropForge.feedback.scheduled": "Закажано за {date}",
   "dropForge.feedback.selectAirdropPhase": "Изберете фаза на аирдроп пред да испратите.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop до Research",

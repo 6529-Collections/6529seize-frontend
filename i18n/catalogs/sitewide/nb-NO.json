@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop til Research",
   "dropForge.feedback.resolveENS": "Kunne ikke slå opp ENS-navnet",
   "dropForge.feedback.resolvePayment": "Kunne ikke slå opp ENS for betalingsadressen.",
+  "dropForge.feedback.scheduleUnavailable": "Tidspunkt for minting er ikke tilgjengelig",
   "dropForge.feedback.scheduled": "Planlagt for {date}",
   "dropForge.feedback.selectAirdropPhase": "Velg en fase for airdropen før du sender.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop til Research",

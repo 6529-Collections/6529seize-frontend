@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop për Research",
   "dropForge.feedback.resolveENS": "Nuk u arrit të gjendej adresa e emrit ENS",
   "dropForge.feedback.resolvePayment": "Nuk u arrit të gjendej adresa e pagesës për emrin ENS.",
+  "dropForge.feedback.scheduleUnavailable": "Orari i mint-it nuk është i disponueshëm",
   "dropForge.feedback.scheduled": "Planifikuar për {date}",
   "dropForge.feedback.selectAirdropPhase": "Zgjidhni një fazë të airdrop-it përpara se të dërgoni.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop për Research",

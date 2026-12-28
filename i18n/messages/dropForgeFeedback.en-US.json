@@ -81,6 +81,7 @@
   "dropForge.feedback.airdropTeam": "Airdrop Team x{count}",
   "dropForge.feedback.airdropSubscriptions": "Airdrop Subscriptions x{count}",
   "dropForge.feedback.scheduled": "Scheduled for {date}",
+  "dropForge.feedback.scheduleUnavailable": "Mint schedule unavailable",
   "dropForge.feedback.researchPhase": "Airdrop Research",
   "dropForge.feedback.initializeSuffix": "- Initialize",
   "dropForge.feedback.phase0Subscriptions": "Phase 0 Subscription Airdrops",

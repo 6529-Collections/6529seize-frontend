@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Research-ലേക്കുള്ള എയർഡ്രോപ്പ്",
   "dropForge.feedback.resolveENS": "ENS നാമത്തിന്റെ വാലറ്റ് വിലാസം കണ്ടെത്താനായില്ല",
   "dropForge.feedback.resolvePayment": "പേയ്മെന്റ് വിലാസമായി നൽകിയ ENS നാമത്തിന്റെ വാലറ്റ് വിലാസം കണ്ടെത്താനായില്ല.",
+  "dropForge.feedback.scheduleUnavailable": "മിന്റ് സമയക്രമം ലഭ്യമല്ല",
   "dropForge.feedback.scheduled": "{date}-ന് ഷെഡ്യൂൾ ചെയ്തു",
   "dropForge.feedback.selectAirdropPhase": "അയയ്ക്കുന്നതിന് മുമ്പ് എയർഡ്രോപ്പിന്റെ ഘട്ടം തിരഞ്ഞെടുക്കുക.",
   "dropForge.feedback.statusAirdropResearch": "Research-ലേക്കുള്ള എയർഡ്രോപ്പ്",

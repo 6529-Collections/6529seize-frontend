@@ -6851,6 +6851,7 @@
   "dropForge.feedback.researchPhase": "Research-Airdrop",
   "dropForge.feedback.resolveENS": "ENS-Name konnte nicht aufgelöst werden",
   "dropForge.feedback.resolvePayment": "ENS der Zahlungsadresse konnte nicht aufgelöst werden.",
+  "dropForge.feedback.scheduleUnavailable": "Mint-Zeitplan nicht verfügbar",
   "dropForge.feedback.scheduled": "Geplant für {date}",
   "dropForge.feedback.selectAirdropPhase": "Wähle vor dem Senden eine Airdrop-Phase aus.",
   "dropForge.feedback.statusAirdropResearch": "Research-Airdrop",

@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop ke Research",
   "dropForge.feedback.resolveENS": "Tidak dapat me-resolve nama ENS",
   "dropForge.feedback.resolvePayment": "Tidak dapat me-resolve ENS alamat pembayaran.",
+  "dropForge.feedback.scheduleUnavailable": "Jadwal mint tidak tersedia",
   "dropForge.feedback.scheduled": "Dijadwalkan pada {date}",
   "dropForge.feedback.selectAirdropPhase": "Pilih fase airdrop sebelum mengirim.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop ke Research",

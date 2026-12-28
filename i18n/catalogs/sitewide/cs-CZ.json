@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop pro Research",
   "dropForge.feedback.resolveENS": "Nepodařilo se přeložit název ENS",
   "dropForge.feedback.resolvePayment": "Nepodařilo se přeložit ENS platební adresy.",
+  "dropForge.feedback.scheduleUnavailable": "Harmonogram ražby není k dispozici",
   "dropForge.feedback.scheduled": "Naplánováno na {date}",
   "dropForge.feedback.selectAirdropPhase": "Před odesláním vyberte fázi airdropu.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop pro Research",

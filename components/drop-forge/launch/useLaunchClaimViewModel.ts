@@ -24,7 +24,10 @@ import {
   getSubscriptionAirdropSectionConfigs,
 } from "@/components/drop-forge/launch/launch-claim-derived-state";
 import type { LaunchClaimState } from "@/components/drop-forge/launch/useLaunchClaimState";
-import { getMintTimelineDetails as getClaimTimelineDetails } from "@/components/meme-calendar/meme-calendar.helpers";
+import {
+  getMintTimelineDetails as getClaimTimelineDetails,
+  MAX_MODELED_MINT_NUMBER,
+} from "@/components/meme-calendar/meme-calendar.helpers";
 import type { ApiMintingClaimAction } from "@/generated/models/ApiMintingClaimAction";
 import { useDropForgeMintingConfig } from "@/components/drop-forge/drop-forge-config";
 import { useDropForgeLaunch } from "@/hooks/useDropForgeLaunch";
@@ -228,7 +231,10 @@ export function useLaunchClaimViewModel({
   const savedPhases =
     savedLaunch.data?.phases ?? (coordinateManualWrites ? undefined : null);
   const mintTimeline = useMemo(
-    () => (claimId > 0 ? getClaimTimelineDetails(claimId) : null),
+    () =>
+      claimId > 0 && claimId <= MAX_MODELED_MINT_NUMBER
+        ? getClaimTimelineDetails(claimId)
+        : null,
     [claimId]
   );
 

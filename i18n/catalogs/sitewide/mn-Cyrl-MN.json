@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Research-д airdrop хийх",
   "dropForge.feedback.resolveENS": "ENS нэрд харгалзах хаягийг олж чадсангүй",
   "dropForge.feedback.resolvePayment": "Төлбөрийн ENS нэрд харгалзах хаягийг олж чадсангүй.",
+  "dropForge.feedback.scheduleUnavailable": "Mint-ийн хуваарь харах боломжгүй",
   "dropForge.feedback.scheduled": "{date}-д товлосон",
   "dropForge.feedback.selectAirdropPhase": "Илгээхийн өмнө аирдропын үе шатыг сонгоно уу.",
   "dropForge.feedback.statusAirdropResearch": "Research-д airdrop хийх",

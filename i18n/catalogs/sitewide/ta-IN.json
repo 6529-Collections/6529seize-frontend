@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Research-க்கான ஏர்டிராப்",
   "dropForge.feedback.resolveENS": "ENS பெயருக்கான முகவரியைக் கண்டறிய முடியவில்லை",
   "dropForge.feedback.resolvePayment": "கட்டண முகவரியாக உள்ளிட்ட ENS பெயருக்கான வாலட் முகவரியைக் கண்டறிய முடியவில்லை.",
+  "dropForge.feedback.scheduleUnavailable": "மிண்ட் அட்டவணை கிடைக்கவில்லை",
   "dropForge.feedback.scheduled": "{date}க்கு திட்டமிடப்பட்டது",
   "dropForge.feedback.selectAirdropPhase": "அனுப்புவதற்கு முன் ஏர்டிராப் கட்டத்தைத் தேர்ந்தெடுக்கவும்.",
   "dropForge.feedback.statusAirdropResearch": "Research-க்கான ஏர்டிராப்",

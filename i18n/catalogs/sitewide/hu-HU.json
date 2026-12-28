@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop a Research részére",
   "dropForge.feedback.resolveENS": "Nem sikerült feloldani az ENS-nevet",
   "dropForge.feedback.resolvePayment": "Nem sikerült feloldani a fizetési cím ENS-ét.",
+  "dropForge.feedback.scheduleUnavailable": "A verési ütemterv nem érhető el",
   "dropForge.feedback.scheduled": "Ütemezve: {date}",
   "dropForge.feedback.selectAirdropPhase": "Küldés előtt válassza ki az airdrop szakaszát.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop a Research részére",

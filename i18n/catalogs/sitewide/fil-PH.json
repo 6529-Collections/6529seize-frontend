@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop sa Research",
   "dropForge.feedback.resolveENS": "Hindi ma-resolve ang pangalan ng ENS",
   "dropForge.feedback.resolvePayment": "Hindi ma-resolve ang ENS ng address ng pagbabayad.",
+  "dropForge.feedback.scheduleUnavailable": "Hindi available ang iskedyul ng mint",
   "dropForge.feedback.scheduled": "Naka-iskedyul para sa {date}",
   "dropForge.feedback.selectAirdropPhase": "Pumili ng yugto ng airdrop bago magpadala.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop sa Research",

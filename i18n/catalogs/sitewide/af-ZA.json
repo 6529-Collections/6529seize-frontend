@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop aan Research",
   "dropForge.feedback.resolveENS": "Kon nie die beursieadres vir die ENS-naam vind nie",
   "dropForge.feedback.resolvePayment": "Kon nie die beursieadres vir die betaaladres se ENS vind nie.",
+  "dropForge.feedback.scheduleUnavailable": "Die muntskema is nie beskikbaar nie",
   "dropForge.feedback.scheduled": "Geskeduleer vir {date}",
   "dropForge.feedback.selectAirdropPhase": "Kies 'n airdrop-fase voordat jy stuur.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop aan Research",

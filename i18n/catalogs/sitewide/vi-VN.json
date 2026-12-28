@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop cho Research",
   "dropForge.feedback.resolveENS": "Không thể phân giải tên ENS",
   "dropForge.feedback.resolvePayment": "Không thể phân giải ENS của địa chỉ thanh toán.",
+  "dropForge.feedback.scheduleUnavailable": "Không thể hiển thị lịch mint",
   "dropForge.feedback.scheduled": "Được lên lịch vào {date}",
   "dropForge.feedback.selectAirdropPhase": "Chọn một giai đoạn airdrop trước khi gửi.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop cho Research",

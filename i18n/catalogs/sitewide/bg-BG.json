@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop към Research",
   "dropForge.feedback.resolveENS": "Не беше намерен адрес за ENS името",
   "dropForge.feedback.resolvePayment": "Не беше намерен адрес за ENS името, посочено за плащане.",
+  "dropForge.feedback.scheduleUnavailable": "Графикът за сечене не е наличен",
   "dropForge.feedback.scheduled": "Планирано за {date}",
   "dropForge.feedback.selectAirdropPhase": "Изберете фаза за еърдропа, преди да изпратите.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop към Research",

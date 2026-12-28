@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "ایردراپ پژوهش",
   "dropForge.feedback.resolveENS": "تبدیل نام ENS به آدرس انجام نشد",
   "dropForge.feedback.resolvePayment": "نام ENS واردشده برای آدرس پرداخت، به آدرس کیف‌پول تبدیل نشد.",
+  "dropForge.feedback.scheduleUnavailable": "زمان‌بندی مینت در دسترس نیست",
   "dropForge.feedback.scheduled": "زمان‌بندی‌شده برای {date}",
   "dropForge.feedback.selectAirdropPhase": "پیش از ارسال، مرحله ایردراپ را انتخاب کنید.",
   "dropForge.feedback.statusAirdropResearch": "ایردراپ پژوهش",

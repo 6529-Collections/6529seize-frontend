@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop kwa Research",
   "dropForge.feedback.resolveENS": "Imeshindwa kupata anwani ya jina la ENS",
   "dropForge.feedback.resolvePayment": "Imeshindwa kupata anwani ya malipo kutoka kwa jina la ENS.",
+  "dropForge.feedback.scheduleUnavailable": "Ratiba ya mint haipatikani",
   "dropForge.feedback.scheduled": "Imepangwa kwa tarehe {date}",
   "dropForge.feedback.selectAirdropPhase": "Chagua awamu ya airdrop kabla ya kutuma.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop kwa Research",

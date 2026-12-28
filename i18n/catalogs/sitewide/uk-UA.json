@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Аірдроп для Research",
   "dropForge.feedback.resolveENS": "Не вдалося розпізнати назву ENS",
   "dropForge.feedback.resolvePayment": "Не вдалося розпізнати ENS платіжної адреси.",
+  "dropForge.feedback.scheduleUnavailable": "Графік карбування недоступний",
   "dropForge.feedback.scheduled": "Заплановано: {date}",
   "dropForge.feedback.selectAirdropPhase": "Перш ніж надсилати, виберіть фазу ейрдропу.",
   "dropForge.feedback.statusAirdropResearch": "Аірдроп для Research",

@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop Research-ისთვის",
   "dropForge.feedback.resolveENS": "ENS სახელის დადგენა ვერ მოხერხდა",
   "dropForge.feedback.resolvePayment": "გადახდის მისამართის ENS-ის დადგენა ვერ მოხერხდა.",
+  "dropForge.feedback.scheduleUnavailable": "მინტის განრიგი მიუწვდომელია",
   "dropForge.feedback.scheduled": "დაგეგმილია: {date}",
   "dropForge.feedback.selectAirdropPhase": "გაგზავნამდე აირჩიეთ აირდროპის ფაზა.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop Research-ისთვის",

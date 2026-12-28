@@ -192,6 +192,7 @@ export default function DropForgeLaunchClaimContent(
       {claim && (
         <>
           <DropForgeLaunchClaimTimelineRow
+            claimId={claimId}
             mintTimeline={mintTimeline}
             headerStatus={headerStatus}
           />

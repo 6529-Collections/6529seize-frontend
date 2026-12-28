@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Loftdrop til Research",
   "dropForge.feedback.resolveENS": "Gat ekki flett upp ENS-nafni",
   "dropForge.feedback.resolvePayment": "Ekki tókst að leysa ENS greiðslufangið.",
+  "dropForge.feedback.scheduleUnavailable": "Tímaáætlun fyrir mint er ekki tiltæk",
   "dropForge.feedback.scheduled": "Áætlað: {date}",
   "dropForge.feedback.selectAirdropPhase": "Veldu fasa fyrir loftdropann áður en þú sendir.",
   "dropForge.feedback.statusAirdropResearch": "Loftdrop til Research",

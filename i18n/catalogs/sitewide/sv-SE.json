@@ -7050,6 +7050,7 @@
   "dropForge.feedback.researchPhase": "Airdrop till Research",
   "dropForge.feedback.resolveENS": "Det gick inte att slå upp ENS-namnet",
   "dropForge.feedback.resolvePayment": "Det gick inte att slå upp ENS för betalningsadressen.",
+  "dropForge.feedback.scheduleUnavailable": "Mint-schemat är inte tillgängligt",
   "dropForge.feedback.scheduled": "Schemalagd för {date}",
   "dropForge.feedback.selectAirdropPhase": "Välj en airdropfas innan du skickar.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop till Research",
