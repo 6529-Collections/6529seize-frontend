@@ -1,9 +1,22 @@
-import type { Hex } from "viem";
+import { keccak256, stringToHex, type Hex } from "viem";
+import { repCategoryId } from "@/lib/chain/codec/ids";
+import { draftExpiresAt } from "./chainTx";
+import {
+  ratingPending,
+  trackSubmittedRating,
+  finishRatingWait,
+} from "@/lib/chain-waves/inBlockWatch";
 import type { Config } from "wagmi";
 import { identityHoldsMoney } from "./feePayer";
 import { chainGateway, type ChainDraft, type ChainTxStatus } from "./gateway";
-import { ratingSet, type ChainActor, type RatingMatter } from "./identityOps";
 import {
+  RATING_MATTER,
+  ratingSet,
+  type ChainActor,
+  type RatingMatter,
+} from "./identityOps";
+import {
+  ChainOperationError,
   draftOperation,
   inNonceTurn,
   submitAndAwait,
@@ -18,7 +31,7 @@ import {
 } from "./ratings";
 import { usableSessionKey } from "./session";
 import { withinSessionFeeCap } from "./sessionFeeCap";
-import { readIdentityBalance } from "./state";
+import { readIdentityBalance, readRating } from "./state";
 import { sessionSigner, walletSigner } from "./signers";
 
 /**
@@ -123,14 +136,44 @@ async function writeChainRatingOnce(
       "OVER_RATING_BUDGET"
     );
   }
-  const operationFor = (actor: ChainActor) =>
-    ratingSet(allowance.rater, actor, {
+  // One independently versioned rating per rater, target, matter and
+  // category. A change of amount also needs the previous write's version.
+  const category =
+    input.matter === "REP" && input.category
+      ? repCategoryId(input.category)
+      : (("0x" + "00".repeat(32)) as Hex);
+  const scope =
+    "rating:" +
+    keccak256(
+      stringToHex(
+        [allowance.rater, allowance.target, input.matter, category]
+          .join(":")
+          .toLowerCase()
+      )
+    );
+  const ensureAvailable = () => {
+    if (ratingPending(scope)) {
+      throw new ChainOperationError(
+        "timeout",
+        "A rating is pending.",
+        "NOT_IN_BLOCK"
+      );
+    }
+  };
+  ensureAvailable();
+  // Separate profile NIC from REP so a held nonce in one cannot stall
+  // the other. Both wallet and session drafts sign and verify this lane.
+  const operationFor = (actor: ChainActor) => {
+    const operation = ratingSet(allowance.rater, actor, {
       matter: input.matter,
       target: allowance.target,
       category: input.category,
       value: input.value,
       priorVersion: allowance.version,
     });
+    if (input.matter === "REP") return operation;
+    return { ...operation, request: { ...operation.request, nonceLane: 3 } };
+  };
   // Followed with the rater's wallet, so the site's notices tell the rater
   // when its block isn't kept or a final block refuses it, and named as
   // "Your change": its type alone would read as wave REP. 6529.io's REP and
@@ -144,11 +187,24 @@ async function writeChainRatingOnce(
     beforeSign?: () => void
   ): Promise<RatingSent> => {
     await checkRatingPayer(allowance.rater, draft, input.ruleVersion, signal);
+    ensureAvailable();
+    const current = await readRating(
+      allowance.rater,
+      RATING_MATTER[input.matter],
+      allowance.target,
+      category,
+      signal
+    );
+    if ((current?.updatedHeight ?? 0) !== allowance.version) {
+      throw notRated("The rating changed before signing.", "STALE_VERSION");
+    }
+    ensureAvailable();
     beforeSign?.();
     if (signer.keyType === 1) {
       input.onStage?.("wallet");
     }
     const sig = await signer.sign(draft);
+    ensureAvailable();
     input.onStage?.("sending");
     try {
       const status = await submitAndAwait(
@@ -156,15 +212,24 @@ async function writeChainRatingOnce(
         [{ role: 0, keyType: signer.keyType, sig }],
         signal,
         "included",
-        (accepted) => {
+        (accepted, unanswered) => {
+          const expiry = draftExpiresAt(draft);
+          if ((accepted || unanswered) && expiry !== null) {
+            trackSubmittedRating(draft.txId, expiry, scope, raterWallet);
+          }
           endTurn();
           if (accepted) {
             input.onStage?.("waiting");
           }
         }
       );
+      finishRatingWait(draft.txId, true);
       return { draft, status };
     } catch (error) {
+      finishRatingWait(
+        draft.txId,
+        error instanceof ChainOperationError && error.reason === "failed"
+      );
       await (await loadFollower())?.followRefusedNotFinal(error, about);
       throw error;
     }

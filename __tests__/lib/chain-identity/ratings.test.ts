@@ -257,6 +257,68 @@ describe("the steps a rating reaches", () => {
     });
   });
 
+  it("does not sign an obsolete version when another rating landed during the nonce turn", async () => {
+    (readRating as jest.Mock)
+      .mockResolvedValueOnce({ value: 0n, updatedHeight: 0 })
+      .mockResolvedValueOnce({ value: 60n, updatedHeight: 81 });
+    expect(await stagesOf()).toEqual(["threw"]);
+    expect(submitAndAwait).not.toHaveBeenCalled();
+  });
+
+  it("blocks another signature for a pending NIC, while REP remains independent", async () => {
+    const draft = mockRatingDraft("100");
+    Object.assign(draft.typedData.message.header, {
+      expiresAt: Date.now() + 3600000,
+    });
+    (draftOperation as jest.Mock).mockResolvedValueOnce(draft);
+    submitEnds(
+      true,
+      new ChainOperationError("timeout", "waiting", "NOT_IN_BLOCK")
+    );
+    expect(await stagesOf()).toContain("waiting");
+    expect(await stagesOf()).toEqual(["threw"]);
+    expect(submitAndAwait).toHaveBeenCalledTimes(1);
+    await writeChainRating(config, WALLET, {
+      ruleVersion: 6,
+      matter: "REP",
+      target: { handle: "rated_one" },
+      category: "other",
+      value: 60n,
+    });
+    expect(submitAndAwait).toHaveBeenCalledTimes(2);
+    const watch = await import("@/lib/chain-waves/inBlockWatch");
+    watch.trackSubmittedRating(
+      draft.txId as Hex,
+      Date.now() + 3600000,
+      "rating:test",
+      WALLET
+    );
+    watch.finishRatingWait(draft.txId as Hex, true);
+  });
+
+  it.each([false, true])(
+    "separates profile NIC from default-lane REP (session: %s)",
+    async (useSession) => {
+      if (useSession) {
+        (usableSessionKey as jest.Mock).mockResolvedValue(key);
+        (sessionSigner as jest.Mock).mockReturnValue({
+          keyType: 2,
+          sign: async () => "0x5151",
+        });
+      }
+      submitEnds(true);
+      await stagesOf();
+      await rate();
+      const requests = (draftOperation as jest.Mock).mock.calls.map(
+        ([request]) => request
+      );
+      expect(requests.map((request) => request.nonceLane ?? 0)).toEqual([3, 0]);
+      expect(requests.map((request) => request.keyType ?? 1)).toEqual(
+        useSession ? [2, 2] : [1, 1]
+      );
+    }
+  );
+
   it("says the wallet, the send, then the wait for a block", async () => {
     submitEnds(true);
     expect(await stagesOf()).toEqual(["wallet", "sending", "waiting"]);
@@ -347,12 +409,14 @@ it("reads, drafts and signs once more when another device took the nonce asked f
       new ChainNonceGoneError(mockRatingDraft("100") as unknown as ChainDraft)
     )
     .mockResolvedValueOnce(status);
-  // The other device's write changed this rating: the second read has it.
+  // Each attempt reads and verifies the version before signing. The other device changed it after the first signature.
   (readRating as jest.Mock)
     .mockResolvedValueOnce({ value: 50n, updatedHeight: 77 })
+    .mockResolvedValueOnce({ value: 50n, updatedHeight: 77 })
+    .mockResolvedValueOnce({ value: 60n, updatedHeight: 91 })
     .mockResolvedValueOnce({ value: 60n, updatedHeight: 91 });
   await rate();
-  expect(readRating).toHaveBeenCalledTimes(2);
+  expect(readRating).toHaveBeenCalledTimes(4);
   expect(draftOperation).toHaveBeenCalledTimes(2);
   const bodies = (draftOperation as jest.Mock).mock.calls.map(
     ([request]) => (request as { body: { priorVersion: string } }).body

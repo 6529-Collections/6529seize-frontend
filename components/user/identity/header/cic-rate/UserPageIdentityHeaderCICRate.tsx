@@ -7,6 +7,7 @@ import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { AuthContext } from "@/components/auth/Auth";
 import {
   chainRatingBlockedText,
+  pendingRatingToast,
   chainRatingFailureText,
 } from "@/components/chain-identity/chainErrorMessage";
 import ChainRatingNote from "@/components/chain-identity/ChainRatingNote";
@@ -244,6 +245,11 @@ function UserPageIdentityHeaderCICRateForm({
       }
       await updateCICMutation.mutateAsync(newRating);
     } catch (error) {
+      const pending = chainWrite && pendingRatingToast(locale, error);
+      if (pending) {
+        setToast(pending);
+        return;
+      }
       setToast({
         type: "error",
         title: t(locale, "user.rate.updateError"),

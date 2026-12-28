@@ -40,6 +40,52 @@ describe("following writes a block took", () => {
     jest.useRealTimers();
   });
 
+  it("resumes an accepted rating after reload, survives missing reads and follows late inclusion", async () => {
+    const watch = loadWatch();
+    watch.trackSubmittedRating(TX, Date.now() + 3600000, "rating:a", ROOT);
+    expect(watch.ratingPending("rating:a")).toBe(true);
+    const reload = loadWatch();
+    reload.resumeInBlock();
+    expect(reload.ratingPending("rating:a")).toBe(true);
+    expect(reload.ratingPending("rating:b")).toBe(false);
+    mockReadTx
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue({ tx: null, heights });
+    jest.clearAllTimers();
+    const resumed = loadWatch();
+    resumed.resumeInBlock();
+    await tick();
+    await tick();
+    expect(resumed.ratingPending("rating:a")).toBe(true);
+    mockReadTx.mockResolvedValue({
+      tx: { status: "in_block", height: 110 },
+      heights,
+    });
+    await tick();
+    expect(resumed.followedInBlock()[0]?.phase).toBe("in_block");
+    expect(resumed.ratingPending("rating:a")).toBe(false);
+    mockReadTx.mockResolvedValue({
+      tx: { status: "final", height: 110 },
+      heights,
+    });
+    await tick();
+    expect(resumed.followedInBlock()).toHaveLength(0);
+  });
+
+  it("hands off at timeout and releases a stale rating on final refusal", async () => {
+    const watch = loadWatch();
+    watch.trackSubmittedRating(TX, Date.now() + 3600000, "rating:a", ROOT);
+    await tick();
+    expect(mockReadTx).not.toHaveBeenCalled();
+    watch.finishRatingWait(TX, false);
+    mockReadTx.mockResolvedValue({
+      tx: { status: "failed", final: true, result: { name: "STALE_VERSION" } },
+      heights,
+    });
+    await tick();
+    expect(watch.ratingPending("rating:a")).toBe(false);
+  });
+
   it("keeps the record, says each move, and drops it once final", async () => {
     const watch = loadWatch();
     const moves: string[] = [];

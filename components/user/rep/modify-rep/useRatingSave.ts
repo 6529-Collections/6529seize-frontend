@@ -1,7 +1,10 @@
 "use client";
 
 import { AuthContext } from "@/components/auth/Auth";
-import { chainRatingFailureText } from "@/components/chain-identity/chainErrorMessage";
+import {
+  pendingRatingToast,
+  chainRatingFailureText,
+} from "@/components/chain-identity/chainErrorMessage";
 import {
   ratingSavedToast,
   refreshRatings,
@@ -130,6 +133,11 @@ export function useRatingSave(matter: Matter, rater: string | null = null) {
         onSaved?.(update);
       }
     } catch (cause) {
+      const pending = chainWrite && pendingRatingToast(locale, cause);
+      if (pending) {
+        setToast(pending);
+        return false;
+      }
       const message = t(locale, copy.error);
       setError(message);
       setToast({
