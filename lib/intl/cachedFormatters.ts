@@ -56,8 +56,7 @@ export const getDateTimeFormatter = createFormatterCache<
   Intl.DateTimeFormat
 >(
   () => Intl.DateTimeFormat,
-  (options) =>
-    options?.timeZone === undefined ? getDeviceZoneSignature() : ""
+  (options) => (options?.timeZone === undefined ? getDeviceZoneSignature() : "")
 );
 
 export const getRelativeTimeFormatter = createFormatterCache<
