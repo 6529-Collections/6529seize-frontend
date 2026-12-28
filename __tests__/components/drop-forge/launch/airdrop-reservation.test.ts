@@ -217,7 +217,7 @@ describe("releasing an unsigned reservation", () => {
     else Reflect.deleteProperty(navigator, "locks");
   });
 
-  it("blocks release in a second tab before and during the first tab's wallet prompt", async () => {
+  it("blocks release until the wallet prompt and backend rejection have settled", async () => {
     const locks = createFakeLocks();
     installLocks(locks);
     const first = setup();
@@ -234,7 +234,14 @@ describe("releasing an unsigned reservation", () => {
       openWallet();
       return wallet;
     });
-    first.send.mockRejectedValueOnce(new Error("release request failed"));
+    const { promise: rejectionStarted, resolve: startRejection } =
+      Promise.withResolvers<void>();
+    const { promise: rejection, reject: failRejection } =
+      Promise.withResolvers<Awaited<ReturnType<typeof first.send>>>();
+    first.send.mockImplementationOnce(() => {
+      startRejection();
+      return rejection;
+    });
     const write = sendReservedAirdrop(first);
     const outcome = expect(write).rejects.toThrow("release request failed");
 
@@ -248,9 +255,17 @@ describe("releasing an unsigned reservation", () => {
       expect(second.send).not.toHaveBeenCalled();
       await sendReservedAirdrop(otherClaim);
       expect(otherClaim.write).toHaveBeenCalledTimes(1);
+
+      rejectWallet(Object.assign(new Error("Rejected"), { code: 4001 }));
+      await rejectionStarted;
+      // Give Web Locks a turn to release any lock whose callback already ended.
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      expect(locks.isHeld("drop-forge:airdrop-evidence:" + id)).toBe(true);
+      await expect(abandonReservedAirdrop(second)).rejects.toThrow("reserved");
     } finally {
       finishReserve({ lease_id: id, reservations: [] });
       rejectWallet(Object.assign(new Error("Rejected"), { code: 4001 }));
+      failRejection(new Error("release request failed"));
       await outcome;
     }
 

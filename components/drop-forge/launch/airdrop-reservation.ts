@@ -309,18 +309,27 @@ export function sendReservedAirdrop({
     });
     if (!id) throw new Error(unavailable);
     refresh();
-    const reject = () => send({ operation: Op.RejectAirdrop, lease_id: id });
+    const rejectUnsent = async () => {
+      // If the request fails, an operator can still explicitly release the
+      // reservation because the wallet never submitted it.
+      unsaved.delete(id);
+      try {
+        await send({ operation: Op.RejectAirdrop, lease_id: id });
+        forget(id);
+      } finally {
+        releaseEvidenceLock(id);
+      }
+    };
     try {
       await acquireEvidenceLock(id, reserved);
     } catch (error) {
-      await reject();
+      await rejectUnsent();
       throw error;
     }
     // A reloaded tab may offer explicit release only while the prompt has no
     // outcome. The backend still checks the owner's wallet before releasing.
     if (!current() || !rememberPendingPrompt(id)) {
-      forget(id);
-      await reject();
+      await rejectUnsent();
       throw new Error(unavailable);
     }
 
@@ -329,12 +338,7 @@ export function sendReservedAirdrop({
       hash = await write();
     } catch (error) {
       if (definitelyNotSent(error)) {
-        // Keep the explicit release option if the reject request cannot reach
-        // the server. No transaction was sent.
-        unsaved.delete(id);
-        releaseEvidenceLock(id);
-        await reject();
-        forget(id);
+        await rejectUnsent();
       } else if (revokePromptRelease(id)) {
         releaseEvidenceLock(id);
       }
