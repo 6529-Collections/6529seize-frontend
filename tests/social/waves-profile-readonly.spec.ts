@@ -2294,6 +2294,12 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     );
 
     await page.addInitScript(() => {
+      // Use Desktop's layout without installing a wallet bridge. A normal
+      // browser sizes Waves for pinch zoom and has no native title strip.
+      Object.defineProperty(navigator, "userAgent", {
+        value: navigator.userAgent + " Electron/35.0.0",
+        configurable: true,
+      });
       const applyTitleStrip = () => {
         const root = document.documentElement;
         if (!root) return false;

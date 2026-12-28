@@ -1,3 +1,4 @@
+import { LANGUAGE_FLAGS_URL } from "../../i18n/languageFlags";
 import jaShare from "../../i18n/catalogs/page-share/ja-JP.json";
 import {
   expect,
@@ -2979,6 +2980,19 @@ test.describe("Sidebar language preference", () => {
     await expect(options.first()).toHaveAccessibleName(
       "Automatic (browser language)"
     );
+    // An older cached sprite can leave new flags blank despite correct hrefs.
+    await expect
+      .poll(() =>
+        options.evaluateAll((rows) =>
+          rows.slice(1).flatMap((row) => {
+            const box = row.querySelector("use")?.getBBox();
+            return box && box.width > 0 && box.height > 0
+              ? []
+              : [row.getAttribute("lang")];
+          })
+        )
+      )
+      .toEqual([]);
     await expect(options.nth(1)).toHaveAccessibleName("Afrikaans");
     await expect(options.nth(3)).toHaveAccessibleName("Bahasa Indonesia");
     await expect(options.nth(9)).toHaveAccessibleName("Cymraeg");
@@ -3043,7 +3057,7 @@ test.describe("Sidebar language preference", () => {
       await expect(choice).toHaveAttribute("lang", locale);
       await expect(
         choices.getByRole("option", { name, exact: true }).locator("svg use")
-      ).toHaveAttribute("href", "/language-flags.svg#" + locale);
+      ).toHaveAttribute("href", `${LANGUAGE_FLAGS_URL}#${locale}`);
       await choice.click();
       const trigger = page.getByRole("button", { name: label, exact: true });
       await expect(trigger).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
