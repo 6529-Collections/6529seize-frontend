@@ -6,8 +6,7 @@ Open the `Identity` tab on a profile to see its `ID Statements`. On desktop,
 look on the right. On mobile, select `ID Statements`.
 
 When both sources are present, `Signed on the 6529 Network` appears above
-`Saved on 6529.io`. A signature tells you who signed the details. It does
-not verify ownership of a linked account.
+`Earlier statements from 6529.io`. Signing does not verify account ownership.
 
 If a statement appears in both lists, select `Show` to see the matching
 6529.io entry. Other 6529.io statements stay visible.

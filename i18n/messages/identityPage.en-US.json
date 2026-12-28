@@ -2,7 +2,7 @@
   "identityPage.editor.loading": "Opening the editor…",
   "identityPage.editor.retry": "The editor didn't load. Select Edit again.",
   "identityPage.networkDetails": "Signed network details",
-  "identityPage.networkNotice": "The holder signed these details. Signing does not verify ownership of a linked account.",
+  "identityPage.networkNotice": "Signing does not verify account ownership.",
   "identityPage.networkClassification": "Classification",
   "identityPage.header.onSiteSince": "Joined 6529.io in {date}",
   "identityPage.header.history": "Network history",

@@ -4,13 +4,13 @@ import { ChevronDownIcon, GlobeAltIcon } from "@heroicons/react/24/outline";
 import { useId, useState, type ReactNode } from "react";
 import type { CicStatement } from "@/entities/IProfile";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { formatInteger } from "@/i18n/format";
+import { formatInteger, selectPluralCategory } from "@/i18n/format";
 import NetworkDetails from "./NetworkDetails";
 import { useProfileStatements } from "./useProfileStatements";
 import UserPageIdentityStatementsStatementsList from "./utils/UserPageIdentityStatementsStatementsList";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { getMessageLocale, t } from "@/i18n/messages";
 import "@/i18n/namespaces/profile-identity-statements";
 import UserPageIdentityStatementsContacts from "./contacts/UserPageIdentityStatementsContacts";
 import UserPageIdentityAddStatementsHeader from "./header/UserPageIdentityAddStatementsHeader";
@@ -30,9 +30,14 @@ function MatchingSiteStatements({
   const locale = useBrowserLocale();
   const id = useId();
   const [expanded, setExpanded] = useState(false);
-  const message = allMatch
-    ? "user.profile.identity.statements.matches.all"
-    : "user.profile.identity.statements.matches.other";
+  const count = matches.length;
+  const messageLocale = getMessageLocale(
+    locale,
+    "user.profile.identity.statements.matches.other"
+  );
+  const category =
+    selectPluralCategory(messageLocale, count) === "one" ? "one" : "other";
+  const variant = allMatch && count > 1 ? "all" : category;
   return (
     <div>
       <button
@@ -43,13 +48,9 @@ function MatchingSiteStatements({
         onClick={() => setExpanded((open) => !open)}
       >
         <span>
-          {t(
-            locale,
-            matches.length === 1
-              ? "user.profile.identity.statements.matches.one"
-              : message,
-            { count: formatInteger(locale, matches.length) }
-          )}
+          {t(locale, `user.profile.identity.statements.matches.${variant}`, {
+            count: formatInteger(locale, count),
+          })}
         </span>
         <span className="tw-flex tw-items-center tw-gap-1.5 tw-text-primary-300">
           {t(

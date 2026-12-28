@@ -101,8 +101,11 @@ it("keeps the signed claims and site actions separate, including after expanding
     .getByRole("heading", { name: "Signed on the 6529 Network" })
     .closest("section")!;
   const saved = screen
-    .getByRole("heading", { name: "Saved on 6529.io" })
+    .getByRole("heading", { name: "Earlier statements from 6529.io" })
     .closest("section")!;
+  expect(
+    within(network).getByText("Signing does not verify account ownership.")
+  ).toBeVisible();
   expect(
     screen.getAllByRole("heading", { name: /ID Statements/ })
   ).toHaveLength(1);
@@ -149,7 +152,9 @@ it("keeps all matches discoverable and visible again if the signed data goes awa
   });
   const result = render(<UserPageIdentityStatements profile={profile} />);
   expect(
-    screen.getByRole("button", { name: /All 2 statements also appear above/ })
+    screen.getByRole("button", {
+      name: "All 2 statements also appear above. Show",
+    })
   ).toBeVisible();
   mockIdentity.mockReturnValue({ content: { ...content, imported: true } });
   result.rerender(<UserPageIdentityStatements profile={profile} />);
