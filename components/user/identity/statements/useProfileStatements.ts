@@ -13,7 +13,7 @@ export function useProfileStatements(profile: ApiIdentity) {
   const hasHydrated = useHasHydrated();
   const params = useParams();
   const user = params["user"]?.toString().toLowerCase();
-  const { content, isResolved } = useIdentityContent(profile);
+  const { content, isResolved, readFailure } = useIdentityContent(profile);
   const { data, isLoading, isFetching, isError, refetch } = useQuery<
     CicStatement[]
   >({
@@ -33,6 +33,7 @@ export function useProfileStatements(profile: ApiIdentity) {
   );
   return {
     ...sources,
+    networkFailure: statements === undefined ? undefined : readFailure,
     isReady: isResolved && statements !== undefined,
     isLoading: hasHydrated ? isLoading : Boolean(user),
     isError: hasHydrated && isError,

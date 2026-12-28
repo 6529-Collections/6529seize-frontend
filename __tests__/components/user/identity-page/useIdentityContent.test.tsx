@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import {
   useHeaderContent,
@@ -137,7 +137,41 @@ describe("useIdentityContent", () => {
     const alone = render();
     await waitFor(() => expect(readIdentityContent).toHaveBeenCalledTimes(2));
     expect(fromServer.result.current.content).toEqual(SIGNED);
-    expect(alone.result.current).toEqual({ ...NOTHING, isResolved: false });
+    await waitFor(() => expect(alone.result.current.readFailure).toBeDefined());
+    expect(alone.result.current).toMatchObject({
+      ...NOTHING,
+      isResolved: false,
+    });
+    jest.mocked(readIdentityContent).mockResolvedValue(SIGNED);
+    await act(async () => {
+      await alone.result.current.readFailure!.retry();
+    });
+    await waitFor(() => expect(alone.result.current.content).toEqual(SIGNED));
+    expect(alone.result.current.readFailure).toBeUndefined();
+    expect(alone.result.current.isResolved).toBe(true);
+  });
+
+  it("can retry a missing named document without treating it as empty", async () => {
+    jest.mocked(readIdentityContent).mockResolvedValue(null);
+    const { result } = render();
+    await waitFor(() => expect(result.current.readFailure).toBeDefined());
+    expect(result.current.isResolved).toBe(false);
+    expect(result.current.readFailure?.retry).toEqual(expect.any(Function));
+  });
+
+  it("retries the identity query when it fails before a document is available", () => {
+    const refetch = jest.fn();
+    jest.mocked(useChainIdentityOf).mockReturnValue({
+      isEnabled: true,
+      isError: true,
+      isSuccess: false,
+      isFetching: false,
+      refetch,
+    } as unknown as ReturnType<typeof useChainIdentityOf>);
+    const { result } = render();
+    expect(result.current.isResolved).toBe(false);
+    expect(result.current.readFailure?.retry).toBe(refetch);
+    expect(readIdentityContent).not.toHaveBeenCalled();
   });
 
   it("shows a checked picture from a blob URL, and a blocked banner as blocked", async () => {

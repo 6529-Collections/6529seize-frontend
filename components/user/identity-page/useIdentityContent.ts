@@ -39,7 +39,13 @@ export {
 export function useIdentityContent(
   profile: ApiIdentity,
   initial: IdentityContent | null = null
-): DocumentRead & { readonly isResolved: boolean } {
+): DocumentRead & {
+  readonly isResolved: boolean;
+  readonly readFailure?: {
+    readonly retry: () => Promise<unknown>;
+    readonly isFetching: boolean;
+  };
+} {
   const ready = useHasHydrated();
   const identity = useChainIdentityOf(profile);
   const chainIdentity: ChainIdentityRead | null = ready
@@ -69,13 +75,31 @@ export function useIdentityContent(
     ready ? (content?.picture ?? null) : null,
     ready ? (content?.bannerImage ?? null) : null
   );
+  const needsDocument = read.isEnabled && profileRecord?.docCid !== "0x";
   const isResolved =
     ready &&
     (!identity.isEnabled || identity.isSuccess) &&
-    (!read.isEnabled ||
-      profileRecord?.docCid === "0x" ||
-      (read.isSuccess && read.data !== null));
-  return { content, ...images, isResolved };
+    (!needsDocument || (read.isSuccess && read.data !== null));
+  const result = { content, ...images, isResolved };
+  if (!ready || isResolved) return result;
+
+  // A named but unavailable document is different from having no document.
+  if (identity.isEnabled && identity.isError) {
+    return {
+      ...result,
+      readFailure: { retry: identity.refetch, isFetching: identity.isFetching },
+    };
+  }
+  if (
+    needsDocument &&
+    (read.isError || (read.isSuccess && read.data === null))
+  ) {
+    return {
+      ...result,
+      readFailure: { retry: read.refetch, isFetching: read.isFetching },
+    };
+  }
+  return result;
 }
 
 export function useHeaderContent(

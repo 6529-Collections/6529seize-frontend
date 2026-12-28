@@ -137,6 +137,33 @@ it("keeps the empty message out of loading and error states", () => {
   expect(screen.queryByText("No ID statements yet.")).toBeNull();
 });
 
+it("offers a network retry instead of a blank card when the site has no statements", () => {
+  const retry = jest.fn();
+  mockQuery.mockReturnValue({ data: [] });
+  mockIdentity.mockReturnValue({
+    content: null,
+    isResolved: false,
+    readFailure: { retry, isFetching: false },
+  });
+  const result = render(<UserPageIdentityStatements profile={profile} />);
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Couldn't read the 6529 Network."
+  );
+  expect(screen.queryByText("No ID statements yet.")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(retry).toHaveBeenCalledTimes(1);
+
+  mockQuery.mockReturnValue({ data: ordinary });
+  result.rerender(<UserPageIdentityStatements profile={profile} />);
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByRole("button", { name: "Copy Threads" })).toBeVisible();
+
+  mockQuery.mockReturnValue({ data: [] });
+  mockIdentity.mockReturnValue({ content: null, isResolved: true });
+  result.rerender(<UserPageIdentityStatements profile={profile} />);
+  expect(screen.getByText("No ID statements yet.")).toBeVisible();
+});
+
 it("shows site statements directly when only the header classification is signed", () => {
   mockIdentity.mockReturnValue({
     content: { classification: ApiProfileClassification.Pseudonym },

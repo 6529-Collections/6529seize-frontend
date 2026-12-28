@@ -11,6 +11,7 @@ import UserPageIdentityStatementsStatementsList from "./utils/UserPageIdentitySt
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getMessageLocale, t } from "@/i18n/messages";
+import "@/i18n/namespaces/identity-page";
 import "@/i18n/namespaces/profile-identity-statements";
 import UserPageIdentityStatementsContacts from "./contacts/UserPageIdentityStatementsContacts";
 import UserPageIdentityAddStatementsHeader from "./header/UserPageIdentityAddStatementsHeader";
@@ -95,6 +96,7 @@ export default function UserPageIdentityStatements({
     matches,
     site,
     isReady,
+    networkFailure,
     isLoading,
     isError,
     isFetching,
@@ -117,6 +119,22 @@ export default function UserPageIdentityStatements({
       <div className="tw-mt-4 tw-grid tw-min-w-0 tw-grid-cols-1 tw-gap-5 tw-pb-6 lg:tw-pb-8">
         {showNetwork && (
           <NetworkDetails network={network} classification={classification} />
+        )}
+        {networkFailure && !hasNetworkStatements && !hasSite && (
+          <div
+            role="alert"
+            className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-text-sm tw-text-iron-400"
+          >
+            {t(locale, "identityPage.common.readError")}
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={networkFailure.isFetching}
+              onClick={() => void networkFailure.retry()}
+            >
+              {t(locale, "user.profile.identity.statements.retry")}
+            </Button>
+          </div>
         )}
         {isReady && !hasNetworkStatements && !hasSite && (
           <p
