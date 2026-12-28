@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -11,6 +12,7 @@ import {
   setLanguagePreference,
   useLanguagePreference,
 } from "@/hooks/useLanguagePreference";
+import { LANGUAGE_FLAGS_URL } from "@/i18n/languageFlags";
 import { MESSAGE_LOCALES } from "@/i18n/locales";
 import { loadLocaleMessages, t } from "@/i18n/messages";
 
@@ -184,7 +186,7 @@ it("offers automatic and every supported language with its own name and script",
     );
     expect(option?.querySelector("svg use")).toHaveAttribute(
       "href",
-      `/language-flags.svg#${locale}`
+      `${LANGUAGE_FLAGS_URL}#${locale}`
     );
     expect(option).toHaveAccessibleName();
     expect(
@@ -415,10 +417,16 @@ it("leaves focus on a different control when the picker mounts", () => {
 });
 
 it("provides a flag drawing for each language in the shared image", () => {
-  const flags = new DOMParser().parseFromString(
-    readFileSync(resolve(process.cwd(), "public/language-flags.svg"), "utf8"),
-    "image/svg+xml"
+  const svg = readFileSync(
+    resolve(process.cwd(), "public/language-flags.svg"),
+    "utf8"
   );
+  const revision = createHash("sha256")
+    .update(svg.replace(/\r\n/g, "\n"))
+    .digest("hex")
+    .slice(0, 12);
+  expect(LANGUAGE_FLAGS_URL).toBe(`/language-flags.svg?v=${revision}`);
+  const flags = new DOMParser().parseFromString(svg, "image/svg+xml");
   expect(flags.querySelectorAll("symbol")).toHaveLength(MESSAGE_LOCALES.length);
   for (const locale of MESSAGE_LOCALES) {
     const symbol = flags.getElementById(locale);
