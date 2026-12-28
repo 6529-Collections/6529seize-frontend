@@ -9,15 +9,20 @@ import {
   type DisplayTimeZone,
 } from "@/lib/display-time-zone/displayTimeZone";
 
-/**
- * Shows the active submission count for approval waves and the deadline in
- * the display time zone for other waves.
- */
 export function getActiveWaveVoteLabel(
   vote: ApiActiveWaveVote,
   locale: SupportedLocale,
   zone: DisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE
 ): string {
+  return getActiveWaveVoteStatus(vote, locale, zone).label;
+}
+
+// Keep the icon and the localized label tied to the same deadline.
+export function getActiveWaveVoteStatus(
+  vote: ApiActiveWaveVote,
+  locale: SupportedLocale,
+  zone: DisplayTimeZone
+): { kind: "submissions" | "ends" | "decision" | "open"; label: string } {
   const {
     active_submission_count: count,
     voting_ends_at: end,
@@ -29,17 +34,23 @@ export function getActiveWaveVoteLabel(
       other: "waves.discovery.activeSubmissions.other",
       few: "waves.discovery.activeSubmissions.few",
     });
-    return t(locale, key, { count: formatInteger(locale, count) });
+    return {
+      kind: "submissions",
+      label: t(locale, key, { count: formatInteger(locale, count) }),
+    };
   }
   const deadline =
     end !== null && (decision === null || end <= decision) ? end : decision;
-  const deadlineMessage =
-    deadline === end
-      ? "waves.discovery.votingEnds"
-      : "waves.discovery.nextDecision";
-  return deadline === null
-    ? t(locale, "waves.discovery.votingOpen")
-    : t(locale, deadlineMessage, {
+  if (deadline === null) {
+    return { kind: "open", label: t(locale, "waves.discovery.votingOpen") };
+  }
+  const ends = deadline === end;
+  return {
+    kind: ends ? "ends" : "decision",
+    label: t(
+      locale,
+      ends ? "waves.discovery.votingEnds" : "waves.discovery.nextDecision",
+      {
         date: formatDate(
           locale,
           deadline,
@@ -50,5 +61,7 @@ export function getActiveWaveVoteLabel(
             minute: "2-digit",
           })
         ),
-      });
+      }
+    ),
+  };
 }

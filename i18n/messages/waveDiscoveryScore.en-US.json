@@ -1,4 +1,9 @@
 {
+  "waves.discovery.openVotingWaves.one": "{count} wave open for voting",
+  "waves.discovery.openVotingWaves.few": "{count} waves open for voting",
+  "waves.discovery.openVotingWaves.other": "{count} waves open for voting",
+  "waves.explore.card.dropsCount.few": "{timeAgo} · {count} drops",
+  "waves.explore.card.elapsed": "{timeAgo} ago",
   "waves.discoveryScore.calculator.enterReference": "Enter a wave name, wave id, or wave URL.",
   "waves.discoveryScore.calculator.heading": "Calculate a wave",
   "waves.discoveryScore.calculator.inputLabel": "Wave name or URL",

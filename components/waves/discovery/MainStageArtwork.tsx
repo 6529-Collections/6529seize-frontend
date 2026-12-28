@@ -16,20 +16,33 @@ import { useState, useId, type ReactNode } from "react";
 type ArtworkProps = {
   readonly wave: Pick<SidebarWave, "id" | "picture">;
   readonly fallback: ReactNode;
+  readonly cacheOnly?: boolean;
 };
 
-export function MainStageArtwork({ wave, fallback }: ArtworkProps) {
+export function MainStageArtwork({
+  wave,
+  fallback,
+  cacheOnly = false,
+}: ArtworkProps) {
   const { seizeSettings, isLoaded, loadError } = useSeizeSettings();
   if (!isLoaded && !loadError) return null;
   if (wave.id !== seizeSettings.memes_wave_id) return fallback;
-  return <NextMintArtwork wave={wave} fallback={fallback} />;
+  const cover =
+    cacheOnly && wave.picture ? (
+      <div className="tw-absolute tw-inset-0 tw-bg-black [&>img]:tw-object-contain [&>img]:tw-pb-12 [&>img]:tw-pt-4">
+        {fallback}
+      </div>
+    ) : (
+      fallback
+    );
+  return <NextMintArtwork wave={wave} fallback={cover} cacheOnly={cacheOnly} />;
 }
 
-function NextMintArtwork({ wave, fallback }: ArtworkProps) {
+function NextMintArtwork({ wave, fallback, cacheOnly }: ArtworkProps) {
   const { nextMint, nextMintTitle, waveId, isError, isLoading } =
-    useNextMintDrop();
+    useNextMintDrop({ enabled: !cacheOnly });
   const locale = useBrowserLocale();
-  if (isLoading) return null;
+  if (isLoading && !cacheOnly) return null;
   if (isError || !nextMint || wave.id !== waveId) return fallback;
   const media = nextMint.parts[0]?.media[0];
   const url = media?.mime_type.startsWith("image/")
@@ -42,6 +55,11 @@ function NextMintArtwork({ wave, fallback }: ArtworkProps) {
     <WinnerImage
       key={src}
       src={src}
+      sizes={
+        cacheOnly
+          ? "(min-width: 1280px) 380px, (min-width: 768px) 50vw, 100vw"
+          : "100vw"
+      }
       cover={wave.picture}
       fallback={fallback}
       title={
@@ -56,12 +74,14 @@ function NextMintArtwork({ wave, fallback }: ArtworkProps) {
 
 function WinnerImage({
   src,
+  sizes,
   cover,
   fallback,
   title,
   artist,
 }: {
   readonly src: string;
+  readonly sizes: string;
   readonly cover: string | null;
   readonly fallback: ReactNode;
   readonly title: string;
@@ -81,7 +101,7 @@ function WinnerImage({
         loading="eager"
         fill
         alt=""
-        sizes="100vw"
+        sizes={sizes}
         className="tw-object-cover"
         onLoad={() => setStatus("ready")}
         onError={() => setStatus("failed")}

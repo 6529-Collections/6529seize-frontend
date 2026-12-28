@@ -1,4 +1,5 @@
 import type { Locator, Page, Route, TestInfo } from "@playwright/test";
+import { hideNextDevOverlay } from "../support/localSandbox";
 import { PHONE_WAVES_LAYOUT_QUERY } from "../../constants/waves-layout";
 
 import {
@@ -721,6 +722,7 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       creator: localFixtureProfile,
       is_dm_wave: false,
       total_drops_count: 104390,
+      wave_rep: { total_rep: 2110529 },
       description_drop: {
         contents: "Original **Wave** description",
         media: [],
@@ -791,6 +793,49 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     } else {
       await expect(open).not.toBeAttached();
       await expect(scores).not.toBeAttached();
+      await expect(waves.first()).toContainText("+2,110,529");
+      const firstCard = waves.first();
+      const heading = page
+        .getByRole("tabpanel")
+        .getByRole("heading", { level: 1 });
+      const sort = page.getByRole("button", {
+        name: "Wave discovery sort: Balanced",
+      });
+      await page.setViewportSize({ width: 768, height: 900 });
+      await expect(sort).toBeVisible();
+      const titleBox = await heading.boundingBox();
+      const sortBox = await sort.boundingBox();
+      if (!titleBox || !sortBox) throw new Error("Missing discovery header");
+      expect(sortBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
+      expect(sortBox.x).toBeCloseTo(titleBox.x, 0);
+      const threshold = page.getByRole("radio", { name: "All", exact: true });
+      for (const [width, height, columns] of [
+        [1024, 768, 2],
+        [1440, 900, 3],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await expect(threshold).toHaveCSS("border-radius", "8px");
+        const inlineTitle = await heading.boundingBox();
+        const inlineFilter = await threshold.boundingBox();
+        if (!inlineTitle || !inlineFilter)
+          throw new Error("Missing discovery header");
+        expect(inlineFilter.y).toBeCloseTo(inlineTitle.y, 0);
+        expect(inlineFilter.x).toBeGreaterThan(
+          inlineTitle.x + inlineTitle.width
+        );
+        await expect
+          .poll(() =>
+            firstCard.evaluate((card) => {
+              const section = card.closest("section");
+              if (!section) throw new Error("Missing Wave section");
+              return Math.round(
+                section.clientWidth / card.getBoundingClientRect().width
+              );
+            })
+          )
+          .toBe(columns);
+        await expectNoHorizontalOverflow(page);
+      }
     }
     for (const card of [waves.first(), waves.last()]) {
       await expect(card.getByText("97", { exact: true })).toBeVisible();
@@ -804,6 +849,106 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     const { trigger } = await getWaveActionsTrigger(page);
     await expect(trigger).toBeVisible({ timeout: NAVIGATION_TIMEOUT_MS });
     await expect(page).toHaveURL(`/waves/${second.id}`);
+  });
+
+  test("discovery active votes show scores immediately and keep direct wave links", async ({
+    page,
+  }, testInfo) => {
+    await hideNextDevOverlay(page.context());
+    await installLocalActiveWaveSearchFixture(page);
+    let requests = 0;
+    const wave = {
+      ...localFixtureWaveOverview,
+      name: localFixtureWave.name,
+      id: localFixtureWave.id,
+      creator: localFixtureProfile,
+      is_dm_wave: false,
+      wave_rep: { total_rep: 2110529 },
+      wave_score: {
+        visibility_score: 97,
+        hotness_score: 89,
+        rep_sort_score: 77,
+      },
+      description_drop: {
+        contents:
+          "Original **Wave** description that continues well beyond one line on the smallest screen.",
+        media: [],
+      },
+    };
+    await page.route("**/api/v2/waves/active-votes**", async (route) => {
+      requests++;
+      await fulfillLocalReadOnlyFixture(route, {
+        status: 200,
+        json: {
+          page: 1,
+          next: false,
+          count: 2,
+          data: [
+            {
+              wave,
+              active_submission_count: 0,
+              voting_ends_at: null,
+              next_decision_at: null,
+            },
+            {
+              wave: { ...wave, id: OTHER_SEARCH_WAVE_ID, name: "Timed vote" },
+              voting_ends_at: null,
+              next_decision_at: Date.UTC(2032, 0, 3),
+            },
+          ],
+        },
+      });
+    });
+    await gotoReady(page, "/discover?view=active-votes");
+    const panel = page.getByRole("tabpanel", { name: "Active Votes" });
+    const links = panel.getByRole("link");
+    await expect(links).toHaveCount(2, { timeout: NAVIGATION_TIMEOUT_MS });
+    const first = links.first();
+    await expect(first).toHaveAttribute("href", `/waves/${wave.id}`);
+    await expect(first).toContainText("Original Wave description");
+    await expect(first).toContainText("0 active submissions");
+    await expect(links.last()).toContainText("Next result");
+    const scores = panel.getByRole("button", { name: "Scores", exact: true });
+    await expect(scores).not.toBeAttached();
+    await expect(first.getByText("97", { exact: true })).toBeVisible();
+    await expect(first.getByText("89", { exact: true })).toBeVisible();
+    const countHeading = panel.getByRole("heading", {
+      level: 1,
+      name: "2 waves open for voting",
+      exact: true,
+    });
+    const phone = await usesMobileDiscovery(page);
+    const activate = (item: Locator) =>
+      testInfo.project.use.hasTouch ? item.tap() : item.click();
+    if (phone) {
+      await page.setViewportSize({ width: 320, height: 680 });
+      await expect(first).toHaveAccessibleDescription(/0 active submissions/);
+      for (const card of [first, links.last()]) {
+        await expect(
+          card.getByText("+2,110,529", { exact: true })
+        ).toBeVisible();
+      }
+    }
+    await expect(countHeading).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await expect(countHeading.getByRole("button")).not.toBeAttached();
+    await expect(
+      panel.getByRole("heading", { level: 1 }).locator("svg")
+    ).not.toBeAttached();
+    if (phone) {
+      await page.setViewportSize({ width: 640, height: 800 });
+      await expect(countHeading).toHaveCSS("font-size", "24px");
+      await page.setViewportSize({ width: 639, height: 800 });
+      await expect(countHeading).toHaveCSS("font-size", "18px");
+    }
+    await expect(scores).not.toBeAttached();
+    await expect(links.last().getByText("97", { exact: true })).toBeVisible();
+    await expect(links).toHaveCount(2);
+    expect(requests).toBe(1);
+    await activate(first);
+    await expect(page).toHaveURL(`/waves/${wave.id}`, {
+      timeout: NAVIGATION_TIMEOUT_MS,
+    });
   });
 
   test("discovery filters preserve URL state and the compact sort sheet restores focus", async ({
@@ -1291,7 +1436,9 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       timeout: NAVIGATION_TIMEOUT_MS,
     });
     await expect(
-      page.getByRole("heading", { level: 1, name: /^Active Votes/ })
+      page
+        .getByRole("tabpanel", { name: "Active Votes" })
+        .getByRole("heading", { level: 1, name: /waves? open for voting$/ })
     ).toBeVisible();
     const voteCards = page.getByRole("link", { name: /^View wave / });
     if ((await voteCards.count()) > 0) {
