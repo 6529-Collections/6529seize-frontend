@@ -28,6 +28,7 @@ import { getMentionedUsersFromEditorState } from "@/components/drops/create/lexi
 import { getMentionedWavesFromEditorState } from "@/components/drops/create/lexical/utils/waveMentionDetection";
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
 import { useWaveChatScrollOptional } from "@/contexts/wave/WaveChatScrollContext";
+import { isDropEditWindowOpen } from "@/helpers/waves/drop-edit-window";
 import { isReservedIdentitySubmissionMetadataKey } from "@/helpers/waves/identity-submission-metadata";
 import { useDropSignature } from "@/hooks/drops/useDropSignature";
 import { WaveSubmissionExperience } from "@/helpers/waves/wave-submission-experience.helpers";
@@ -417,7 +418,12 @@ export function useCreateDropContentController({
   const canEditLastDropWithArrow =
     isComposerReadyForArrowEdit && latestEditableChatDropTarget !== null;
   const handleRequestEditLastDrop = useCallback((): boolean => {
-    if (!isComposerReadyForArrowEdit || latestEditableChatDropTarget === null) {
+    // The edit window can close while the composer sits idle.
+    if (
+      !isComposerReadyForArrowEdit ||
+      latestEditableChatDropTarget === null ||
+      !isDropEditWindowOpen(latestEditableChatDropTarget.editUntil)
+    ) {
       return false;
     }
 
