@@ -9,7 +9,7 @@ export function useMessagesWebLayout() {
   return !hydrated || detectE2eePlatform() === "web";
 }
 
-/** Only the two-pane browser inbox provides this layout to its headers and rows. */
+/** Only the desktop browser inbox provides this layout to its headers and rows. */
 export const DesktopMessagesContext = createContext(false);
 
 export const MESSAGE_HEADER_ACTION =

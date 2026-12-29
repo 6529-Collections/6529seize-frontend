@@ -1,6 +1,5 @@
 "use client";
 
-import "@/i18n/namespaces/wave-stream-controls";
 import {
   Cog6ToothIcon,
   DevicePhoneMobileIcon,
@@ -314,46 +313,6 @@ function InboxHeader({
   );
 }
 
-function InboxNotices({ phone }: { readonly phone: boolean }) {
-  const inset = phone ? "tw-mx-4" : "tw-mx-2";
-  return (
-    <>
-      <E2eeNewDeviceNotice className={phone ? "tw-px-4" : "tw-px-2"} />
-      <E2eeRenewalBanner className={inset} />
-      <BackupNudgeBanner className={inset} />
-    </>
-  );
-}
-
-/** Give device setup and reminders room without moving the conversation rows. */
-export function E2eeInboxOverview() {
-  const locale = useBrowserLocale();
-  return (
-    <div className="tw-h-full tw-overflow-y-auto">
-      <E2eeRouteGate loading={null}>
-        {({ conversations }) => (
-          <div className="tw-flex tw-min-h-full tw-flex-col tw-gap-3 tw-px-1 tw-py-2">
-            <InboxNotices phone={false} />
-            {conversations.length > 0 && (
-              <div className="tw-m-auto tw-flex tw-max-w-[380px] tw-flex-col tw-gap-1.5 tw-text-balance tw-text-center">
-                <h2 className="tw-m-0 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-200">
-                  {t(locale, "waveStreamControls.selectConversationTitle")}
-                </h2>
-                <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400">
-                  {t(
-                    locale,
-                    "waveStreamControls.chooseConversationInstruction"
-                  )}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-      </E2eeRouteGate>
-    </div>
-  );
-}
-
 function useSelectedRow(activeGroup: string | null) {
   const list = useRef<HTMLDivElement>(null);
   const previous = useRef<HTMLAnchorElement | null>(null);
@@ -393,8 +352,7 @@ export function E2eeConversationListPage({
   const locale = useBrowserLocale();
   const list = useSelectedRow(activeGroup);
   const starting = status === "idle" || status === "loading";
-  const desktop = useContext(DesktopMessagesContext);
-  const showSetup = !compact && !desktop;
+  const inset = phone ? "tw-mx-4" : "tw-mx-2";
   return (
     <section
       aria-label={t(locale, "quickDm.listTitle")}
@@ -423,13 +381,21 @@ export function E2eeConversationListPage({
             {t(locale, "common.unavailable")}
           </p>
         )}
-        {!starting && (showSetup || status === "ready") && (
+        {!starting && (!compact || status === "ready") && (
           <E2eeRouteGate phoneSetup={phone}>
             {(e2ee) => (
               <div
                 className={`tw-flex tw-min-h-full tw-w-full tw-flex-col tw-gap-3 tw-py-2 ${phone ? "" : "tw-px-1"}`}
               >
-                {showSetup && <InboxNotices phone={phone} />}
+                {!compact && (
+                  <>
+                    <E2eeNewDeviceNotice
+                      className={phone ? "tw-px-4" : "tw-px-2"}
+                    />
+                    <E2eeRenewalBanner className={inset} />
+                    <BackupNudgeBanner className={inset} />
+                  </>
+                )}
                 <EncryptedChats
                   e2ee={e2ee}
                   activeGroup={activeGroup}

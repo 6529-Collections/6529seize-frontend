@@ -298,7 +298,7 @@ describe("encrypted conversation list", () => {
     ).toBeInTheDocument();
   });
 
-  describe("the two-pane browser inbox", () => {
+  describe("the desktop browser inbox", () => {
     const matchMedia = window.matchMedia;
     beforeEach(() => {
       window.matchMedia = (query) => ({
@@ -320,7 +320,7 @@ describe("encrypted conversation list", () => {
       );
     }
 
-    it("prompts for a selection only when the inbox has chats and no detail", () => {
+    it("shows only the inbox until compose opens beside it", () => {
       const engine = createFakeE2eeEngine();
       const value = contextFor(engine);
       const view = render(inbox(value));
@@ -332,7 +332,10 @@ describe("encrypted conversation list", () => {
         "/messages/new"
       );
       act(() => engine.update({ conversations }));
-      expect(prompt()).toBeVisible();
+      expect(prompt()).toBeNull();
+      const detail = screen.getByRole("region", { name: "Encrypted messages" });
+      expect(detail).toHaveAttribute("inert");
+      expect(detail).not.toHaveAttribute("tabindex");
       const devices = screen.getByRole("link", { name: "Devices & security" });
       expect(devices).toHaveAttribute("title", "Devices & security");
       expect(devices).not.toHaveTextContent(/\S/);
@@ -344,14 +347,16 @@ describe("encrypted conversation list", () => {
       expect(within(row).queryByRole("button")).toBeNull();
       view.rerender(inbox(value, true));
       expect(prompt()).toBeNull();
-      expect(screen.getByText("Compose form")).toBeVisible();
+      expect(detail).not.toHaveAttribute("inert");
+      expect(within(detail).getByText("Compose form")).toBeVisible();
       expect(list).toBeInTheDocument();
     });
 
     it("keeps tab recovery available once without an empty conversation prompt", () => {
       const value = contextFor(null, { availability: "elsewhere" });
       render(inbox(value));
-      fireEvent.click(screen.getByRole("button", { name: "Use here" }));
+      const list = within(screen.getByRole("region", { name: "Messages" }));
+      fireEvent.click(list.getByRole("button", { name: "Use here" }));
       expect(value.takeOverHere).toHaveBeenCalledTimes(1);
       expect(screen.queryByText("Select a Conversation")).toBeNull();
     });

@@ -386,16 +386,27 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     const list = await inbox.elementHandle();
     if (!list) throw new Error("Missing Messages inbox");
     const plus = pane.getByRole("button", { name: "New message" });
-    const selection = page.getByRole("heading", {
-      name: "Select a Conversation",
-    });
-    await expect(selection).toBeVisible();
-    await expect(pane).toHaveCSS("width", "320px");
-    const plusPosition = await plus.boundingBox();
-    const expectStableInbox = async () => {
-      await expect(pane).toHaveCSS("width", "320px");
-      expect(await plus.boundingBox()).toEqual(plusPosition);
+    const workspace = page.locator("[data-messages-workspace]");
+    const panel = workspace.locator(":scope > div").filter({ has: pane });
+    const detail = page.locator("[data-messages-detail]");
+    const fullWidth = await workspace.evaluate((node) => node.clientWidth);
+    expect(fullWidth).toBeGreaterThan(320);
+    const expectFullInbox = async () => {
+      await expect(pane).toHaveCSS("width", `${fullWidth}px`);
+      await expect(panel).toHaveCSS("transition-duration", "0s");
+      await expect(detail).toBeHidden();
+      await expect(
+        page.getByText("Select a Conversation", { exact: true })
+      ).toHaveCount(0);
     };
+    const expectSplitInbox = async () => {
+      await expect(pane).toHaveCSS("width", "320px");
+      await expect(panel).toHaveCSS("transition-duration", "0s");
+      await expect(detail).toBeVisible();
+      await expect(detail).toHaveCSS("transition-property", "opacity");
+      await expect(detail).toHaveCSS("transition-duration", "0.16s");
+    };
+    await expectFullInbox();
     const nestedInbox = await page.evaluateHandle(() => {
       const selector =
         '[data-messages-detail] [data-messages-skeleton="inbox"], [data-messages-detail] [data-testid="stream-route-loading-shell"]';
@@ -411,8 +422,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     });
     await bobLink.click();
     await expect(bobLink).toHaveAttribute("aria-current", "page");
-    await expect(selection).toHaveCount(0);
-    await expectStableInbox();
+    await expectSplitInbox();
     await expect(composer(page)).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
     await expect(
       page.getByRole("link", { name: "Back to messages" })
@@ -421,12 +431,12 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await expect(groupLink).toHaveAttribute("aria-current", "page");
     await expect(inbox).toHaveCount(1);
     await expect(groupLink).toBeInViewport();
+    await expectSplitInbox();
     expect(await nestedInbox.evaluate((finish) => finish())).toBe(false);
     await nestedInbox.dispose();
     await page.goBack();
     await expect(page).toHaveURL(/\/messages$/u);
-    await expect(selection).toBeVisible();
-    await expectStableInbox();
+    await expectFullInbox();
     await groupLink.click();
     await expect(groupLink).toHaveAttribute("aria-current", "page");
     await groupLink.click();
@@ -440,17 +450,15 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await expect(bobLink).toHaveAttribute("aria-current", "page");
     await bobLink.press("Escape");
     await expect(page).toHaveURL(/\/messages$/u);
-    await expectStableInbox();
+    await expectFullInbox();
     await plus.click();
-    const detail = page.locator("[data-messages-detail]");
     await expect(
       detail.getByRole("heading", { name: "New message" })
     ).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
-    await expectStableInbox();
+    await expectSplitInbox();
     await detail.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(page).toHaveURL(/\/messages$/u);
-    await expect(selection).toBeVisible();
-    await expectStableInbox();
+    await expectFullInbox();
     expect(await list.evaluate((element) => element.isConnected)).toBe(true);
     await list.dispose();
 

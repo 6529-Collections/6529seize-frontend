@@ -67,13 +67,7 @@ export default function MessagesRouteLoading({
           <output className="tw-sr-only">
             {t(locale, "messages.loading")}
           </output>
-          {webInbox ? (
-            <div className="tw-w-full lg:tw-w-80 lg:tw-border-y-0 lg:tw-border-e lg:tw-border-s-0 lg:tw-border-solid lg:tw-border-iron-800">
-              <InboxSkeleton />
-            </div>
-          ) : (
-            <InboxSkeleton />
-          )}
+          <InboxSkeleton />
         </>
       )}
     </div>

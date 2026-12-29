@@ -116,9 +116,9 @@ Older chats and backups can lack a reliable date for an edit or reaction.
 In that case, the inbox uses the most recent activity it can date.
 
 Open **Messages** to see all your chats. In a desktop browser at least
-1024 pixels wide, the list stays in place. Select a chat to open it beside
-the list, or select **+** to start a new message. Select **Cancel** to
-close **New message**.
+1024 pixels wide, the inbox fills the available space. Select a chat to
+open it beside a narrower list. Select **+** to start a new message.
+Select **Cancel** to close **New message** and return to the full inbox.
 
 Select another chat to switch. To close the open chat, select it again
 or select **Messages** in the navigation bar. You can also press **Escape**
