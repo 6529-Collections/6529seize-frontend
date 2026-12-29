@@ -6,7 +6,12 @@ import {
   MagnifyingGlassIcon,
 } from "@heroicons/react/24/outline";
 import Link from "next/link";
-import { useId } from "react";
+import { useContext, useId } from "react";
+import clsx from "clsx";
+import {
+  DesktopMessagesContext,
+  MESSAGE_HEADER_ACTION,
+} from "@/components/messages/DesktopMessagesContext";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
 import { runPhoneChevronBackTransition } from "@/helpers/waves/wave-navigation-transition";
@@ -93,6 +98,8 @@ export function E2eeConversationHeader({
         )}
       </span>
     ) : null;
+  const desktop = useContext(DesktopMessagesContext);
+  const iconButton = desktop ? MESSAGE_HEADER_ACTION : ICON_BUTTON;
   const actions = (
     <>
       <button
@@ -102,11 +109,11 @@ export function E2eeConversationHeader({
         aria-controls={searchOpen ? searchPanelId : undefined}
         aria-label={t(locale, "e2ee.conversation.search.open")}
         title={t(locale, "e2ee.conversation.search.open")}
-        className={phone ? E2EE_PHONE_HEADER_ACTION_CLASS : ICON_BUTTON}
+        className={phone ? E2EE_PHONE_HEADER_ACTION_CLASS : iconButton}
       >
         <MagnifyingGlassIcon
           aria-hidden="true"
-          className={phone ? "tw-size-5" : "tw-size-4"}
+          className={phone || desktop ? "tw-size-5" : "tw-size-4"}
         />
       </button>
       <button
@@ -115,7 +122,7 @@ export function E2eeConversationHeader({
         aria-haspopup="dialog"
         aria-label={t(locale, "e2ee.conversation.info")}
         title={t(locale, "e2ee.conversation.info")}
-        className={phone ? E2EE_PHONE_HEADER_ACTION_CLASS : ICON_BUTTON}
+        className={phone ? E2EE_PHONE_HEADER_ACTION_CLASS : iconButton}
       >
         <InformationCircleIcon aria-hidden="true" className="tw-size-5" />
       </button>
@@ -160,24 +167,31 @@ export function E2eeConversationHeader({
   }
 
   return (
-    <div className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-3 tw-py-2.5 sm:tw-px-4">
-      <Link
-        replace
-        scroll={false}
-        href={backHref}
-        onNavigate={(event) => {
-          event.preventDefault();
-          if (window.matchMedia(PHONE_WAVES_LAYOUT_QUERY).matches) {
-            runPhoneChevronBackTransition(backHref, onBack);
-          } else {
-            onBack();
-          }
-        }}
-        aria-label={backLabel}
-        className="tw-flex tw-size-9 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-text-iron-300 tw-no-underline hover:tw-bg-iron-900 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
-      >
-        <ArrowLeftIcon aria-hidden="true" className="tw-size-5" />
-      </Link>
+    <div
+      className={clsx(
+        "tw-flex tw-flex-shrink-0 tw-items-center tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-3 sm:tw-px-4",
+        desktop ? "tw-h-[74px] tw-bg-black" : "tw-bg-iron-950 tw-py-2.5"
+      )}
+    >
+      {!desktop && (
+        <Link
+          replace
+          scroll={false}
+          href={backHref}
+          onNavigate={(event) => {
+            event.preventDefault();
+            if (window.matchMedia(PHONE_WAVES_LAYOUT_QUERY).matches) {
+              runPhoneChevronBackTransition(backHref, onBack);
+            } else {
+              onBack();
+            }
+          }}
+          aria-label={backLabel}
+          className="tw-flex tw-size-9 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-text-iron-300 tw-no-underline hover:tw-bg-iron-900 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+        >
+          <ArrowLeftIcon aria-hidden="true" className="tw-size-5" />
+        </Link>
+      )}
       {showPeerAvatar ? (
         <E2eeProfileLink
           member={peer}
@@ -190,11 +204,17 @@ export function E2eeConversationHeader({
         avatar
       )}
       <div className="tw-min-w-0 tw-flex-1">
-        <h1 className="tw-m-0 tw-truncate tw-text-base tw-font-semibold tw-text-iron-50 lg:tw-text-lg">
+        <h1
+          className={clsx(
+            "tw-m-0 tw-truncate tw-text-base tw-font-semibold tw-text-iron-50",
+            desktop ? "tw-leading-6" : "lg:tw-text-lg"
+          )}
+        >
           <E2eeProfileLink member={peer}>{title}</E2eeProfileLink>
         </h1>
         <div className="tw-mt-0.5 tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1">
           <E2eeBadge
+            variant={desktop ? "encrypted-label" : "encrypted"}
             label={t(locale, "e2ee.badge.encrypted")}
             shortLabel={t(locale, "e2ee.badge.encryptedShort")}
           />

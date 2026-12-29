@@ -45,6 +45,9 @@ export const HeaderSearchTabToggle: React.FC<HeaderSearchTabToggleProps> = ({
   const directionClasses = isVertical
     ? "tw-flex-col tw-gap-y-1"
     : "tw-gap-1 tw-overflow-x-auto tw-scrollbar-none";
+  const activeLabelClasses = isVertical
+    ? "tw-font-semibold"
+    : "tw-font-semibold tw-underline tw-underline-offset-4";
   let widthClasses;
   if (isVertical) {
     widthClasses = "";
@@ -159,9 +162,7 @@ export const HeaderSearchTabToggle: React.FC<HeaderSearchTabToggleProps> = ({
           >
             <span
               className={
-                activeKey === option.key
-                  ? "tw-font-semibold tw-underline tw-underline-offset-4"
-                  : undefined
+                activeKey === option.key ? activeLabelClasses : undefined
               }
             >
               {option.label}
