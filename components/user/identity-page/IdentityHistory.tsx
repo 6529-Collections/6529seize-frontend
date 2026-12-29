@@ -11,6 +11,7 @@ import {
   RecordSentence,
   useRecordAccount,
 } from "@/components/transactions/TxRecordWhat";
+import { DISCLOSURE_ROW_BUTTON_CLASS } from "@/components/utils/button/disclosureRowStyles";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { getAppWalletAvatarHue } from "@/helpers/app-wallet-avatar.helpers";
 import { isGifImageUrl } from "@/helpers/gif-preview.helpers";
@@ -466,7 +467,7 @@ function HistoryControls({
               request.current = { button, index: rows.length, pages };
             next();
           }}
-          className="tw-mb-4 tw-mt-1 tw-min-h-11 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-medium tw-text-iron-100 aria-disabled:tw-opacity-60 desktop-hover:hover:tw-bg-iron-800"
+          className={`${DISCLOSURE_ROW_BUTTON_CLASS} !tw-h-auto tw-min-h-11 !tw-justify-center !tw-border-t tw-border-solid tw-border-white/[0.06] tw-py-3 aria-disabled:tw-opacity-60 md:tw-min-h-[60px] md:tw-text-meta md:tw-font-normal md:tw-text-iron-400`}
         >
           {t(locale, error ? "identityPage.common.retry" : normal)}
         </button>
