@@ -5,6 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { trialText } from "@/components/user/subscriptions/commitmentTrial.en-US";
 import userEvent from "@testing-library/user-event";
 import { MESSAGE_LOCALES } from "@/i18n/locales";
 import { formatDecimalString } from "@/i18n/format";
@@ -129,8 +130,12 @@ it("keeps localized totals, dates and wallet direction for every browser locale"
     ).toBeInTheDocument();
     expect(screen.getByText(wallet)).toHaveAttribute("dir", "ltr");
     expect(
-      screen.getByLabelText(t(locale, "subscriptions.trial.quantity"))
+      screen.getByLabelText(trialText["subscriptions.trial.quantity"])
     ).toBeInTheDocument();
+    expect(screen.getByText(wallet).closest("[lang]")).toHaveAttribute(
+      "lang",
+      "en-US"
+    );
     expect(ui.container.textContent).not.toMatch(/\{\w+\}/u);
   }
 });

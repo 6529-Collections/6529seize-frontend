@@ -6,6 +6,7 @@ import { useScrollToHashOnMount } from "@/hooks/useScrollToHashOnMount";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDecimalString, formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
+import { trialText } from "./commitmentTrial.en-US";
 import { useEffect, useRef, useState } from "react";
 import { formatEther } from "viem";
 import {
@@ -54,42 +55,40 @@ function Breakdown({
   const groups = [
     [
       [
-        t(locale, "subscriptions.trial.term"),
-        t(
-          locale,
+        trialText["subscriptions.trial.term"],
+        trialText[
           options.find(([n]) => n === quote.seasons)?.[1] ??
             "subscriptions.trial.one"
-        ),
+        ],
       ],
-      [t(locale, "subscriptions.trial.first"), date(quote.first_mint_at)],
-      [t(locale, "subscriptions.trial.last"), date(quote.last_mint_at)],
+      [trialText["subscriptions.trial.first"], date(quote.first_mint_at)],
+      [trialText["subscriptions.trial.last"], date(quote.last_mint_at)],
       [
-        t(locale, "subscriptions.trial.drops"),
+        trialText["subscriptions.trial.drops"],
         formatInteger(locale, quote.card_count),
       ],
       [
-        t(locale, "subscriptions.trial.quantity"),
+        trialText["subscriptions.trial.quantity"],
         formatInteger(locale, quote.quantity),
       ],
     ],
     [
       [
-        t(locale, "subscriptions.trial.totalCopies"),
+        trialText["subscriptions.trial.totalCopies"],
         formatInteger(locale, quote.card_count * quote.quantity),
       ],
-      [t(locale, "subscriptions.trial.price"), money(BigInt(quote.price_wei))],
+      [trialText["subscriptions.trial.price"], money(BigInt(quote.price_wei))],
       [
-        t(locale, "subscriptions.trial.cost"),
+        trialText["subscriptions.trial.cost"],
         <strong key="amount" className="tw-text-lg">
           {money(BigInt(quote.total_wei))}
         </strong>,
       ],
-      [t(locale, "subscriptions.trial.balance"), money(balance)],
+      [trialText["subscriptions.trial.balance"], money(balance)],
       [
-        t(
-          locale,
+        trialText[
           delta < 0n ? "subscriptions.trial.short" : "subscriptions.trial.left"
-        ),
+        ],
         money(delta < 0n ? -delta : delta),
       ],
     ],
@@ -119,7 +118,7 @@ function Breakdown({
       <div className="tw-grid tw-gap-1">
         <dl className="tw-m-0 tw-flex tw-flex-wrap tw-gap-x-2">
           <dt className="tw-font-normal">
-            {t(locale, "subscriptions.trial.wallet")}
+            {trialText["subscriptions.trial.wallet"]}
           </dt>
           <dd className="tw-m-0 tw-min-w-0">
             <bdi
@@ -132,10 +131,10 @@ function Breakdown({
         </dl>
         {!saved && (
           <span>
-            {t(locale, "subscriptions.trial.deadlines", {
-              cutoff: date(quote.cutoff_at),
-              expires: date(quote.expires_at),
-            })}
+            {trialText["subscriptions.trial.deadlines"](
+              date(quote.cutoff_at),
+              date(quote.expires_at)
+            )}
           </span>
         )}
       </div>
@@ -305,11 +304,10 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
   return (
     <UserPageSubscriptionsSection
       id="profile-subscriptions-committed"
-      className="lg:tw-col-span-2"
-      title={t(locale, "subscriptions.trial.title")}
+      title={trialText["subscriptions.trial.title"]}
       titleAside={
         <span className="tw-rounded-full tw-bg-primary-400/10 tw-px-2.5 tw-py-1 tw-text-xs tw-font-semibold tw-text-primary-300">
-          {t(locale, "subscriptions.trial.badge")}
+          {trialText["subscriptions.trial.badge"]}
         </span>
       }
     >
@@ -319,19 +317,19 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
           ref={heading}
           className="tw-m-0 tw-scroll-mt-24 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-50 focus:tw-outline focus:tw-outline-2 focus:tw-outline-offset-2 focus:tw-outline-primary-300"
         >
-          {t(locale, headings[view.kind])}
+          {trialText[headings[view.kind]]}
         </h3>
-        <p className="tw-m-0">{t(locale, "subscriptions.trial.notice")}</p>
+        <p className="tw-m-0">{trialText["subscriptions.trial.notice"]}</p>
         {edit && (
           <>
             <div className="tw-grid tw-gap-2 sm:tw-grid-cols-2 sm:tw-gap-10">
-              <p className="tw-m-0">{t(locale, "subscriptions.trial.flex")}</p>
-              <p className="tw-m-0">{t(locale, "subscriptions.trial.terms")}</p>
+              <p className="tw-m-0">{trialText["subscriptions.trial.flex"]}</p>
+              <p className="tw-m-0">{trialText["subscriptions.trial.terms"]}</p>
             </div>
             <div className="tw-flex tw-flex-wrap tw-items-end tw-gap-4">
               <fieldset className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0">
                 <legend className="tw-mb-2 tw-text-sm tw-font-medium tw-text-iron-100">
-                  {t(locale, "subscriptions.trial.term")}
+                  {trialText["subscriptions.trial.term"]}
                 </legend>
                 <div className="tw-flex tw-flex-wrap tw-gap-2">
                   {options.map(([n, label]) => (
@@ -350,13 +348,13 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
                         " aria-pressed:tw-border-primary-300 aria-pressed:tw-bg-primary-400/10 aria-pressed:tw-font-semibold aria-pressed:tw-text-primary-300"
                       }
                     >
-                      {t(locale, label)}
+                      {trialText[label]}
                     </button>
                   ))}
                 </div>
               </fieldset>
               <label className="tw-grid tw-gap-2 tw-font-medium tw-text-iron-100">
-                {t(locale, "subscriptions.trial.quantity")}
+                {trialText["subscriptions.trial.quantity"]}
                 <input
                   type="text"
                   inputMode="numeric"
@@ -376,26 +374,27 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
             </div>
             {!valid && (
               <div role="alert" id="commit-trial-count-error">
-                {t(locale, "subscriptions.trial.range")}
+                {trialText["subscriptions.trial.range"]}
               </div>
             )}
           </>
         )}
         {view.kind === "loading" && valid && (
-          <span role="status">{t(locale, "subscriptions.trial.loading")}</span>
+          <span role="status">{trialText["subscriptions.trial.loading"]}</span>
         )}
         {(view.kind === "failure" || view.kind === "uncertain") && (
           <>
             <div role="alert">
-              {t(
-                locale,
-                view.kind === "failure"
-                  ? "subscriptions.trial.failure"
-                  : "subscriptions.trial.uncertain"
-              )}
+              {
+                trialText[
+                  view.kind === "failure"
+                    ? "subscriptions.trial.failure"
+                    : "subscriptions.trial.uncertain"
+                ]
+              }
             </div>
             <Button className="tw-self-start" onClick={refreshStatus}>
-              {t(locale, "subscriptions.trial.retry")}
+              {trialText["subscriptions.trial.retry"]}
             </Button>
           </>
         )}
@@ -411,12 +410,12 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
               }
               saved={!!receipt}
             />
-            <p className="tw-m-0">{t(locale, "subscriptions.trial.overlap")}</p>
+            <p className="tw-m-0">{trialText["subscriptions.trial.overlap"]}</p>
           </>
         )}
         {low && (
           <div role="status" className="tw-text-amber-300">
-            {t(locale, "subscriptions.trial.low")}
+            {trialText["subscriptions.trial.low"]}
           </div>
         )}
         {preview && !low && (
@@ -429,8 +428,8 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
             {view.kind === "review" ? (
               <>
                 <p className="tw-m-0">
-                  {t(locale, "subscriptions.trial.terms")}{" "}
-                  {t(locale, "subscriptions.trial.refund")}
+                  {trialText["subscriptions.trial.terms"]}{" "}
+                  {trialText["subscriptions.trial.refund"]}
                 </p>
                 <label className="tw-flex tw-min-h-11 tw-items-center tw-gap-3 tw-text-iron-50">
                   <input
@@ -440,7 +439,7 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
                     disabled={busy}
                     onChange={(e) => setAccepted(e.target.checked)}
                   />
-                  {t(locale, "subscriptions.trial.accept")}
+                  {trialText["subscriptions.trial.accept"]}
                 </label>
                 <div className="tw-flex tw-flex-wrap tw-gap-3">
                   <Button
@@ -448,14 +447,14 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
                     disabled={busy}
                     onClick={() => changeView({ kind: "quote", preview })}
                   >
-                    {t(locale, "subscriptions.trial.back")}
+                    {trialText["subscriptions.trial.back"]}
                   </Button>
                   <Button
                     disabled={!accepted}
                     loading={busy}
                     onClick={() => void submit()}
                   >
-                    {t(locale, "subscriptions.trial.submit")}
+                    {trialText["subscriptions.trial.submit"]}
                   </Button>
                 </div>
               </>
@@ -464,7 +463,7 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
                 className="tw-self-start"
                 onClick={() => changeView({ kind: "review", preview })}
               >
-                {t(locale, "subscriptions.trial.review")}
+                {trialText["subscriptions.trial.review"]}
               </Button>
             )}
           </TrialActions>
@@ -472,19 +471,16 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
         {receipt && (
           <>
             <span>
-              {t(locale, "subscriptions.trial.receiptDates", {
-                confirmed: formatSubscriptionCoverageDeadline(
+              {trialText["subscriptions.trial.receiptDates"](
+                formatSubscriptionCoverageDeadline(
                   locale,
                   receipt.confirmed_at
                 ),
-                expires: formatSubscriptionCoverageDeadline(
-                  locale,
-                  receipt.expires_at
-                ),
-              })}
+                formatSubscriptionCoverageDeadline(locale, receipt.expires_at)
+              )}
             </span>
             <p className="tw-m-0">
-              {t(locale, "subscriptions.trial.retention")}
+              {trialText["subscriptions.trial.retention"]}
             </p>
             <TrialActions
               key={receipt.id}
@@ -496,7 +492,7 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
               {view.kind === "reset" ? (
                 <>
                   <span role="status">
-                    {t(locale, "subscriptions.trial.resetReview")}
+                    {trialText["subscriptions.trial.resetReview"]}
                   </span>
                   <div className="tw-flex tw-flex-wrap tw-gap-3">
                     <Button
@@ -504,10 +500,10 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
                       disabled={busy}
                       onClick={() => changeView({ kind: "restored", receipt })}
                     >
-                      {t(locale, "subscriptions.trial.keep")}
+                      {trialText["subscriptions.trial.keep"]}
                     </Button>
                     <Button loading={busy} onClick={() => void submit()}>
-                      {t(locale, "subscriptions.trial.clear")}
+                      {trialText["subscriptions.trial.clear"]}
                     </Button>
                   </div>
                 </>
@@ -517,7 +513,7 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
                   className="tw-self-start"
                   onClick={() => changeView({ kind: "reset", receipt })}
                 >
-                  {t(locale, "subscriptions.trial.reset")}
+                  {trialText["subscriptions.trial.reset"]}
                 </Button>
               )}
             </TrialActions>
@@ -541,20 +537,20 @@ function TrialActions({
   busy: boolean;
   children: React.ReactNode;
 }>) {
-  const locale = useBrowserLocale();
   const { container, retry, expired } = useExpired(deadline);
   return expired && !busy ? (
     <>
       <span role="status">
-        {t(
-          locale,
-          saved
-            ? "subscriptions.trial.expiredReceipt"
-            : "subscriptions.trial.expired"
-        )}
+        {
+          trialText[
+            saved
+              ? "subscriptions.trial.expiredReceipt"
+              : "subscriptions.trial.expired"
+          ]
+        }
       </span>
       <Button ref={retry} className="tw-self-start" onClick={refresh}>
-        {t(locale, "subscriptions.trial.retry")}
+        {trialText["subscriptions.trial.retry"]}
       </Button>
     </>
   ) : (
@@ -567,6 +563,8 @@ function TrialActions({
 export default function CommitmentTrial() {
   const { address, hasValidWalletAuth } = useSeizeConnectContext();
   return address && hasValidWalletAuth ? (
-    <TrialPanel key={address} wallet={address} />
+    <div lang="en-US" dir="ltr" className="tw-min-w-0 lg:tw-col-span-2">
+      <TrialPanel key={address} wallet={address} />
+    </div>
   ) : null;
 }
