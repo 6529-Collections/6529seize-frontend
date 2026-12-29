@@ -4,10 +4,9 @@ import { BellSlashIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useContext, useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import lift from "@/components/brain/left-sidebar/waves/pinnedRowDrag.module.css";
-import { DesktopMessagesContext } from "@/components/messages/DesktopMessagesContext";
 import { PinIcon } from "@/components/common/icons/PinIcon";
 import IconButton from "@/components/utils/button/IconButton";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
@@ -266,7 +265,6 @@ function ConversationPinButton({
     }
   };
 
-  const desktop = useContext(DesktopMessagesContext);
   const position = collapsed
     ? "tw-absolute tw-bottom-1 tw-right-1"
     : "tw-relative tw-z-10 touch-only:tw-size-11";
@@ -277,7 +275,7 @@ function ConversationPinButton({
 
   return (
     <IconButton
-      size={collapsed || desktop ? 24 : 28}
+      size={collapsed ? 24 : 28}
       variant={collapsed ? "surface" : "ghost"}
       shape={collapsed ? "circle" : "compact"}
       aria-label={t(locale, "e2ee.list.pinChat", { title })}
@@ -285,12 +283,7 @@ function ConversationPinButton({
       aria-disabled={pending || undefined}
       pending={pending}
       title={t(locale, pinned ? "e2ee.info.unpin" : "e2ee.info.pin")}
-      className={clsx(
-        desktop
-          ? "tw-absolute tw-bottom-1 tw-end-3 tw-z-10 tw-transition-colors group-focus-within/conversation:tw-pointer-events-auto group-focus-within/conversation:tw-opacity-100"
-          : position,
-        reveal
-      )}
+      className={`${position} ${reveal}`}
       onClick={() => void togglePin()}
     >
       <PinIcon
@@ -328,40 +321,11 @@ function E2eeConversationRow({
     : getEncryptedConversationRoute(conversation.g);
   const hasUnread =
     !muted && (conversation.unread > 0 || conversation.mentions > 0);
-  const desktop = useContext(DesktopMessagesContext);
   const rowClass = active
     ? "tw-bg-iron-900 tw-text-iron-50 before:tw-absolute before:tw-inset-y-3.5 before:tw-left-0 before:tw-w-[3px] before:tw-rounded-r before:tw-bg-primary-400 before:tw-content-['']"
     : "tw-text-iron-200 desktop-hover:group-hover/conversation:tw-bg-iron-900/60";
-  const desktopRowClass = active
-    ? "tw-bg-iron-700/50 tw-text-iron-50 tw-outline tw-outline-1 -tw-outline-offset-1 tw-outline-iron-500"
-    : "tw-text-iron-200 desktop-hover:hover:tw-bg-iron-900/80";
-  const backId = desktop && active ? `${timestampId}-back` : undefined;
   const instructionsId = linkProps?.["aria-describedby"];
   const timeId = conversation.updatedAt > 0 ? timestampId : undefined;
-  const name = (
-    <span
-      className={clsx(
-        "tw-truncate",
-        phone ? "tw-text-[15px]" : "tw-text-sm",
-        hasUnread ? "tw-font-bold tw-text-iron-50" : "tw-font-semibold",
-        desktop &&
-          "tw-flex-1 desktop-hover:group-hover/conversation:tw-text-iron-50"
-      )}
-    >
-      {title}
-    </span>
-  );
-  const timestamp = timeId && (
-    <time
-      id={timeId}
-      dateTime={new Date(conversation.updatedAt).toISOString()}
-      className={`tw-shrink-0 tw-whitespace-nowrap tw-text-xs ${
-        hasUnread ? "tw-font-medium tw-text-primary-300" : "tw-text-iron-500"
-      }`}
-    >
-      {formatE2eeTimestamp(locale, conversation.updatedAt, { zone })}
-    </time>
-  );
   const pinButton = engine ? (
     <ConversationPinButton
       engine={engine}
@@ -436,7 +400,7 @@ function E2eeConversationRow({
         "tw-group/conversation tw-relative tw-isolate tw-flex tw-min-w-0 tw-items-center tw-gap-2",
         phone ? "tw-px-4" : "tw-rounded-lg tw-px-3",
         sortable ? lift["surface"] : "tw-transition-colors",
-        desktop ? desktopRowClass : rowClass
+        rowClass
       )}
     >
       <Link
@@ -447,9 +411,7 @@ function E2eeConversationRow({
         onNavigate={handleNavigate}
         aria-current={active ? "page" : undefined}
         aria-describedby={
-          [!desktop && timeId, backId, instructionsId]
-            .filter(Boolean)
-            .join(" ") || undefined
+          [timeId, instructionsId].filter(Boolean).join(" ") || undefined
         }
         className={clsx(
           "tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-3 tw-text-inherit tw-no-underline before:tw-absolute before:tw-inset-0 before:tw-z-[5] before:tw-content-[''] focus-visible:tw-outline-none focus-visible:before:tw-ring-2 focus-visible:before:tw-ring-inset focus-visible:before:tw-ring-primary-400",
@@ -465,27 +427,17 @@ function E2eeConversationRow({
           title={title}
         />
         <span className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col">
-          {desktop ? (
-            <span className="tw-flex tw-items-center tw-gap-2">
-              {name}
-              {timestamp}
-            </span>
-          ) : (
-            name
-          )}
+          <span
+            className={`tw-truncate ${phone ? "tw-text-[15px]" : "tw-text-sm"} ${
+              hasUnread ? "tw-font-bold tw-text-iron-50" : "tw-font-semibold"
+            }`}
+          >
+            {title}
+          </span>
           {pinned ? (
             <span className="tw-sr-only">{t(locale, "e2ee.list.pinned")}</span>
           ) : null}
-          <span
-            className={clsx(
-              "tw-flex tw-min-w-0 tw-items-center tw-gap-2",
-              desktop &&
-                pinButton &&
-                (pinned
-                  ? "tw-pe-8"
-                  : "group-focus-within/conversation:tw-pe-8 group-has-[[aria-disabled=true]]/conversation:tw-pe-8 desktop-hover:group-hover/conversation:tw-pe-8 touch-only:tw-pe-8")
-            )}
-          >
+          <span className="tw-flex tw-min-w-0 tw-items-center tw-gap-2">
             <span
               className={`tw-min-w-0 tw-flex-1 tw-truncate ${phone ? "tw-text-sm" : "tw-text-xs"} ${
                 hasUnread ? "tw-text-iron-200" : "tw-text-iron-400"
@@ -494,13 +446,7 @@ function E2eeConversationRow({
               {getRowPreview(locale, conversation, selfProfileId)}
             </span>
             {statusKey ? (
-              <span
-                className={clsx(
-                  "tw-rounded-full tw-bg-iron-800 tw-px-2 tw-py-0.5 tw-text-[11px] tw-text-iron-300",
-                  desktop ? "tw-min-w-0 tw-truncate" : "tw-flex-shrink-0"
-                )}
-                title={desktop ? t(locale, statusKey) : undefined}
-              >
+              <span className="tw-flex-shrink-0 tw-rounded-full tw-bg-iron-800 tw-px-2 tw-py-0.5 tw-text-[11px] tw-text-iron-300">
                 {t(locale, statusKey)}
               </span>
             ) : null}
@@ -512,13 +458,20 @@ function E2eeConversationRow({
           </span>
         </span>
       </Link>
-      {backId && (
-        <span id={backId} hidden>
-          {t(locale, "e2ee.conversation.backToMessages")}
-        </span>
-      )}
       {pinButton}
-      {!desktop && timestamp}
+      {timeId && (
+        <time
+          id={timeId}
+          dateTime={new Date(conversation.updatedAt).toISOString()}
+          className={`tw-shrink-0 tw-whitespace-nowrap tw-text-xs ${
+            hasUnread
+              ? "tw-font-medium tw-text-primary-300"
+              : "tw-text-iron-500"
+          }`}
+        >
+          {formatE2eeTimestamp(locale, conversation.updatedAt, { zone })}
+        </time>
+      )}
     </div>
   );
 
