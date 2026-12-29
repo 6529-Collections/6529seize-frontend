@@ -32,6 +32,32 @@ export default function AlexandriaPage() {
     <article className="tw-space-y-16 sm:tw-space-y-24">
       <AlexandriaIntroduction detail />
       <Journal />
+      <section className={section}>
+        <h2 className={heading}>{label("scope")}</h2>
+        <div className="tw-grid tw-items-start tw-gap-x-16 tw-gap-y-8 lg:tw-grid-cols-2">
+          <div className="tw-space-y-6">
+            <p className={body}>{label("breadth")}</p>
+            <figure className="tw-m-0 tw-space-y-3">
+              <blockquote className="tw-m-0 tw-text-xl tw-leading-8 tw-text-iron-50">
+                {label("quote")}
+              </blockquote>
+              <figcaption className="tw-text-sm tw-text-iron-300">
+                {label("author")}
+              </figcaption>
+            </figure>
+          </div>
+          <div className="tw-space-y-5">
+            <p className={body}>{label("mechanism")}</p>
+            <p className={body}>{label("publication")}</p>
+            <a
+              className={TEXT_LINK}
+              href={repo + "/blob/main/docs/plan/publication.md"}
+            >
+              {label("plan")}
+            </a>
+          </div>
+        </div>
+      </section>
       <div
         id="progress"
         className={
@@ -41,7 +67,7 @@ export default function AlexandriaPage() {
       >
         <section className="tw-space-y-5">
           <h2 className={heading}>{label("progress")}</h2>
-          <p className={body}>{label("goal")}</p>
+          <p className={body}>{label("approach")}</p>
           <p className={body}>{label("state")}</p>
           <h3 className="tw-m-0 tw-text-base tw-font-semibold">
             {label("lists")}
@@ -71,7 +97,12 @@ export default function AlexandriaPage() {
           <p className="tw-m-0 tw-text-2xl tw-tabular-nums tw-text-[#efc77e]">
             {label("allocation")}
           </p>
+          <p className={body}>{label("goal")}</p>
           <p className={body}>{label("paid")}</p>
+          <p className={body}>{label("costs")}</p>
+          <a className={TEXT_LINK} href={repo + "/blob/main/SPECIFICATION.md"}>
+            {label("spec")}
+          </a>
           <div className={links}>
             <Link href="/the-memes/593" className={TEXT_LINK}>
               {label("card")}

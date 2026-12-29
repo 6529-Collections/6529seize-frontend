@@ -48,6 +48,7 @@ export function AlexandriaIntroduction({
         <p className="tw-m-0 tw-max-w-[42ch] tw-text-lg tw-leading-8 tw-text-iron-200 lg:tw-text-xl lg:tw-leading-9">
           {label("intro")}
         </p>
+        <p className={body}>{label("mission")}</p>
         {detail ? (
           <div className="tw-flex tw-flex-wrap tw-gap-x-6 tw-gap-y-3">
             {(["journal", "progress", "verify", "census"] as const).map(
