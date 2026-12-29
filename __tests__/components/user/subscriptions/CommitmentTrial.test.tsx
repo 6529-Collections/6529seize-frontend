@@ -131,9 +131,7 @@ it("keeps localized totals, dates and wallet direction for every browser locale"
     expect(
       screen.getByLabelText(t(locale, "subscriptions.trial.quantity"))
     ).toBeInTheDocument();
-    expect(screen.getByText(/This quote expires/u).textContent).not.toContain(
-      "{"
-    );
+    expect(ui.container.textContent).not.toMatch(/\{\w+\}/u);
   }
 });
 
@@ -345,6 +343,46 @@ it("requires the same intent key when retrying the same available quote after a 
   fireEvent.click(submit());
   await screen.findByText("Test commitment saved");
   expect(post.mock.calls[1]?.[0].body).toEqual(post.mock.calls[0]?.[0].body);
+});
+
+it("requires new consent and a new intent when a timed-out trial returns a fresh quote", async () => {
+  const refreshed = {
+    ...quote,
+    quote_id: "3".repeat(64),
+    expires_at: "2026-12-29T00:10:20.000Z",
+  };
+  get
+    .mockResolvedValueOnce(preview)
+    .mockResolvedValueOnce({ ...preview, quote: refreshed });
+  post
+    .mockReturnValueOnce(new Promise(() => undefined))
+    .mockResolvedValueOnce({ ...receipt, quote: refreshed });
+  render(<CommitmentTrial />);
+  await review();
+  agree();
+  fireEvent.click(submit());
+  act(() => jest.advanceTimersByTime(20001));
+  await screen.findByRole("alert");
+  fireEvent.click(screen.getByRole("button", { name: "Check trial status" }));
+  await review();
+  expect(submit()).toBeDisabled();
+  expect(post).toHaveBeenCalledTimes(1);
+  agree();
+  fireEvent.click(submit());
+  await screen.findByText("Test commitment saved");
+  const first = post.mock.calls[0]?.[0].body;
+  const second = post.mock.calls[1]?.[0].body;
+  expect(first).toMatchObject({
+    quote_id: quote.quote_id,
+    idempotency_key: expect.any(String),
+  });
+  expect(second).toMatchObject({
+    quote_id: refreshed.quote_id,
+    idempotency_key: expect.any(String),
+  });
+  expect(second).not.toMatchObject({
+    idempotency_key: (first as { idempotency_key: string }).idempotency_key,
+  });
 });
 
 it("invalidates stale consent on expiry or wallet switch", async () => {
