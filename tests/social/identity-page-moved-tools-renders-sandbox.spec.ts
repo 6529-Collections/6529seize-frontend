@@ -2107,6 +2107,47 @@ for (const width of WIDTHS) {
       await expect(history.getByText("Given", { exact: true })).toBeVisible();
       await expect(history).toContainText("Photography");
       await expect(history).toContainText("50,000");
+      const first = history.getByRole("listitem").first();
+      const sender = first.getByRole("link", { name: "@quietharbor" });
+      await expect(sender).toHaveCSS("text-decoration-line", "none");
+      await expect(first.getByRole("link", { name: /^Record for / })).toHaveCSS(
+        "text-decoration-line",
+        width.mobile ? "underline" : "none"
+      );
+      const sides = history
+        .getByRole("listitem")
+        .first()
+        .locator('div[aria-hidden="true"]');
+      await expect(sides).toHaveCSS("width", "80px");
+      await expect(sides).toHaveCSS("height", "24px");
+      const layout = await first.evaluate((row) => {
+        const bounds = row.getBoundingClientRect();
+        const sentence = row
+          .querySelector("[data-sentence]")
+          ?.getBoundingClientRect();
+        const time = row.querySelector("time")?.getBoundingClientRect();
+        const record = row
+          .querySelector('a[href^="/transactions/"]')
+          ?.getBoundingClientRect();
+        if (!sentence || !time || !record) throw new Error("Missing record");
+        const center = (box: DOMRect) => box.top + box.height / 2;
+        return {
+          fits: [sentence, time, record].every(
+            (box) => box.left >= bounds.left && box.right <= bounds.right
+          ),
+          timeAboveSentence: time.bottom <= sentence.top,
+          recordBesideTime:
+            Math.abs(center(time) - center(record)) < 0.5 &&
+            time.right <= record.left,
+          recordBelowSentence: record.top >= sentence.bottom,
+        };
+      });
+      expect(layout).toEqual({
+        fits: true,
+        timeAboveSentence: !width.mobile,
+        recordBesideTime: width.mobile,
+        recordBelowSentence: width.mobile,
+      });
       await history
         .getByRole("button", { name: "Show older transactions" })
         .press("Enter");
@@ -2153,6 +2194,14 @@ for (const width of WIDTHS) {
         page.getByText(/total 1,249,999/).filter({ visible: true })
       ).toBeVisible();
       await shoot(page, `history-${width.name}`, [], watched);
+      await expect(recipient).toHaveCSS("text-decoration-line", "none");
+      if (!width.mobile) {
+        await sender.hover();
+        await expect(sender).toHaveCSS("text-decoration-line", "underline");
+        await recipient.hover();
+        await expect(recipient).toHaveCSS("text-decoration-line", "underline");
+        await expect(sender).toHaveCSS("text-decoration-line", "none");
+      }
       await direction.getByRole("tab", { name: "Outgoing" }).click();
       await expect(
         direction.getByRole("tab", { name: "Outgoing" })

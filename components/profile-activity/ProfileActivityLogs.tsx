@@ -24,8 +24,6 @@ import {
 } from "@/types/enums";
 import type { CommonSelectItem } from "../utils/select/CommonSelect";
 import CommonTabs from "../utils/select/tabs/CommonTabs";
-import useDeviceInfo from "@/hooks/useDeviceInfo";
-import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 
 export interface ActivityLogParams {
   readonly page: number;
@@ -66,10 +64,7 @@ export default function ProfileActivityLogs({
   readonly children?: React.ReactNode | undefined;
 }) {
   const { activeGroupId } = useActiveGroup();
-  const { isApp } = useDeviceInfo();
-  const isMobileViewport = useIsMobileLayoutViewport();
-  const useProfilePills =
-    !!initialParams.handleOrWallet && (isApp || isMobileViewport);
+  const useProfilePills = !!initialParams.handleOrWallet;
   const [selectedFilters, setSelectedFilters] = useState<
     ProfileActivityLogType[]
   >(initialParams.logTypes);
@@ -168,20 +163,14 @@ export default function ProfileActivityLogs({
         )}
         {withFilters && !withMatterFilter && (
           <div className="tw-relative tw-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-3">
-            {initialParams.handleOrWallet && (
-              <div
-                className={
-                  useProfilePills
-                    ? "tw-w-max tw-min-w-0 tw-max-w-full tw-flex-auto"
-                    : "tw-w-full sm:tw-w-fit"
-                }
-              >
+            {useProfilePills && (
+              <div className="tw-w-max tw-min-w-0 tw-max-w-full tw-flex-auto">
                 <CommonTabs
                   items={directionTabItems}
                   activeItem={targetType}
                   filterLabel={t(locale, "profileDisplay.filterDirection")}
                   setSelected={onTargetType}
-                  variant={useProfilePills ? "sub-view" : "connected"}
+                  variant="sub-view"
                   connectedSize="sm"
                 />
               </div>
@@ -218,17 +207,23 @@ export default function ProfileActivityLogs({
                   connectedSize="sm"
                 />
               </div>
-              {initialParams.handleOrWallet && (
-                <div className="tw-min-w-0 tw-max-w-[16rem]">
-                  <CommonTabs
-                    items={directionTabItems}
-                    activeItem={targetType}
-                    filterLabel={t(locale, "profileDisplay.filterDirection")}
-                    setSelected={onTargetType}
-                    variant={useProfilePills ? "sub-view" : "connected"}
-                    connectedSize="sm"
+              {useProfilePills && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="tw-hidden tw-h-4 tw-w-px tw-shrink-0 tw-bg-white/10 sm:tw-block"
                   />
-                </div>
+                  <div className="tw-min-w-0 tw-max-w-[16rem]">
+                    <CommonTabs
+                      items={directionTabItems}
+                      activeItem={targetType}
+                      filterLabel={t(locale, "profileDisplay.filterDirection")}
+                      setSelected={onTargetType}
+                      variant="sub-view"
+                      connectedSize="sm"
+                    />
+                  </div>
+                </>
               )}
             </div>
             {withFilters && matter === RateMatter.NIC && (

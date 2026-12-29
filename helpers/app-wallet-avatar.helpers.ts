@@ -22,13 +22,22 @@ function createRandom(seed: number): () => number {
   };
 }
 
+function walletColors(address: string) {
+  const random = createRandom(hashString(address.trim().toLowerCase()));
+  const hue = Math.floor(random() * 360);
+  return { hue, random };
+}
+
+export function getAppWalletAvatarHue(address: string): number {
+  return walletColors(address).hue;
+}
+
 /**
  * A symmetric 5x5 pattern derived from the wallet address, rendered locally
  * as an SVG data URI. The same address always gives the same avatar.
  */
 export function getAppWalletAvatarDataUri(address: string): string {
-  const random = createRandom(hashString(address.trim().toLowerCase()));
-  const hue = Math.floor(random() * 360);
+  const { hue, random } = walletColors(address);
   const foreground = `hsl(${hue}, 70%, 60%)`;
   const background = `hsl(${(hue + 150) % 360}, 35%, 16%)`;
 
