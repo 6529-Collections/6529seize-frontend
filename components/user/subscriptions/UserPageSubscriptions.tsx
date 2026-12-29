@@ -6,6 +6,9 @@ import type { SubscriptionDetails } from "@/generated/models/SubscriptionDetails
 import { useContext, useEffect, useState } from "react";
 
 import { AuthContext } from "@/components/auth/Auth";
+import { SeizeConnectContext } from "@/components/auth/seizeConnectContextValue";
+import SubscriptionOptions from "./SubscriptionOptions";
+import { hasCommitmentTrial } from "./commitmentTrialApi";
 import ProfileOverviewGlow from "@/components/user/utils/ProfileOverviewGlow";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import SubscriptionTopUpButton from "./coverage/SubscriptionTopUpButton";
@@ -48,8 +51,14 @@ export default function UserPageSubscriptions(
     profile: ApiIdentity;
   }>
 ) {
-  const { connectedProfile, activeProfileProxy } = useContext(AuthContext);
+  const {
+    connectedProfile,
+    activeProfileProxy,
+    isDirectProfileSession,
+    isAuthenticated,
+  } = useContext(AuthContext);
   const locale = useBrowserLocale();
+  const connection = useContext(SeizeConnectContext);
 
   const profileKey = activeProfileProxy
     ? undefined
@@ -236,6 +245,90 @@ export default function UserPageSubscriptions(
   const next =
     first?.eligibility_count !== undefined && isMintingToday() ? second : first;
 
+  const showOptions =
+    !hideNftPurchasing &&
+    isConnectedAccount &&
+    isAuthenticated &&
+    isDirectProfileSession &&
+    !!connection?.address &&
+    connection.hasValidWalletAuth &&
+    hasCommitmentTrial();
+  const learnMore = (
+    <Link
+      href="/about/subscriptions"
+      className="tw-inline-flex tw-min-h-11 tw-items-center tw-gap-1.5 tw-whitespace-nowrap tw-text-meta tw-font-normal tw-leading-5 tw-text-iron-400 tw-no-underline tw-transition-colors focus:tw-outline-none focus-visible:tw-rounded-sm focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-900 desktop-hover:hover:tw-text-iron-100"
+    >
+      {t(locale, "subscriptions.page.learnMore")}
+      <ArrowRightIcon className="tw-size-3" aria-hidden="true" />
+    </Link>
+  );
+  const coverage = (
+    <section
+      id="profile-subscriptions-overview"
+      aria-labelledby="profile-subscriptions-overview-title"
+      className="tw-relative tw-flex tw-scroll-mt-24 tw-flex-col tw-overflow-hidden tw-rounded-xl tw-bg-iron-950 tw-px-[18px] tw-py-5 sm:tw-p-7 lg:tw-flex-1"
+    >
+      <ProfileOverviewGlow />
+      <div className="tw-relative tw-flex tw-min-w-0 tw-flex-1 tw-flex-col">
+        <SubscriptionCoverageSummary
+          coverage={coverageQuery.data}
+          profileKey={profileKey}
+          isLoading={coverageQuery.isLoading}
+          isOwner={isConnectedAccount}
+          isStale={coverageQuery.isError && !!coverageQuery.data}
+          showFundingPrompt={!hideNftPurchasing}
+          action={
+            <UserPageSubscriptionsBalance
+              coverage={coverageQuery.data}
+              details={details}
+              fetching={fetchingDetails || coverageQuery.isLoading}
+              refresh={refresh}
+              show_refresh={isConnectedAccount}
+            />
+          }
+          topUpAction={(primary, forFutureDrops) =>
+            !hideNftPurchasing &&
+            isConnectedAccount &&
+            !coverageQuery.isLoading && (
+              <SubscriptionTopUpButton
+                primary={primary}
+                forFutureDrops={forFutureDrops}
+                expanded={topUp.expanded}
+                onClick={() => topUp.setExpanded(!topUp.expanded)}
+              />
+            )
+          }
+        >
+          <SubscriptionCoverageNotice
+            show={coverageQuery.isError && !!coverageQuery.data}
+            calculatedAt={coverageQuery.data?.calculated_at}
+            onRefresh={
+              isConnectedAccount
+                ? () => {
+                    void coverageQuery.refetch();
+                  }
+                : undefined
+            }
+          />
+        </SubscriptionCoverageSummary>
+      </div>
+    </section>
+  );
+  const settings = (
+    <UserPageSubscriptionsSettings
+      profileKey={profileKey}
+      details={details}
+      readonly={!isConnectedAccount}
+      refresh={refresh}
+      estimatedEligibility={
+        next?.eligibility_is_estimate ? next.eligibility_count : undefined
+      }
+      airdrop={airdropResult}
+      fetchingAirdrop={fetchingAirdropAddress}
+      detailsError={fetchErrors["details"]}
+      airdropError={fetchErrors["airdrop"]}
+    />
+  );
   return (
     <div className="tw-relative tw-flex tw-min-w-0 tw-flex-col tw-gap-8 tw-pb-12 md:tw-gap-10">
       <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-3">
@@ -251,74 +344,24 @@ export default function UserPageSubscriptions(
           show={false}
         />
         <div className="tw-grid tw-min-w-0 tw-grid-cols-1 tw-gap-8 lg:tw-grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:tw-gap-x-6 lg:tw-gap-y-10">
-          <UserPageSubscriptionsSection
-            id="profile-subscriptions"
-            className="lg:tw-flex lg:tw-flex-col"
-            title={t(locale, "subscriptions.page.title")}
-            headerClassName="tw-min-h-11 max-sm:!tw-mb-1"
-            action={
-              !hideNftPurchasing && (
-                <Link
-                  href="/about/subscriptions"
-                  className="tw-inline-flex tw-min-h-11 tw-items-center tw-gap-1.5 tw-whitespace-nowrap tw-text-meta tw-font-normal tw-leading-5 tw-text-iron-400 tw-no-underline tw-transition-colors focus:tw-outline-none focus-visible:tw-rounded-sm focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-900 desktop-hover:hover:tw-text-iron-100"
-                >
-                  {t(locale, "subscriptions.page.learnMore")}
-                  <ArrowRightIcon className="tw-size-3" aria-hidden="true" />
-                </Link>
-              )
-            }
-          >
-            <section
-              id="profile-subscriptions-overview"
-              aria-labelledby="profile-subscriptions-overview-title"
-              className="tw-relative tw-flex tw-scroll-mt-24 tw-flex-col tw-overflow-hidden tw-rounded-xl tw-bg-iron-950 tw-px-[18px] tw-py-5 sm:tw-p-7 lg:tw-flex-1"
+          {showOptions ? (
+            <SubscriptionOptions
+              key={profileKey}
+              coverage={coverage}
+              settings={settings}
+              learnMore={learnMore}
+            />
+          ) : (
+            <UserPageSubscriptionsSection
+              id="profile-subscriptions"
+              className="lg:tw-flex lg:tw-flex-col"
+              title={t(locale, "subscriptions.page.title")}
+              headerClassName="tw-min-h-11 max-sm:!tw-mb-1"
+              action={!hideNftPurchasing && learnMore}
             >
-              <ProfileOverviewGlow />
-              <div className="tw-relative tw-flex tw-min-w-0 tw-flex-1 tw-flex-col">
-                <SubscriptionCoverageSummary
-                  coverage={coverageQuery.data}
-                  profileKey={profileKey}
-                  isLoading={coverageQuery.isLoading}
-                  isOwner={isConnectedAccount}
-                  isStale={coverageQuery.isError && !!coverageQuery.data}
-                  showFundingPrompt={!hideNftPurchasing}
-                  action={
-                    <UserPageSubscriptionsBalance
-                      coverage={coverageQuery.data}
-                      details={details}
-                      fetching={fetchingDetails || coverageQuery.isLoading}
-                      refresh={refresh}
-                      show_refresh={isConnectedAccount}
-                    />
-                  }
-                  topUpAction={(primary, forFutureDrops) =>
-                    !hideNftPurchasing &&
-                    isConnectedAccount &&
-                    !coverageQuery.isLoading && (
-                      <SubscriptionTopUpButton
-                        primary={primary}
-                        forFutureDrops={forFutureDrops}
-                        expanded={topUp.expanded}
-                        onClick={() => topUp.setExpanded(!topUp.expanded)}
-                      />
-                    )
-                  }
-                >
-                  <SubscriptionCoverageNotice
-                    show={coverageQuery.isError && !!coverageQuery.data}
-                    calculatedAt={coverageQuery.data?.calculated_at}
-                    onRefresh={
-                      isConnectedAccount
-                        ? () => {
-                            void coverageQuery.refetch();
-                          }
-                        : undefined
-                    }
-                  />
-                </SubscriptionCoverageSummary>
-              </div>
-            </section>
-          </UserPageSubscriptionsSection>
+              {coverage}
+            </UserPageSubscriptionsSection>
+          )}
           {!hideNftPurchasing && isConnectedAccount && (
             <UserPageSubscriptionsTopUp
               expanded={topUp.expanded}
@@ -349,21 +392,7 @@ export default function UserPageSubscriptions(
             />
           </div>
           <div className="tw-min-w-0 tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/[0.06] tw-rounded-xl tw-bg-iron-950 lg:tw-contents lg:tw-divide-y-0">
-            <UserPageSubscriptionsSettings
-              profileKey={profileKey}
-              details={details}
-              readonly={!isConnectedAccount}
-              refresh={refresh}
-              estimatedEligibility={
-                next?.eligibility_is_estimate
-                  ? next.eligibility_count
-                  : undefined
-              }
-              airdrop={airdropResult}
-              fetchingAirdrop={fetchingAirdropAddress}
-              detailsError={fetchErrors["details"]}
-              airdropError={fetchErrors["airdrop"]}
-            />
+            {!showOptions && settings}
             <UserPageSubscriptionsResponsivePanel
               key={profileKey}
               id="profile-subscriptions-history"

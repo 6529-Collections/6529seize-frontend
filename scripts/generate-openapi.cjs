@@ -22,6 +22,12 @@ const contractModelsWithUnusedImports = new Set([
   "ApiChainRelayPendingRequestOpType.ts",
   "ApiChainRelayPendingSigner.ts",
   "ApiChainRelaySubmitResult.ts",
+  "ApiCommittedSubscriptionConfirm.ts",
+  "ApiCommittedSubscriptionPreview.ts",
+  "ApiCommittedSubscriptionQuote.ts",
+  "ApiCommittedSubscriptionReceipt.ts",
+  "ApiCommittedSubscriptionReset.ts",
+  "ApiCommittedSubscriptionResetResult.ts",
   "ApiCompletedIdentity.ts",
   "ApiCompletedWave.ts",
   "ApiDropForgeManualProgress.ts",
@@ -29,6 +35,8 @@ const contractModelsWithUnusedImports = new Set([
   "ApiWavePendingEntry.ts",
 ]);
 const contractSerializerImports = new Set([
+  "../models/ApiCommittedSubscriptionConfirm",
+  "../models/ApiCommittedSubscriptionQuote",
   "../models/ApiCompletedWave",
   "../models/ApiDropForgeAction",
   "../models/ApiDropForgeLaunch",

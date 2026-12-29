@@ -24,6 +24,22 @@ function renderWithAuth(
   });
 }
 
+jest.mock("@/components/auth/seizeConnectContextValue", () => ({
+  SeizeConnectContext: jest
+    .requireActual("react")
+    .createContext({ address: "0x123", hasValidWalletAuth: true }),
+}));
+let mockHidePurchasing = false;
+jest.mock("@/hooks/useNftPurchasingVisibility", () => ({
+  useNftPurchasingVisibility: () => ({ hideNftPurchasing: mockHidePurchasing }),
+}));
+jest.mock("@/components/user/subscriptions/commitmentTrialApi", () => ({
+  hasCommitmentTrial: () => true,
+}));
+jest.mock("@/components/user/subscriptions/CommitmentTrial", () => () => (
+  <div data-testid="trial" />
+));
+
 const mockCoverageRefetch = jest.fn();
 let mockCoverageStatus: Status | undefined;
 let mockCoverageIsError = false;
@@ -199,6 +215,7 @@ describe("UserPageSubscriptions", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockHidePurchasing = false;
     mockCoverageStatus = undefined;
     mockCoverageIsError = false;
     mockCommonApiFetch.mockResolvedValue([]);
@@ -336,6 +353,41 @@ describe("UserPageSubscriptions", () => {
       ).toBeGreaterThan(reads)
     );
   });
+
+  it.each([
+    [true, true, true, false, true],
+    [false, true, true, false, false],
+    [true, false, true, false, false],
+    [true, true, false, false, false],
+    [true, true, true, true, false],
+  ] as const)(
+    "gates the staging trial for owner=%s, signed in=%s, direct=%s, hidden=%s",
+    async (owner, signedIn, direct, hidden, visible) => {
+      mockHidePurchasing = hidden;
+      await act(async () => {
+        renderWithAuth(<UserPageSubscriptions profile={mockProfile} />, {
+          connectedProfile: owner ? mockProfile : null,
+          isAuthenticated: signedIn,
+          isDirectProfileSession: direct,
+        });
+      });
+      expect(!!screen.queryByTestId("trial")).toBe(visible);
+      expect(
+        !!screen.queryByRole("heading", { name: "Live subscription settings" })
+      ).toBe(visible);
+      if (visible) {
+        expect(screen.getByText("Real ETH")).toBeInTheDocument();
+        expect(
+          screen.getByTestId("trial").compareDocumentPosition(
+            screen.getByRole("heading", {
+              name: "Live subscription settings",
+            })
+          ) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+      }
+      expect(screen.getByTestId("subscriptions-upcoming")).toBeInTheDocument();
+    }
+  );
 
   describe("Profile Key Generation", () => {
     it("should generate profile key from consolidation_key when available", () => {
@@ -611,6 +663,7 @@ describe("UserPageSubscriptions", () => {
         expect(mockCommonApiFetch).toHaveBeenCalledTimes(4);
       });
       jest.clearAllMocks();
+      mockHidePurchasing = false;
 
       await user.click(screen.getByText("Refresh"));
       expect(mockCoverageRefetch).toHaveBeenCalledTimes(1);
@@ -655,6 +708,7 @@ describe("UserPageSubscriptions", () => {
       });
 
       jest.clearAllMocks();
+      mockHidePurchasing = false;
 
       expect(
         screen.getByRole("region", { name: "Subscription History" })
@@ -679,6 +733,7 @@ describe("UserPageSubscriptions", () => {
       });
 
       jest.clearAllMocks();
+      mockHidePurchasing = false;
 
       expect(
         screen.getByRole("region", { name: "Subscription History" })
@@ -703,6 +758,7 @@ describe("UserPageSubscriptions", () => {
       });
 
       jest.clearAllMocks();
+      mockHidePurchasing = false;
 
       expect(
         screen.getByRole("region", { name: "Subscription History" })
@@ -794,6 +850,7 @@ describe("UserPageSubscriptions", () => {
       } as ApiIdentity;
 
       jest.clearAllMocks();
+      mockHidePurchasing = false;
 
       rerender(<UserPageSubscriptions profile={newProfile} />);
 
