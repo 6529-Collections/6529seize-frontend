@@ -1,6 +1,7 @@
 "use client";
 
 import "@/i18n/namespaces/wave-discovery-score";
+import "@/i18n/namespaces/wave-thread";
 import { getTimeAgoShortParts } from "@/helpers/timeDisplayHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";

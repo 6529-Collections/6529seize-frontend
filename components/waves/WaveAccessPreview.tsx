@@ -1,5 +1,6 @@
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { WaveGroupsConfig } from "@/types/waves.types";
 

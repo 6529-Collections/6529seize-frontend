@@ -1,6 +1,7 @@
 import type { ApiCollectTdhListing } from "@/generated/models/ApiCollectTdhListing";
 import type { SupportedLocale } from "@/i18n/locales";
 import { formatNumber } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { formatEther } from "viem";
 

@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/profile-rep";
 import type { MessageKey } from "@/i18n/messages";
 
 /**

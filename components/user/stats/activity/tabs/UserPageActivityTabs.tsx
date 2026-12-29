@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/user-collected-stats";
 import { t } from "@/i18n/messages";
 import clsx from "clsx";
 import { useMediaQuery } from "@/hooks/useMediaQuery";

@@ -8,6 +8,7 @@ import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ApiSetDropReplyCollapseRequest } from "@/generated/models/ApiSetDropReplyCollapseRequest";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { commonApiPost } from "@/services/api/common-api";
 import { ChatBubbleLeftRightIcon } from "@heroicons/react/24/outline";

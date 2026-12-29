@@ -13,6 +13,7 @@ import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useGroupCriteria } from "@/hooks/groups/useGroupCriteria";
 import { useGroupMutations } from "@/hooks/groups/useGroupMutations";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 
 export default function CommunityMembersGroupFilter({

@@ -38,13 +38,17 @@ import {
 import clsx from "clsx";
 import Link from "next/link";
 import {
+  useCallback,
   useId,
+  useState,
   type ComponentType,
   type ReactNode,
+  type RefCallback,
   type SVGProps,
 } from "react";
 import ProfileHeaderTooltipContent from "./ProfileHeaderTooltipContent";
 import {
+  PROFILE_HEADER_ROW_ACTION_CLASS,
   USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
   USER_PAGE_HEADER_SURFACE_CLASS,
 } from "./user-page-header-surface";
@@ -76,12 +80,13 @@ const STATUS_ICON_CLASSES: Record<SubscriptionCoverageTone, string> = {
 const SUBSCRIPTIONS_TITLE_KEY = "subscriptions.coverage.header.title";
 type SubscriptionStatusLayout = "card" | "button" | "compact";
 
-const BUTTON_SIZE =
-  "tw-min-h-9 tw-min-w-0 tw-max-w-full tw-rounded-lg tw-px-2 tw-py-1 tw-text-xs tw-font-semibold tw-col-start-1 tw-row-start-1 max-lg:tw-min-h-11 lg:tw-px-3 lg:tw-py-px [@media(any-pointer:coarse)]:tw-min-h-11";
+const BUTTON_SIZE = `${PROFILE_HEADER_ROW_ACTION_CLASS} tw-min-w-0 tw-max-w-full tw-rounded-lg tw-px-2 tw-py-1 tw-text-xs tw-font-semibold tw-col-start-1 tw-row-start-1 max-sm:tw-min-h-11 sm:tw-py-px sm:tw-leading-[15px] lg:tw-px-3`;
 const BUTTON_SPACE_CLASS = `${BUTTON_SIZE} tw-w-[12.5rem] tw-border tw-border-solid tw-border-transparent`;
 
+// Wrap the status as a unit. The divider sits in the column gap, outside the
+// visible area when the status starts its own line.
 const BUTTON_TEXT =
-  "tw-min-w-0 tw-whitespace-normal tw-text-start [overflow-wrap:anywhere]";
+  "tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-3 tw-overflow-x-clip tw-whitespace-normal tw-text-start [overflow-wrap:anywhere]";
 const COVERAGE_STATES = Object.values(ApiSubscriptionCoverageStatus);
 
 function isUrgentTopUp(status: ApiSubscriptionCoverageStatus) {
@@ -108,9 +113,14 @@ function buttonLabel(
 function SubscriptionButtonSlot({
   children,
   locale,
+  measure,
 }: Readonly<{
   children: ReactNode;
   locale: SupportedLocale;
+  measure?: {
+    status: ApiSubscriptionCoverageStatus;
+    ref: RefCallback<HTMLSpanElement>;
+  };
 }>) {
   const title = t(locale, SUBSCRIPTIONS_TITLE_KEY);
   return (
@@ -123,13 +133,17 @@ function SubscriptionButtonSlot({
         )}
       >
         <span className="tw-size-4 tw-shrink-0" />
-        <span className={clsx(BUTTON_TEXT, "tw-grid tw-grid-cols-1")}>
+        <span className="tw-grid tw-min-w-0 tw-grid-cols-1">
           {COVERAGE_STATES.map((state) => (
             <span
               key={state}
+              ref={measure?.status === state ? measure.ref : undefined}
               data-title={title}
               data-label={buttonLabel(locale, state)}
-              className="tw-col-start-1 tw-row-start-1 before:tw-static before:tw-inline-block before:tw-max-w-full before:tw-pe-3 before:tw-content-[attr(data-title)] after:tw-static after:tw-content-[attr(data-label)]"
+              className={clsx(
+                BUTTON_TEXT,
+                "tw-col-start-1 tw-row-start-1 tw-self-start before:tw-static before:tw-content-[attr(data-title)] after:tw-static after:tw-content-[attr(data-label)]"
+              )}
             />
           ))}
         </span>
@@ -379,6 +393,21 @@ function SubscriptionButton({
   const touch = useIsTouchDevice();
   const Icon = BUTTON_ICONS[status];
   const title = t(locale, SUBSCRIPTIONS_TITLE_KEY);
+  // Observe the available space in the sizing row, independent of the link.
+  // Switching to a column then lets the link shrink to its wider line.
+  const [stacked, setStacked] = useState(false);
+  const measure = useCallback((element: HTMLSpanElement | null) => {
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      const lineHeight = Number.parseFloat(
+        getComputedStyle(element).lineHeight
+      );
+      setStacked(entry.contentRect.height > lineHeight * 1.5);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   const icon = (
     <Icon
       className={clsx("tw-size-4 tw-shrink-0", BUTTON_TONE[tone])}
@@ -405,13 +434,16 @@ function SubscriptionButton({
           )}
         >
           {icon}
-          <span className={BUTTON_TEXT}>
+          <span className="tw-min-w-0 tw-whitespace-normal tw-text-start [overflow-wrap:anywhere]">
             <span className="tw-block">{title}</span>
             <span className={BUTTON_TONE[tone]}>{label}</span>
           </span>
         </Link>
       ) : (
-        <SubscriptionButtonSlot locale={locale}>
+        <SubscriptionButtonSlot
+          locale={locale}
+          measure={{ status, ref: measure }}
+        >
           <ButtonLink
             {...linkProps}
             variant="tertiary"
@@ -424,11 +456,21 @@ function SubscriptionButton({
             )}
           >
             {icon}
-            <span className={BUTTON_TEXT}>
-              <span className="tw-relative tw-inline-block tw-max-w-full tw-pe-3 after:tw-absolute after:tw-inset-y-0.5 after:tw-end-1.5 after:tw-w-px after:tw-bg-iron-600 after:tw-content-['']">
-                {title}
+            <span
+              className={clsx(
+                BUTTON_TEXT,
+                stacked && "tw-flex-col !tw-items-start"
+              )}
+            >
+              <span>{title}</span>
+              <span
+                className={clsx(
+                  BUTTON_TONE[tone],
+                  "tw-relative before:tw-absolute before:tw-inset-y-0.5 before:-tw-start-1.5 before:tw-w-px before:tw-bg-iron-600 before:tw-content-['']"
+                )}
+              >
+                {label}
               </span>
-              <span className={BUTTON_TONE[tone]}>{label}</span>
             </span>
           </ButtonLink>
         </SubscriptionButtonSlot>

@@ -6,7 +6,7 @@ import MemePageMainStageSubmissionLink from "@/components/the-memes/MemePageMain
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import clsx from "clsx";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import styles from "./NowMintingDetailsAccordion.module.css";
 
 interface NowMintingDetailsAccordionProps {

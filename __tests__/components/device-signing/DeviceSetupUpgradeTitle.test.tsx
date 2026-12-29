@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import DeviceSetupDialog from "@/components/device-signing/DeviceSetupDialog";
 import DeviceSetupMenuAction from "@/components/device-signing/DeviceSetupMenuAction";
-import { E2EE_MESSAGES } from "@/i18n/messages/e2ee";
+import { EN_US_MESSAGES as E2EE_MESSAGES } from "@/i18n/messages/en-US.complete";
 import {
   contextFor,
   createFakeE2eeEngine,

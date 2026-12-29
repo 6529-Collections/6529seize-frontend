@@ -22,6 +22,7 @@ import {
 } from "@/generated/models/ApiMemeCollaborationInvitation";
 import type { ApiMemeCollaboratorProfile } from "@/generated/models/ApiMemeCollaboratorProfile";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/meme-collaborations";
 import { t } from "@/i18n/messages";
 import { MemeCollaboratorPicker } from "./MemeCollaboratorPicker";
 

@@ -2,6 +2,7 @@
 
 import type { Ref } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import { COMPETITION_INPUT } from "./CompetitionState";
 

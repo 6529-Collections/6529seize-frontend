@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { collectAssetIdentity } from "./collect.adapters";
 import { getCollectHref } from "./CollectEntryLink";

@@ -7,6 +7,8 @@
  * name, so a reader of a screenshot is never misled.
  */
 
+import { getDateTimeFormatter } from "@/lib/intl/cachedFormatters";
+
 /** Stored preference: the device zone, UTC, or an IANA zone name. */
 // `string & {}` keeps editor hints for the two named values.
 export type DisplayTimeZonePreference = "local" | "UTC" | (string & {});
@@ -34,7 +36,7 @@ export function isValidTimeZone(value: unknown): value is string {
     return false;
   }
   try {
-    new Intl.DateTimeFormat("en-US", { timeZone: value });
+    getDateTimeFormatter("en-US", { timeZone: value });
     return true;
   } catch {
     return false;
@@ -56,7 +58,7 @@ export function normalizeDisplayTimeZonePreference(
 
 export function getDeviceTimeZone(): string | undefined {
   try {
-    return new Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+    return getDateTimeFormatter().resolvedOptions().timeZone || undefined;
   } catch {
     return undefined;
   }
@@ -64,7 +66,7 @@ export function getDeviceTimeZone(): string | undefined {
 
 function getCanonicalTimeZone(timeZone: string): string {
   try {
-    return new Intl.DateTimeFormat("en-US", { timeZone }).resolvedOptions()
+    return getDateTimeFormatter("en-US", { timeZone }).resolvedOptions()
       .timeZone;
   } catch {
     return timeZone;
@@ -172,7 +174,7 @@ export function getTimeZoneShortName(
   at: Date = new Date()
 ): string {
   try {
-    const part = new Intl.DateTimeFormat(locale, {
+    const part = getDateTimeFormatter(locale, {
       timeZone,
       timeZoneName: "short",
     })

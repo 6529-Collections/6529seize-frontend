@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { getString } from "@/components/profile-cms/site-renderer/data";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/profile-cms-studio";
 import { t, type MessageKey } from "@/i18n/messages";
 import type {
   CmsBlockV1,

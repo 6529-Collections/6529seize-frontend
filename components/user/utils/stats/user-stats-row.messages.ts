@@ -1,6 +1,7 @@
 import { selectCountKey } from "@/i18n/count-key";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/user-collected-stats";
 import { t, type MessageKey } from "@/i18n/messages";
 
 type UserStatsRowMessageKey = Extract<MessageKey, `user.statsRow.${string}`>;

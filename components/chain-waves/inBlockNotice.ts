@@ -102,6 +102,13 @@ export function inBlockNotice(
             : words.notKept,
       };
     case "lapsed":
+      if (record.height === 0 && record.scope?.startsWith("rating:")) {
+        return {
+          type: "warning",
+          title: name,
+          description: t(locale, "chainIdentity.error.EXPIRED"),
+        };
+      }
       return {
         type: "warning",
         title: name,

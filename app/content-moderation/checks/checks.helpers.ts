@@ -1,6 +1,7 @@
 import { getDropdownTriggerClasses } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import type { SupportedLocale } from "@/i18n/locales";
 import { ApiModerationAction } from "@/generated/models/ApiModerationAction";
+import "@/i18n/namespaces/moderation-checks";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { ModerationCheckFilters } from "@/services/api/moderation-checks-api";
 

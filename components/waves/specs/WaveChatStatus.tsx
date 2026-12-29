@@ -5,6 +5,7 @@ import { WaveInformationPanelContext } from "@/components/brain/mobile/WaveInfor
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
 import WaveSettingSwitch from "./WaveSettingSwitch";
 import type { ApiWave } from "@/generated/models/ApiWave";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { useCallback, useContext, useState } from "react";
 import WaveChatStatusEditorForm from "./WaveChatStatusEditorForm";

@@ -1,6 +1,7 @@
 import CircleLoader from "@/components/distribution-plan-tool/common/CircleLoader";
 import { MEMES_NOMINEE_CATEGORY } from "@/helpers/waves/memes-nomination";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 import { RepSearchState } from "./rep-search-types";
 

@@ -58,7 +58,10 @@ import IdentityHandleLinksLazy from "../identity-page/IdentityHandleLinksLazy";
 import HeaderWebsite from "./HeaderWebsite";
 import details from "./ProfileHeaderDetails.module.css";
 import { getUserProfileHeaderDisplayName } from "./user-page-header.messages";
-import { PROFILE_MOBILE_ACTION_CLASS } from "./user-page-header-surface";
+import {
+  PROFILE_HEADER_ROW_ACTION_CLASS,
+  PROFILE_MOBILE_ACTION_CLASS,
+} from "./user-page-header-surface";
 
 type Props = {
   readonly profile: ApiIdentity;
@@ -130,13 +133,13 @@ function ProfileHeaderActionColumn({
   const compactOffset = canManageProfilePreferences ? "-tw-me-[13px]" : "";
   const desktopAlignment = canManageProfilePreferences
     ? "tw-w-full tw-justify-end"
-    : "tw-flex-wrap tw-justify-end";
+    : "tw-flex-wrap tw-items-center tw-justify-end";
   return (
     <div
       className={
         compact
           ? `tw-ms-auto tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-justify-end tw-gap-x-2 tw-gap-y-1 ${compactOffset}`
-          : `tw-col-start-2 tw-row-start-1 tw-flex tw-min-w-0 tw-items-center tw-gap-2 tw-place-self-end ${desktopAlignment}`
+          : `tw-col-start-2 tw-row-start-1 tw-flex tw-min-w-0 tw-gap-2 tw-place-self-end ${desktopAlignment}`
       }
     >
       {canManageProfilePreferences && (
@@ -150,7 +153,14 @@ function ProfileHeaderActionColumn({
         </>
       )}
       {websiteAction && !compact ? (
-        <ProfileWebsiteLink action={websiteAction} className="tw-inline-flex" />
+        <ProfileWebsiteLink
+          action={websiteAction}
+          className={
+            canManageProfilePreferences
+              ? PROFILE_HEADER_ROW_ACTION_CLASS
+              : "tw-inline-flex"
+          }
+        />
       ) : null}
       {followHandle ? (
         <ProfileHeaderRelationshipActions

@@ -7,6 +7,7 @@ import type { ApiCollectPlanRequest } from "@/generated/models/ApiCollectPlanReq
 import { ApiCollectPlanStateEnum } from "@/generated/models/ApiCollectPlan";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import {
   advanceCollectPlan,

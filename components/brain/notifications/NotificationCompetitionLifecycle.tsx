@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { INotificationCompetitionLifecycle } from "@/types/feed.types";
 import { getCompetitionRoute } from "@/helpers/competition.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { tRich } from "@/i18n/messages";
 import { TrophyIcon } from "@heroicons/react/24/outline";
 import NotificationTimestamp from "./subcomponents/NotificationTimestamp";

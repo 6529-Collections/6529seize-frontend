@@ -46,6 +46,7 @@ import ChainRatingNote from "@/components/chain-identity/ChainRatingNote";
 import { useRepAllocation } from "@/hooks/useRepAllocation";
 import { getRepCategoryViolation } from "@/components/utils/input/rep-category/repCategoryValidation";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 import { isMemesNomineeLookalike } from "@/helpers/waves/memes-nomination";
 import { getGrantRepCategoriesToDisplay } from "./grantRepCategoryOptions";
@@ -405,16 +406,7 @@ function GrantRepForm({
       onSuccess?.();
     },
     onError: (error) => {
-      setToast({
-        type: "error",
-        title: t(
-          locale,
-          grantRep.failureField(error) === "wallet"
-            ? "rep.categories.grant.errors.walletTitle"
-            : "rep.categories.grant.toast.updateFailed"
-        ),
-        description: grantRep.failureDescription(error, "toast"),
-      });
+      setToast(grantRep.failureToast(error));
     },
   });
 
@@ -434,6 +426,7 @@ function GrantRepForm({
       }
       await addRepMutation.mutateAsync({ amount, category: activeCategory });
     } catch (error: unknown) {
+      if (grantRep.isPending(error)) return;
       setError({
         message: grantRep.failureDescription(error, "inline"),
         field: grantRep.failureField(error),

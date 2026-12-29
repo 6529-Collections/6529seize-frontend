@@ -14,6 +14,7 @@ import Button from "@/components/utils/button/Button";
 import type { ApiMemeCollaborationState } from "@/generated/models/ApiMemeCollaborationState";
 import { resolveIpfsUrlSync } from "@/components/ipfs/IPFSContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/meme-collaborations";
 import { t } from "@/i18n/messages";
 import useDialogKeyboard from "@/hooks/useDialogKeyboard";
 import clsx from "clsx";

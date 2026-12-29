@@ -31,6 +31,7 @@ import { getCompetitionRoute } from "@/helpers/competition.helpers";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import { formatDate } from "@/i18n/format";
 import { Time } from "@/helpers/time";

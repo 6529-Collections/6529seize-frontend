@@ -4,6 +4,7 @@ import { selectCountKey } from "@/i18n/count-key";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/user-collected-stats";
 import { tRich } from "@/i18n/messages";
 import type { WeekdayDateNames } from "@/lib/identity-page/weekdayDate";
 import styles from "./UserStatsRow.module.css";

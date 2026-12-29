@@ -10,6 +10,7 @@ import { getButtonClasses } from "@/components/utils/button/buttonStyles";
 import ContentDisplay from "@/components/waves/drops/ContentDisplay";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import {
   DiscoverActivityClock,
   DiscoverActivityRow,
@@ -29,31 +30,40 @@ export function MobileDiscoverWaves({
   waves,
   title,
   formula,
+  home = false,
 }: {
   readonly waves: readonly SidebarWave[];
   readonly title: string;
-  readonly formula: ReactNode;
+  readonly formula?: ReactNode;
+  readonly home?: boolean;
 }) {
   const [scores, setScores] = useState(false);
   const [first, ...rest] = waves;
+  const ListTitle = home ? "h3" : "span";
   if (!first)
     return (
       <>
-        <h1 className="tw-sr-only">{title}</h1>
+        {!home && <h1 className="tw-sr-only">{title}</h1>}
         <DiscoverResultsSkeleton />
       </>
     );
   return (
     <>
-      <h1 className="tw-sr-only">{title}</h1>
-      <MobileWaveCard key={first.id} wave={first} featured scores={scores} />
+      {!home && <h1 className="tw-sr-only">{title}</h1>}
+      <MobileWaveCard
+        key={first.id}
+        wave={first}
+        featured
+        scores={scores}
+        cacheOnly={home}
+      />
       <div className="tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-gap-x-2">
-        <span
-          aria-hidden="true"
+        <ListTitle
+          aria-hidden={!home}
           className="tw-m-0 tw-min-w-0 tw-flex-1 tw-break-words tw-text-lg tw-font-semibold tw-leading-6 tw-tracking-tight tw-text-white"
         >
           {title}
-        </span>
+        </ListTitle>
         <DiscoverScoresToggle
           scores={scores}
           onToggle={() => setScores(!scores)}
@@ -61,7 +71,7 @@ export function MobileDiscoverWaves({
         {formula}
       </div>
       <DiscoverActivityClock waves={rest}>
-        <div className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/10">
+        <div className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/10 tw-@container/discover-grid">
           {rest.map((wave) => (
             <MobileWaveCard key={wave.id} wave={wave} scores={scores} />
           ))}
@@ -75,10 +85,12 @@ function MobileWaveCard({
   wave,
   featured = false,
   scores,
+  cacheOnly = false,
 }: {
   readonly wave: SidebarWave;
   readonly featured?: boolean;
   readonly scores: boolean;
+  readonly cacheOnly?: boolean;
 }) {
   const locale = useBrowserLocale();
   const { waveHref, metrics, cardAriaLabel, imageAreaStyle } =
@@ -138,15 +150,15 @@ function MobileWaveCard({
         data-home-action="Open wave"
         aria-label={cardAriaLabel}
         aria-describedby={infoId}
-        className={`${linkClass} tw-relative tw-isolate tw-items-center tw-gap-3 tw-py-3 before:tw-pointer-events-none before:tw-absolute before:-tw-inset-x-2 before:tw-inset-y-1 before:-tw-z-10 before:tw-rounded-xl before:tw-content-[''] desktop-hover:hover:before:tw-bg-iron-950 motion-safe:before:tw-transition-colors motion-safe:before:tw-duration-200`}
+        className={`${linkClass} tw-relative tw-isolate tw-flex-col tw-items-start tw-gap-3 tw-py-3 before:tw-pointer-events-none before:tw-absolute before:-tw-inset-x-2 before:tw-inset-y-1 before:-tw-z-10 before:tw-rounded-xl before:tw-content-[''] @[11rem]/discover-grid:tw-flex-row @[11rem]/discover-grid:tw-items-center desktop-hover:hover:before:tw-bg-iron-950 motion-safe:before:tw-transition-colors motion-safe:before:tw-duration-200`}
       >
         <span
-          className="tw-relative tw-size-[clamp(3.5rem,17vw,4.25rem)] tw-shrink-0 tw-overflow-hidden tw-rounded-lg tw-bg-iron-950 tw-ring-1 tw-ring-white/10"
+          className="tw-relative tw-aspect-square tw-w-[clamp(3.5rem,17vw,4.25rem)] tw-max-w-full tw-shrink-0 tw-overflow-hidden tw-rounded-lg tw-bg-iron-950 tw-ring-1 tw-ring-white/10"
           style={imageAreaStyle}
         >
           {cover}
         </span>
-        <span className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-gap-1">
+        <span className="tw-flex tw-w-full tw-min-w-0 tw-flex-col tw-gap-1 @[11rem]/discover-grid:tw-flex-1">
           {heading}
           <span id={infoId} className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
             {description}
@@ -154,7 +166,7 @@ function MobileWaveCard({
           </span>
           {details}
         </span>
-        <span className="tw-grid tw-size-7 tw-shrink-0 tw-place-items-center tw-rounded-full tw-bg-iron-900 tw-text-iron-200">
+        <span className="tw-hidden tw-size-7 tw-shrink-0 tw-place-items-center tw-rounded-full tw-bg-iron-900 tw-text-iron-200 @[11rem]/discover-grid:tw-grid">
           <ChevronRightIcon className="tw-size-4" aria-hidden="true" />
         </span>
       </Link>
@@ -168,7 +180,11 @@ function MobileWaveCard({
         {wave.isDirectMessage ? (
           cover
         ) : (
-          <MainStageArtwork wave={wave} fallback={cover} />
+          <MainStageArtwork
+            wave={wave}
+            fallback={cover}
+            cacheOnly={cacheOnly}
+          />
         )}
       </div>
       <Link

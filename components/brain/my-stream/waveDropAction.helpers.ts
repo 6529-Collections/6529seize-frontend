@@ -4,6 +4,7 @@ import { formatDate, formatInteger } from "@/i18n/format";
 import { MEMES_NOMINEE_REQUIRED_REP } from "@/helpers/waves/memes-nomination";
 import { SubmissionStatus } from "@/hooks/useWave";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type { getWaveDropEligibility } from "@/components/waves/leaderboard/dropEligibility";
 import {

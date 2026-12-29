@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { useWaveInformationPanel } from "@/components/brain/mobile/WaveInformationPanelContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-curation";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {

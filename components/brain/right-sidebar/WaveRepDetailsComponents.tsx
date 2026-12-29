@@ -11,6 +11,7 @@ import { formatAddress, getTimeAgo } from "@/helpers/Helpers";
 import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { MessageLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t, type MessageKey } from "@/i18n/messages";
 import {
   ArrowRightIcon,

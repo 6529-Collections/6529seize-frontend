@@ -21,6 +21,7 @@ import { useWave } from "@/hooks/useWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
+import "@/i18n/namespaces/profile-curation";
 import { t } from "@/i18n/messages";
 import { getStructuredApiErrorBody } from "@/services/api/common-api";
 import {

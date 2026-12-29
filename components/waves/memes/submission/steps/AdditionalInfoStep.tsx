@@ -4,6 +4,7 @@ import "@/i18n/namespaces/artwork-feedback";
 import Button from "@/components/utils/button/Button";
 import SecondaryButton from "@/components/utils/button/SecondaryButton";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/memes-submission";
 import { t } from "@/i18n/messages";
 import { motion } from "framer-motion";
 import { useMemo, useState, type FC } from "react";

@@ -2,6 +2,7 @@
 
 import { useContext } from "react";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { COLLECT_SECONDARY_ACTION_CLASS } from "./collect-action.styles";
 import type { CollectActionView, CollectTradeAction } from "./collect.types";

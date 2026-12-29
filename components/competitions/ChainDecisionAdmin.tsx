@@ -14,6 +14,7 @@ import { getCompetitionsRoute } from "@/helpers/competition.helpers";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate } from "@/i18n/format";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { invalidateCompetition } from "@/services/api/competitions-api";

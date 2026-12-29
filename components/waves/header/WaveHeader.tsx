@@ -25,6 +25,7 @@ import LocalDateTime from "@/components/utils/time/LocalDateTime";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { selectCountKey } from "@/i18n/count-key";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 /** A plain banner colour of the author, if there is an author. */

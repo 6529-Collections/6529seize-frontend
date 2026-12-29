@@ -3,6 +3,7 @@
 import MobileWrapperDialogCloseButton from "@/components/mobile-wrapper-dialog/MobileWrapperDialogCloseButton";
 import { PreviewModalShell } from "@/components/waves/drops/PreviewModalShell";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/submission-discovery";
 import { t } from "@/i18n/messages";
 import { DialogTitle } from "@headlessui/react";
 import type { ReactNode } from "react";

@@ -9,6 +9,7 @@ import {
 } from "@heroicons/react/24/outline";
 import type { ReactZoomPanPinchContentRef } from "react-zoom-pan-pinch";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/profile-cms-studio";
 import { getMessageLocale, t } from "@/i18n/messages";
 
 const panActions = [

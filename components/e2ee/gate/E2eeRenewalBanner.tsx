@@ -12,6 +12,7 @@ import { useEnableSignedMessages } from "@/hooks/device-signing/useEnableSignedM
 import { useE2ee } from "@/hooks/e2ee/useE2ee";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate } from "@/i18n/format";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import { getE2eeActionErrorKey, isE2eeSignatureRejection } from "../e2eeErrors";
 import { E2eeBanner } from "../ui/E2eeBanner";

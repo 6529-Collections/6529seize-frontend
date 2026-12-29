@@ -35,6 +35,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import { getSaveToDeviceMessage } from "@/hooks/useNativeSaveToDevice";
 import { canSaveToDeviceInNativeApp } from "@/helpers/native-media-save.helpers";
+import "@/i18n/namespaces/share-drops-image";
 import { t } from "@/i18n/messages";
 import {
   getDeviceTimeZone,

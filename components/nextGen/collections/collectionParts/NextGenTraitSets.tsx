@@ -33,6 +33,7 @@ import {
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import CollectEntryLink from "@/components/collect/CollectEntryLink";
 import { formatInteger, formatList } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { tRich, t } from "@/i18n/messages";
 import {
   getNextGenIconUrl,

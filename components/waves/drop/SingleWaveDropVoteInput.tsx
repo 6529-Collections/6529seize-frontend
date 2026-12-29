@@ -7,6 +7,7 @@ import { SingleWaveDropVoteSize } from "./SingleWaveDropVote.types";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 
 interface SingleWaveDropVoteInputProps {

@@ -2,6 +2,7 @@
 import "@/i18n/namespaces/profile-display";
 
 import "@/i18n/namespaces/delegation-forms";
+import "@/i18n/namespaces/collection-delegation";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import AuthLoadingPlaceholder from "@/components/auth/AuthLoadingPlaceholder";

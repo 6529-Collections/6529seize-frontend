@@ -8,6 +8,7 @@ export interface TweetPreviewVideoVariant {
 
 export interface TweetPreviewMedia {
   readonly type: "image" | "video";
+  readonly isAnimatedGif?: boolean;
   readonly imageUrl?: string;
   readonly videoUrl?: string;
   readonly posterUrl?: string;

@@ -15,6 +15,7 @@ import { ApiCompetitionMyVotesSort } from "@/generated/models/ApiCompetitionMyVo
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 export function CompetitionMyVotesSort({

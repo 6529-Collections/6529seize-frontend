@@ -10,6 +10,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { chainRatingBlockedText } from "@/components/chain-identity/chainErrorMessage";
 import ChainRatingNote from "@/components/chain-identity/ChainRatingNote";
 import { useRepAllocation } from "@/hooks/useRepAllocation";
+import "@/i18n/namespaces/profile-rep";
 import { t, tRich } from "@/i18n/messages";
 import { useContext, useEffect, useId, useState } from "react";
 import UserPageRepModifyModalRaterStats from "./UserPageRepModifyModalRaterStats";

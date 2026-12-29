@@ -10,6 +10,7 @@ import {
 import { getCompetitionConfigLabel } from "@/helpers/competition-labels.helpers";
 import { useCompetition } from "@/contexts/CompetitionContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import { formatDate, formatInteger, formatNumber } from "@/i18n/format";
 import { Time } from "@/helpers/time";

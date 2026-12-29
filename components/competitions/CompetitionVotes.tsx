@@ -7,6 +7,7 @@ import { useCompetition } from "@/contexts/CompetitionContext";
 import { ApiCompetitionCapability } from "@/generated/models/ApiCompetitionCapability";
 import { TabToggleWithOverflow } from "@/components/common/TabToggleWithOverflow";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import { useCompetitionViewer } from "@/hooks/competitions/useCompetitionQueries";
 import HeaderUserConnect from "@/components/header/user/HeaderUserConnect";

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import GroupCriteriaReadinessHint from "@/components/groups/assignment/GroupCriteriaReadinessHint";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 
 export default function CreateWaveInlineGroupDraftSummary({

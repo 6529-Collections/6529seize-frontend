@@ -5,22 +5,27 @@
 Open the `Identity` tab on a profile to see its `ID Statements`. On desktop,
 look on the right. On mobile, select `ID Statements`.
 
-If the holder has no signed statements and the signed classification matches
-the profile header, 6529.io entries appear directly under `ID Statements`.
+When a profile has both kinds of statements, you’ll see two sections.
 
-If the holder has signed statements or a different signed classification,
-`Signed on the 6529 Network` appears above any `Earlier statements from 6529.io`.
-The signed classification appears below the signed heading when available.
-Tap, hover over or focus the info icon beside that heading to read the notice.
+- `Signed on the 6529 Network` shows statements the profile owner signed.
+- `Earlier profile statements` shows entries saved in the original profile editor.
+
+Both sections show icons for supported platforms. If the same link appears
+in both, select `Show` to see the earlier copy. Other earlier links stay visible.
+
+If the signed classification differs from the classification in the profile
+header, the signed section shows the difference even without signed statements.
+Otherwise, a profile with only earlier entries lists them directly under
+`ID Statements`.
+
+Tap, hover over or focus the info icon beside `Signed on the 6529 Network` to
+read the notice.
 
 > The holder signed these details. Signing does not verify ownership of a linked account.
 
-If a statement appears in both lists, select `Show` to see the matching
-6529.io entry. Other 6529.io statements stay visible.
-
-After the move to the 6529 Network, use [Edit your details](../feature-identity-on-6529-network.md)
-to change signed statements. Earlier 6529.io entries remain visible. Editing
-a signed statement leaves the earlier entry unchanged.
+Use [Edit your details](../feature-identity-on-6529-network.md) to sign new
+links on the 6529 Network. Updating a signed link leaves the earlier entry
+unchanged.
 
 ## Location in the Site
 

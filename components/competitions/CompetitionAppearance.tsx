@@ -13,6 +13,7 @@ import {
   useCompetitionConfigEditable,
   useCompetitionConfigUpdate,
 } from "@/hooks/competitions/useCompetitionConfigUpdate";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import type { CreateWaveDisplayConfig } from "@/types/waves.types";
 import {

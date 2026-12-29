@@ -5,6 +5,7 @@ import ProfileAvatar, {
 } from "@/components/common/profile/ProfileAvatar";
 import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/memes-submission";
 import { t, type MessageKey } from "@/i18n/messages";
 import { useId } from "react";
 import { Tooltip } from "react-tooltip";

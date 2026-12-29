@@ -54,8 +54,8 @@ jest.mock("framer-motion", () => ({
   },
 }));
 
+jest.mock("@/hooks/useMinWidth", () => ({ useMinWidth: () => true }));
 jest.mock("react-use", () => ({
-  createBreakpoint: () => () => "LG",
   useClickAway: jest.fn(),
   useKeyPressEvent: jest.fn(),
 }));

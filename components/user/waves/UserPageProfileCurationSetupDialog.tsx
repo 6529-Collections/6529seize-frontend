@@ -16,6 +16,7 @@ import { getWaveCurationsQueryKey } from "@/hooks/waves/useWaveCurations";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { setProfileWaveQueryData } from "@/hooks/useProfileWave";
 import { useProfileWaveMutation } from "@/hooks/useProfileWaveMutation";
+import "@/i18n/namespaces/profile-curation";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import type { ApiProfileWaveResponse } from "@/services/api/profile-wave-api";

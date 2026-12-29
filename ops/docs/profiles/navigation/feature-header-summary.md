@@ -178,7 +178,8 @@ also offers a direct shortcut to add or edit an optional About statement.
   Share page, and the usual Back or account-menu control. There is no separate
   profile Back overlay.
 - On the web and Android, your **Subscriptions** button shows your status
-  or next action. The iOS app hides the button and the
+  or next action below the title on smaller screens. On desktop they sit
+  side by side when space allows. The iOS app hides the button and the
   Subscriptions tab.
   **Covered** means your subscription is funded. Select
   anywhere on the button, including the checkmark, to go to the subscription

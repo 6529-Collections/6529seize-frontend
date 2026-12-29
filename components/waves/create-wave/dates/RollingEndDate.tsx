@@ -20,6 +20,7 @@ import {
 import { calculateLastDecisionTime } from "@/helpers/waves/create-wave.helpers";
 import { CREATE_WAVE_VALIDATION_ERROR } from "@/helpers/waves/create-wave.validation";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import {
   CREATE_WAVE_FORM_STYLES,

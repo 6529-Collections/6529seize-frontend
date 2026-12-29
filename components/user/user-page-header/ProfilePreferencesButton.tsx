@@ -9,7 +9,7 @@ import { Cog6ToothIcon } from "@heroicons/react/24/outline";
 import {
   USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
   USER_PAGE_HEADER_SURFACE_CLASS,
-  USER_PAGE_HEADER_TOUCH_TARGET_CLASS,
+  PROFILE_HEADER_ROW_ACTION_CLASS,
 } from "./user-page-header-surface";
 
 const PROFILE_PREFERENCES_BUTTON_KEY = "profilePreferences.button";
@@ -40,7 +40,7 @@ export default function ProfilePreferencesButton({
       size="sm"
       href={PROFILE_PREFERENCES_HREF}
       aria-label={label}
-      className={`${USER_PAGE_HEADER_SURFACE_CLASS} ${USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS} ${USER_PAGE_HEADER_TOUCH_TARGET_CLASS}`}
+      className={`${USER_PAGE_HEADER_SURFACE_CLASS} ${USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS} ${PROFILE_HEADER_ROW_ACTION_CLASS}`}
     >
       <Cog6ToothIcon className="tw-size-4" aria-hidden="true" />
       <span>{label}</span>

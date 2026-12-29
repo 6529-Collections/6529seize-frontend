@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { CollectReviewDisclosure } from "./CollectReviewPrimitives";
 import type { MarketReviewChangeNotice } from "./market-review-change-description";

@@ -4,7 +4,7 @@ import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { useIdentity } from "@/hooks/useIdentity";
 import clsx from "clsx";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 
 interface ArtistPillProps {
   readonly appearance?: "minimal" | "pill";

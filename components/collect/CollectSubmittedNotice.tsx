@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t, tRich } from "@/i18n/messages";
 
 /** Only mount after the operation is known to have been submitted. */

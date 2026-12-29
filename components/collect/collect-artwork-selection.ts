@@ -1,5 +1,6 @@
 import type { ApiMarketTradeOrder } from "@/generated/models/ApiMarketTradeOrder";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import type { Dispatch, SetStateAction } from "react";
 import type { CollectArtworkSelection } from "./CollectArtworkCard";
