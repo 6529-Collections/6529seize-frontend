@@ -103,13 +103,19 @@
 
 @media (min-width: 1100px) {
   .desktop {
-    column-gap: 34px;
+    @apply tw-gap-x-[34px] min-[1152px]:tw-gap-x-16;
     grid-template-columns: minmax(0, 1fr) 500px;
     grid-template-rows: auto auto 1fr;
   }
 
   .desktop [data-profile-level] {
+    @apply tw-relative;
     grid-area: 2 / 2 / 4 / 3;
     align-self: start;
+  }
+
+  .desktop [data-profile-level]::before {
+    @apply tw-pointer-events-none tw-absolute tw-inset-y-0 -tw-start-6 tw-w-px tw-bg-white/10 min-[1152px]:-tw-start-10;
+    content: "";
   }
 }

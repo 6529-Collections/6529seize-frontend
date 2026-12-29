@@ -228,7 +228,7 @@ export default function ProfileLevelScale({
         />
       )}
       {progress?.chart ? (
-        <div className="tw-mt-[13px] tw-flex tw-items-center tw-justify-between tw-gap-x-2 tw-text-[13px] tw-font-normal tw-proportional-nums tw-leading-[21px] tw-text-iron-400 max-[390px]:tw-tracking-tight">
+        <div className="tw-mt-[13px] tw-flex tw-items-center tw-justify-between tw-gap-x-2 tw-border-0 tw-border-solid tw-border-white/10 tw-text-[13px] tw-font-normal tw-proportional-nums tw-leading-[21px] tw-text-iron-400 max-[390px]:tw-tracking-tight min-[1100px]:tw-mt-[21px] min-[1100px]:tw-border-t min-[1100px]:tw-pt-[21px]">
           <span className="tw-min-w-0 tw-flex-1 tw-text-balance">
             {progress.gap}
           </span>

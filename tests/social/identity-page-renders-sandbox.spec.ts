@@ -1729,6 +1729,11 @@ for (const width of WIDTHS) {
         ).toBeVisible();
         expect(scoreBox!.x + scoreBox!.width).toBeCloseTo(rightEdge, 0);
         expect(scoreBox!.y + scoreBox!.height).toBeLessThan(gapBox!.y);
+        const captionsBox = await captions.boundingBox();
+        expect(gapBox!.y - captionsBox!.y - captionsBox!.height).toBeCloseTo(
+          tablet ? 13 : 43,
+          0
+        );
         expect(progressBox!.y + progressBox!.height / 2).toBeCloseTo(
           gapBox!.y + gapBox!.height / 2,
           0
@@ -2159,7 +2164,7 @@ for (const width of WIDTHS) {
       });
       if (!width.mobile) {
         const stats = page.getByRole("main").locator("[data-profile-stats]");
-        for (const viewport of [1920, 1100, 1099]) {
+        for (const viewport of [1920, 1152, 1151, 1100, 1099]) {
           await page.setViewportSize({ width: viewport, height: 900 });
           const [figures, level] = await Promise.all([
             stats.boundingBox(),
@@ -2167,7 +2172,14 @@ for (const width of WIDTHS) {
           ]);
           if (!figures || !level) throw new Error("Missing profile columns");
           if (viewport >= 1100) {
-            expect(level.x - figures.x - figures.width).toBeCloseTo(34, 0);
+            const divider = await diagram.evaluate((node) =>
+              getComputedStyle(node, "::before").insetInlineStart
+            );
+            expect(divider).toBe(viewport >= 1152 ? "-40px" : "-24px");
+            expect(level.x - figures.x - figures.width).toBeCloseTo(
+              viewport >= 1152 ? 64 : 34,
+              0
+            );
             expect(level.width).toBe(500);
           } else {
             expect(level.y).toBeGreaterThanOrEqual(figures.y + figures.height);
