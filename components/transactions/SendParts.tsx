@@ -11,6 +11,7 @@ import Button from "@/components/utils/button/Button";
 import { formatUtcDateTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, tRich, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
 import "@/i18n/namespaces/transactions";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import type { PayAsk } from "@/lib/chain-transactions/ask";
@@ -62,6 +63,31 @@ export function FeeLines({
               sponsor: shortHex(shown.cover.sponsor),
             })}
       </p>
+    </>
+  );
+}
+
+export function FeeChangeNotice({
+  locale,
+  most,
+}: {
+  readonly locale: SupportedLocale;
+  readonly most: bigint | undefined;
+}) {
+  if (most === undefined) {
+    return t(locale, "transactions.send.fee.unread");
+  }
+  return (
+    <>
+      {t(locale, "chainIdentity.error.FEE_UNCOVERED_LIMIT")}
+      <span className="tw-flex tw-flex-wrap tw-gap-x-2">
+        <span>{t(locale, "transactions.record.fee")}</span>
+        <span>
+          {t(locale, "transactions.record.feeMost", {
+            most: formatFake6529(locale, most, true),
+          })}
+        </span>
+      </span>
     </>
   );
 }
@@ -379,6 +405,7 @@ const SIGN_WORDS: Readonly<Record<SendPhase["kind"], MessageKey>> = {
   confirm: "transactions.send.sign",
   signing: "transactions.signing",
   sending: "transactions.sending",
+  feeChanged: "transactions.send.sign",
   error: "transactions.send.sign",
 };
 

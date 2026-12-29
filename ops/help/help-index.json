@@ -2888,13 +2888,14 @@
       "facts": [
         "Open Transactions and find Wallet safety and shared wallets. The network determines which actions appear. A wallet needs its own signing rules before you can lock it.",
         "Choose Signing rules and daily limit to set who signs. Check the member addresses and when the change takes effect. The rules determine who can stop a waiting change or start a recovery.",
-        "You can create a shared wallet or carry out an approved proposal. Propose payments and approve proposals in the 6529 validator app.",
+        "A shared wallet created here requires every member to approve each payment and each rule change. Propose payments and approve proposals in the 6529 validator app. Once the rules are met, any identity's wallet can carry out the proposal.",
         "Check which wallet can act for your identity and what it can sign before granting permission. Open a permission link to accept it."
       ],
       "canonical_path": "/transactions",
       "source_refs": [
         "ops/docs/network/feature-transactions.md",
         "lib/chain-transactions/do/entries/wallet.ts",
+        "lib/chain-transactions/do/entries/wallet-shared.ts",
         "lib/chain-transactions/do/entries/wallet-permissions.ts"
       ]
     },
@@ -3104,6 +3105,7 @@
       "facts": [
         "Where Transactions is available, select a row with a form and fill in the required fields. If an item lookup fails, select Try again.",
         "Check the wallet and fee. Continue opens the review without signing. Check the values, enter any confirmation text the form requests and select Sign and send to ask your wallet to sign.",
+        "If fees rise while you send $fake6529, the new fee limit covers only the fee. Check You pay for the total. Wait for the page to read the fee before signing again.",
         "If a Ledger signature does not match the requested address when signing a 6529 Network change, stop and check that your wallet app and Ledger show the same address. This is different from declining a request.",
         "If a network update changes what you would sign, the page returns to the form for another review.",
         "A shared transaction link checks again for a minute if the node cannot find the ID. If the node saw it earlier, the page keeps checking every 15 seconds. Otherwise, check the ID or refresh later. A pending transaction is waiting for a block. If the node cannot answer, the page hides unconfirmed block details while it retries."
