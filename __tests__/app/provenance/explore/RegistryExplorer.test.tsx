@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Address, Hex } from "viem";
+import type { Hex } from "viem";
 import RegistryExplorer from "@/app/provenance/explore/_components/RegistryExplorer";
 import { ChainMismatchError } from "@/lib/provenance-core/registry";
 import {

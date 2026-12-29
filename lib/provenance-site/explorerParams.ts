@@ -73,32 +73,21 @@ export function initialFromSearchParams(params: SearchParams): ExplorerInitial {
   const rpcText = single(params["rpc"]);
   const subjectText = single(params["subject"]);
 
-  let chainId = DEFAULT_EXPLORER_CHAIN_ID;
-  if (chainText !== undefined) {
-    const parsed = parseChainId(chainText);
-    if (parsed === null) invalid.push("chain");
-    else chainId = parsed;
+  function readParam<T>(
+    key: ExplorerParam,
+    text: string | undefined,
+    parse: (value: string) => T | null
+  ): T | null {
+    if (text === undefined) return null;
+    const value = parse(text);
+    if (value === null) invalid.push(key);
+    return value;
   }
 
-  let registry = DEFAULT_EXPLORER_REGISTRY;
-  if (registryText !== undefined) {
-    const parsed = parseAddress(registryText);
-    if (parsed === null) invalid.push("registry");
-    else registry = parsed;
-  }
-
-  let linkRpcUrl: string | null = null;
-  if (rpcText !== undefined) {
-    linkRpcUrl = parseRpcUrl(rpcText);
-    if (linkRpcUrl === null) invalid.push("rpc");
-  }
-
-  let subject: Hex | null = null;
-  if (subjectText !== undefined) {
-    const parsed = parseSubjectId(subjectText);
-    if (parsed === null) invalid.push("subject");
-    else subject = parsed;
-  }
+  const chainId = readParam("chain", chainText, parseChainId) ?? DEFAULT_EXPLORER_CHAIN_ID;
+  const registry = readParam("registry", registryText, parseAddress) ?? DEFAULT_EXPLORER_REGISTRY;
+  let linkRpcUrl = readParam("rpc", rpcText, parseRpcUrl);
+  const subject = readParam("subject", subjectText, parseSubjectId);
 
   const presetUrl = presetFor(chainId)?.rpcUrl ?? null;
   if (

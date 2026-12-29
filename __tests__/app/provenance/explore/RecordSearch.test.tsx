@@ -57,6 +57,7 @@ describe("Registry record search", () => {
     render(<RegistryExplorer initial={initialFromSearchParams({})} />);
     await screen.findByText("Reas archive");
     const field = screen.getByRole("searchbox", { name: "Label" });
+    expect(screen.getByRole("option", { name: "All" })).toBeVisible();
     await user.type(field, "REAS");
     await user.selectOptions(
       screen.getByRole("combobox", { name: "Record type" }),

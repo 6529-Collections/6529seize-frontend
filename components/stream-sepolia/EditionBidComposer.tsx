@@ -40,6 +40,14 @@ function quoteLine(won: number, quantity: number, locale: SupportedLocale): stri
   return t(locale, "streamSepolia.ed.quoteOut");
 }
 
+function bidQuantity(quantityText: string, maxCount: number) {
+  const maxQuantity = maxCount > 0 ? Math.min(maxCount, MAX_BID_QUANTITY) : MAX_BID_QUANTITY;
+  const entered = /^\d+$/.test(quantityText) ? Number(quantityText) : 0;
+  // Keep an invalid draft visible without quoting or submitting a different amount.
+  const quantity = entered > 0 && entered <= maxQuantity ? entered : 0;
+  return { entered, maxQuantity, quantity };
+}
+
 export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
   const locale = useBrowserLocale();
   const wallet = useStreamWallet();
@@ -51,9 +59,7 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
   const priceText = typedPrice ?? formatEth(prices[step] ?? 0n, "en-US").replaceAll(",", "");
   const [quantityText, setQuantityText] = useState("1");
   const quantityInput = useRef<HTMLInputElement>(null);
-  const { maxCount } = detail.sale;
-  const maxQuantity = maxCount > 0 ? Math.min(maxCount, MAX_BID_QUANTITY) : MAX_BID_QUANTITY;
-  const entered = /^\d+$/.test(quantityText) ? Number(quantityText) : 0;
+  const { entered, maxQuantity, quantity } = bidQuantity(quantityText, detail.sale.maxCount);
   const stepQuantity = (button: HTMLButtonElement, delta: -1 | 1) => {
     const next = entered + delta;
     const boundary = delta === 1 ? maxQuantity : 1;
@@ -62,8 +68,6 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
     }
     setQuantityText(String(next));
   };
-  // Keep an invalid draft visible without quoting or submitting a different amount.
-  const quantity = entered > 0 && entered <= maxQuantity ? entered : 0;
   const quantityHint = entered === 0
     ? t(locale, "streamSepolia.tx.error.quantity")
     : t(locale, "streamSepolia.preview.editionsCap", { cap: formatCount(maxQuantity, locale) });
