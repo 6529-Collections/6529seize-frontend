@@ -3315,7 +3315,7 @@
   "chainIdentity.onboarding.early": "T- 用户名会在 Rule 21 开放。到那之前你可以继续使用你的身份。",
   "chainIdentity.onboarding.futureHint": "可以试试 T-riverboat，或者在 Level 6 时使用普通用户名。",
   "chainIdentity.onboarding.invalidNext": "请使用 3 到 15 个字母、数字或下划线，或者使用 T- 后接 8 到 13 个这类字符。",
-  "chainIdentity.onboarding.known": "你的钱包里有 {have}，在可计入用户名的 {min} TDH 中。",
+  "chainIdentity.onboarding.known": "注册用户名需要 {min} TDH，你的钱包中有 {have} TDH 符合条件。",
   "chainIdentity.onboarding.lowLevel": "普通用户名需要 Level 6。你可以在任何等级注册 T- 用户名。",
   "chainIdentity.onboarding.next": "所有人都可以注册一个 T- 用户名，即使是 Level 0。普通用户名需要 Level 6（Network 上合计 1,000 REP 和 TDH）。钱包的 30 天等待期将取消，你每 7 天就能改一次名字。注册仍需支付 $fake6529。",
   "chainIdentity.onboarding.noFee": "在创建身份之前，先给这个钱包领取免费的 $fake6529。",

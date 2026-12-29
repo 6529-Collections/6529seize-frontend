@@ -3315,7 +3315,7 @@
   "chainIdentity.onboarding.early": "T- handles Rule 21 ਨਾਲ ਖੁੱਲ੍ਹਣਗੇ। ਤਦ ਤੱਕ ਤੁਸੀਂ ਆਪਣੀ identity ਵਰਤਦੇ ਰਹਿ ਸਕਦੇ ਹੋ।",
   "chainIdentity.onboarding.futureHint": "T-riverboat ਅਜ਼ਮਾਓ ਜਾਂ, Level 6 ਤੋਂ, regular handle ਲਵੋ।",
   "chainIdentity.onboarding.invalidNext": "3 ਤੋਂ 15 letters, digits ਜਾਂ underscores ਵਰਤੋ, ਜਾਂ T- ਦੇ ਨਾਲ ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ 8 ਤੋਂ 13 ਅੱਖਰ।",
-  "chainIdentity.onboarding.known": "ਤੁਹਾਡੇ wallets ਕੋਲ {have} ਵਿੱਚੋਂ {min} TDH ਹਨ ਜੋ handle ਵੱਲ ਗਿਣਦੇ ਹਨ।",
+  "chainIdentity.onboarding.known": "ਤੁਹਾਡੇ ਵਾਲਿਟਾਂ ਵਿੱਚ ਹੈਂਡਲ ਲਈ ਲੋੜੀਂਦੇ {min} TDH ਵਿੱਚੋਂ {have} ਹਨ।",
   "chainIdentity.onboarding.lowLevel": "Regular handles ਲਈ Level 6 ਦੀ ਲੋੜ ਹੈ। ਤੁਸੀਂ ਕਿਸੇ ਵੀ level ‘ਤੇ T- handle ਰਜਿਸਟਰ ਕਰ ਸਕਦੇ ਹੋ।",
   "chainIdentity.onboarding.next": "ਹਰ ਕੋਈ T- handle claim ਕਰ ਸਕੇਗਾ, Level 0 ‘ਤੇ ਵੀ। Regular handles ਲਈ Level 6 (Network ‘ਤੇ 1,000 combined REP ਅਤੇ TDH) ਦੀ ਲੋੜ ਹੋਵੇਗੀ। 30 ਦਿਨਾਂ ਦਾ wallet wait ਖਤਮ ਹੋ ਜਾਵੇਗਾ ਅਤੇ ਤੁਸੀਂ ਨਾਮ ਹਰ 7 ਦਿਨਾਂ ਬਾਅਦ ਬਦਲ ਸਕੋਗੇ। Claims ਦੀ ਕੀਮਤ ਫਿਰ ਵੀ $fake6529 ਰਹੇਗੀ।",
   "chainIdentity.onboarding.noFee": "ਆਪਣੀ identity ਬਣਾਉਣ ਤੋਂ ਪਹਿਲਾਂ ਇਸ wallet ਲਈ ਮੁਫ਼ਤ $fake6529 ਲਵੋ।",
