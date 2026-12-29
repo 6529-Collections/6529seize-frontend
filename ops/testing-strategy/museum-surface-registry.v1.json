@@ -689,6 +689,10 @@
       "surface_ids": ["museum.shell"]
     },
     {
+      "file": "components/museum/catalogue/MuseumCorrection.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
       "file": "components/museum/catalogue/MuseumFooter.tsx",
       "surface_ids": ["museum.shell"]
     },

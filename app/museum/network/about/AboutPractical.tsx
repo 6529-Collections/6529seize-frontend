@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { registryAddressUrl } from "@/components/museum/catalogue/explorer";
 import { TEXT_LINK } from "@/components/museum/catalogue/styles";
-import { getWavePathRoute } from "@/helpers/navigation.helpers";
+import { MUSEUM_WAVE_URL } from "@/lib/museum/catalogue/wave";
 import type { MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import type { Catalogue } from "@/lib/museum/catalogue/types";
@@ -22,9 +22,7 @@ import { linkPage } from "./aboutStatement";
  * the records, and which texts "How the Museum works" names.
  */
 
-/** The 6529 Network Museum wave on 6529.io, where gifts are proposed and errors raised. */
-const MUSEUM_WAVE_ID = "5f207393-5418-4a75-8738-e40edb44a94d";
-export const MUSEUM_WAVE_URL = getWavePathRoute(MUSEUM_WAVE_ID);
+export { MUSEUM_WAVE_URL };
 /** The home page's 6529 Provenance section, which holds the Verify button. */
 export const HOME_VERIFY = `${museumRoutes.home}#museum-home-provenance`;
 /** The Policies section of the Decisions page, which lists every policy. */

@@ -235,6 +235,15 @@ test.describe("Museum series pages @surface @readonly", () => {
     }) => {
       await withDiagnostics(page, async () => {
         await openAtDoubleText(page, seriesPath("chromie-squiggle"));
+        await page.getByText("Suggest a change", { exact: true }).click();
+        await expect(
+          page.getByText(
+            "Page: https://6529.io/museum/network/series/chromie-squiggle"
+          )
+        ).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: "Copy outline" })
+        ).toBeVisible();
         const cards = page
           .getByRole("region", { name: "Rooms", exact: true })
           .getByRole("link");
