@@ -161,12 +161,12 @@ describe("ApprovalsPage", () => {
         ).toBeTruthy();
       });
 
-      it("says that the 6529 Network does not accept approval proofs", () => {
+      it("says that the 6529 Network does not yet accept approval proofs", () => {
         render(<ApprovalsPage />);
 
         expect(
           screen.getByText(
-            "For now, steps 1 and 2 work only on Sepolia, an Ethereum test network. Steps 3 and 4 are not live yet. The 6529 Network does not accept approval proofs."
+            "For now, steps 1 and 2 work only on Sepolia, an Ethereum test network. Steps 3 and 4 are not live yet. The 6529 Network does not yet accept approval proofs."
           )
         ).toBeInTheDocument();
 
@@ -239,7 +239,7 @@ describe("ApprovalsPage", () => {
 
         const article = screen.getByRole("article");
         expect(article).toHaveTextContent(
-          "If your Safe was consolidated with your other wallets on 6529.io when identities moved to the 6529 Network, on 30 November 2026, it is part of your identity there."
+          "If your Safe was consolidated with your other wallets on 6529.io when identities moved to the 6529 Network, on November 30, 2026, it is part of your identity there."
         );
         expect(article).not.toHaveTextContent(/profile/i);
       });
@@ -326,7 +326,7 @@ describe("ApprovalsPage", () => {
     });
   }
 
-  it("preserves the two UK calendar dates through hydration", () => {
+  it("preserves the UK calendar dates through hydration", () => {
     const page = (
       <RouteLanguageContext.Provider value="en-GB">
         <ApprovalsPage />
@@ -334,9 +334,13 @@ describe("ApprovalsPage", () => {
     );
     const container = document.createElement("div");
     container.innerHTML = renderToString(page);
+    expect(container).toHaveTextContent("on 30 November 2026, it is part");
+    expect(container).toHaveTextContent("on Sepolia since 30 November 2026");
     expect(container).toHaveTextContent("As of 29 December 2026:");
     expect(container).toHaveTextContent("10 December 2026, block 12,310,538");
     render(page, { container, hydrate: true });
+    expect(container).toHaveTextContent("on 30 November 2026, it is part");
+    expect(container).toHaveTextContent("on Sepolia since 30 November 2026");
     expect(container).toHaveTextContent("As of 29 December 2026:");
     expect(container).toHaveTextContent("10 December 2026, block 12,310,538");
   });

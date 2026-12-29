@@ -26,6 +26,8 @@ import ApprovalFlow from "./ApprovalFlow";
 const SEPOLIA_ADDRESS = "0x9636A7BD8Fa653d9CB1A718B7CccEeb97215603e";
 const SEPOLIA_CODE_HASH =
   "0xe0bc0d94e4ca9c5759bde20769e2f010fdf3577258b778dd1d5c69d89657dcff";
+const IDENTITY_MIGRATION_DATE = "2026-11-30";
+const FIRST_SEPOLIA_DEPLOYMENT_DATE = "2026-11-30";
 const APPROVALS_STATUS_DATE = "2026-12-29";
 const SEPOLIA_DEPLOYMENT_DATE = "2026-12-10";
 const SEPOLIA_DEPLOYMENT_BLOCK = 12_310_538;
@@ -292,7 +294,11 @@ export default function ApprovalsContent({
             ))}
           </ul>
           <p className={`${TDH_TEXT} tw-mt-4`}>
-            {t(locale, "approvals.uses.identity")}
+            {t(locale, "approvals.uses.identity", {
+              date: formatDate(locale, IDENTITY_MIGRATION_DATE, {
+                dateStyle: "long",
+              }),
+            })}
           </p>
         </TDHSection>
 
@@ -370,7 +376,11 @@ export default function ApprovalsContent({
           </p>
           <ContractTable />
           <p className={`${TDH_TEXT} tw-mt-4`}>
-            {t(locale, "approvals.facts.version")}
+            {t(locale, "approvals.facts.version", {
+              date: formatDate(locale, FIRST_SEPOLIA_DEPLOYMENT_DATE, {
+                dateStyle: "long",
+              }),
+            })}
           </p>
         </TDHSection>
       </article>

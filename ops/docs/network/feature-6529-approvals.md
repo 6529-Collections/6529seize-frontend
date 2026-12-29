@@ -36,7 +36,7 @@ On narrow screens, the address and code hash wrap in the table. Screen readers a
 
 ## Failure and recovery
 
-The page shows a dated snapshot. The status and deployment dates follow your language settings and stay on the same calendar day in every time zone. If GitHub or the Sepolia explorer is down, the address and code hash remain on the page.
+The page shows a dated snapshot. The status, identity migration and Sepolia deployment dates follow your language settings and stay on the same calendar day in every time zone. If GitHub or the Sepolia explorer is down, the address and code hash remain on the page.
 
 ## Related pages
 

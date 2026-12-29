@@ -11,7 +11,7 @@
   "approvals.flow.read.body": "Once Ethereum finalizes the approval, anyone with an eligible key wallet can send proof to the 6529 Network. The sender pays the network fee.",
   "approvals.flow.act.title": "The network checks the action",
   "approvals.flow.act.body": "The proof counts as the Safe's signature. The action still has to meet the network's rules.",
-  "approvals.flow.notLive": "For now, steps 1 and 2 work only on Sepolia, an Ethereum test network. Steps 3 and 4 are not live yet. The 6529 Network does not accept approval proofs.",
+  "approvals.flow.notLive": "For now, steps 1 and 2 work only on Sepolia, an Ethereum test network. Steps 3 and 4 are not live yet. The 6529 Network does not yet accept approval proofs.",
   "approvals.flow.notLiveLabel": "Not live yet",
   "approvals.why.title": "Why it is needed",
   "approvals.why.key": "On the 6529 Network you act by signing with a key. A Safe has no key of its own. It is a wallet run by a contract on Ethereum. It acts when enough of its owners sign, and it can belong to one person or to many.",
@@ -26,7 +26,7 @@
   "approvals.uses.validatorKeysTerm": "Name validator keys.",
   "approvals.uses.vote": "{term} Direct approval of a vote with the Safe's own TDH also needs separate support.",
   "approvals.uses.voteTerm": "Vote on a network proposal.",
-  "approvals.uses.identity": "If your Safe was consolidated with your other wallets on 6529.io when identities moved to the 6529 Network, on 30 November 2026, it is part of your identity there.",
+  "approvals.uses.identity": "If your Safe was consolidated with your other wallets on 6529.io when identities moved to the 6529 Network, on {date}, it is part of your identity there.",
   "approvals.limits.title": "What the contract can and cannot do",
   "approvals.limits.records": "The contract records approvals. It cannot move funds on Ethereum or access your tokens. An approval can authorize a transfer on the 6529 Network.",
   "approvals.limits.caller": "Each approval names the caller. If a contract in your identity forwards calls for anyone, anyone can approve in its name and act for that identity.",
@@ -75,5 +75,5 @@
   "approvals.facts.table.compilerValue": "Solidity 0.8.37",
   "approvals.facts.table.license": "License",
   "approvals.facts.table.licenseValue": "MIT",
-  "approvals.facts.version": "This is the second version. The first has been on Sepolia since 30 November 2026 and stays there as history."
+  "approvals.facts.version": "This is the second version. The first has been on Sepolia since {date} and stays there as history."
 }
