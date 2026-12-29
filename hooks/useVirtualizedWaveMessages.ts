@@ -130,12 +130,14 @@ const getNextVirtualLimitAfterAppend = ({
   hasInitialized,
   pageSize,
   previousTotal,
+  retainedLimit,
   totalDrops,
 }: {
   readonly currentLimit: number;
   readonly hasInitialized: boolean;
   readonly pageSize: number;
   readonly previousTotal: number;
+  readonly retainedLimit: number;
   readonly totalDrops: number;
 }): number => {
   if (!hasInitialized || previousTotal <= 0 || totalDrops <= previousTotal) {
@@ -143,6 +145,13 @@ const getNextVirtualLimitAfterAppend = ({
   }
 
   if (currentLimit >= totalDrops) {
+    return currentLimit;
+  }
+
+  // A live message moves the oldest visible row down by one. Keep that
+  // row without mounting another page of unrelated history.
+  const added = totalDrops - previousTotal;
+  if (retainedLimit === Math.min(currentLimit, previousTotal) + added) {
     return currentLimit;
   }
 
@@ -242,6 +251,13 @@ export function useVirtualizedWaveMessages(
   });
   const persistedEffectiveLimit = scopedAppendTrackingState.effectiveLimit;
   const baseVirtualLimit = Math.max(virtualLimit, persistedEffectiveLimit);
+  const retainedLimit = hasActiveMessages
+    ? getRetainedVirtualLimit({
+        drops: activeMessages.drops,
+        oldestRenderedSerialNo:
+          scopedAppendTrackingState.oldestRenderedSerialNo,
+      })
+    : 0;
   const effectiveVirtualLimit = hasActiveMessages
     ? Math.max(
         getNextVirtualLimitAfterAppend({
@@ -249,13 +265,10 @@ export function useVirtualizedWaveMessages(
           hasInitialized: scopedAppendTrackingState.hasInitialized,
           pageSize,
           previousTotal: scopedAppendTrackingState.previousTotal,
+          retainedLimit,
           totalDrops: activeMessagesCount,
         }),
-        getRetainedVirtualLimit({
-          drops: activeMessages.drops,
-          oldestRenderedSerialNo:
-            scopedAppendTrackingState.oldestRenderedSerialNo,
-        })
+        retainedLimit
       )
     : baseVirtualLimit;
   const hasMoreLocal = hasActiveMessages
