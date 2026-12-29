@@ -54,7 +54,10 @@ function inline(uri: string) {
   if (comma < 5 || comma > 150 || uri.length > 12 * 1024 * 1024)
     throw Error("Invalid data URI");
   const header = uri.slice(5, comma).toLowerCase();
-  const payload = decodeURIComponent(uri.slice(comma + 1));
+  // Raw SVG percentages are common in inline documents. Decode valid escapes once.
+  const payload = decodeURIComponent(
+    uri.slice(comma + 1).replace(/%(?![a-f\d]{2})/gi, "%25")
+  );
   const bytes = header.endsWith(";base64")
     ? Uint8Array.from(atob(payload), (c) => c.charCodeAt(0))
     : toUtf8Bytes(payload);

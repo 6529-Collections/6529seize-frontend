@@ -356,22 +356,29 @@ describe("GradientPage", () => {
     expect(screen.getByTestId("address")).toHaveTextContent("TestOwner");
   });
 
-  it("shows the indexed document for a contract URI without opening another app", async () => {
-    const collection = mockGradientCollection(1);
-    const uri = "web3://reader/tokenJSON/1";
-    if (collection[0])
-      Object.assign(collection[0], {
-        uri,
-        metadata: { image: "onchain:image/svg+xml" },
-      });
-    mockGradientFetches({ collection });
-    renderPage();
-    const location = await screen.findByText(uri);
-    expect(location.closest("a")).toBeNull();
-    expect(
-      screen.getByText(/onchain:image/).closest("details")
-    ).toBeInTheDocument();
-  });
+  it.each([
+    "web3://reader/tokenJSON/1",
+    "w3://reader/tokenJSON/1",
+    "data:application/json,{}",
+    "onchain:application/json",
+  ])(
+    "shows the indexed document for %s without opening another app",
+    async (uri) => {
+      const collection = mockGradientCollection(1);
+      if (collection[0])
+        Object.assign(collection[0], {
+          uri,
+          metadata: { image: "onchain:image/svg+xml" },
+        });
+      mockGradientFetches({ collection });
+      renderPage();
+      const location = await screen.findByText(uri);
+      expect(location.closest("a")).toBeNull();
+      expect(
+        screen.getByText(/onchain:image/).closest("details")
+      ).toBeInTheDocument();
+    }
+  );
 
   it("displays NFT metadata", async () => {
     renderPage();

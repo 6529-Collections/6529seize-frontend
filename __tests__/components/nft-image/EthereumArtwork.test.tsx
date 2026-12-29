@@ -63,3 +63,57 @@ it("releases object URLs on replacement and keeps marketplace previews passive",
   await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
   expect(container.querySelector("iframe, button, audio")).toBeNull();
 });
+
+it("reads the on-chain poster only once while the HTML viewer waits for consent", async () => {
+  const { AbiCoder } = await import("ethers");
+  const original = globalThis.fetch;
+  const mockRead = jest.fn(async (_url: unknown, options: RequestInit) => {
+    const body = JSON.parse(String(options.body));
+    const animation = body.params[0].data.includes(
+      "616e696d6174696f6e5f75726c"
+    );
+    const raw = animation ? "<button>Play</button>" : "<svg></svg>";
+    const result = AbiCoder.defaultAbiCoder().encode(["string"], [raw]);
+    let seen = false;
+    return {
+      ok: true,
+      body: {
+        getReader: () => ({
+          read: async () => {
+            if (seen) return { done: true };
+            seen = true;
+            return {
+              done: false,
+              value: new TextEncoder().encode(JSON.stringify({ result })),
+            };
+          },
+        }),
+      },
+    };
+  });
+  Object.assign(globalThis, { fetch: mockRead });
+  try {
+    const poster = (
+      <EthereumArtwork
+        {...props}
+        label="Chain poster"
+        request={{ ...request, field: "image", uri: "onchain:image/svg+xml" }}
+      />
+    );
+    const { container } = render(
+      <EthereumArtwork
+        {...props}
+        fallback={poster}
+        request={{ ...request, uri: "onchain:text/html" }}
+      />
+    );
+    expect(await screen.findByRole("button")).toBeVisible();
+    expect(
+      await screen.findByRole("img", { name: "Chain poster" })
+    ).toBeVisible();
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(mockRead).toHaveBeenCalledTimes(2);
+  } finally {
+    globalThis.fetch = original;
+  }
+});

@@ -1,5 +1,6 @@
 "use client";
 
+import { contractReference } from "@/components/nft-image/utils/ethereum-source";
 import { ContractMetadata } from "@/components/nft-image/ContractMetadata";
 import { formatDecimalString, formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -159,7 +160,7 @@ function GradientMetadataLink({
     return null;
   }
 
-  if (/^web3:\/\//i.test(metadataUrl)) {
+  if (contractReference(metadataUrl)) {
     return (
       <GradientInfoMetric label={t(uiLocale, "artBrowse.metadata")}>
         <ContractMetadata

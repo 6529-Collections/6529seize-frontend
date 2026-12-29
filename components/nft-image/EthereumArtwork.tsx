@@ -47,7 +47,7 @@ function Reader(props: EthereumArtworkProps) {
   const locale = useBrowserLocale();
   const loading = <span role="status">{t(locale, "common.loading")}</span>;
   return (
-    <Suspense fallback={props.passive ? loading : (props.fallback ?? loading)}>
+    <Suspense fallback={loading}>
       <ArtworkReader {...props} />
     </Suspense>
   );
