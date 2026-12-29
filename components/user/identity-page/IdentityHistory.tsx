@@ -254,7 +254,7 @@ function HistoryEntry({
               date,
               id: row.id.slice(0, 10),
             })}
-            className="tw-relative tw-justify-self-end tw-rounded tw-text-meta tw-font-normal tw-leading-5 tw-text-iron-300 tw-no-underline tw-underline-offset-4 after:tw-absolute after:-tw-inset-2 after:tw-content-[''] hover:tw-text-iron-100 hover:tw-underline focus-visible:tw-text-iron-100 focus-visible:tw-underline focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 @3xl/history:tw-col-start-3 @3xl/history:tw-row-start-2"
+            className="tw-relative tw-justify-self-end tw-rounded tw-text-meta tw-font-normal tw-leading-5 tw-text-iron-300 tw-underline tw-underline-offset-4 after:tw-absolute after:-tw-inset-2 after:tw-content-[''] hover:tw-text-iron-100 hover:tw-underline focus-visible:tw-text-iron-100 focus-visible:tw-underline focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 @3xl/history:tw-col-start-3 @3xl/history:tw-row-start-2 @3xl/history:tw-no-underline"
           >
             {t(locale, "identityPage.history.record")}
           </Link>
@@ -505,7 +505,7 @@ export default function IdentityHistory({
     <IdentitySection
       id="identity-history"
       heading={t(locale, "identityPage.history.chainTransactions")}
-      headingClassName="tw-min-h-11 tw-leading-7 tw-tracking-tight"
+      headingClassName="tw-leading-7 tw-tracking-tight"
     >
       {content}
     </IdentitySection>

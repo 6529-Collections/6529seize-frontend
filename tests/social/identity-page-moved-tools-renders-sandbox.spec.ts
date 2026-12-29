@@ -2108,6 +2108,10 @@ for (const width of WIDTHS) {
       await expect(history).toContainText("Photography");
       await expect(history).toContainText("50,000");
       const first = history.getByRole("listitem").first();
+      await expect(first.getByRole("link", { name: /^Record for / })).toHaveCSS(
+        "text-decoration-line",
+        width.mobile ? "underline" : "none"
+      );
       const sides = first.locator('div[aria-hidden="true"]');
       await expect(sides).toHaveCSS("width", "80px");
       await expect(sides).toHaveCSS("height", "24px");
