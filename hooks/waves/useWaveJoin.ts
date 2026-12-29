@@ -10,6 +10,7 @@ import type { ApiWaveSubscriptionActions } from "@/generated/models/ApiWaveSubsc
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useRecordWaveSidebarMembership } from "./useWaveSidebarMembership";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import {
   commonApiDeleteWithBody,

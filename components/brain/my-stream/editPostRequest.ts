@@ -2,6 +2,7 @@ import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import { areSameProfileIdentity } from "@/helpers/ProfileHelpers";
 import { isEntryDrop } from "@/helpers/waves/entry-drop.helpers";
+import "@/i18n/namespaces/profile-curation";
 import type { MessageKey } from "@/i18n/messages";
 
 /**

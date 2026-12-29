@@ -2,6 +2,7 @@
 
 import { useProfileBlockState } from "@/hooks/content-moderation/useProfileBlockState";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { E2eeConfirmDialog } from "../ui/E2eeConfirmDialog";
 

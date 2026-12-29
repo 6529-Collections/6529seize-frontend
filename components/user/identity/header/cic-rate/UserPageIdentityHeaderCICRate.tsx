@@ -7,6 +7,7 @@ import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { AuthContext } from "@/components/auth/Auth";
 import {
   chainRatingBlockedText,
+  pendingRatingToast,
   chainRatingFailureText,
 } from "@/components/chain-identity/chainErrorMessage";
 import ChainRatingNote from "@/components/chain-identity/ChainRatingNote";
@@ -27,6 +28,7 @@ import UserPageIdentityHeaderCICRateStats from "./UserPageIdentityHeaderCICRateS
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/profile-rep";
 import { t, tRich } from "@/i18n/messages";
 
 import { isRatingValue } from "@/components/user/rep/ratingsManagement";
@@ -244,6 +246,11 @@ function UserPageIdentityHeaderCICRateForm({
       }
       await updateCICMutation.mutateAsync(newRating);
     } catch (error) {
+      const pending = chainWrite && pendingRatingToast(locale, error);
+      if (pending) {
+        setToast(pending);
+        return;
+      }
       setToast({
         type: "error",
         title: t(locale, "user.rate.updateError"),

@@ -9,6 +9,7 @@ import { DropAuthorBadges } from "@/components/waves/drops/DropAuthorBadges";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWaveById } from "@/hooks/useWaveById";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import type { E2eeMember } from "@/lib/e2ee/types";
 import { getE2eeProfileQueryOptions, toResolvedProfile } from "../e2eeProfiles";

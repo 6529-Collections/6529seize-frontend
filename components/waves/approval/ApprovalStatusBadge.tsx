@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { getMessageLocale, t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-results-panel";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";

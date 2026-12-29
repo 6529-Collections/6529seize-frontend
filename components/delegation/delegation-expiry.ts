@@ -1,6 +1,7 @@
 import { NEVER_DATE } from "@/constants/constants";
 import { formatDate } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collection-delegation";
 import { t } from "@/i18n/messages";
 
 const SECOND_MS = 1000;

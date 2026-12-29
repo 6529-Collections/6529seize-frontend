@@ -21,9 +21,8 @@ import { keepReturnedVote } from "./voteOverlayStorage";
  * Follows each waves write this browser sent from the block that took it
  * until its block is final (or a block refused it, or its time passed with
  * its block not kept). The records are kept in this browser's storage, so
- * a reload carries on following them. Only a write a block took is
- * followed: one whose page closed or reloaded while it was still on its
- * way to a block has no record here.
+ * a reload carries on following them. Profile ratings are saved as soon
+ * as submitted, before their first block, to prevent duplicate ratings.
  *
  * Across the tabs of this browser, one tab reads at a time (the visible
  * one, when one is), and tells the others each move through storage, so
@@ -360,11 +359,13 @@ async function poll(): Promise<void> {
     held = start;
     // The least recently read first, so no write waits behind others;
     // past READS_PER_POLL, the rest wait for the next poll.
-    const ordered = [...start].sort(
-      (a, b) =>
-        (lastRead.get(keyOf(a.txId)) ?? 0) -
-          (lastRead.get(keyOf(b.txId)) ?? 0) || a.seenAt - b.seenAt
-    );
+    const ordered = start
+      .filter((record) => !foreground.has(keyOf(record.txId)))
+      .sort(
+        (a, b) =>
+          (lastRead.get(keyOf(a.txId)) ?? 0) -
+            (lastRead.get(keyOf(b.txId)) ?? 0) || a.seenAt - b.seenAt
+      );
     const { moved, next, leaseLost } = await readRecords(ordered);
     if (leaseLost || !holdLease(Date.now())) {
       // Another tab took the reading over meanwhile (this one was hidden,
@@ -380,7 +381,7 @@ async function poll(): Promise<void> {
     );
     // Writes followed while this poll read, kept even when storage is
     // blocked and can't hand them back.
-    const startKeys = new Set(start.map((record) => keyOf(record.txId)));
+    const startKeys = new Set(ordered.map((record) => keyOf(record.txId)));
     const added = held.filter((record) => !startKeys.has(keyOf(record.txId)));
     const stored = load(nowMs).filter(
       (record) => !settled.has(keyOf(record.txId)) && isFollowed(record, nowMs)
@@ -574,12 +575,69 @@ export function followInBlock(
     keepReturnedVote(record);
     return;
   }
+  track(record);
+}
+
+function track(record: InBlockRecord): void {
+  const nowMs = Date.now();
   listenToOtherTabs();
-  ownWrites.add(keyOf(txId));
+  ownWrites.add(keyOf(record.txId));
   held = merge([record], merge(load(nowMs), held));
   save(held);
   emitChange();
   schedule();
+}
+
+/** The foreground rating form polls until inclusion or timeout. */
+const foreground = new Set<string>();
+
+export function ratingPending(scope: string): boolean {
+  const now = Date.now();
+  return merge(load(now), held).some(
+    (record) =>
+      record.scope === scope &&
+      record.phase === "waiting" &&
+      isFollowed(record, now)
+  );
+}
+
+/** Save before releasing the nonce turn. Height zero means no block seen. */
+export function trackSubmittedRating(
+  txId: Hex,
+  expiresAt: number,
+  scope: string,
+  wallet: Hex
+): void {
+  foreground.add(keyOf(txId));
+  track({
+    txId,
+    expiresAt,
+    scope,
+    wallet: walletKey(wallet),
+    primaryType: "RatingSet",
+    phase: "waiting",
+    write: null,
+    height: 0,
+    block: null,
+    resultName: null,
+    amount: null,
+    seenAt: Date.now(),
+    misses: 0,
+    lapses: 0,
+  });
+}
+
+/** On timeout the watcher takes over. Otherwise the normal block follower
+ * takes the completed transaction, including any provisional refusal. */
+export function finishRatingWait(txId: Hex, answered: boolean): void {
+  const key = keyOf(txId);
+  if (!foreground.delete(key) || !answered) return;
+  held = merge(load(Date.now()), held).filter(
+    (record) => keyOf(record.txId) !== key || record.height !== 0
+  );
+  ownWrites.delete(key);
+  save(held);
+  emitChange();
 }
 
 /** Takes up the records a reload or another tab of this browser left. */

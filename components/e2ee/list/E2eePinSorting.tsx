@@ -22,6 +22,7 @@ import {
   usePinnedRowSensors,
 } from "@/components/brain/left-sidebar/waves/pinnedRowDrag";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { useE2eeContext } from "../E2eeContext";
 

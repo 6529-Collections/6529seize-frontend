@@ -12,6 +12,7 @@ import { ApiContentModerationReportStatus } from "@/generated/models/ApiContentM
 import { useContentModeratorAccess } from "@/hooks/content-moderation/useContentModeratorAccess";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/moderation-checks";
 import { t } from "@/i18n/messages";
 import {
   fetchContentModerationQueue,

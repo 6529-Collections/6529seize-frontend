@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 export default function WaveDelete({

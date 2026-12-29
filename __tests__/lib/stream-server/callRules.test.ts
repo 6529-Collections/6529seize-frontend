@@ -179,8 +179,9 @@ const EXPLICIT_CALLS: readonly {
   { file: "lib/stream/network.ts", sites: [], abi: "streamDirectory6529Abi", functions: ["moduleDelay"] },
   // Pass-throughs: the transaction senders forward their caller's call object.
   { file: "components/stream-sepolia/sendStreamTx.ts", sites: ["request.functionName"], functions: [] },
-  // The create runs' batch encodes each call it was given, and compares what it sends.
-  { file: "lib/stream/batch.ts", sites: ["inner.functionName", "request.functionName"], functions: [] },
+  // The batch encodes each inner call. The shared digest encodes the request for retry checks.
+  { file: "lib/stream/batch.ts", sites: ["inner.functionName"], functions: [] },
+  { file: "lib/stream/streamTx.ts", sites: ["request.functionName"], functions: [] },
   { file: "lib/stream/sdkClients.ts", sites: ["request.functionName"], functions: [] },
   { file: "dist/actions/shared.js", sites: ["call.functionName", "call.functionName", "call.functionName"], functions: [] },
   // The read helpers, whose read("…") calls the scan reads.

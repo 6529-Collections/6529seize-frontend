@@ -25,6 +25,7 @@ import { useWaveEligibility } from "@/contexts/wave/WaveEligibilityContext";
 import { useAuth } from "@/components/auth/Auth";
 import type { WsDropDeleteMessage } from "@/helpers/Types";
 import { WsMessageType } from "@/helpers/Types";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { isWaveDirectMessage } from "@/helpers/waves/wave.helpers";

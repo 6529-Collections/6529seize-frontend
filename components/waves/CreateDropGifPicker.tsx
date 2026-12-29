@@ -18,6 +18,7 @@ import {
 import Button from "@/components/utils/button/Button";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import MobileWrapperDialog from "../mobile-wrapper-dialog/MobileWrapperDialog";
 import { useWaveDropLayers } from "./drops/WaveDropLayerContext";

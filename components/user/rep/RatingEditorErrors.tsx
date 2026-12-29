@@ -2,6 +2,7 @@
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 
 export default function RatingEditorErrors({

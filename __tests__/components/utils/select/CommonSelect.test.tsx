@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import CommonSelect from '@/components/utils/select/CommonSelect';
 import { SortDirection } from '@/entities/ISort';
 
-let bpValue = 'S';
-jest.mock('react-use', () => ({ createBreakpoint: () => () => bpValue }));
+let mockIsDesktop = false;
+jest.mock('@/hooks/useMinWidth', () => ({ useMinWidth: () => mockIsDesktop }));
 
 jest.mock('@/components/utils/select/tabs/CommonTabs', () => ({ __esModule: true, default: () => <div data-testid="tabs" /> }));
 jest.mock('@/components/utils/select/dropdown/CommonDropdown', () => ({ __esModule: true, default: () => <div data-testid="dropdown" /> }));
@@ -17,13 +17,13 @@ describe('CommonSelect', () => {
   };
 
   it('renders tabs when breakpoint LG', () => {
-    bpValue = 'LG';
+    mockIsDesktop = true;
     render(<CommonSelect {...props} sortDirection={SortDirection.ASC} />);
     expect(screen.getByTestId('tabs')).toBeInTheDocument();
   });
 
   it('renders dropdown otherwise', () => {
-    bpValue = 'S';
+    mockIsDesktop = false;
     render(<CommonSelect {...props} sortDirection={SortDirection.ASC} />);
     expect(screen.getByTestId('dropdown')).toBeInTheDocument();
   });

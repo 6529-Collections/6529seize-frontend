@@ -4,6 +4,7 @@ import { CheckIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/share-drops-image";
 import { t } from "@/i18n/messages";
 import { useShareDropsSelection } from "./ShareDropsSelectionContext";
 

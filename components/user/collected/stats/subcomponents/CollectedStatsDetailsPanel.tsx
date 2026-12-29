@@ -4,6 +4,7 @@ import type { MemeSeason } from "@/entities/ISeason";
 import type { ConsolidatedTDH } from "@/entities/ITDH";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/user-collected-stats";
 import { t as translate } from "@/i18n/messages";
 
 interface CollectedStatsDetailsPanelProps {

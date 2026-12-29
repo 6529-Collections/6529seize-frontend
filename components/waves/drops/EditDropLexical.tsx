@@ -69,6 +69,7 @@ import type { ApiDropMentionedUser } from "@/generated/models/ApiDropMentionedUs
 import type { ApiMentionedWave } from "@/generated/models/ApiMentionedWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
+import "@/i18n/namespaces/wave-thread";
 import { t, tRich } from "@/i18n/messages";
 import CreateDropEmojiPicker from "../CreateDropEmojiPicker";
 import {

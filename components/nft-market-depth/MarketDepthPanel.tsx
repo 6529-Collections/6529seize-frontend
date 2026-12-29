@@ -6,6 +6,7 @@ import { ApiMarketDepthStatusEnum } from "@/generated/models/ApiMarketDepth";
 import type { ApiMarketDepthLevel } from "@/generated/models/ApiMarketDepthLevel";
 import type { SupportedLocale } from "@/i18n/locales";
 import { formatInteger as formatLocalizedInteger } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";

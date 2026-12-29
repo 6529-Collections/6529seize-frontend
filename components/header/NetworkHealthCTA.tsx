@@ -4,7 +4,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { HeartIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import type { ComponentProps } from "react";
 
 type NetworkHealthCTAProps = Omit<

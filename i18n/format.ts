@@ -3,6 +3,14 @@ import {
   type MessageLocale,
   type SupportedLocale,
 } from "@/i18n/locales";
+import {
+  getCollator,
+  getDateTimeFormatter,
+  getListFormatter,
+  getNumberFormatter,
+  getPluralRules,
+  getRelativeTimeFormatter,
+} from "@/lib/intl/cachedFormatters";
 
 const SHORT_DATE_FORMAT = {
   day: "numeric",
@@ -85,7 +93,7 @@ export function formatNumber(
     return "-";
   }
 
-  return new Intl.NumberFormat(locale, options).format(numberValue);
+  return getNumberFormatter(locale, options).format(numberValue);
 }
 
 // Keep every leading and trailing zero, even beyond Number precision.
@@ -126,16 +134,16 @@ export function formatDecimalString(
     return normalized;
   }
 
-  const integerFormatter = new Intl.NumberFormat(locale, {
+  const integerFormatter = getNumberFormatter(locale, {
     maximumFractionDigits: 0,
     useGrouping: true,
   });
   const groupedInteger = integerFormatter.format(BigInt(integerPart));
   const decimalSeparator =
-    new Intl.NumberFormat(locale)
+    getNumberFormatter(locale)
       .formatToParts(1.1)
       .find((part) => part.type === "decimal")?.value ?? ".";
-  const signedFormatter = new Intl.NumberFormat(locale, {
+  const signedFormatter = getNumberFormatter(locale, {
     signDisplay: "always",
     useGrouping: false,
   });
@@ -170,7 +178,7 @@ export function selectPluralCategory(
   const finiteValue = toFiniteNumber(value);
   return finiteValue === null
     ? "other"
-    : new Intl.PluralRules(normalizeMessageLocale(locale)).select(finiteValue);
+    : getPluralRules(normalizeMessageLocale(locale)).select(finiteValue);
 }
 
 export function formatPercent(
@@ -206,7 +214,7 @@ export function formatDate(
     const calendarDate = parseCalendarDate(value);
     return calendarDate === null
       ? "-"
-      : new Intl.DateTimeFormat(locale, {
+      : getDateTimeFormatter(locale, {
           ...options,
           timeZone: UTC_TIME_ZONE,
         }).format(calendarDate);
@@ -217,7 +225,7 @@ export function formatDate(
     return "-";
   }
 
-  return new Intl.DateTimeFormat(locale, options).format(date);
+  return getDateTimeFormatter(locale, options).format(date);
 }
 
 /**
@@ -261,7 +269,7 @@ export function formatTime(
     return "";
   }
 
-  return new Intl.DateTimeFormat(locale, options).format(date);
+  return getDateTimeFormatter(locale, options).format(date);
 }
 
 export function formatRelativeTime(
@@ -270,7 +278,7 @@ export function formatRelativeTime(
   unit: Intl.RelativeTimeFormatUnit,
   options: Intl.RelativeTimeFormatOptions = DEFAULT_RELATIVE_TIME_FORMAT_OPTIONS
 ): string {
-  return new Intl.RelativeTimeFormat(locale, options).format(value, unit);
+  return getRelativeTimeFormatter(locale, options).format(value, unit);
 }
 
 export function compareLocalized(
@@ -279,7 +287,7 @@ export function compareLocalized(
   right: string,
   options: Intl.CollatorOptions = DEFAULT_COLLATOR_OPTIONS
 ): number {
-  return new Intl.Collator(locale, options).compare(left, right);
+  return getCollator(locale, options).compare(left, right);
 }
 
 export function formatList(
@@ -287,7 +295,7 @@ export function formatList(
   values: readonly string[],
   options: Intl.ListFormatOptions = DEFAULT_LIST_FORMAT_OPTIONS
 ): string {
-  return new Intl.ListFormat(locale, options).format(values);
+  return getListFormatter(locale, options).format(values);
 }
 
 export function roundTo(value: number, fractionDigits: number): number {

@@ -282,6 +282,9 @@ describe("TwitterPreviewCard", () => {
     );
     const card = await screen.findByTestId("twitter-post-preview");
     const link = screen.getByRole("link", { name: "Moving art" });
+    const smallPoster = posterUrl.replace("large", "small");
+    const poster = screen.getByRole("img", { name: "Moving art" });
+    expect(poster).toHaveAttribute("src", smallPoster);
     link.focus();
     const video = screen.getByTestId<HTMLVideoElement>("twitter-gif");
     expect(video).toHaveAttribute("inert");
@@ -305,7 +308,8 @@ describe("TwitterPreviewCard", () => {
     fireEvent.error(video);
     expect(link).toHaveFocus();
     expect(card.querySelector("video")).toBeNull();
-    const poster = screen.getByRole("img", { name: "Moving art" });
+    expect(poster).toHaveAttribute("src", smallPoster);
+    fireEvent.error(poster);
     expect(poster).toHaveAttribute("src", posterUrl);
     fireEvent.error(poster);
     expect(link).toHaveFocus();
@@ -314,22 +318,31 @@ describe("TwitterPreviewCard", () => {
       href
     );
 
-    const newPoster = posterUrl.replace("large", "small");
     mockedFetchTwitterPreview.mockResolvedValue({
       tweetId: "43",
       url: href,
       text: "Moving art",
       mediaVideoUrl: videoUrl,
-      mediaPosterUrl: newPoster,
+      mediaPosterUrl: smallPoster,
       media: [
-        { type: "video", isAnimatedGif: true, posterUrl: newPoster, videoUrl },
+        {
+          type: "video",
+          isAnimatedGif: true,
+          posterUrl: smallPoster,
+          videoUrl,
+        },
       ],
     });
     await queryClient.invalidateQueries();
     expect(
       await screen.findByRole("img", { name: "Moving art" })
-    ).toHaveAttribute("src", newPoster);
+    ).toHaveAttribute("src", smallPoster);
     expect(screen.getByTestId("twitter-gif")).toHaveAttribute("src", videoUrl);
+    fireEvent.error(screen.getByRole("img", { name: "Moving art" }));
+    expect(screen.getByRole("link", { name: "Media on X" })).toHaveAttribute(
+      "href",
+      href
+    );
   });
 
   it("renders playable video media when available", async () => {

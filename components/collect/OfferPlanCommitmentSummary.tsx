@@ -1,5 +1,6 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDecimalString, formatInteger, formatTime } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { formatEther } from "viem";
 import type { offerPlanTotals } from "./collect-offer-plan.helpers";

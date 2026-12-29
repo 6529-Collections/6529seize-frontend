@@ -9,7 +9,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { createBreakpoint } from "react-use";
+import { useMinWidth } from "@/hooks/useMinWidth";
 import {
   getActiveWaveIdFromUrl,
   isEncryptedMessagesPathname,
@@ -53,12 +53,6 @@ import {
 } from "@/components/brain/right-sidebar/BrainRightSidebarTypes";
 import { SIDEBAR_MOBILE_BREAKPOINT } from "@/constants/sidebar";
 
-const useBreakpoint = createBreakpoint({
-  XL: 1400,
-  LG: SIDEBAR_MOBILE_BREAKPOINT,
-  S: 0,
-});
-
 interface WavesMessagesWrapperProps {
   readonly children: ReactNode;
   readonly defaultPath?: string | undefined; // "/waves" or "/messages"
@@ -88,7 +82,7 @@ const WavesMessagesWrapper: React.FC<WavesMessagesWrapperProps> = ({
 }) => {
   const searchParams = useSearchParams();
   const pathname = usePathname();
-  const breakpoint = useBreakpoint();
+  const isMobile = !useMinWidth(SIDEBAR_MOBILE_BREAKPOINT);
   const prefersReducedMotion = useReducedMotion();
 
   // Access layout context for pre-calculated styles
@@ -147,10 +141,6 @@ const WavesMessagesWrapper: React.FC<WavesMessagesWrapperProps> = ({
   // Validate drop ID format (assuming alphanumeric + hyphens)
   const dropId = getValidDropId(rawDropId);
   const { effectiveDropId, beginClosingDrop } = useClosingDropId(dropId);
-
-  // Check if we're on mobile (below LG breakpoint)
-  const isMobile = breakpoint === "S";
-  const isLargeDesktop = breakpoint === "XL";
 
   // Auto-close right sidebar when no wave is selected
   useEffect(() => {
@@ -223,7 +213,7 @@ const WavesMessagesWrapper: React.FC<WavesMessagesWrapperProps> = ({
   const shouldShowRightSidebar = Boolean(
     isRightSidebarOpen && waveId && !effectiveDropId
   );
-  const canInlineRight = !isMobile && (isLargeDesktop || breakpoint === "LG");
+  const canInlineRight = !isMobile;
   const rightVariant = canInlineRight ? "inline" : "overlay";
   const isInlineRightOpen = shouldShowRightSidebar && rightVariant === "inline";
   const chatLayoutTransition = getChatLayoutTransition(

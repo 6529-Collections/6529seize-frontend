@@ -3,6 +3,7 @@ import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
 import { useId } from "react";
 import TooltipIconButton from "@/components/common/TooltipIconButton";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 
 export default function CreateWaveInlineGroupPrivacy({

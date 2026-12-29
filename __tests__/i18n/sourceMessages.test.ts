@@ -24,7 +24,7 @@ const BROWSER_MODULE = "@/i18n/sourceMessages.browser";
 const COMPLETE_MODULE = "@/i18n/messages/en-US.complete";
 const MONITORING_MODULE = "@/utils/monitoring/i18nMonitoring";
 const ROOT_KEY = "waves.sidebar.allWaves";
-const POSTING_KEY = "waves.header.postLabel.inProgress";
+const FALLBACK_KEY = "common.search";
 // Stands in for a key from a namespace this bundle never imported.
 const UNREGISTERED_KEY = "test.unregistered.title" as MessageKey;
 const publicEnv = {
@@ -251,7 +251,7 @@ describe("browser source messages", () => {
     const { messages } = loadBrowserModules();
 
     expect(messages.t("en-US", ROOT_KEY)).toBe("All Waves");
-    expect(messages.t("de-DE", POSTING_KEY)).toBe("Posting");
+    expect(messages.t("de-DE", FALLBACK_KEY)).toBe("Search");
     expect(consoleError).not.toHaveBeenCalled();
   });
 

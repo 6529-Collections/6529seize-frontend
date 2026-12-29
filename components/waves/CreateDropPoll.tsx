@@ -6,6 +6,7 @@ import type { ApiCreateDropPollRequest } from "@/generated/models/ApiCreateDropP
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainPollsActive } from "@/hooks/useWavesMovePhase";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import {
   MAX_POLL_DURATION_MS,

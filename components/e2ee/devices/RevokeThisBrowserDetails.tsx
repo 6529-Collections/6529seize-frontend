@@ -5,6 +5,7 @@ import Button from "@/components/utils/button/Button";
 import { getButtonClasses } from "@/components/utils/button/buttonStyles";
 import { useE2eeBackup } from "@/hooks/e2ee/useE2eeBackup";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { E2eeBackupSnapshot } from "@/lib/e2ee/backup";
 import { E2eeBanner } from "../ui/E2eeBanner";

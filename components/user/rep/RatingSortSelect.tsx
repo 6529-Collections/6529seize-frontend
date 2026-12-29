@@ -7,6 +7,7 @@ import {
   COMPACT_ACTION_CONTENT_CLASS,
 } from "@/components/utils/button/compactActionButtonStyles";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import type { RepDirection } from "./UserPageRep.helpers";

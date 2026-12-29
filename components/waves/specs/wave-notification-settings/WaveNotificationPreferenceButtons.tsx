@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-thread";
 import {
   DROPDOWN_CHECKMARK_CLASSES,
   DROPDOWN_PANEL_SURFACE_CLASSES,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/tools";
 import { t } from "@/i18n/messages";
 import Link from "next/link";
 import { faCopy } from "@fortawesome/free-regular-svg-icons";

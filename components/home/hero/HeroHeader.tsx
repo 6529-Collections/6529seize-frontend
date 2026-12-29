@@ -1,7 +1,7 @@
 "use client";
 
 import { HeartIcon } from "@heroicons/react/24/solid";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import type { ReactNode } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";

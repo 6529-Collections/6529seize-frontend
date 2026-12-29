@@ -20,6 +20,7 @@ import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyAct
 import { formatInteger } from "@/i18n/format";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
+import "@/i18n/namespaces/profile-rep";
 import { t, type MessageKey } from "@/i18n/messages";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Image from "next/image";

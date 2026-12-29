@@ -7,6 +7,7 @@ import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
 import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 
 export default function GroupCriteriaReadinessHint() {

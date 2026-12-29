@@ -39,6 +39,7 @@ import useDialogKeyboard, {
 } from "@/hooks/useDialogKeyboard";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useHorizontalSwipe } from "@/hooks/useHorizontalSwipe";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 
 function getPanelMotion(

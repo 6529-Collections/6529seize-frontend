@@ -17,6 +17,7 @@ import {
 } from "@/hooks/competitions/useCompetitionQueries";
 import { fetchGroupById } from "@/services/api/groups-api";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import WaveRulesGroupMembersLink from "./specs/WaveRulesGroupMembersLink";
 

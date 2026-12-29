@@ -26,6 +26,7 @@ import CollectEntryLink from "@/components/collect/CollectEntryLink";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import ProfileCollectedActivityLink from "./ProfileCollectedActivityLink";
 import { getButtonClasses } from "@/components/utils/button/buttonStyles";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 
 const COLLECTED_ACTION_CLASS =

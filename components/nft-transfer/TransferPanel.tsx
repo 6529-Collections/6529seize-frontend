@@ -14,6 +14,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/transfer";
 import { t as translate } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import CircleLoader, {

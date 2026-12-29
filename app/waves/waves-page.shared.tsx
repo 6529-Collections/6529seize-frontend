@@ -13,7 +13,10 @@ import {
 } from "@/components/providers/metadata";
 import { toMetadataExcerpt } from "@/helpers/metadataText";
 import WavesPageClient, { type WavesPublicPreview } from "./page.client";
-import { fetchPublicWaveFeed } from "./public-wave-feed.server";
+import {
+  fetchPublicWaveFeed,
+  readPublicWaveFeed,
+} from "./public-wave-feed.server";
 import { fetchPublicWaveDrop } from "./public-wave-drop.server";
 import { fetchServerWaveFeedSeed } from "./wave-feed-seed.server";
 import WaveServerFeedSeed, {
@@ -22,12 +25,14 @@ import WaveServerFeedSeed, {
 import { getAppCommonHeaders } from "@/helpers/server.app.helpers";
 import { commonApiFetch } from "@/services/api/common-api";
 import { getWaveQueryKey } from "@/services/api/wave-query";
+import { SERVER_WAVE_FEED_SEED_REQUEST_LIMIT } from "@/contexts/wave/server-wave-feed-seed";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ApiOgMetadata } from "@/generated/models/ApiOgMetadata";
 import type { ApiOgMetadataProfile } from "@/generated/models/ApiOgMetadataProfile";
 import { ApiDropMainType } from "@/generated/models/ApiDropMainType";
 import { formatAddress } from "@/helpers/Helpers";
 import { isPublicNonDirectMessageWave } from "@/helpers/waves/wave.helpers";
+import { withDescriptionReactionCounts } from "@/helpers/waves/wave-description-reactions.helpers";
 import { isChainId } from "@/helpers/chain-id.helpers";
 import ChainWaveIdRedirect from "@/components/waves/ChainWaveIdRedirect";
 import { DEFAULT_LOCALE, resolveExplicitLocale } from "@/i18n/locales";
@@ -136,10 +141,12 @@ const fetchWaveCached = cache(
     try {
       return {
         ok: true,
-        wave: await commonApiFetch<ApiWave>({
-          endpoint: `waves/${waveId}`,
-          headers,
-        }),
+        wave: withDescriptionReactionCounts(
+          await commonApiFetch<ApiWave>({
+            endpoint: `waves/${waveId}`,
+            headers,
+          })
+        ),
       };
     } catch (error) {
       console.warn("Failed to fetch wave", { waveId, error });
@@ -277,14 +284,6 @@ export async function renderWavesPageContent({
 
   const initialFeedRouteFamily =
     routeContext === "messages" ? "/messages/[wave]" : "/waves/[wave]";
-  const initialFeedPromise =
-    includeServerFeedSeed && context.waveId && context.wave
-      ? fetchServerWaveFeedSeed({
-          headers: context.headers,
-          routeFamily: initialFeedRouteFamily,
-          waveId: context.waveId,
-        })
-      : null;
   const selectedDrop = getStructuredDataDropParam(searchParams);
   const canPreviewPublicWave =
     includePublicPreview &&
@@ -292,9 +291,30 @@ export async function renderWavesPageContent({
     context.waveId !== null &&
     context.wave !== null &&
     isPublicNonDirectMessageWave(context.wave);
+  const needsFeedSeed =
+    includeServerFeedSeed && context.waveId !== null && context.wave !== null;
+  const needsPublicFeed = canPreviewPublicWave && !selectedDrop;
+  // Start with an explicitly anonymous request. Never pass a viewer's chat
+  // response to the public preview, even if the wave itself is public.
+  const signedOutPage =
+    needsFeedSeed &&
+    needsPublicFeed &&
+    context.waveId &&
+    !new Headers(context.headers).has("authorization")
+      ? readPublicWaveFeed(context.waveId, SERVER_WAVE_FEED_SEED_REQUEST_LIMIT)
+      : undefined;
+  const initialFeedPromise =
+    needsFeedSeed && context.waveId
+      ? fetchServerWaveFeedSeed({
+          headers: context.headers,
+          routeFamily: initialFeedRouteFamily,
+          waveId: context.waveId,
+          ...(signedOutPage ? { page: signedOutPage } : {}),
+        })
+      : null;
   const publicFeedPromise =
-    canPreviewPublicWave && context.waveId && !selectedDrop
-      ? fetchPublicWaveFeed(context.waveId)
+    needsPublicFeed && context.waveId
+      ? fetchPublicWaveFeed(context.waveId, signedOutPage)
       : null;
   const publicDropPromise =
     canPreviewPublicWave && context.waveId && selectedDrop

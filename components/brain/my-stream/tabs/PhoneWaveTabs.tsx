@@ -25,6 +25,7 @@ import {
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { useSeizeSettingsOptional } from "@/contexts/SeizeSettingsContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import MobileTabsScrollControls from "../MobileTabsScrollControls";
 

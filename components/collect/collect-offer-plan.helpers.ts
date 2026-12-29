@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/collect";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { isCollectEdition } from "./collect-families";
 import { formatEther, parseEther } from "viem";

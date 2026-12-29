@@ -32,6 +32,7 @@ import { getTdhMetric } from "@/helpers/groups/group-criteria-summary";
 import { formatGroupMembersCount } from "@/helpers/groups/group-members-count";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import {
   fetchGroupMembersPage,

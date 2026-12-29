@@ -13,7 +13,7 @@ import { ImageScale } from "@/helpers/image.helpers";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { getDropPreviewImageUrl } from "@/helpers/waves/drop.helpers";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import clsx from "clsx";
 import {
   ComingUpArtistCredits,

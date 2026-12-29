@@ -11,6 +11,7 @@ import {
 import CollectTdhDailyControls from "./CollectTdhDailyControls";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { validCollectDailyInput } from "./collect-tdh-daily.helpers";
 import type {

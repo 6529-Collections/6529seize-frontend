@@ -7,6 +7,7 @@ import { DELEGATION_ABI } from "@/abis/abis";
 import { DELEGATION_CONTRACT } from "@/constants/constants";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collection-delegation";
 import { t } from "@/i18n/messages";
 import type { ContractDelegation } from "../CollectionDelegation.utils";
 import type { DelegationToastState } from "../DelegationToast";

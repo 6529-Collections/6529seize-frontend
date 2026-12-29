@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-thread";
 import { useAuth } from "@/components/auth/Auth";
 import { ApiDropGroupMention } from "@/generated/models/ApiDropGroupMention";
 import type { ApiUpdateWaveNotificationPreferencesRequest } from "@/generated/models/ApiUpdateWaveNotificationPreferencesRequest";

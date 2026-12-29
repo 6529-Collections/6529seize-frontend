@@ -31,6 +31,7 @@ import useLongPressInteraction from "@/hooks/useLongPressInteraction";
 import useLongPressClickSuppression from "@/hooks/useLongPressClickSuppression";
 import useCardTouchNavigationGuard from "@/hooks/useCardTouchNavigationGuard";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { startDropOpen } from "@/utils/monitoring/dropOpenTiming";

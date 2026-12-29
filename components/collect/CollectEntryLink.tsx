@@ -3,6 +3,7 @@ import Link from "next/link";
 import ProfileCollectedActivityLink from "@/components/user/collected/ProfileCollectedActivityLink";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import type { CollectCollection, CollectIntent } from "./collect.types";
 import {

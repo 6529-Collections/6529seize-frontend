@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/moderation-checks";
 import { t } from "@/i18n/messages";
 import { ApiModerationCheckReviewStatusEnum } from "@/generated/models/ApiModerationCheck";
 import {

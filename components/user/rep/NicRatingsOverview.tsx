@@ -6,6 +6,7 @@ import { AuthContext } from "@/components/auth/Auth";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 import { useContext, useState } from "react";
 import { FingerprintIcon, RateNicButton } from "../identity/header/RateNicCta";
