@@ -51,7 +51,7 @@ export function getArtworkCaption(
 ): string {
   const artist = artwork.artist?.trim();
   // Keep Latin names on opposite sides of the separator in RTL plain text.
-  const isolateNames = artist && textDirection(locale) === "rtl";
+  const isolateNames = !!artist && textDirection(locale) === "rtl";
   const name = (value: string) =>
     isolateNames ? `\u2068${value}\u2069` : value;
   return t(

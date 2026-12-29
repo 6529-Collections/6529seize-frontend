@@ -165,7 +165,7 @@ export default function DropListItemRateGiveSubmit({
       return;
     }
 
-    if (!chainWriters && applyOptimisticDropUpdate && drop.wave.id) {
+    if (!chainWriters && drop.wave.id) {
       const previousHasRating = previousRate !== 0;
       const newHasRating = newRate !== 0;
       const ratersCountDelta = Number(newHasRating) - Number(previousHasRating);
