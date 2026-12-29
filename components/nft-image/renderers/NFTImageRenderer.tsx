@@ -1,5 +1,6 @@
 "use client";
 
+import { browserMedia } from "@/components/nft-image/utils/browser-media";
 import artworkStyles from "@/components/drops/view/item/content/media/ArtworkFrame.module.css";
 import type { CSSProperties } from "react";
 import NFTImageBalance from "@/components/nft-image/NFTImageBalance";
@@ -15,15 +16,17 @@ function getSrc(
   showThumbnail: boolean,
   showOriginal: boolean
 ): string {
-  if (showThumbnail) {
-    return nft.thumbnail ?? "";
-  }
-
-  if (!showOriginal && nft.scaled) {
-    return nft.scaled;
-  }
-
-  return nft.image ?? "";
+  const thumbnail = showThumbnail ? browserMedia(nft.thumbnail) : undefined;
+  const scaled = showOriginal ? undefined : browserMedia(nft.scaled);
+  return (
+    thumbnail ??
+    scaled ??
+    browserMedia(nft.image) ??
+    browserMedia(nft.scaled) ??
+    browserMedia(nft.thumbnail) ??
+    getMetadataImage(nft) ??
+    ""
+  );
 }
 
 function getMetadataImage(nft: BaseRendererProps["nft"]): string | undefined {
@@ -37,7 +40,7 @@ function getMetadataImage(nft: BaseRendererProps["nft"]): string | undefined {
   }
 
   const image = (metadata as { readonly image?: unknown }).image;
-  return typeof image === "string" ? image : undefined;
+  return browserMedia(image);
 }
 
 function getArtworkImageDimensions(props: Readonly<BaseRendererProps>) {
@@ -101,18 +104,18 @@ export default function NFTImageRenderer(props: Readonly<BaseRendererProps>) {
         src={src}
         alt={props.nft.name ?? `#${props.nft.id}`}
         onError={withArweaveFallback(({ currentTarget }) => {
-          if (currentTarget.src === props.nft.thumbnail) {
-            currentTarget.src = props.nft.scaled
-              ? props.nft.scaled
-              : (props.nft.image ?? "");
-          } else if (currentTarget.src === props.nft.scaled) {
-            currentTarget.src = props.nft.image ?? "";
-          } else {
-            const metadataImage = getMetadataImage(props.nft);
-            if (metadataImage) {
-              currentTarget.src = metadataImage;
-            }
-          }
+          const { nft } = props;
+          const sources = [
+            browserMedia(nft.thumbnail),
+            browserMedia(nft.scaled),
+            browserMedia(nft.image),
+            getMetadataImage(nft),
+          ];
+          const current = sources.lastIndexOf(currentTarget.src);
+          const next = sources
+            .slice(current < 0 ? 3 : current + 1)
+            .find(Boolean);
+          if (next && currentTarget.src !== next) currentTarget.src = next;
         })}
       />
       {props.showBalance && (

@@ -300,7 +300,7 @@
     "__tests__/components/nextGen/NextGenTokenImage.test.tsx": 5,
     "__tests__/components/nextGen/NextGenTokenRarity.test.tsx": 2,
     "__tests__/components/nft-image/NFTImage.test.tsx": 33,
-    "__tests__/components/nft-image/renderers/NFTHTMLRenderer.test.tsx": 2,
+    "__tests__/components/nft-image/renderers/NFTHTMLRenderer.test.tsx": 1,
     "__tests__/components/nft-image/renderers/NFTImageRenderer.test.tsx": 2,
     "__tests__/components/nft-image/renderers/NFTModelRenderer.test.tsx": 1,
     "__tests__/components/nft-image/renderers/NFTVideoRenderer.test.tsx": 5,

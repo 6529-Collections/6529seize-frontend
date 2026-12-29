@@ -1,5 +1,7 @@
 "use client";
 
+import { contractReference } from "@/components/nft-image/utils/ethereum-source";
+import { ContractMetadata } from "@/components/nft-image/ContractMetadata";
 import { formatDecimalString, formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/art-browse";
@@ -142,10 +144,12 @@ function GradientMarketplaceLinks({ nft }: { readonly nft: GradientNft }) {
 }
 
 function GradientMetadataLink({
+  metadata,
   url,
   locale,
 }: {
   readonly locale: SupportedLocale;
+  readonly metadata: unknown;
   readonly url?: string | undefined;
 }) {
   const uiLocale = useBrowserLocale();
@@ -156,6 +160,18 @@ function GradientMetadataLink({
     return null;
   }
 
+  if (contractReference(metadataUrl)) {
+    return (
+      <GradientInfoMetric label={t(uiLocale, "artBrowse.metadata")}>
+        <ContractMetadata
+          uri={metadataUrl}
+          metadata={metadata}
+          groupLabel={t(uiLocale, "artBrowse.metadata")}
+          label={t(locale, "common.view")}
+        />
+      </GradientInfoMetric>
+    );
+  }
   return (
     <GradientInfoMetric label={t(uiLocale, "artBrowse.metadata")}>
       <Link
@@ -320,7 +336,11 @@ function GradientDetailsPanel({
         </div>
         <div className="tw-mt-6 tw-grid tw-grid-cols-2 tw-gap-x-4 tw-gap-y-6 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-6 sm:tw-gap-x-8 md:tw-grid-cols-3 md:tw-gap-x-10">
           <GradientArtistMetric locale={locale} nft={nft} />
-          <GradientMetadataLink url={nft.uri} locale={locale} />
+          <GradientMetadataLink
+            metadata={nft.metadata}
+            url={nft.uri}
+            locale={locale}
+          />
           <GradientInfoMetric label={t(locale, "artBrowse.mintDate")}>
             {printMintDate(nft.mint_date, locale)}
           </GradientInfoMetric>

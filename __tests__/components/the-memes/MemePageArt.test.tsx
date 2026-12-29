@@ -1,3 +1,5 @@
+import type { NFT } from "@/entities/INFT";
+import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
 import { MemePageArt } from "@/components/the-memes/MemePageArt";
 import { formatNumber, roundTo } from "@/i18n/format";
 import { t } from "@/i18n/messages";
@@ -79,6 +81,33 @@ const nft = {
   },
 };
 const nftMeta = { season: 1, meme_name: "meme" };
+
+it("keeps the canonical URI visible and downloads the indexed original", () => {
+  const archived = {
+    ...nft,
+    image: "https://media.example/5.JPEG",
+    uri: "web3://reader/tokenJSON/5/document",
+    metadata: { ...nft.metadata, image: "onchain:image/jpeg?key=index" },
+  };
+  render(
+    <MemePageArt
+      show
+      nft={archived as unknown as NFT}
+      nftMeta={nftMeta as ApiMemesExtendedData}
+    />
+  );
+  expect(screen.getByText(archived.uri)).toHaveAttribute("dir", "ltr");
+  expect(screen.getByText(archived.uri)).toHaveAttribute("translate", "no");
+  expect(screen.getByTestId("download")).toHaveAttribute(
+    "data-href",
+    archived.image
+  );
+  expect(screen.queryByText("Arweave links")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText("JSON Metadata"));
+  expect(screen.getByText(/onchain:image/)).toBeVisible();
+  expect(screen.getByText(/onchain:image/)).toHaveAttribute("dir", "ltr");
+  expect(screen.getByText(/onchain:image/)).toHaveAttribute("translate", "no");
+});
 
 beforeEach(() => {
   jest.clearAllMocks();

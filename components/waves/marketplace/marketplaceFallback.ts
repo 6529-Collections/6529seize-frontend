@@ -1,3 +1,4 @@
+import type { ArtworkRequest } from "@/lib/media/ethereum-artwork";
 import { getMarketplaceBrand } from "./MarketplaceItemPreviewCard.utils";
 import { getMarketplaceUrlKind } from "./urlKind";
 
@@ -57,6 +58,22 @@ export function getMarketplaceFallback(href: string) {
   } catch {
     return empty;
   }
+}
+
+export function marketplaceRequest(
+  href: string,
+  uri: string,
+  mime: string
+): ArtworkRequest | undefined {
+  const { contract, tokenId } = getMarketplaceFallback(href);
+  if ((!contract || !tokenId) && !/^(?:web3|w3):/i.test(uri)) return;
+  return {
+    contract: contract ?? "",
+    token: tokenId ?? undefined,
+    uri,
+    field: "image",
+    mime: mime === "image/*" ? undefined : mime,
+  };
 }
 
 export { shortenContract };
