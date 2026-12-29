@@ -135,10 +135,10 @@ beforeEach(() => {
   jest.mocked(explorerClient).mockClear();
   jest.mocked(readRegistryView).mockReset();
   jest.mocked(readRecordById).mockReset();
-  jest.mocked(readRecordPage).mockResolvedValue([summary]);
+  jest.mocked(readRecordPage).mockReset().mockResolvedValue([summary]);
   jest.mocked(readHistory).mockReset();
   jest.mocked(readHistory).mockResolvedValue([latest]);
-  jest.mocked(checkVersion).mockResolvedValue({
+  jest.mocked(checkVersion).mockReset().mockResolvedValue({
     status: "matches",
     reason: "match",
     url: "https://ipfs.6529.io/ipfs/x",
@@ -255,6 +255,81 @@ describe("RegistryExplorer", () => {
       nextSubject,
       12_300_000n
     );
+  });
+
+  it("filters by label and record type at the current block before checking files", async () => {
+    const user = userEvent.setup();
+    const registry = view();
+    const other: Hex = `0x${"33".repeat(32)}`;
+    jest.mocked(readRegistryView).mockResolvedValue({
+      status: "ok",
+      view: {
+        ...registry,
+        overview: { ...registry.overview, subjectCount: 2 },
+      },
+    });
+    jest.mocked(readRecordPage).mockResolvedValue([
+      summary,
+      {
+        ...summary,
+        id: other,
+        subject: { ...summary.subject, recordType: other },
+        latest: { ...latest, label: "Reas archive" },
+      },
+    ]);
+    render(<RegistryExplorer initial={initialFromSearchParams({})} />);
+    await screen.findByText("Reas archive");
+    const field = screen.getByRole("searchbox", { name: "Label" });
+    await user.type(field, "REAS");
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Record type" }),
+      TYPE_ID
+    );
+    expect(screen.getByText("Casey Reas")).toBeVisible();
+    expect(screen.queryByText("Reas archive")).not.toBeInTheDocument();
+    expect(readRecordPage).toHaveBeenCalledTimes(1);
+    await user.click(
+      screen.getByRole("button", { name: "Check every record on this page" })
+    );
+    expect(checkVersion).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.getByText("Reas archive")).toBeVisible();
+  });
+
+  it("skips empty pages in bounded steps and keeps matching on the same block", async () => {
+    const user = userEvent.setup();
+    const registry = view();
+    jest.mocked(readRegistryView).mockResolvedValue({
+      status: "ok",
+      view: {
+        ...registry,
+        overview: { ...registry.overview, subjectCount: 250 },
+      },
+    });
+    jest.mocked(readRecordPage).mockImplementation(async (_, __, page) =>
+      page === 9
+        ? [{ ...summary, latest: { ...latest, label: "Squiggle" } }]
+        : [summary]
+    );
+    render(<RegistryExplorer initial={initialFromSearchParams({})} />);
+    await screen.findByText("Casey Reas");
+    await user.type(screen.getByRole("searchbox", { name: "Label" }), "squi");
+    const next = screen.getByRole("button", { name: "Next page" });
+    expect(screen.getByText("No results")).toBeVisible();
+    await user.click(next);
+    expect(await screen.findByText("Page 9 of 10")).toBeVisible();
+    expect(readRecordPage).toHaveBeenCalledTimes(9);
+    expect(screen.getByText("No results")).toBeVisible();
+    await user.click(next);
+    expect(await screen.findByText("Squiggle")).toBeVisible();
+    expect(readRecordPage).toHaveBeenLastCalledWith(
+      expect.anything(),
+      MUSEUM,
+      9,
+      250,
+      12_300_000n
+    );
+    expect(next).toBeDisabled();
   });
 
   it("checks every record on the page and counts the results", async () => {

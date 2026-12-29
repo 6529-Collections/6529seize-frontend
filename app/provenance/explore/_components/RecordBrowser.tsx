@@ -627,6 +627,120 @@ function Pagination({
   );
 }
 
+interface RecordFilter {
+  readonly label: string;
+  readonly type: string;
+}
+
+const NO_FILTER: RecordFilter = { label: "", type: "" };
+
+function filteredRows(rows: readonly SubjectSummary[], filter: RecordFilter) {
+  const label = filter.label.trim().normalize().toLowerCase();
+  if (!label && !filter.type) return rows;
+  return rows.filter(
+    (row) =>
+      (!filter.type || row.subject.recordType.toLowerCase() === filter.type) &&
+      (!label || row.latest?.label.normalize().toLowerCase().includes(label))
+  );
+}
+
+function RecordFilters({
+  view,
+  value,
+  busy,
+  onChange,
+}: Readonly<{
+  view: RegistryView;
+  value: RecordFilter;
+  busy: boolean;
+  onChange: (filter: RecordFilter) => void;
+}>) {
+  const locale = useBrowserLocale();
+  return (
+    <div className="tw-grid tw-min-w-0 tw-items-end tw-gap-3 sm:tw-grid-cols-[1fr_1fr_auto]">
+      <label className={`${LABEL} tw-flex tw-min-w-0 tw-flex-col tw-gap-1`}>
+        {t(locale, "provenance.explorer.history.label")}
+        <input
+          className={INPUT}
+          type="search"
+          maxLength={256}
+          placeholder={t(locale, "common.search")}
+          disabled={busy}
+          value={value.label}
+          onChange={(e) => onChange({ ...value, label: e.target.value })}
+        />
+      </label>
+      <label className={`${LABEL} tw-flex tw-min-w-0 tw-flex-col tw-gap-1`}>
+        {t(locale, "provenance.explorer.records.type")}
+        <select
+          className={INPUT}
+          disabled={busy}
+          value={value.type}
+          onChange={(e) => onChange({ ...value, type: e.target.value })}
+        >
+          <option value="">{t(locale, "waves.discovery.filter.all")}</option>
+          {view.registrations.recordTypes.map(({ id, literal }) => (
+            <option key={id} value={id.toLowerCase()}>
+              {literal}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="button"
+        className={BUTTON}
+        disabled={busy || (!value.label && !value.type)}
+        onClick={() => onChange(NO_FILTER)}
+      >
+        {t(locale, "common.clear")}
+      </button>
+    </div>
+  );
+}
+
+interface PageRequest {
+  readonly start: number;
+  readonly step: 1 | -1;
+  readonly filter: RecordFilter;
+}
+
+interface RecordPage {
+  readonly page: number;
+  readonly rows: readonly SubjectSummary[];
+}
+
+// Each click can look ahead through eight pages at the same block. Stop on
+// the first page with matches and never scan the registry on a keystroke.
+const PAGE_SCAN_LIMIT = 8;
+
+async function readMatchingPage(
+  client: PublicClient,
+  view: RegistryView,
+  request: PageRequest,
+  signal: AbortSignal
+): Promise<RecordPage> {
+  const total = view.overview.subjectCount;
+  const pages = pageCount(total);
+  const { start, step, filter } = request;
+  const limit = filter.type || filter.label.trim() ? PAGE_SCAN_LIMIT : 1;
+  const remaining = step === 1 ? pages - start : start + 1;
+  const count = Math.min(remaining, limit);
+  let page = start;
+  let rows: readonly SubjectSummary[] = [];
+  for (let i = 0; i < count && !signal.aborted; i++) {
+    page = start + i * step;
+    rows = await readRecordPage(
+      client,
+      view.registry,
+      page,
+      total,
+      view.block.number
+    );
+    if (filteredRows(rows, filter).length > 0) break;
+  }
+  return { page, rows };
+}
+
 interface Search {
   readonly subjectId: Hex;
   readonly attempt: number;
@@ -638,7 +752,7 @@ function ListStatus({
   searching,
   onRetry,
 }: Readonly<{
-  load: Load<readonly SubjectSummary[]>;
+  load: Load<RecordPage>;
   searching: boolean;
   onRetry: () => void;
 }>) {
@@ -658,7 +772,7 @@ function ListStatus({
       />
     );
   }
-  if (searching && load.value.length === 0) {
+  if (searching && load.value.rows.length === 0) {
     return (
       <output className={SMALL}>
         {t(locale, "provenance.explorer.records.findNone")}
@@ -683,7 +797,12 @@ function RecordPages({
   const total = view.overview.subjectCount;
   const pages = pageCount(total);
   const block = view.block.number;
-  const [page, setPage] = useState(0);
+  const [filter, setFilter] = useState(NO_FILTER);
+  const [request, setRequest] = useState<PageRequest>({
+    start: 0,
+    step: 1,
+    filter: NO_FILTER,
+  });
   const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState<Search | null>(() =>
     subject === null ? null : { subjectId: subject, attempt: 1 }
@@ -694,25 +813,29 @@ function RecordPages({
     [view.registrations]
   );
 
-  // One read serves the list: a page of records, or the one record a search names.
-  const read = useCallback(async (): Promise<readonly SubjectSummary[]> => {
-    if (search === null) {
-      return readRecordPage(client, view.registry, page, total, block);
-    }
-    const found = await readRecordById(
-      client,
-      view.registry,
-      search.subjectId,
-      block
-    );
-    return found === null ? [] : [found];
-  }, [client, view.registry, page, total, block, search]);
+  const read = useCallback(
+    async (signal: AbortSignal): Promise<RecordPage> => {
+      if (search === null) {
+        return readMatchingPage(client, view, request, signal);
+      }
+      const found = await readRecordById(
+        client,
+        view.registry,
+        search.subjectId,
+        block
+      );
+      return { page: request.start, rows: found === null ? [] : [found] };
+    },
+    [client, view, block, request, search]
+  );
   const listKey =
     search === null
-      ? `page:${page}`
+      ? JSON.stringify(request)
       : `find:${search.subjectId}:${search.attempt}`;
   const load = useKeyedRead(`${listKey}:${attempt}`, read);
-  const shown = load.status === "ready" ? load.value : [];
+  const page = load.status === "ready" ? load.value.page : request.start;
+  const rows = load.status === "ready" ? load.value.rows : [];
+  const shown = search ? rows : filteredRows(rows, filter);
 
   return (
     <>
@@ -722,6 +845,8 @@ function RecordPages({
           searching={search !== null}
           finding={search !== null && load.status === "loading"}
           onFind={(subjectId) => {
+            setRequest({ start: page, step: 1, filter: NO_FILTER });
+            setFilter(NO_FILTER);
             setSearch((current) => ({
               subjectId,
               attempt: (current?.attempt ?? 0) + 1,
@@ -734,12 +859,30 @@ function RecordPages({
           }}
         />
         <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-items-center lg:tw-flex-col lg:tw-items-start lg:tw-pt-7">
-          <PageCheck key={listKey} summaries={shown} run={run} />
+          <PageCheck
+            key={JSON.stringify([listKey, filter])}
+            summaries={shown}
+            run={run}
+          />
           <p className={`${HINT} tw-max-w-xl`}>
             {t(locale, "provenance.explorer.records.checkLimit")}
           </p>
         </div>
       </div>
+      {search === null ? (
+        <RecordFilters
+          view={view}
+          value={filter}
+          busy={load.status === "loading"}
+          onChange={(next) => {
+            setFilter(next);
+            if (subject !== null) onSubjectChange(null);
+          }}
+        />
+      ) : null}
+      {load.status === "ready" && search === null && shown.length === 0 ? (
+        <output className={SMALL}>{t(locale, "common.noResults")}</output>
+      ) : null}
       <ListStatus
         load={load}
         searching={search !== null}
@@ -781,7 +924,11 @@ function RecordPages({
           pages={pages}
           busy={load.status === "loading"}
           onPage={(next) => {
-            setPage(Math.min(pages - 1, Math.max(0, next)));
+            setRequest({
+              start: Math.min(pages - 1, Math.max(0, next)),
+              step: next > page ? 1 : -1,
+              filter,
+            });
             if (subject !== null) {
               onSubjectChange(null);
             }
