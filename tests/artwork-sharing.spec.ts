@@ -1,6 +1,7 @@
 import type { Locator, Page, Route } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
+import ar from "../i18n/catalogs/artwork-share/ar.json";
 import de from "../i18n/catalogs/artwork-share/de-DE.json";
 import en from "../i18n/catalogs/artwork-share/en-US.json";
 import fr from "../i18n/catalogs/artwork-share/fr-FR.json";
@@ -432,6 +433,22 @@ test.describe("Artwork sharing keyboard and languages @readonly @surface", () =>
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
+  });
+
+  test.describe("Arabic artwork caption", () => {
+    test.use({ locale: "ar" });
+
+    test("keeps artist and collection separate in the RTL caption", async ({
+      page,
+    }) => {
+      await page.route(EXPORT_ROUTE, (route) => route.fulfill(PREVIEW_RESPONSE));
+      const { dialog } = await openArtwork(page, ARTWORKS[0].path, "ar", ar);
+      const name = ar["artworkShare.captionLabel"];
+      await dialog.getByRole("button", { name, exact: true }).click();
+      const caption = dialog.getByRole("textbox", { name });
+      await expect(caption).toHaveCSS("direction", "rtl");
+      await expect(caption).toHaveValue(/\u2068[^\n]+\u2069 · \u2068[^\n]+\u2069/u);
+    });
   });
 
   // The explicit French query should win over a Japanese browser preference.

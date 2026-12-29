@@ -38,6 +38,7 @@ export interface PrivilegedDropCreatorProps {
   readonly onCancelReplyQuote: () => void;
   readonly onReplyTargetUnavailable?: (() => void) | undefined;
   readonly onDropAddedToQueue: () => void;
+  readonly onReplyQueuedWithDraft?: (() => void) | undefined;
   readonly onAllDropsAdded?: (() => void) | undefined;
   readonly onDropQueueFailed?: (() => void) | undefined;
   readonly onSavedDropWithoutReadback?:
@@ -126,6 +127,7 @@ export default function PrivilegedDropCreator({
   onServerDropCreated,
   onExitFixedDropMode,
   onDropAddedToQueue,
+  onReplyQueuedWithDraft,
   curationComposerVariant = "default",
   initialCurationUrl = null,
   onSubmitCurationUrl,
@@ -286,6 +288,7 @@ export default function PrivilegedDropCreator({
         chatRestriction,
       }}
       onDropAddedToQueue={onDropAddedToQueue}
+      onReplyQueuedWithDraft={onReplyQueuedWithDraft}
       curationComposerVariant={curationComposerVariant}
       initialCurationUrl={initialCurationUrl}
       onSubmitCurationUrl={onSubmitCurationUrl}

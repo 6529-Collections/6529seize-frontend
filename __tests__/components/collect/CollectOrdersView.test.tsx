@@ -31,6 +31,13 @@ function props() {
   };
 }
 
+it("labels pagination as orders and requests the next page", () => {
+  const onLoadMore = jest.fn();
+  render(<CollectOrdersView {...props()} hasMore onLoadMore={onLoadMore} />);
+  fireEvent.click(screen.getByRole("button", { name: "Load more orders" }));
+  expect(onLoadMore).toHaveBeenCalledTimes(1);
+});
+
 it("keeps artwork, exact amount and status visible while order wallet details are disclosed", () => {
   const p = props();
   render(<CollectOrdersView {...p} />);

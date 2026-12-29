@@ -45,6 +45,43 @@ describe("getGroupCriteriaSummary", () => {
     });
   });
 
+  it.each([
+    [1, "Явно включено 1 користувача"],
+    [11, "Явно включено користувачів: 11"],
+    [21, "Явно включено 21 користувача"],
+  ] as const)("uses the Ukrainian count form for %i members", (count, text) => {
+    const summary = getGroupCriteriaSummary({
+      locale: "uk-UA",
+      includedCountOverride: count,
+      group: {
+        tdh: {
+          min: null,
+          max: null,
+          inclusion_strategy: ApiGroupTdhInclusionStrategy.Both,
+        },
+        rep: {
+          min: null,
+          max: null,
+          direction: ApiGroupFilterDirection.Received,
+          user_identity: null,
+          category: null,
+        },
+        cic: {
+          min: null,
+          max: null,
+          direction: ApiGroupFilterDirection.Received,
+          user_identity: null,
+        },
+        level: { min: null, max: null },
+        owns_nfts: [],
+        identity_addresses: [],
+        excluded_identity_addresses: [],
+        is_beneficiary_of_grant_id: null,
+      },
+    });
+    expect(summary.parts).toContain(text);
+  });
+
   it("marks incomplete legacy data as unavailable", () => {
     expect(
       getGroupCriteriaSummary({
