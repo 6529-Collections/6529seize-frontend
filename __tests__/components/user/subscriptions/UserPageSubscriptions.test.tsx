@@ -372,17 +372,17 @@ describe("UserPageSubscriptions", () => {
         });
       });
       expect(!!screen.queryByTestId("trial")).toBe(visible);
-      expect(!!screen.queryByRole("heading", { name: "Flexible" })).toBe(
-        visible
-      );
+      expect(
+        !!screen.queryByRole("heading", { name: "Live subscription settings" })
+      ).toBe(visible);
       if (visible) {
         expect(screen.getByText("Real ETH")).toBeInTheDocument();
         expect(
-          screen
-            .getByTestId("trial")
-            .compareDocumentPosition(
-              screen.getByRole("heading", { name: "Flexible" })
-            ) & Node.DOCUMENT_POSITION_FOLLOWING
+          screen.getByTestId("trial").compareDocumentPosition(
+            screen.getByRole("heading", {
+              name: "Live subscription settings",
+            })
+          ) & Node.DOCUMENT_POSITION_FOLLOWING
         ).toBeTruthy();
       }
       expect(screen.getByTestId("subscriptions-upcoming")).toBeInTheDocument();

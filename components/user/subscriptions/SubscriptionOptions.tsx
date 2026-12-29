@@ -21,7 +21,7 @@ export default function SubscriptionOptions({
     focusId: "profile-subscriptions-title",
   });
   return (
-    <div className="tw-grid tw-min-w-0 tw-grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] tw-items-start tw-gap-6 tw-@container/subscription lg:tw-col-span-2">
+    <div className="tw-grid tw-min-w-0 tw-grid-cols-1 tw-items-start tw-gap-6 lg:tw-col-span-2">
       <CommitmentTrial />
       <div className="tw-min-w-0" lang="en-US" dir="ltr">
         <UserPageSubscriptionsSection
@@ -34,7 +34,7 @@ export default function SubscriptionOptions({
             </span>
           }
         >
-          <div className="tw-grid tw-gap-4 tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-text-sm tw-leading-6 tw-text-iron-200 sm:tw-p-6">
+          <div className="tw-grid tw-gap-2 tw-text-sm tw-leading-6 tw-text-iron-200">
             <p className="tw-m-0">{trialText["subscriptions.trial.flex"]}</p>
             <p className="tw-m-0 tw-text-amber-200">
               {trialText["subscriptions.trial.funding"]}
@@ -43,10 +43,12 @@ export default function SubscriptionOptions({
           <div
             lang={locale}
             dir="auto"
-            className="tw-mt-3 tw-grid tw-min-w-0 tw-grid-cols-1 tw-gap-5"
+            className="tw-mt-3 tw-grid tw-min-w-0 tw-grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] tw-gap-6"
           >
             {coverage}
             <div className="tw-min-w-0">{settings}</div>
+          </div>
+          <div lang={locale} dir="auto" className="tw-mt-2">
             {learnMore}
           </div>
         </UserPageSubscriptionsSection>
