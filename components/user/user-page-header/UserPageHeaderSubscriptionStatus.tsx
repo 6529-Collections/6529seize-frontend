@@ -391,6 +391,7 @@ function SubscriptionButton({
 }>) {
   const id = buildTooltipId("profile-subscriptions", useId());
   const touch = useIsTouchDevice();
+  const [tooltipKey, setTooltipKey] = useState(0);
   const Icon = BUTTON_ICONS[status];
   const title = t(locale, SUBSCRIPTIONS_TITLE_KEY);
   // Observe the available space in the sizing row, independent of the link.
@@ -416,8 +417,12 @@ function SubscriptionButton({
   );
   const linkProps = {
     href,
-    onNavigate: (event: { preventDefault: () => void }) =>
-      navigateToSubscriptionSection(event, href),
+    onNavigate: (event: { preventDefault: () => void }) => {
+      // Enter can navigate before the focus tooltip finishes opening.
+      // Reset its portal even when the destination hash stays the same.
+      if (!touch) setTooltipKey((key) => key + 1);
+      navigateToSubscriptionSection(event, href);
+    },
     "aria-label": `${title} ${label}`,
     "aria-description": secondaryLine,
     ...(touch ? {} : { "data-tooltip-id": id }),
@@ -476,7 +481,11 @@ function SubscriptionButton({
         </SubscriptionButtonSlot>
       )}
       {!touch && (
-        <ProfileHeaderTooltipContent id={id} openOnClick={false}>
+        <ProfileHeaderTooltipContent
+          key={tooltipKey}
+          id={id}
+          openOnClick={false}
+        >
           <span className="tw-block tw-text-balance tw-text-center">
             {secondaryLine}
             {tooltipAction && (
