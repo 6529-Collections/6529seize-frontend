@@ -4913,6 +4913,42 @@
       ]
     },
     {
+      "id": "waves.chat-participation-reasons",
+      "kind": "business_rule",
+      "title": "Why you can read a wave but cannot post or reply",
+      "aliases": [
+        "why can't I post in this wave",
+        "why can't I reply to a drop",
+        "I can reply but can't start a drop",
+        "chat drops are not allowed"
+      ],
+      "keywords": [
+        "wave",
+        "chat",
+        "reply",
+        "access",
+        "group",
+        "permission",
+        "proxy",
+        "slow mode"
+      ],
+      "facts": [
+        "Check the message below the chat. If it asks you to sign in or create a profile, follow that prompt. If it says you are acting as a proxy, switch back to your own profile to post.",
+        "When chat is off, nobody can start a chat drop or reply. When chat is on, check Chat access in Configuration. If a group controls access, only its members can start new chat drops.",
+        "If the wave allows open replies, you can select Reply on a drop even if you are outside the chat group.",
+        "If you see a slow mode countdown, wait for it to finish before sending another message or reply."
+      ],
+      "canonical_path": "/waves",
+      "tags": ["waves", "chat", "replies", "access"],
+      "source_refs": [
+        "components/waves/PrivilegedDropCreator.tsx",
+        "hooks/useDropPriviledges.ts",
+        "components/waves/SlowModeChatNotice.tsx",
+        "ops/docs/waves/chat/feature-open-and-collapsed-replies.md",
+        "ops/docs/waves/troubleshooting-wave-navigation-and-posting.md"
+      ]
+    },
+    {
       "id": "waves.slow-mode",
       "kind": "business_rule",
       "title": "Wave slow mode",
