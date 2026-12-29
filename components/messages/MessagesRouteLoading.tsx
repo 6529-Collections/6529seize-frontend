@@ -1,7 +1,5 @@
 "use client";
 
-import { isE2eeEnabled } from "@/config/e2eeEnv";
-import { useMessagesWebLayout } from "./DesktopMessagesContext";
 import { usePathname } from "next/navigation";
 import { usePhoneNavigationScreen } from "@/contexts/PhoneNavigationScreenContext";
 import {
@@ -9,7 +7,6 @@ import {
   getNewEncryptedChatRoute,
   getMessageIdFromPathname,
   isMessageComposePathname,
-  canShowEncryptedInbox,
 } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -38,9 +35,6 @@ export default function MessagesRouteLoading({
   const pathname = usePhoneNavigationScreen()?.pathname ?? currentPathname;
   const detail = getDetail(pathname);
   const locale = useBrowserLocale();
-  const web = useMessagesWebLayout();
-  const webInbox =
-    web && !native && canShowEncryptedInbox(pathname) && isE2eeEnabled();
 
   // A segment fallback renders inside the persistent workspace's detail pane.
   if (insideLayout && detail) return <MessageDetailSkeleton kind={detail} />;
@@ -60,7 +54,7 @@ export default function MessagesRouteLoading({
               <InboxSkeleton />
             </div>
           )}
-          <MessageDetailSkeleton kind={detail} webInbox={webInbox} />
+          <MessageDetailSkeleton kind={detail} />
         </>
       ) : (
         <>
