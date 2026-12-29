@@ -115,11 +115,15 @@ showing the latest message. Chats with no known activity date appear last.
 Older chats and backups can lack a reliable date for an edit or reaction.
 In that case, the inbox uses the most recent activity it can date.
 
-Open **Messages** to see all your chats. On desktop, select a chat to move
-the list to the left and open the chat beside it. Choose another chat to switch.
-To expand the list again, select the open chat, use the back arrow or select
-**Messages** in the navigation bar. You can also press **Escape** when focus
-is outside the editor and no menu or dialog is open.
+Open **Messages** to see all your chats. In a desktop browser at least
+1024 pixels wide, the inbox fills the available space. Select a chat to
+open it beside a narrower list. Select **+** to start a new message.
+Select **Cancel** to close **New message** and return to the full inbox.
+
+Select another chat to switch. To close the open chat, select it again
+or select **Messages** in the navigation bar. You can also press **Escape**
+when focus is outside the editor and no menu or dialog is open.
+In the 6529 Desktop app, you can still use the back arrow to expand the list.
 
 On a phone, the chat fills the screen. You can tap the back arrow to return
 to your place in the list even while the chat loads. Tap the name or avatar
@@ -127,9 +131,9 @@ to open **Chat info**, or use the search button to search that chat on your
 device.
 
 Use the pin icon on a chat row in the encrypted inbox or sidebar to keep the
-chat above unpinned chats. When a row shows a timestamp, the pin sits just to
-its left. On desktop, hover the row or tab to the icon. On a touchscreen,
-tap the icon. Select the filled pin to unpin the chat. **Chat info**
+chat above unpinned chats. In the desktop browser inbox, the time appears
+beside the name. Hover over the row or press **Tab** to find the pin at the
+end of the preview. On a touchscreen, tap the icon. Select the filled pin to unpin the chat. **Chat info**
 also has **Pin to top** and **Unpin chat**. Your pin follows the direct
 conversation when it continues in a new encryption session. Pins sync privately
 to your other trusted devices after they connect. If encrypted sync is off, the
