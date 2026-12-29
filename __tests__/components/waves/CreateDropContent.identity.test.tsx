@@ -1,4 +1,10 @@
 import React from "react";
+import type { ApiDrop } from "@/generated/models/ApiDrop";
+import type { DropMutationBody } from "@/components/waves/create-drop-content/drop-submission.types";
+import {
+  ActiveDropAction,
+  type ActiveDropState,
+} from "@/types/dropInteractionTypes";
 import { saveLanguagePreference } from "@/i18n/languagePreference";
 import { getLanguagePreference } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -549,6 +555,7 @@ describe("CreateDropContent identity picker flow", () => {
     isDropMode = true,
     wave = createWave(),
     drop = null,
+    activeDrop = null,
     submitDrop = jest.fn(() => true),
     isChatBlockedBySlowMode = false,
     identityPickerPlacement = "modal",
@@ -556,24 +563,26 @@ describe("CreateDropContent identity picker flow", () => {
     readonly isDropMode?: boolean;
     readonly wave?: any;
     readonly drop?: any;
+    readonly activeDrop?: ActiveDropState;
     readonly submitDrop?: jest.Mock;
     readonly isChatBlockedBySlowMode?: boolean;
     readonly identityPickerPlacement?: "modal" | "inline";
   } = {}) => {
     const onDropModeChange = jest.fn();
-    const utils = render(
+    const setDrop = jest.fn();
+    const withDrop = (draft: typeof drop) => (
       <ReactQueryWrapperContext.Provider
         value={{ addOptimisticDrop: jest.fn() } as any}
       >
         <CreateDropContent
-          activeDrop={null}
+          activeDrop={activeDrop}
           onCancelReplyQuote={jest.fn()}
           wave={wave}
-          drop={drop}
+          drop={draft}
           isStormMode={false}
           isDropMode={isDropMode}
           dropId={null}
-          setDrop={jest.fn()}
+          setDrop={setDrop}
           setIsStormMode={jest.fn()}
           onDropModeChange={onDropModeChange}
           onSwitchToDropModeWithUrl={jest.fn()}
@@ -587,12 +596,62 @@ describe("CreateDropContent identity picker flow", () => {
       </ReactQueryWrapperContext.Provider>
     );
 
+    const utils = render(withDrop(drop));
     return {
       ...utils,
+      clearSavedParts: () => utils.rerender(withDrop(null)),
       onDropModeChange,
+      setDrop,
       submitDrop,
     };
   };
+
+  const reply: ActiveDropState = {
+    action: ActiveDropAction.REPLY,
+    drop: { id: "parent" } as ApiDrop,
+    partId: 1,
+  };
+
+  it.each([true, false])(
+    "keeps a GIF reply open only with unsent text (typed: %s)",
+    async (typed) => {
+      const { submitDrop } = renderSubject({
+        isDropMode: false,
+        activeDrop: reply,
+      });
+      if (typed) await userEvent.click(screen.getByText("type content"));
+      await userEvent.click(screen.getByText("select gif"));
+      await waitFor(() => expect(submitDrop).toHaveBeenCalledTimes(1));
+      const body = submitDrop.mock.calls[0]?.[0] as DropMutationBody;
+      expect(body.drop.reply_to?.drop_id).toBe("parent");
+      expect(body.hasUnsentReplyText?.()).toBe(typed);
+    }
+  );
+
+  it("restores a refused GIF's saved parts around the unsent reply", async () => {
+    const saved = createStoredDrop();
+    const { submitDrop, setDrop, clearSavedParts } = renderSubject({
+      isDropMode: false,
+      activeDrop: reply,
+      drop: saved,
+    });
+    await userEvent.click(screen.getByText("type content"));
+    await userEvent.click(screen.getByText("select gif"));
+    await waitFor(() => expect(setDrop).toHaveBeenCalledWith(null));
+    clearSavedParts();
+    const body = submitDrop.mock.calls[0]?.[0] as DropMutationBody;
+    const draftRestored = jest.fn();
+    act(() => {
+      body.onError?.(new Error("Invalid reply. Drop parent/1 doesn't exist"), {
+        draftRestored,
+      });
+    });
+    expect(draftRestored).toHaveBeenCalledTimes(1);
+    expect(setDrop).toHaveBeenLastCalledWith(
+      expect.objectContaining({ parts: saved.parts })
+    );
+    expect(mockClearEditorState).not.toHaveBeenCalled();
+  });
 
   it("posts only saved storm references with the GIF and keeps unsaved text", async () => {
     const user = {
