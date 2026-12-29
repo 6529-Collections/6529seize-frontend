@@ -160,8 +160,9 @@ Transfer mode is part of the Native collected view (not a separate route).
      entry instead of adding another one.
 8. In native view (outside transfer mode), open token routes from cards:
    - `/the-memes/{id}`, `/6529-gradient/{id}`, `/nextgen/token/{id}`, `/meme-lab/{id}`.
-   - Native cards show the collection label, name row, token ID, then TDH and
-     plain-text rank. Media badges, balances, and transfer selection work as before.
+   - Each card shows the artwork title first. The next line shows the
+     collection, token ID and copy count when available. TDH and rank
+     appear below them when the collection includes those figures.
    - Native card results render as a labelled `Collected cards` list with one
      list item per card for assistive technologies.
    - In the native app, a token opened here uses the app-header Back chevron to

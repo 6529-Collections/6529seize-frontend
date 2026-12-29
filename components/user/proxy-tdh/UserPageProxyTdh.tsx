@@ -1,6 +1,11 @@
 "use client";
 
-import { HEADING, INTRO } from "@/components/user/proxy/proxyStyles";
+import {
+  HEADING,
+  INTRO,
+  OWNER_INTRO,
+  VISITOR_INTRO,
+} from "@/components/user/proxy/proxyStyles";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/authContext";
@@ -112,15 +117,27 @@ export default function UserPageProxyTdh({
       </>
     );
 
+  const introStyle = !isOwn && signer ? VISITOR_INTRO : INTRO;
   const renderHeader = (trigger?: ReactNode) => (
     <section aria-labelledby="proxy-tdh-heading">
-      <div className="tw-flex tw-min-h-9 tw-flex-wrap tw-items-center tw-justify-between tw-gap-4">
-        <h2 id="proxy-tdh-heading" className={HEADING}>
-          {t(locale, "proxyTdh.tab.heading")}
-        </h2>
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-8 tw-gap-y-3">
+        <div className="tw-min-w-0 tw-flex-[1_1_24rem]">
+          <h2
+            id="proxy-tdh-heading"
+            className={
+              ownWrites
+                ? HEADING
+                : `${HEADING} tw-flex tw-min-h-9 tw-items-center`
+            }
+          >
+            {t(locale, "proxyTdh.tab.heading")}
+          </h2>
+          <p className={ownWrites ? OWNER_INTRO : introStyle}>
+            {t(locale, "proxyTdh.tab.intro")}
+          </p>
+        </div>
         {trigger}
       </div>
-      <p className={INTRO}>{t(locale, "proxyTdh.tab.intro")}</p>
 
       {lists.isPending && (
         <p
@@ -164,17 +181,17 @@ export default function UserPageProxyTdh({
             : t(locale, "proxyTdh.tab.theyNoIdentity", { name })}
         </p>
       )}
-    </section>
-  );
-  return (
-    <div className="tw-space-y-8" data-testid="proxy-tdh-tab">
-      {ownWrites === null && renderHeader()}
       {!isOwn && signer && profile.handle && principalId && (
         <ProxyTdhGrantEntry
           key={[profile.handle, principalId, signer].join(":")}
           recipient={{ handle: profile.handle, principalId }}
         />
       )}
+    </section>
+  );
+  return (
+    <div className="tw-space-y-8" data-testid="proxy-tdh-tab">
+      {ownWrites === null && renderHeader()}
       {listed &&
         (ownWrites !== null && signer !== null ? (
           <ProxyTdhOwnWrites

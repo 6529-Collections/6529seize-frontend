@@ -6,10 +6,12 @@ import {
   HELP,
 } from "@/components/user/proxy/proxyStyles";
 import { useQuery } from "@tanstack/react-query";
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import { useState, useRef, useLayoutEffect, type ReactNode } from "react";
 import type { Hex } from "viem";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
+import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import Button from "@/components/utils/button/Button";
+import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/proxy-tdh";
@@ -105,6 +107,7 @@ export default function ProxyTdhOwnWrites({
   return (
     <>
       <ProxyTdhGrantPanel
+        isProfile
         renderHeader={renderHeader}
         locale={locale}
         principalId={principalId}
@@ -128,6 +131,7 @@ export default function ProxyTdhOwnWrites({
 
 /** The Grant proxy TDH button, and its form once opened. */
 export function ProxyTdhGrantPanel({
+  isProfile,
   renderHeader,
   recipient,
   locale,
@@ -135,6 +139,7 @@ export function ProxyTdhGrantPanel({
   wallet,
   write,
 }: {
+  readonly isProfile: boolean;
   readonly locale: SupportedLocale;
   readonly principalId: Hex;
   readonly wallet: Hex;
@@ -142,50 +147,52 @@ export function ProxyTdhGrantPanel({
   readonly recipient?: ProfileRecipient | undefined;
   readonly write: ProxyTdhWrite;
 }) {
-  const [open, setOpen] = useState(false);
+  const isMobile = useIsMobileLayoutViewport();
+  const offerSheet = isProfile && isMobile;
+  // Choose the layout once per open so rotating the device keeps the draft.
+  const [view, setView] = useState<"inline" | "sheet" | "closing" | null>(null);
+  const inSheet = view === "sheet" || view === "closing";
   const toggle = useRef<HTMLButtonElement>(null);
   const container = useRef<HTMLDivElement>(null);
-  const changed = useRef(false);
-  useEffect(() => {
-    if (!changed.current) return;
-    changed.current = false;
-    if (open) container.current?.querySelector("h3")?.focus();
-    else toggle.current?.focus();
-  }, [open]);
-  const change = (next: boolean) => {
-    changed.current = true;
-    setOpen(next);
-  };
-  const trigger = !open && (
+  const wasOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (view === "inline") container.current?.querySelector("h3")?.focus();
+    if (view === null && wasOpen.current) toggle.current?.focus();
+    wasOpen.current = view !== null;
+  }, [view]);
+  const close = () => setView(null);
+  const trigger = view !== "inline" && (
     <Button
       className={WRAP_BUTTON}
       ref={toggle}
-      aria-expanded={open}
+      aria-expanded={view === "sheet"}
+      aria-haspopup={offerSheet || inSheet ? "dialog" : undefined}
       variant="primary"
       size="sm"
       disabled={write.locked}
-      onClick={() => change(true)}
+      onClick={() => setView(offerSheet ? "sheet" : "inline")}
     >
       {t(locale, "proxyTdh.grant.open")}
     </Button>
   );
-  return (
-    <div ref={container}>
-      {renderHeader ? renderHeader(trigger) : trigger}
+  const content = (
+    <>
       <ProxyTdhProgress
         locale={locale}
         op={write.target?.op}
         state={write.state}
       />
-      {open && (
+      {view !== null && (
         <ProxyTdhGrantForm
           key={write.completedGrants}
+          isProfile={isProfile}
+          inSheet={inSheet}
           profileRecipient={recipient}
           locale={locale}
           principalId={principalId}
           wallet={wallet}
           write={write}
-          onClose={() => change(false)}
+          onClose={close}
           review={
             write.target?.op === "PTDH_GRANT" &&
             write.state.kind !== "idle" && (
@@ -201,6 +208,29 @@ export function ProxyTdhGrantPanel({
             )
           }
         />
+      )}
+    </>
+  );
+  return (
+    <div ref={container}>
+      {renderHeader ? renderHeader(trigger) : trigger}
+      {inSheet ? (
+        <MobileWrapperDialog
+          isOpen={view === "sheet"}
+          title={t(locale, "proxyTdh.grant.heading")}
+          closeLabel={t(locale, "proxyTdh.grant.close")}
+          onClose={() => setView("closing")}
+          onAfterLeave={close}
+          busy={write.locked}
+          focusTitleOnOpen
+          closeOnBackdropClick
+          headerClassName="!tw-px-5"
+          tall
+        >
+          {content}
+        </MobileWrapperDialog>
+      ) : (
+        content
       )}
     </div>
   );
