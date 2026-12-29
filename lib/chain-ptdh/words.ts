@@ -18,6 +18,17 @@ const DAY_MS = 86_400_000;
 
 const lower = (value: string): string => value.toLowerCase();
 
+export function profileGrantText(
+  locale: SupportedLocale,
+  sender: string,
+  recipient: string
+) {
+  return {
+    grant: t(locale, "proxyTdh.grant.fromProfileGrant", { sender, recipient }),
+    revoke: t(locale, "proxyTdh.grant.fromProfileRevoke"),
+  };
+}
+
 /** An id cut short for a screen: 0x1234…abcd. */
 export const shortOf = (id: string): string =>
   id.length > 12 ? `${id.slice(0, 6)}…${id.slice(-4)}` : id;
