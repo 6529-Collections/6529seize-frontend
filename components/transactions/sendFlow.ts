@@ -6,6 +6,7 @@ import type { Hex } from "viem";
 import type { Config } from "wagmi";
 
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/transactions";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { readWalletBalance } from "@/lib/chain-identity/state";
 import {
