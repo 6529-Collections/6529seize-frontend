@@ -95,7 +95,7 @@ export function MemePageArt(props: {
   });
   const downloadLabels = getArtworkDownloadLabels(locale);
   const animationHref = getResolvedAnimationSrc(nft);
-  const hasAnimation = Boolean(animationHref || artworkRequest(nft, true));
+  const hasAnimation = Boolean(animationHref ?? artworkRequest(nft, true));
   const rawMetadata: unknown = nft.metadata;
   const mediaMetadata = getMediaMetadata(rawMetadata);
   const metadata = getMetadataObject(rawMetadata);

@@ -10,10 +10,8 @@ import {
   resolveArtwork,
   type ArtworkRequest,
 } from "@/lib/media/ethereum-artwork";
-import {
-  artworkRequest,
-  marketplaceRequest,
-} from "@/components/nft-image/utils/ethereum-source";
+import { artworkRequest } from "@/components/nft-image/utils/ethereum-source";
+import { marketplaceRequest } from "@/components/waves/marketplace/marketplaceFallback";
 
 const contract = "0x" + "1".repeat(40);
 const renderer = "0x" + "2".repeat(40);
@@ -237,4 +235,23 @@ it("keeps indexed images, handles foreign token metadata and limits passive prev
       "image/*"
     )
   ).toBeUndefined();
+});
+
+it("retries a standard token read with the alternate provider limit and stays read only", async () => {
+  const mock = jest
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({ error: { code: 3 } }))
+    .mockResolvedValueOnce(Response.json({ result: pack("ok") }));
+  try {
+    const call = mainnetCalls(new AbortController().signal);
+    expect(await call(contract, calldata("tokenURI", ["uint256"], [1]))).toBe(
+      pack("ok")
+    );
+    expect(mock).toHaveBeenLastCalledWith(
+      "https://eth-mainnet.public.blastapi.io",
+      expect.objectContaining({ body: expect.not.stringContaining('"gas"') })
+    );
+  } finally {
+    mock.mockRestore();
+  }
 });

@@ -2,10 +2,8 @@ import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-link-previews";
 import EthereumArtwork from "@/components/nft-image/EthereumArtwork";
-import {
-  contractReference,
-  marketplaceRequest,
-} from "@/components/nft-image/utils/ethereum-source";
+import { contractReference } from "@/components/nft-image/utils/ethereum-source";
+import { marketplaceRequest } from "./marketplaceFallback";
 import Image from "next/image";
 import type { ReactNode } from "react";
 

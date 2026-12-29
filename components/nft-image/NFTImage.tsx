@@ -49,16 +49,20 @@ export default function NFTImage(props: Readonly<Props>) {
 
   const request = artworkRequest(props.nft, props.animation);
   if (request) {
+    const fallback =
+      props.nft.scaled || props.nft.thumbnail ? (
+        <NFTImageRenderer {...rendererProps} />
+      ) : null;
     const poster = props.animation ? (
       <NFTImage {...props} animation={false} />
-    ) : props.nft.scaled || props.nft.thumbnail ? (
-      <NFTImageRenderer {...rendererProps} />
-    ) : null;
+    ) : (
+      fallback
+    );
     return (
       <div className="tw-relative tw-h-full tw-min-h-48 tw-w-full">
         <EthereumArtwork
           request={request}
-          label={props.nft.name || "#" + props.nft.id}
+          label={props.nft.name ?? "#" + props.nft.id}
           id={props.id}
           fallback={poster}
         />

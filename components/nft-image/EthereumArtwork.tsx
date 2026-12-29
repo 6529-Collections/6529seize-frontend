@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import SandboxedExternalIframe from "@/components/common/SandboxedExternalIframe";
 import InteractiveMediaLoadGate from "@/components/drops/media/InteractiveMediaLoadGate";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -27,6 +27,16 @@ function display(art: Artwork): Display {
     if (!url) throw Error("No gateway");
     return { url, mime: art.mime };
   }
+  // SVG documents must never have an app-origin blob URL if opened outside the image element.
+  if (art.mime === "image/svg+xml")
+    return {
+      mime: art.mime,
+      url:
+        "data:image/svg+xml;charset=utf-8," +
+        encodeURIComponent(
+          new TextDecoder("utf-8", { fatal: true }).decode(art.bytes)
+        ),
+    };
   if (art.mime === "text/html")
     return {
       mime: art.mime,
@@ -76,7 +86,7 @@ function Reader({ request, label, id, fallback, passive }: Props) {
   const [media, setMedia] = useState<Display>();
   const [failed, setFailed] = useState(false);
   // The keyed parent remounts this reader for every new token or reference.
-  const [source] = useState(request);
+  const source = useRef(request);
   useEffect(() => {
     const controller = new AbortController();
     const timeout = globalThis.setTimeout(() => controller.abort(), 30000);
@@ -87,7 +97,7 @@ function Reader({ request, label, id, fallback, passive }: Props) {
         import("@/lib/media/ethereum-call"),
       ]);
       const result = await resolveArtwork(
-        source,
+        source.current,
         mainnetCalls(controller.signal)
       );
       if (controller.signal.aborted) return;
@@ -130,7 +140,7 @@ function Reader({ request, label, id, fallback, passive }: Props) {
     return (
       <div
         {...getNFTMediaRendererAttributes("html")}
-        className="tw-h-full tw-min-h-64 tw-w-full"
+        className="tw-h-[min(70vh,650px)] tw-min-h-64 tw-w-full"
       >
         <Interactive media={media} fallback={fallback} />
       </div>

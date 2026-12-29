@@ -25,6 +25,10 @@ function getSrc(nft: BaseRendererProps["nft"]): string | undefined {
 }
 
 export default function NFTHTMLRenderer(props: Readonly<BaseRendererProps>) {
+  return <HtmlSource key={getSrc(props.nft)} {...props} />;
+}
+
+function HtmlSource(props: Readonly<BaseRendererProps>) {
   const originalSrc = getSrc(props.nft);
   const repaired = isMeebits445ViewerRepair(props.nft, originalSrc);
   const src = repaired ? MEEBITS_445_VIEWER_PATH : originalSrc;
@@ -34,22 +38,9 @@ export default function NFTHTMLRenderer(props: Readonly<BaseRendererProps>) {
     [src]
   );
   const [activeIndex, setActiveIndex] = useState(0);
-  const [didLoadCurrentUrl, setDidLoadCurrentUrl] = useState(false);
+  const [loadedUrl, setLoadedUrl] = useState<string>();
   const activeUrl = urls[activeIndex];
-
-  useEffect(() => {
-    if (urls.length === 0) {
-      setActiveIndex(0);
-      setDidLoadCurrentUrl(false);
-      return;
-    }
-    setActiveIndex(0);
-    setDidLoadCurrentUrl(false);
-  }, [urls]);
-
-  useEffect(() => {
-    setDidLoadCurrentUrl(false);
-  }, [activeUrl]);
+  const didLoadCurrentUrl = activeUrl === loadedUrl;
 
   useEffect(() => {
     if (
@@ -105,7 +96,7 @@ export default function NFTHTMLRenderer(props: Readonly<BaseRendererProps>) {
           id={props.id ?? `iframe-${props.nft.id}`}
           key={`${props.nft.contract}-${props.nft.id}-${activeUrl}`}
           onLoad={() => {
-            setDidLoadCurrentUrl(true);
+            setLoadedUrl(activeUrl);
           }}
           onError={advanceToNextUrl}
         />

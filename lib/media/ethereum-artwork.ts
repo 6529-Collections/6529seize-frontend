@@ -16,10 +16,11 @@ export interface ArtworkRequest {
 export type Artwork =
   | { mime: string; bytes: Uint8Array }
   | { mime: string; url: string };
+const JPEG = "image/jpeg";
 const formats: Record<string, string> = {
   HTML: "text/html",
-  JPEG: "image/jpeg",
-  JPG: "image/jpeg",
+  JPEG,
+  JPG: JPEG,
   PNG: "image/png",
   WEBP: "image/webp",
   GIF: "image/gif",
@@ -91,7 +92,7 @@ async function readField(req: ArtworkRequest, call: ReadCall, nested: boolean) {
 }
 
 function object(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value))
+  if (value === null || typeof value !== "object" || Array.isArray(value))
     throw Error("Invalid document");
   return value as Record<string, unknown>;
 }
@@ -102,21 +103,19 @@ function fromDocument(
   root: boolean
 ): ArtworkRequest {
   const doc = object(JSON.parse(text));
-  const reader =
-    root && doc["metadata_contract"] !== undefined
-      ? getAddress(
-          typeof doc["metadata_contract"] === "string"
-            ? doc["metadata_contract"]
-            : ""
-        )
-      : req.reader;
-  const animated = req.field !== "image";
-  const field =
-    animated && doc["animation_url"]
-      ? "animation_url"
-      : animated && doc["animation"]
-        ? "animation"
-        : "image";
+  let reader = req.reader;
+  if (root && doc["metadata_contract"] !== undefined) {
+    const address = doc["metadata_contract"];
+    if (typeof address !== "string") throw Error("Invalid reader");
+    reader = getAddress(address);
+  }
+  let field: ArtworkRequest["field"] = "image";
+  if (req.field !== "image") {
+    if (typeof doc["animation_url"] === "string" && doc["animation_url"])
+      field = "animation_url";
+    else if (typeof doc["animation"] === "string" && doc["animation"])
+      field = "animation";
+  }
   const uri = doc[field];
   if (typeof uri !== "string") throw Error("Missing media");
   const details = object(
@@ -166,7 +165,7 @@ function detect(bytes: Uint8Array) {
   if (/^<svg\b|^<\?xml/i.test(start)) return "image/svg+xml";
   if (/^<(?:!doctype html|html|head|body|script|canvas)\b/i.test(start))
     return "text/html";
-  if (bytes[0] === 255 && bytes[1] === 216) return "image/jpeg";
+  if (bytes[0] === 255 && bytes[1] === 216) return JPEG;
   if (bytes[0] === 137 && start.slice(1, 4) === "PNG") return "image/png";
   if (start.startsWith("GIF8")) return "image/gif";
   if (start.startsWith("glTF")) return "model/gltf-binary";
@@ -184,6 +183,8 @@ async function load(
   if (/^onchain:/i.test(uri)) return readField(req, call, nested);
   if (/^(web3|w3):/i.test(uri)) {
     const bytes = await web3Bytes(uri, call);
+    if (new TextDecoder().decode(bytes.subarray(0, 5)) === "data:")
+      return inline(decode(bytes));
     return {
       bytes,
       mime: req.document
@@ -191,6 +192,10 @@ async function load(
         : (req.mime ?? mimeFor(uri.split(".").pop()) ?? detect(bytes)),
     };
   }
+  return linkedMedia(req);
+}
+function linkedMedia(req: ArtworkRequest): Artwork {
+  const { uri } = req;
   if (
     !req.document &&
     /^(https|ipfs|ar):\/\//i.test(uri) &&
@@ -201,7 +206,7 @@ async function load(
     const mime =
       req.mime ??
       mimeFor(url.pathname.split(".").pop()) ??
-      (req.field === "image" ? "image/jpeg" : "");
+      (req.field === "image" ? JPEG : "");
     if (
       allowed.has(mime) &&
       (req.field !== "image" || mime.startsWith("image/"))
@@ -209,6 +214,12 @@ async function load(
       return { mime, url: uri };
   }
   throw Error("Unsupported reference");
+}
+
+function isJson(mime: string) {
+  return (
+    mime === "application/json" || /^application\/[\w.-]+\+json$/.test(mime)
+  );
 }
 
 export async function resolveArtwork(
@@ -224,14 +235,7 @@ export async function resolveArtwork(
     const result = await load(req, call, nested);
     if ("url" in result) return result;
     const { bytes, mime } = result;
-    if (
-      /^(?:web3|w3):/i.test(req.uri) &&
-      new TextDecoder().decode(bytes.subarray(0, 5)) === "data:"
-    ) {
-      req = { ...req, uri: decode(bytes) };
-      continue;
-    }
-    if (!/^application\/(?:[\w.-]+\+)?json$/.test(mime)) {
+    if (!isJson(mime)) {
       if (req.document) throw Error("Expected document");
       return verify(req, bytes, mime);
     }

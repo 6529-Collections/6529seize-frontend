@@ -4,6 +4,8 @@ import { browserMedia } from "./browser-media";
 type Candidate = {
   readonly contract: string;
   readonly id: number | string;
+  readonly scaled?: string | null | undefined;
+  readonly thumbnail?: string | null | undefined;
   readonly uri?: string | undefined;
   readonly token_uri?: string | undefined;
   readonly image?: string | null | undefined;
@@ -11,7 +13,7 @@ type Candidate = {
   readonly metadata?: unknown;
 };
 function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object"
+  return value !== null && typeof value === "object"
     ? (value as Record<string, unknown>)
     : {};
 }
@@ -19,8 +21,13 @@ function text(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 export function contractReference(value: unknown) {
-  return /^(?:(?:web3|w3|onchain):|data:(?:text\/html|application\/(?:[\w.-]+\+)?json|model\/gltf-binary|audio\/))/i.test(
-    text(value)
+  const source = text(value);
+  return (
+    /^(?:web3|w3|onchain):/i.test(source) ||
+    /^data:(?:text\/html|application\/json|model\/gltf-binary|audio\/)/i.test(
+      source
+    ) ||
+    /^data:application\/[\w.-]+\+json/i.test(source)
   );
 }
 
@@ -29,11 +36,10 @@ export function artworkRequest(
   animation: boolean
 ): ArtworkRequest | undefined {
   const meta = record(nft.metadata);
-  const field = animation
-    ? text(meta["animation"])
-      ? "animation"
-      : "animation_url"
-    : "image";
+  const animationField = text(meta["animation"])
+    ? "animation"
+    : "animation_url";
+  const field = animation ? animationField : "image";
   const indexed = animation ? nft.animation : nft.image;
   const value = text(meta[field]) || text(indexed);
   // Keep indexed posters and transcoded videos as the fast path.
@@ -65,27 +71,17 @@ export function artworkRequest(
   if (
     !value &&
     contractReference(uri) &&
-    (!animation || (!meta["image"] && !browserMedia(nft.image)))
+    (!animation || (!text(meta["image"]) && !browserMedia(nft.image)))
   )
     return { contract, token, field, uri, document: true };
-  return;
-}
-
-export function marketplaceRequest(
-  href: string,
-  uri: string,
-  mime: string
-): ArtworkRequest | undefined {
-  const token =
-    /^https:\/\/(?:www\.)?opensea\.io\/(?:assets|item)\/(?:ethereum|eth)\/(0x[0-9a-f]{40})\/(\d{1,78})(?:[/?#]|$)/i.exec(
-      href
-    );
-  if (!token && !/^(?:web3|w3):/i.test(uri)) return;
-  return {
-    contract: token?.[1] ?? "",
-    token: token?.[2],
-    uri,
-    field: "image",
-    mime: mime === "image/*" ? undefined : mime,
-  };
+  if (
+    !animation &&
+    !value &&
+    !uri &&
+    !text(meta["image"]) &&
+    /^0x[0-9a-f]{40}$/i.test(contract) &&
+    !nft.scaled &&
+    !nft.thumbnail
+  )
+    return { contract, token, field, uri: "", document: true };
 }

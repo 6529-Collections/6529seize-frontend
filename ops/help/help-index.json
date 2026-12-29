@@ -340,8 +340,8 @@
       "keywords": ["renderer", "metadata", "JSON", "on-chain"],
       "facts": [
         "For a Meme Card with a web3:// address, open The Art and select JSON Metadata. For a Gradient with a web3:// address, select View under Metadata.",
-        "The website, desktop and mobile apps show the indexed JSON. The address identifies the Ethereum source. The apps prefer indexed images and videos. The NFT viewer can also read Ethereum mainnet media through PublicNode without a connected wallet.",
-        "Select Load interactive artwork for self-contained Ethereum HTML. The sandbox blocks access to the parent page and storage. Artwork that needs external scripts may appear incomplete."
+        "The website, desktop and mobile apps show the indexed JSON. The address identifies the Ethereum source. The apps prefer indexed images and videos. The NFT viewer can also read Ethereum mainnet media through PublicNode or Blast API without a connected wallet.",
+        "Select Load interactive artwork for self-contained Ethereum HTML. The sandbox blocks access to the parent page and storage. Artwork that needs external scripts can appear incomplete."
       ],
       "canonical_path": "/the-memes",
       "link_label": "Browse The Memes",

@@ -11,14 +11,21 @@ export type ReadCall = (address: string, data: string) => Promise<string>;
 const abi = AbiCoder.defaultAbiCoder();
 const maxResponse = 17 * 1024 * 1024;
 
-// A fixed public endpoint. The artwork cannot choose a transport, prompt a
+// Fixed public endpoints. The artwork cannot choose a transport, prompt a
 // wallet, request CCIP callbacks or redirect the browser to another host.
 export function mainnetCalls(signal: AbortSignal): ReadCall {
   let remaining = 20;
   let budget = 24 * 1024 * 1024;
-  return async (address, data) => {
+  async function read(endpoint: string, address: string, data: string) {
     if (--remaining < 0 || data.length > 32768) throw Error("Call limit");
-    const response = await fetch("https://ethereum-rpc.publicnode.com", {
+    // Some tokenURI implementations exceed the explicit gas allowance.
+    // Only let the secondary provider use its own simulation limit for
+    // the standard single-argument read, never an arbitrary web3 call.
+    const providerLimit =
+      endpoint === "https://eth-mainnet.public.blastapi.io" &&
+      data.startsWith("0xc87b56dd") &&
+      data.length === 74;
+    const response = await fetch(endpoint, {
       method: "POST",
       signal,
       redirect: "error",
@@ -29,7 +36,14 @@ export function mainnetCalls(signal: AbortSignal): ReadCall {
         id: 1,
         jsonrpc: "2.0",
         method: "eth_call",
-        params: [{ to: getAddress(address), data, gas: "0x1c9c380" }, "latest"],
+        params: [
+          {
+            to: getAddress(address),
+            data,
+            gas: providerLimit ? undefined : "0x1c9c380",
+          },
+          "latest",
+        ],
       }),
     });
     if (!response.ok || !response.body) throw Error("RPC unavailable");
@@ -50,7 +64,7 @@ export function mainnetCalls(signal: AbortSignal): ReadCall {
     }
     const payload: unknown = JSON.parse(text + decoder.decode());
     if (
-      !payload ||
+      payload === null ||
       typeof payload !== "object" ||
       !("result" in payload) ||
       typeof payload.result !== "string" ||
@@ -58,6 +72,20 @@ export function mainnetCalls(signal: AbortSignal): ReadCall {
     )
       throw Error("Invalid call result");
     return payload.result;
+  }
+  return async (address, data) => {
+    try {
+      return await read("https://ethereum-rpc.publicnode.com", address, data);
+    } catch (error) {
+      if (
+        signal.aborted ||
+        remaining <= 0 ||
+        budget <= 0 ||
+        data.length > 32768
+      )
+        throw error;
+      return read("https://eth-mainnet.public.blastapi.io", address, data);
+    }
   };
 }
 
@@ -101,13 +129,10 @@ function argument(segment: string): [string, string | boolean] {
       segment
     );
   const value = typed?.[2] ?? segment;
-  const implicit = /^\d+$/.test(value)
-    ? "uint256"
-    : /^0x[0-9a-f]{40}$/i.test(value)
-      ? "address"
-      : /^0x/i.test(value)
-        ? "bytes"
-        : "string";
+  let implicit = "string";
+  if (/^\d+$/.test(value)) implicit = "uint256";
+  else if (/^0x[0-9a-f]{40}$/i.test(value)) implicit = "address";
+  else if (/^0x/i.test(value)) implicit = "bytes";
   const type = typed?.[1] ?? implicit;
   if (type === "bool") {
     if (value !== "true" && value !== "false") throw Error("Invalid bool");
@@ -117,13 +142,19 @@ function argument(segment: string): [string, string | boolean] {
 }
 
 export async function web3Bytes(uri: string, call: ReadCall) {
-  const match =
-    /^(?:web3|w3):\/\/(0x[0-9a-f]{40}|[a-z0-9.-]+\.eth)(?::1)?(\/[^#]*)?$/i.exec(
-      uri
-    );
-  if (!match?.[1] || uri.length > 4096) throw Error("Invalid mainnet URI");
-  const to = await target(match[1], call);
-  const path = match[2] ?? "/";
+  if (uri.length > 4096 || uri.includes("#")) throw Error("Invalid URI");
+  const locationText = uri.replace(/^(?:w3|web3):\/\//i, "");
+  const slash = locationText.indexOf("/");
+  const host = (
+    slash === -1 ? locationText : locationText.slice(0, slash)
+  ).replace(/:1$/, "");
+  if (
+    locationText === uri ||
+    !/^(0x[0-9a-f]{40}|[a-z0-9.-]+\.eth)$/i.test(host)
+  )
+    throw Error("Invalid mainnet URI");
+  const to = await target(host, call);
+  const path = slash === -1 ? "/" : locationText.slice(slash);
   const mode = await call(to, calldata("resolveMode", [], [])).catch(
     () => "0x"
   );
