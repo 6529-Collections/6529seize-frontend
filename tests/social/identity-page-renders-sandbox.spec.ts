@@ -904,7 +904,16 @@ for (const width of WIDTHS) {
           else await coverage.press("Enter");
           await expect(overviewTitle).toBeFocused();
           await expect(overviewTitle).toBeInViewport();
-          await expect(tooltip).toBeHidden();
+          await expect(tooltip).toHaveCount(0);
+          if (!width.mobile) {
+            // Move off the link before scrolling it back under the pointer.
+            await page.mouse.move(1, 1);
+            await coverage.scrollIntoViewIfNeeded();
+            await coverage.hover();
+            await expect(tooltip).toContainText("Manage");
+            await page.keyboard.press("Escape");
+            await expect(tooltip).toBeHidden();
+          }
           if (width.mobile) {
             const sheet = page.getByRole("dialog", {
               name: "Minting settings",
