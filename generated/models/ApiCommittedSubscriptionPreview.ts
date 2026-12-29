@@ -13,7 +13,6 @@
 
 import { ApiCommittedSubscriptionQuote } from '../models/ApiCommittedSubscriptionQuote';
 import { ApiCommittedSubscriptionReceipt } from '../models/ApiCommittedSubscriptionReceipt';
-import { HttpFile } from '../http/http';
 
 export class ApiCommittedSubscriptionPreview {
     'wallet': string;

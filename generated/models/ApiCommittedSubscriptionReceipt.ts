@@ -12,7 +12,6 @@
  */
 
 import { ApiCommittedSubscriptionQuote } from '../models/ApiCommittedSubscriptionQuote';
-import { HttpFile } from '../http/http';
 
 export class ApiCommittedSubscriptionReceipt {
     'id': string;
