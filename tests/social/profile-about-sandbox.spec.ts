@@ -3001,8 +3001,8 @@ async function installCollectedArtwork(page: Page) {
     token_id: index + 1,
     token_name: `Season 1 artwork ${index + 1}`,
     img: "/artwork-documentation/examples/an-alteration.png",
-    tdh: 1,
-    rank: index + 1,
+    tdh: index === 0 ? 10_623 : 1,
+    rank: index === 0 ? 219 : index + 1,
     seized_count: 1,
     szn: "1",
   }));
@@ -3247,18 +3247,31 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
       const cardOrder = await firstCard
         .getByRole("heading", { level: 3 })
         .evaluate((name) => {
-          const content = name.parentElement!.parentElement!;
-          return Array.from(content.children).map((child) => child.textContent);
+          const content = name.parentElement!;
+          return Array.from(content.children).map((child) =>
+            child.children.length
+              ? Array.from(child.children, (part) => part.textContent)
+              : child.textContent
+          );
         });
-      expect(cardOrder[0]).toBe("The Memes");
-      expect(cardOrder[1]).toContain("Season 1 artwork 1");
-      expect(cardOrder[2]).toBe("#1");
-      expect(cardOrder[3]).toContain("TDH");
+      expect(cardOrder).toEqual([
+        "Season 1 artwork 1",
+        ["The Memes#1", "1x"],
+        ["10,623 TDH", "Rank 219"],
+      ]);
+      await expect(firstCard.getByText("The Memes", { exact: true })).toHaveCSS(
+        "text-transform",
+        "none"
+      );
+      await expect(firstCard.getByRole("img").locator("..")).toHaveCSS(
+        "background-color",
+        "rgb(0, 0, 0)"
+      );
       await expect(firstCard.getByText("#1", { exact: true })).toHaveCSS(
         "font-variant-numeric",
         "normal"
       );
-      await expect(firstCard.getByText("Rank 1", { exact: true })).toHaveCSS(
+      await expect(firstCard.getByText("Rank 219", { exact: true })).toHaveCSS(
         "background-color",
         "rgba(0, 0, 0, 0)"
       );

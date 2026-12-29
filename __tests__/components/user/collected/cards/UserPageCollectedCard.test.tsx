@@ -26,6 +26,56 @@ const memeCard: CollectedCard = {
 };
 
 describe("UserPageCollectedCard", () => {
+  it("keeps the original title and puts the balance beside the collection and number", () => {
+    render(
+      <UserPageCollectedCard
+        card={{
+          ...memeCard,
+          token_name: "NATURE OF THE BEAST",
+          token_id: 593,
+          seized_count: 20,
+          tdh: 10_623,
+          rank: 219,
+        }}
+        contractType={ContractType.ERC1155}
+        showDataRow
+        copiesMax={20}
+        onToggle={jest.fn()}
+        onIncQty={jest.fn()}
+        onDecQty={jest.fn()}
+      />
+    );
+    const title = screen.getByRole("heading", { name: "NATURE OF THE BEAST" });
+    const collection = title.nextElementSibling;
+    expect(collection).toContainElement(screen.getByText("The Memes"));
+    expect(collection).toContainElement(screen.getByText("#593"));
+    expect(collection).toContainElement(screen.getByText("20x"));
+    const metrics = collection?.nextElementSibling;
+    expect(metrics).toHaveTextContent("10,623 TDH");
+    expect(metrics).toHaveTextContent("Rank 219");
+  });
+
+  it("keeps the artist card's media badge and original caption order", () => {
+    render(
+      <UserPageCollectedCard
+        variant="artist"
+        mediaBadge={<span>Video</span>}
+        card={memeCard}
+        contractType={ContractType.ERC1155}
+        showDataRow
+        copiesMax={1}
+        onToggle={jest.fn()}
+        onIncQty={jest.fn()}
+        onDecQty={jest.fn()}
+      />
+    );
+    const nameRow = screen.getByRole("heading").parentElement;
+    expect(nameRow?.previousElementSibling).toHaveTextContent("The Memes");
+    expect(nameRow).toContainElement(screen.getByText("Video"));
+    expect(nameRow).toContainElement(screen.getByText("1x"));
+    expect(nameRow?.nextElementSibling).toHaveTextContent("#1");
+  });
+
   it("shows data row and seized count for memes", () => {
     render(
       <UserPageCollectedCard
@@ -41,7 +91,7 @@ describe("UserPageCollectedCard", () => {
     expect(screen.getByText("#1")).toBeInTheDocument();
     expect(screen.getByText("TDH")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByText("Rank 3")).toBeInTheDocument();
+    expect(screen.getByText("Rank")).toHaveTextContent("Rank 3");
     expect(
       screen.getByText((content, element) => {
         const text = element?.textContent?.replaceAll(" ", "").trim() || "";
@@ -63,8 +113,7 @@ describe("UserPageCollectedCard", () => {
       />
     );
 
-    expect(screen.getByText("Rank -")).toBeInTheDocument();
-    expect(screen.queryByText("Rank 0")).not.toBeInTheDocument();
+    expect(screen.getByText("Rank")).toHaveTextContent(/^Rank -$/);
   });
 
   it("hides seized count for zero balance by default", () => {
@@ -128,8 +177,8 @@ describe("UserPageCollectedCard", () => {
         copiesMax={0}
       />
     );
-    expect(screen.getByText("N/A")).toBeInTheDocument();
-    expect(screen.getByText("Rank N/A")).toBeInTheDocument();
+    expect(screen.getAllByText("N/A")).toHaveLength(2);
+    expect(screen.getByText("Rank")).toHaveTextContent("Rank N/A");
   });
 
   it("translates unavailable card values and the rank containing them", async () => {
@@ -149,10 +198,10 @@ describe("UserPageCollectedCard", () => {
     );
     const rank = t(locale, "theMemes.detail.art.values.notAvailable");
     expect(rank).not.toBe("N/A");
-    expect(screen.getByText(rank)).toBeInTheDocument();
-    expect(
-      screen.getByText(t(locale, "transfer.card.rank", { rank }))
-    ).toBeInTheDocument();
+    expect(screen.getAllByText(rank)).toHaveLength(2);
+    expect(screen.getByRole("link")).toHaveTextContent(
+      t(locale, "transfer.card.rank", { rank })
+    );
   });
 
   it("calls onToggle when selection button is clicked in select mode", async () => {
