@@ -520,8 +520,20 @@ describe("RegistryExplorer", () => {
     expect(input).toHaveAttribute("aria-invalid", "true");
   });
 
-  it("opens AB5D from the independent list without adding it to 6529's deployments", async () => {
-    const registry: Address = "0xAB5Db80B65b25eC637B7641Dc4050FB0323F1E62";
+  it.each([
+    {
+      name: "AB5D",
+      title: /^AB5D · The first 500 Art Blocks projects/u,
+      registry: "0xAB5Db80B65b25eC637B7641Dc4050FB0323F1E62" as const,
+      url: "https://ab5d.xyz/about/who/",
+    },
+    {
+      name: "BD5D",
+      title: /^BD5D · BrainDrops archive/u,
+      registry: "0x924cc72E06A8C7F445E76e10ea2FB59A42012Cf6" as const,
+      url: "https://bd5d.xyz/about/who/",
+    },
+  ])("opens $name independently", async ({ name, title, registry, url }) => {
     jest
       .mocked(readRegistryView)
       .mockResolvedValueOnce({ status: "ok", view: view() })
@@ -533,14 +545,14 @@ describe("RegistryExplorer", () => {
     const independent = within(
       screen.getByRole("group", { name: "Independent registries" })
     );
-    expect(within(known).queryByText(/AB5D/u)).not.toBeInTheDocument();
+    expect(within(known).queryByText(title)).not.toBeInTheDocument();
     expect(independent.getByText(/does not imply endorsement/u)).toBeVisible();
-    const operator = independent.getByRole("link", { name: "Who runs AB5D?" });
-    expect(operator).toHaveAttribute("href", "https://ab5d.xyz/about/who/");
-    expect(operator).not.toHaveAttribute("target");
-    const entry = independent.getByRole("button", {
-      name: /^AB5D · The first 500 Art Blocks projects/u,
+    const operator = independent.getByRole("link", {
+      name: `Who runs ${name}?`,
     });
+    expect(operator).toHaveAttribute("href", url);
+    expect(operator).not.toHaveAttribute("target");
+    const entry = independent.getByRole("button", { name: title });
     expect(entry).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(entry);
     await waitFor(() =>
