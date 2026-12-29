@@ -43,8 +43,6 @@ export default function UserPageCollectedCard({
   readonly card: CollectedCard;
   readonly contractType: ContractType;
   readonly showDataRow: boolean;
-  readonly mediaBadge?: ReactNode;
-  readonly variant?: "collected" | "artist";
   readonly interactiveMode?: "link" | "select" | undefined;
   readonly selected?: boolean | undefined;
   readonly onToggle: () => void;
@@ -56,7 +54,10 @@ export default function UserPageCollectedCard({
   readonly showZeroSeizedCount?: boolean | undefined;
   readonly locale?: SupportedLocale | undefined;
   readonly returnTo?: string | null | undefined;
-}) {
+} & (
+  | { readonly variant: "artist"; readonly mediaBadge?: ReactNode }
+  | { readonly variant?: "collected"; readonly mediaBadge?: never }
+)) {
   const collectionMeta = COLLECTED_COLLECTIONS_META[card.collection];
   const tokenPath = `${collectionMeta.cardPath}/${card.token_id}`;
   const path = buildCollectedCardHref({

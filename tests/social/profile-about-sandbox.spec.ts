@@ -3244,21 +3244,22 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
         .locator("li")
         .first();
       await expect(firstCard).toBeVisible();
-      const cardOrder = await firstCard
-        .getByRole("heading", { level: 3 })
-        .evaluate((name) => {
-          const content = name.parentElement!;
-          return Array.from(content.children).map((child) =>
-            child.children.length
-              ? Array.from(child.children, (part) => part.textContent)
-              : child.textContent
-          );
-        });
-      expect(cardOrder).toEqual([
-        "Season 1 artwork 1",
-        ["The Memes#1", "1x"],
-        ["10,623 TDH", "Rank 219"],
-      ]);
+      const heading = firstCard.getByRole("heading", {
+        level: 3,
+        name: "Season 1 artwork 1",
+      });
+      await expect(heading).toBeVisible();
+      const rowTop = (text: string) =>
+        firstCard
+          .getByText(text, { exact: true })
+          .evaluate((element) => element.getBoundingClientRect().top);
+      const collectionTop = await rowTop("The Memes");
+      const tdhTop = await rowTop("10,623 TDH");
+      expect((await heading.boundingBox())!.y).toBeLessThan(collectionTop);
+      expect(await rowTop("#1")).toBeCloseTo(collectionTop, 0);
+      expect(await rowTop("1x")).toBeCloseTo(collectionTop, 0);
+      expect(tdhTop).toBeGreaterThan(collectionTop);
+      expect(await rowTop("Rank 219")).toBeCloseTo(tdhTop, 0);
       await expect(firstCard.getByText("The Memes", { exact: true })).toHaveCSS(
         "text-transform",
         "none"
