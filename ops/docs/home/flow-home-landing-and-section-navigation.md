@@ -4,17 +4,13 @@ Parent: [Home Index](README.md)
 
 ## Overview
 
-This flow covers how users land on `/` and move from each home section to the
-next route.
+This flow covers how users land on `/` and move from each home section to the next route.
 
 ## Location in the Site
 
 - Entry route: `/`
-- Authenticated section order on `/`: `Header` -> `Latest Drop` or `Next Drop`
-  -> mission block -> `Coming up` -> `Most active waves`
-- Logged-out section order on `/`: `Header` with newcomer actions ->
-  `Latest Drop` or `Next Drop` -> `How to start` -> mission block -> `Coming up` ->
-  Waves
+- Authenticated section order on `/`: `Header` -> `Latest Drop` or `Next Drop` -> mission block -> `Coming up` -> `Most active waves`
+- Logged-out section order on `/`: `Header` with newcomer actions -> `Latest Drop` or `Next Drop` -> `How to start` -> mission block -> `Coming up` -> Waves
 
 ### Route map by section
 
@@ -34,8 +30,7 @@ next route.
   - Title: `/the-memes/{id}`
   - Artist pills: `/{handle}` (one or more)
   - `Edition Details` -> distribution link: `/the-memes/{id}/distribution`
-  - `Edition Details` -> mapped Main Stage submission:
-    `/waves/{mainStageWaveId}?drop={dropId}`
+  - `Edition Details` -> mapped Main Stage submission: `/waves/{mainStageWaveId}?drop={dropId}`
   - `Mint` action: `/the-memes/mint` (when countdown shows the button)
 - `Next Drop` (top slot replacement):
   - Mapped Meme card pill: `/the-memes/{id}`
@@ -67,8 +62,7 @@ next route.
 4. Look for the featured drop at the top of the page.
    - `Latest Drop` when the current mint is active, or no next winner is ready.
    - `Next Drop` when the current mint has ended and a next winner exists.
-5. If logged out, use `How to start` for the four-step guide, then continue
-   to the mission block (informational only).
+5. If logged out, use `How to start` for the four-step guide, then continue to the mission block (informational only).
 6. Use `Coming up`:
    - Open ranked queue and leader cards.
    - Use `View all` to open the source wave.
@@ -78,43 +72,32 @@ next route.
 
 ## State and Visibility Rules
 
-- The initial page includes the selected drop when its data is available.
-  The slot stays hidden while an initial decision is pending or no eligible card
-  exists.
-- The newcomer actions and How to start stay hidden while wallet state is
-  initializing or connecting. They appear when that state settles without valid authentication.
-  Authenticated visitors keep the dashboard-first order.
+- The initial page includes the selected drop when its data is available. The slot stays hidden while an initial decision is pending or no eligible card exists.
+- New visitors see the welcome actions and `How to start` immediately. If the browser has a saved account, the page waits for the session check and shows these actions only if you need to sign in.
 - `Coming up` can show:
   - up to 3 leaderboard cards, or
   - `NEXT MINT` plus up to 2 leaderboard cards.
-- `Coming up` can stay hidden when `memes_wave_id` is unavailable or no cards
-  are ready.
+- `Coming up` can stay hidden when `memes_wave_id` is unavailable or no cards are ready.
 - Boosted Drops is no longer part of the homepage.
-- `Most active waves` shows skeleton cards while fetching, then hides on error
-  or empty data.
+- `Most active waves` shows skeleton cards while fetching, then hides on error or empty data.
 - Home uses mixed wave route styles:
   - Top `Next Drop` title uses query style (`/waves?wave=...&drop=...`).
   - Top `Next Drop` wave row uses path style (`/waves/{waveId}`).
   - Lower home sections also use path style (`/waves/{waveId}`).
-- On touch devices, interactive HTML cards in `Coming up` can show `Tap to
-  load` before media activation.
-- The health shortcut stays available on `/`, but placement changes by layout
-  (hero region on larger layouts, header actions on small/mobile layouts).
+- On touch devices, interactive HTML cards in `Coming up` can show `Tap to load` before media activation.
+- The health shortcut stays available on `/`, but placement changes by layout (hero region on larger layouts, header actions on small/mobile layouts).
 
 ## Failure and Recovery
 
 - If a section is missing, refresh `/` and wait for that section to refetch.
 - If a section link is unavailable, open `/waves` and continue from list views.
 - If latest-drop actions fail, open `/the-memes/mint`, `/the-memes/{id}`, or `/the-memes/{id}/distribution` directly.
-- If a direct-message route fails, open `/messages/{waveId}` and continue
-  from the thread.
+- If a direct-message route fails, open `/messages/{waveId}` and continue from the thread.
 
 ## Limitations / Notes
 
-- Home sections use independent data sources, so loading and visibility timing
-  is not synchronized.
-- Public home activity has no auth or wallet gate; only the newcomer actions
-  and steps wait for wallet-state resolution. Visible cards still depend on available data.
+- Home sections use independent data sources, so loading and visibility timing is not synchronized.
+- Public home activity has no auth or wallet gate; only the newcomer actions and steps wait for wallet-state resolution. Visible cards still depend on available data.
 
 ## Related Pages
 

@@ -2,6 +2,7 @@
 
 import type { ApiE2eeTrustAndSafetyReport } from "@/generated/models/ApiE2eeTrustAndSafetyReport";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/moderation-checks";
 import { t } from "@/i18n/messages";
 import {
   type E2eeReportsCursor,

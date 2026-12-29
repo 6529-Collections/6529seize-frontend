@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import FilePreview from "./FilePreview";
 import type { UploadingFile } from "./CreateDropContent";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 enum FileSource {

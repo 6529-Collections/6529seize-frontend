@@ -4,6 +4,7 @@ import { useState } from "react";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { E2eeDeviceInfo, E2eeEngine } from "@/lib/e2ee/types";
 import { E2eeDeviceList } from "../devices/E2eeDeviceList";

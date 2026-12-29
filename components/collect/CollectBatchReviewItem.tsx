@@ -6,6 +6,7 @@ import { isCollectEdition } from "./collect-families";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDecimalString } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { useId } from "react";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";

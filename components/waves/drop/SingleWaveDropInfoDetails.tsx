@@ -1,6 +1,7 @@
 import React from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import DropVoteDistribution from "./DropVoteDistribution";

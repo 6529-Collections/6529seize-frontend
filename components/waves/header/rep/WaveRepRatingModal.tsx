@@ -14,6 +14,8 @@ import type { ApiChangeWaveRepRating } from "@/generated/models/ApiChangeWaveRep
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { getStringAsNumberOrZero } from "@/helpers/Helpers";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 import {
   chainWriteDetails,

@@ -4,7 +4,7 @@ import { useBookmarkStatus } from "@/hooks/drops/useDropBookmarks";
 
 import { EllipsisVerticalIcon } from "@heroicons/react/24/outline";
 import { memo, useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import { useClickAway } from "react-use";
 import { getConnectionProfileIndicator } from "@/components/auth/connection-state-indicator";
 import CircleLoader, {

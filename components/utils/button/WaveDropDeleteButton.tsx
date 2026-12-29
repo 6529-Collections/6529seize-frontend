@@ -9,6 +9,7 @@ import { useChainEntryWriters } from "@/components/chain-waves/useChainEntryWrit
 import { useWavesMoveWriteCheck } from "@/components/waves-move/WavesMoveScope";
 import { isEntryDrop } from "@/helpers/waves/entry-drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import Button from "./Button";
 

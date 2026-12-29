@@ -13,6 +13,7 @@ import { useEncryptedNotificationPreview } from "@/hooks/e2ee/useEncryptedNotifi
 import NotificationMarkdownPreview from "@/components/notifications/NotificationMarkdownPreview";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import type { INotificationEncryptedMessage } from "@/types/feed.types";
 import NotificationTimestamp from "./subcomponents/NotificationTimestamp";

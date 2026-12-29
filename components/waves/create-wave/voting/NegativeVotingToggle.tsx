@@ -1,5 +1,6 @@
 import { CREATE_WAVE_FORM_STYLES } from "../utils/createWaveFormStyles";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t, type MessageKey } from "@/i18n/messages";
 
 interface NegativeVotingToggleProps {

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-thread";
 import CircleLoader, {
   CircleLoaderSize,
 } from "@/components/distribution-plan-tool/common/CircleLoader";

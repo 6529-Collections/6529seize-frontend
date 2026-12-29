@@ -17,6 +17,7 @@ import type { IdentityPickerPlacement } from "../dropComposer.types";
 import { normalizeIdentityValue } from "./content-helpers";
 import type { ConnectedProfile, ScopedValueState } from "./types";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-composition";
 import "@/i18n/namespaces/wave-interactions";

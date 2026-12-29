@@ -11,6 +11,7 @@ import type { ChangeEvent, FC, ReactNode, RefObject } from "react";
 import { memo, useCallback, useRef } from "react";
 import SeizeVideoPlayer from "@/components/drops/view/item/content/media/SeizeVideoPlayer";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/memes-submission";
 import { t } from "@/i18n/messages";
 import { TraitWrapper } from "../../traits/TraitWrapper";
 import {

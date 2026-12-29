@@ -6,6 +6,8 @@ import useKeyboardFocusScroll from "@/components/waves/create-wave/hooks/useKeyb
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
+import "@/i18n/namespaces/memes-submission";
 import { t } from "@/i18n/messages";
 import { getAuthStateFingerprint } from "@/services/auth/auth-token-fingerprint";
 import { getAuthJwt, getWalletAddress } from "@/services/auth/auth.utils";

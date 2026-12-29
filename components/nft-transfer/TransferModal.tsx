@@ -6,6 +6,7 @@ import { useTransfer } from "./TransferState";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import "@/i18n/namespaces/art-browse";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/transfer";
 import { t as translate } from "@/i18n/messages";
 import { ContractType } from "@/types/enums";
 import { faExclamationTriangle } from "@fortawesome/free-solid-svg-icons";

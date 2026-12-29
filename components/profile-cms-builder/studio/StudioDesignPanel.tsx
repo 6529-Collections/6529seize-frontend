@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/profile-cms-studio";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { CmsPackageV1 } from "@/lib/profile-cms/protocol/v1";
 import type { CmsDocumentOperation } from "@/lib/profile-cms/studio/document";

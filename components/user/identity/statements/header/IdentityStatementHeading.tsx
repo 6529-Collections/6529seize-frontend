@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { createPossessionStr } from "@/helpers/Helpers";
 import type { MessageLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/user-collected-stats";
 import { getMessageLocale, t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/profile-identity-statements";
 

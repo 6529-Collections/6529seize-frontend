@@ -23,7 +23,7 @@
   "user.profile.identity.statements.add.caveatNoVerification": "6529 does not connect to social media accounts or verify posts.",
   "user.profile.identity.statements.add.caveatCommunityRates": "The community will rate the accuracy of statements.",
   "user.profile.identity.statements.signedOnNetwork": "Signed on the 6529 Network",
-  "user.profile.identity.statements.savedOnSite": "Earlier statements from 6529.io",
+  "user.profile.identity.statements.savedOnSite": "Earlier profile statements",
   "user.profile.identity.statements.matches.all": "All {count} statements also appear above.",
   "user.profile.identity.statements.matches.one": "{count} statement also appears above.",
   "user.profile.identity.statements.matches.other": "{count} statements also appear above.",

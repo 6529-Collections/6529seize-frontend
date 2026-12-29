@@ -3,6 +3,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatRelativeTime } from "@/i18n/format";
 import type { MessageLocale } from "@/i18n/locales";
 import { waveCountLabel } from "@/components/waves/utils/waveCountLabel";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
 import { useMemo } from "react";

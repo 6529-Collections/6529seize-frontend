@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/user-collected-stats";
 import IconButton from "@/components/utils/button/IconButton";
 import { formatNumberWithCommasOrDash } from "@/helpers/Helpers";
 import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";

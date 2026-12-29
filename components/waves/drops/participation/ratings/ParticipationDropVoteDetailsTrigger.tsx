@@ -10,6 +10,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
 import useIsTouchDevice from "@/hooks/useIsTouchDevice";
 import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t, tRich } from "@/i18n/messages";
 import {
   type MouseEvent as ReactMouseEvent,

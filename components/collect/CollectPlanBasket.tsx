@@ -7,6 +7,7 @@ import type { ApiCollectPlan } from "@/generated/models/ApiCollectPlan";
 import type { ApiCollectPlanLeg } from "@/generated/models/ApiCollectPlanLeg";
 import { ApiCollectTdhRequestHorizonDaysEnum } from "@/generated/models/ApiCollectTdhRequest";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { formatDecimalString, formatNumber } from "@/i18n/format";
 import { isAddress, zeroAddress } from "viem";

@@ -1,4 +1,5 @@
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/competitions";
 import { t, type MessageKey } from "@/i18n/messages";
 
 const CONFIG_LABELS: Readonly<Record<string, MessageKey>> = {

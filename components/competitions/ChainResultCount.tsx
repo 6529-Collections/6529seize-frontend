@@ -8,6 +8,7 @@ import { useCompetition } from "@/contexts/CompetitionContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import {
   entriesLeft,

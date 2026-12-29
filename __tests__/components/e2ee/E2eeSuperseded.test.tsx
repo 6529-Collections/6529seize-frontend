@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { E2eeConversationView } from "@/components/e2ee/conversation/E2eeConversationView";
 import { E2eeConversationList } from "@/components/e2ee/list/E2eeConversationList";
 import type { E2eeConversation, E2eeMessage } from "@/lib/e2ee/types";
-import { E2EE_MESSAGES } from "@/i18n/messages/e2ee";
+import { EN_US_MESSAGES as E2EE_MESSAGES } from "@/i18n/messages/en-US.complete";
 import {
   ALICE_ID,
   BOB_ID,

@@ -15,7 +15,7 @@ import { ApiWavesV2ListType } from "@/generated/models/ApiWavesV2ListType";
 import { fetchWavesV2Page } from "@/services/api/waves-v2-api";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import type { SidebarWave } from "@/types/waves.types";
 import { useRef, type ReactNode } from "react";
 import { DISCOVER_GRID_CLASSES } from "./discoverGridClasses";

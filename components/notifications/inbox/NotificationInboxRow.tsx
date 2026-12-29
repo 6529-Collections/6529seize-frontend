@@ -8,6 +8,7 @@ import ArtworkNotificationThumbnail from "@/components/notifications/ArtworkNoti
 import LocalDateTime from "@/components/utils/time/LocalDateTime";
 import { ApiNotificationCause } from "@/generated/models/ApiNotificationCause";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import {
   isGroupedReactionsItem,

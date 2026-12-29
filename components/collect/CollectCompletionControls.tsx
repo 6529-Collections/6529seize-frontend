@@ -1,5 +1,6 @@
 import CommonTabs from "@/components/utils/select/tabs/CommonTabs";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import type { CollectCollection, CollectIntent } from "./collect.types";
 export interface CollectCompletionSelection {

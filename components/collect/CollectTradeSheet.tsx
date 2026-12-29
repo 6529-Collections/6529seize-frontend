@@ -10,6 +10,7 @@ import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";

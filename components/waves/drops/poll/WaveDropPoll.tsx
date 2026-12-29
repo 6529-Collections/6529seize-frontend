@@ -24,6 +24,7 @@ import {
 import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWriters";
 import { refreshLinkedPoll } from "@/lib/chain-waves/optimistic";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-stream-controls";
 import {

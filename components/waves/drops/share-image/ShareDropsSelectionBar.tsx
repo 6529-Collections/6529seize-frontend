@@ -3,6 +3,7 @@
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useEffect, useId } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/share-drops-image";
 import { t } from "@/i18n/messages";
 import { MAX_SHARE_IMAGE_POSTS } from "@/lib/share-drops-image/shareDropsImageFormat";
 

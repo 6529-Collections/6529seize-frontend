@@ -14,6 +14,7 @@ import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import EmmaListSearch from "@/components/utils/input/emma/EmmaListSearch";
 import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import { parseGroupWalletCsv } from "@/helpers/groups/group-wallet-csv";
 import { distributionPlanApiFetch } from "@/services/distribution-plan-api";

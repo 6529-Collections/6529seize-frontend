@@ -26,10 +26,8 @@ jest.mock("@/components/auth/SeizeConnectContext", () => ({
   },
 }));
 
-// Mock react-use breakpoint
-jest.mock("react-use", () => ({
-  createBreakpoint: () => () => "LG",
-}));
+// Desktop width
+jest.mock("@/hooks/useMinWidth", () => ({ useMinWidth: () => true }));
 
 let mockMarkdown = "";
 const mockExportDropMarkdown = jest.fn(() => mockMarkdown);

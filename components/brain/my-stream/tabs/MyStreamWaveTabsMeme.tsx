@@ -7,10 +7,11 @@ import { HeaderDropActionButton } from "@/components/header/PhoneWaveHeaderActio
 import WaveSubmissionHelpDialog from "@/components/waves/header/WaveSubmissionHelpDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { getMemesSubmissionHelp } from "./memesSubmissionHelp";
 import { useWave, SubmissionStatus } from "@/hooks/useWave";
-import { createBreakpoint } from "react-use";
+import { useMinWidth } from "@/hooks/useMinWidth";
 import { useContentTab } from "@/components/brain/ContentTabContext";
 import MemesArtSubmissionModal from "@/components/waves/memes/LazyMemesArtSubmissionModal";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -23,8 +24,6 @@ import MyStreamWaveTabsHeader, {
 } from "./MyStreamWaveTabsHeader";
 import MyStreamWaveTabsMemeSubmit from "./MyStreamWaveTabsMemeSubmit";
 import { getMemesHeaderDropActionState } from "../waveDropAction.helpers";
-
-const useBreakpoint = createBreakpoint({ LG: 1024, MD: 768, S: 0 });
 
 interface MyStreamWaveTabsMemeProps {
   readonly wave: ApiWave;
@@ -57,10 +56,9 @@ const MyStreamWaveTabsMeme: React.FC<MyStreamWaveTabsMemeProps> = ({
   const hasSubmissionHelp =
     participation.status === SubmissionStatus.ACTIVE &&
     participation.isEligible === false;
-  const breakpoint = useBreakpoint();
-  const isCompact = breakpoint === "S";
-  const showExternalCreateCurationAction = breakpoint === "LG";
-  const showBackButton = breakpoint !== "LG";
+  const isCompact = !useMinWidth(768);
+  const showExternalCreateCurationAction = useMinWidth(1024);
+  const showBackButton = !showExternalCreateCurationAction;
   const headerActionsTooltipId = `my-stream-wave-meme-header-actions-${wave.id}`;
 
   const handleMemesSubmit = () => {

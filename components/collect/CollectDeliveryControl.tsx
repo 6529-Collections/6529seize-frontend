@@ -5,6 +5,7 @@ import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrappe
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { useId, useRef, useState } from "react";
 import { getAddress, isAddress } from "viem";

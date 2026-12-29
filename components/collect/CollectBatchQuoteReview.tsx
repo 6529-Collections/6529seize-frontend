@@ -11,6 +11,7 @@ import {
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDecimalString } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { zeroAddress } from "viem";

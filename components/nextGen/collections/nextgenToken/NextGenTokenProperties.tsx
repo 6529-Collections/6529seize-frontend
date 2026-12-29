@@ -3,6 +3,7 @@
 import { formatInteger, formatNumber } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-cms-studio";
 import { t as translateMessage } from "@/i18n/messages";
 import "@/i18n/namespaces/nextgen-gallery";
 import type {

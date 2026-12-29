@@ -4,6 +4,7 @@ import type { ApiModerationCheckDetail } from "@/generated/models/ApiModerationC
 import { ApiModerationCheckSubjectTypeEnum } from "@/generated/models/ApiModerationCheck";
 import type { ApiModerationReviewCase } from "@/generated/models/ApiModerationReviewCase";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/moderation-checks";
 import { t } from "@/i18n/messages";
 import { CaseSummary, useModerationReviewCases } from "./ModerationReviewCases";
 import CheckDetail from "./CheckDetail";

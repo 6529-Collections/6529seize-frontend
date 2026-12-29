@@ -6,6 +6,7 @@ import Image from "next/image";
 import type { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileTooltipWrapper";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";

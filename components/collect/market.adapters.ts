@@ -1,5 +1,6 @@
 import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { formatDate } from "@/i18n/format";
 import { formatCollectReviewWei } from "./collect-review-amounts";

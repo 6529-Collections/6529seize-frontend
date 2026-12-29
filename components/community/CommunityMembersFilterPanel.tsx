@@ -18,6 +18,7 @@ import {
 } from "@/components/waves/create-wave/groups/useCreateWaveGroupInlinePanel";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useNativeKeyboard } from "@/hooks/useNativeKeyboard";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import type { GroupMembersPreviewTarget } from "@/services/api/group-members-api";
 

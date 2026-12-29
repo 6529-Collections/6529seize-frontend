@@ -1,4 +1,5 @@
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/e2ee";
 import type { MessageKey } from "@/i18n/messages";
 import type { E2eeConversation } from "@/lib/e2ee/types";
 import { getE2eeActionErrorKey, getE2eeErrorCode } from "../e2eeErrors";

@@ -1,5 +1,6 @@
 "use client";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 import { Capacitor } from "@capacitor/core";
 import { closeDropInCurrentUrl } from "@/helpers/waves/close-drop.helpers";

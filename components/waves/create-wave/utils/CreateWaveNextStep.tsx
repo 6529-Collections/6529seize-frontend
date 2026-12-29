@@ -3,6 +3,8 @@
 import { CreateWaveStep } from "@/types/waves.types";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-creation";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 
 export default function CreateWaveNextStep({

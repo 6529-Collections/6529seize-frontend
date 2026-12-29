@@ -6,6 +6,7 @@ import { SingleWaveDropVote } from "../waves/drop/SingleWaveDropVote";
 import { SingleWaveDropVoteSubmissionMode } from "../waves/drop/SingleWaveDropVote.types";
 import MobileWrapperDialog from "../mobile-wrapper-dialog/MobileWrapperDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import useCapacitor from "@/hooks/useCapacitor";
 import { useLayoutViewportLock } from "@/components/brain/my-stream/layout/LayoutContext";

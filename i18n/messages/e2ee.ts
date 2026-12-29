@@ -56,8 +56,6 @@ export const E2EE_MESSAGES = {
     "Your sign-in is no longer valid. Sign in again to continue setting up encrypted messages. Your chats stay on this device.",
   "e2ee.gate.session.action": "Sign in again",
   "e2ee.gate.session.failed": "Sign-in did not finish. Please try again.",
-  "e2ee.action.cancel": "Cancel",
-  "e2ee.action.close": "Close",
   "e2ee.action.dismiss": "Dismiss",
   "e2ee.loading": "Loading encrypted messages…",
   "e2ee.you": "You",
@@ -90,24 +88,6 @@ export const E2EE_MESSAGES = {
   "e2ee.gate.elsewhere.body":
     "They run in one tab at a time so your chats stay in sync. Use them here and the other tab will pause.",
   "e2ee.gate.elsewhere.action": "Use here",
-  "e2ee.desktopNotice.title": "6529",
-  "e2ee.desktopNotice.body": "New encrypted message",
-  "e2ee.signOut.title": "Sign out",
-  "e2ee.signOut.titleAll": "Sign out of all profiles",
-  "e2ee.signOut.body":
-    "Your encrypted chats and this browser’s encryption keys stay saved here, ready for your next sign-in, unless you remove them.",
-  "e2ee.signOut.remove.label": "Remove encrypted messages from this browser",
-  "e2ee.signOut.remove.help":
-    "Deletes the encrypted chats, attachment keys, unsent messages and encryption keys saved here for this profile. You stay a member of your chats, but this browser must be set up again for encrypted messages and then counts as a new device. Your history is lost unless backup is on.",
-  "e2ee.signOut.remove.helpBackedUp":
-    "Deletes the encrypted chats, attachment keys, unsent messages and encryption keys saved here for this profile. You stay a member of your chats, but this browser must be set up again for encrypted messages and then counts as a new device. Your encrypted backup is up to date, so you can then restore this history with your recovery code.",
-  "e2ee.signOut.remove.helpAll":
-    "Recommended on a shared computer. Deletes the encrypted chats, attachment keys, unsent messages and encryption keys saved here for every profile. You stay a member of your chats, but this browser must be set up again for encrypted messages and then counts as a new device for each profile. Your history is lost unless backup is on.",
-  "e2ee.signOut.confirm": "Sign out",
-  "e2ee.signOut.backupFailed":
-    "Couldn’t update your encrypted backup, so your encrypted messages were kept in this browser. To remove them anyway, select the option again and sign out. Your newest messages may then be lost.",
-  "e2ee.signOut.removeFailed":
-    "Couldn’t remove encrypted messages from this browser. Close any other 6529 tabs and try again. You’re still signed in.",
   "e2ee.enroll.identity": "You’ll sign as {name} with {wallet}.",
   "e2ee.enroll.identityUnknown":
     "You’ll sign with the wallet connected to this profile.",
@@ -168,7 +148,6 @@ export const E2EE_MESSAGES = {
   "e2ee.enroll.removeLocalConfirm": "Remove",
   "e2ee.enroll.removeLocalFailed":
     "Couldn’t remove encrypted messages from this browser. Try again.",
-  "e2ee.upgrade.title": "Upgrade encrypted messages",
   "e2ee.upgrade.intro":
     "Encrypted messages are moving to stronger encryption. Confirm once in your wallet to continue; your messages stay on this device.",
   "e2ee.upgrade.kept.one":
@@ -177,8 +156,6 @@ export const E2EE_MESSAGES = {
     "Your {count} existing conversations stay readable. Open one to continue it with the new encryption.",
   "e2ee.upgrade.sign": "Sign to upgrade Encrypted DMs",
   "e2ee.upgrade.failed": "Couldn’t upgrade encrypted messages. Try again.",
-
-  "e2ee.deviceLimit.title": "Too many devices",
   "e2ee.deviceLimit.body":
     "Your profile already has the maximum of {max} devices for encrypted messages. On a device you already use, open Preferences → Devices & security and revoke one you no longer need, then turn on this device.",
   "e2ee.deviceLimit.listTitle": "Devices on your profile",
@@ -319,13 +296,6 @@ export const E2EE_MESSAGES = {
   "e2ee.new.nameHint": "Only people in the group can see the name.",
   "e2ee.new.eligibility.checking": "Checking…",
   "e2ee.new.eligibility.OK": "Can receive encrypted messages",
-  "e2ee.new.eligibility.POLICY": "Doesn’t accept messages from you",
-  "e2ee.new.eligibility.POLICY.peopleIFollowOnly":
-    "Only accepts messages from people they follow",
-  "e2ee.new.eligibility.POLICY.groupMembersOnly":
-    "Only accepts messages from members of a group they chose",
-  "e2ee.new.eligibility.BLOCKED": "You blocked them. Unblock to message.",
-  "e2ee.new.eligibility.NO_DEVICES": "Hasn’t turned on encrypted messages yet",
   "e2ee.new.eligibility.error": "Couldn’t check. Try again.",
   "e2ee.new.notEligibleSummary":
     "Remove the people who can’t receive encrypted messages to continue.",
@@ -425,8 +395,6 @@ export const E2EE_MESSAGES = {
 
   "e2ee.superseded.body":
     "This conversation moved to stronger encryption. Its messages stay readable here, but you can’t send new ones.",
-  "e2ee.superseded.announce":
-    "This conversation moved to stronger encryption and is now read-only.",
   "e2ee.superseded.continueDm": "Continue the conversation",
   "e2ee.superseded.restartGroup": "Start again with the same members",
   "e2ee.superseded.openSuccessor": "Open the new conversation",
@@ -565,7 +533,6 @@ export const E2EE_MESSAGES = {
   "e2ee.composer.tooLong": "Messages can be up to {max} characters.",
   "e2ee.composer.blocked":
     "Sending is paused until the group change goes through.",
-  "e2ee.composer.unavailable": "You can’t send messages in this chat.",
   "e2ee.poll.create": "Create poll",
   "e2ee.poll.post": "Post poll",
   "e2ee.poll.question": "Question",
@@ -689,9 +656,6 @@ export const E2EE_MESSAGES = {
   "e2ee.block.done": "{name} is blocked.",
   "e2ee.block.failed": "Couldn’t block. Try again.",
 
-  "e2ee.composer.attachmentsUnavailable":
-    "Attachments aren’t available in encrypted chats yet.",
-
   "e2ee.plaintext.label": "Not end-to-end encrypted",
   "e2ee.plaintext.start": "Start an encrypted chat with the same people",
   "e2ee.plaintext.startShort": "Start encrypted chat",
@@ -782,14 +746,6 @@ export const E2EE_MESSAGES = {
   "e2ee.legacy.file.edited": "edited",
   "e2ee.legacy.file.media": "Files",
   "e2ee.legacy.file.unknownAuthor": "Unknown",
-  "e2ee.backupLine.label": "Encrypted backup: {status}",
-  "e2ee.backupLine.elsewhere": "not restored here",
-  "e2ee.backupLine.notApplicable": "N/A",
-  "e2ee.deviceStatus.proofLine": "Signed Posts: {status}",
-  "e2ee.deviceStatus.encryptionLine": "Encrypted DMs: {status}",
-  "e2ee.deviceStatus.enableBoth": "Turn on signed posts and encrypted DMs",
-  "e2ee.deviceStatus.enableProof": "Turn on signed posts",
-  "e2ee.deviceStatus.enableEncryption": "Turn on encrypted DMs",
   "e2ee.devices.permission": "Encrypted DMs",
   "e2ee.devices.combinedPermissions":
     "Signed Posts and Encrypted DMs (shared grant)",
@@ -799,15 +755,4 @@ export const E2EE_MESSAGES = {
     "Revoke access to encrypted DMs for {label}?",
   "e2ee.devices.revokeHistory":
     "That device stops receiving encrypted messages. It deletes its saved chat history once it confirms the revocation came from a device of yours it trusts; otherwise the history stays on it until it’s removed there. An encrypted backup can restore the history it contains.",
-  "e2ee.deviceStatus.summary":
-    "This device: signed posts {proof}; encrypted DMs {encryption}.",
-  "e2ee.deviceStatus.expiring": " · expires {time}",
-  "e2ee.deviceStatus.expired": "expired",
-  "e2ee.deviceStatus.on": "on",
-  "e2ee.deviceStatus.off": "off",
-  "e2ee.deviceStatus.checking": "checking",
-  "e2ee.deviceStatus.unknown": "could not verify",
-  "e2ee.deviceStatus.unavailable": "unavailable",
-  "e2ee.deviceStatus.elsewhere": "open in another tab",
-  "e2ee.deviceStatus.attention": "needs attention",
 } as const;

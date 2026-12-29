@@ -4,6 +4,7 @@ import OpenseaIcon from "@/components/user/utils/icons/OpenseaIcon";
 import CopyIcon from "@/components/utils/icons/CopyIcon";
 import { useDropClipboardCopyFeedback } from "@/hooks/drops/useDropClipboardCopyFeedback";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import {
   ArrowUpRightIcon,

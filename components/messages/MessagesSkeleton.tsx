@@ -6,6 +6,7 @@ import { E2eePhoneHeader } from "@/components/e2ee/ui/E2eePhoneHeader";
 import { returnToMessagesInbox } from "@/helpers/messages-chat-history";
 import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 
 const previews = [54, 72, 39, 61, 43, 68, 51, 35, 57, 70, 46, 63] as const;

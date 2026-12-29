@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import { getE2eeActionErrorKey } from "../e2eeErrors";
 import { E2eeDialog } from "./E2eeDialog";

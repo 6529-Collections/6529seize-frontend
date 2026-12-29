@@ -13,6 +13,7 @@ import { useE2ee } from "@/hooks/e2ee/useE2ee";
 import { useLegacyDmClosed } from "../legacy/useLegacyDmClosed";
 import { usePhoneMessagesLayout } from "@/hooks/usePhoneMessagesLayout";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import type { E2eeConversation } from "@/lib/e2ee/types";
 

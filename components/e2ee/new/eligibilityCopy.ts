@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/e2ee";
 import type { MessageKey } from "@/i18n/messages";
 import type { E2eeEligibilityReason } from "@/lib/e2ee/types";
 import type { E2eeEligibilityState } from "./useE2eeEligibility";

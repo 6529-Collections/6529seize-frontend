@@ -2,6 +2,7 @@
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getDropContentPreview } from "@/helpers/waves/dropContentPreview";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type { MouseEvent, ReactNode } from "react";
 import { useId, useLayoutEffect, useMemo, useRef } from "react";

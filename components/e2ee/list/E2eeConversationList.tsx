@@ -24,6 +24,7 @@ import useCapacitor from "@/hooks/useCapacitor";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/e2ee";
 import { t, tRich, type MessageKey } from "@/i18n/messages";
 import type { DisplayTimeZone } from "@/lib/display-time-zone/displayTimeZone";
 import { comparePinPositions } from "@/lib/e2ee/conversation-pins";

@@ -38,6 +38,7 @@ import { isChainId } from "@/lib/chain-waves/ids";
 import { useWaveCreationOnChain } from "@/hooks/useWavesMovePhase";
 import { useProfileWaveMutation } from "@/hooks/useProfileWaveMutation";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/profile-curation";
 import { t } from "@/i18n/messages";
 import { commonApiDelete } from "@/services/api/common-api";
 import clsx from "clsx";
