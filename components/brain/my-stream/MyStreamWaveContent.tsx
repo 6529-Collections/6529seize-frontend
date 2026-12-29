@@ -1,8 +1,17 @@
 "use client";
-import dynamic from "next/dynamic";
+import {
+  CompetitionHub,
+  MyStreamWaveFAQ,
+  MyStreamWaveLeaderboard,
+  MyStreamWaveMyVotes,
+  MyStreamWaveOutcome,
+  MyStreamWavePolls,
+  MyStreamWaveSales,
+  MyStreamWaveSubmissions,
+  WaveWinners,
+} from "./MyStreamWavePanels";
 import { useWaveRegistration } from "./useWaveRegistration";
 import { usePublicProfileModerationStatus } from "@/hooks/content-moderation/usePublicProfileModerationStatus";
-import "@/i18n/namespaces/wave-thread";
 import { isChainId } from "@/helpers/chain-id.helpers";
 import CompletedWaveNotice from "@/components/chain-waves/CompletedWaveNotice";
 import { useCompetitionSubmissionWave } from "@/hooks/competitions/useCompetitionSubmissionWave";
@@ -36,7 +45,6 @@ import { useDrop } from "@/hooks/useDrop";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { t } from "@/i18n/messages";
-import { WaveLeaderboardLoading } from "@/components/waves/leaderboard/drops/WaveLeaderboardLoading";
 import MyStreamWaveDesktopTabs from "./MyStreamWaveDesktopTabs";
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
 import MemesArtSubmissionModal from "@/components/waves/memes/LazyMemesArtSubmissionModal";
@@ -93,52 +101,6 @@ export interface MyStreamWaveProps {
   readonly competitionContent?: React.ReactNode;
   readonly competitionOnly?: boolean;
 }
-
-function WaveTabLoading() {
-  const locale = useBrowserLocale();
-  return (
-    <div role="status" className="tw-p-4 tw-text-center tw-text-iron-400">
-      {t(locale, "waves.loadingStatus")}
-    </div>
-  );
-}
-
-const MyStreamWaveFAQ = dynamic(() => import("./MyStreamWaveFAQ"), {
-  loading: WaveTabLoading,
-});
-const MyStreamWavePolls = dynamic(() => import("./MyStreamWavePolls"), {
-  loading: WaveTabLoading,
-});
-const MyStreamWaveSales = dynamic(() => import("./MyStreamWaveSales"), {
-  loading: WaveTabLoading,
-});
-const MyStreamWaveSubmissions = dynamic(
-  () => import("./MyStreamWaveSubmissions"),
-  { loading: WaveTabLoading }
-);
-const MyStreamWaveOutcome = dynamic(() => import("./MyStreamWaveOutcome"), {
-  loading: WaveTabLoading,
-});
-const MyStreamWaveMyVotes = dynamic(
-  () => import("./votes/MyStreamWaveMyVotes"),
-  { loading: WaveTabLoading }
-);
-const WaveWinners = dynamic(
-  () =>
-    import("@/components/waves/winners/WaveWinners").then(
-      (mod) => mod.WaveWinners
-    ),
-  { loading: WaveTabLoading }
-);
-
-const CompetitionHub = dynamic(
-  () => import("@/components/competitions/CompetitionHub")
-);
-
-const MyStreamWaveLeaderboard = dynamic(
-  () => import("./MyStreamWaveLeaderboard"),
-  { loading: () => <WaveLeaderboardLoading /> }
-);
 
 /** Give tabs and their panels the same stable accessibility identifier. */
 const getContentTabPanelId = (tab: MyStreamWaveTab): string =>
