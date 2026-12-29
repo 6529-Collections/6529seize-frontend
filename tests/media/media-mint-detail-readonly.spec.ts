@@ -1366,11 +1366,11 @@ test.describe("Media, mint, and detail read-only coverage @surface @medium @larg
       );
       const archived = await contractUri.isVisible();
       if (archived) {
-        const panel = contractUri.locator("..").locator("details");
-        await panel.getByText("JSON Metadata", { exact: true }).click();
-        await expect(panel.locator("pre")).toContainText("onchain:image/jpeg");
+        const summary = page.getByText("JSON Metadata", { exact: true });
+        await summary.click();
+        await expect(page.getByText(/onchain:image\/jpeg/)).toBeVisible();
         await expectNoHorizontalOverflow(page);
-        await panel.getByText("JSON Metadata", { exact: true }).click();
+        await summary.click();
       }
       const source = archived ? "Metadata" : "Arweave links";
       for (const name of [source, "Properties", "TDH breakdown"]) {
