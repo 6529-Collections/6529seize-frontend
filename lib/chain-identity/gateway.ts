@@ -80,7 +80,7 @@ export interface ChainHandleClaim {
   readonly minTdh: string | null;
   readonly nextClaimAt: number | null;
   readonly shortNamesOpen: boolean;
-  readonly reason: "short" | "wait" | "tdh" | "tdh_unchecked" | null;
+  readonly reason: "short" | "wait" | "tdh" | "tdh_unchecked" | "level" | null;
 }
 
 interface ChainHandle {

@@ -104,7 +104,7 @@ export const TIMELINE_ITEM_SPECS: readonly TimelineItemSpec[] = [
   {
     id: "profile",
     titleKey: "join6529.joining.profile.title",
-    bodyKey: "join6529.joining.profile.body",
+    bodyKey: "join6529.joining.profile.identity",
     actionLabelKey: "join6529.action.createProfile",
     href: ({ profileHref }) => profileHref,
   },
