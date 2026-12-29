@@ -40,7 +40,7 @@ it("explains handle eligibility before profile setup", () => {
     />
   );
   expect(container.querySelector("#join-step-profile")).toHaveTextContent(
-    "1,000 TDH from wallets that have been part of your identity for at least 30 days."
+    "chat in open Waves without a custom handle or TDH."
   );
 });
 
