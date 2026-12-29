@@ -83,16 +83,26 @@ export function artworkRequest(
       digest: text(details["sha256"]) || undefined,
     };
   }
+  if (value) return undefined;
+  return documentRequest(nft, field, meta);
+}
+
+function documentRequest(
+  nft: Candidate,
+  field: ArtworkRequest["field"],
+  meta: Record<string, unknown>
+): ArtworkRequest | undefined {
+  const contract = nft.contract;
+  const token = String(nft.id);
+  const animation = field !== "image";
   const uri = text(nft.uri ?? nft.token_uri);
   if (
-    !value &&
     contractReference(uri) &&
     (!animation || (!text(meta["image"]) && !browserMedia(nft.image)))
   )
     return { contract, token, field, uri, document: true };
   if (
     !animation &&
-    !value &&
     !uri &&
     !text(meta["image"]) &&
     /^0x[0-9a-f]{40}$/i.test(contract) &&

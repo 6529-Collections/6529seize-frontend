@@ -145,7 +145,11 @@ function Reader({ request, label, id, fallback, passive }: Props) {
         {passive ? null : fallback}
         <span
           role="status"
-          className={passive || fallback == null ? undefined : "tw-sr-only"}
+          className={
+            passive || fallback === null || fallback === undefined
+              ? undefined
+              : "tw-sr-only"
+          }
         >
           {t(locale, "common.loading")}
         </span>
