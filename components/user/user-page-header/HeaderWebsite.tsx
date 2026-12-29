@@ -1,6 +1,8 @@
 import type { CicStatement } from "@/entities/IProfile";
 import { STATEMENT_TYPE } from "@/helpers/Types";
-import WebsiteIcon from "../utils/icons/WebsiteIcon";
+import { matchesDomainOrSubdomain } from "@/lib/url/domains";
+import { SOCIAL_HOSTS } from "../identity/statements/utils/statement-presentation";
+import SocialStatementIcon from "../utils/icons/SocialStatementIcon";
 
 const WEBSITE_STATEMENT_TYPE: CicStatement["statement_type"] =
   STATEMENT_TYPE.WEBSITE;
@@ -28,10 +30,37 @@ function shortLabel(label: string): string {
     : `${characters.slice(0, WEBSITE_LABEL_MAX - 1).join("")}…`;
 }
 
+// Keep the statement platforms and add aliases supported by the header.
+const HEADER_SOCIAL_HOSTS = [
+  ...SOCIAL_HOSTS,
+  ["fb.com", STATEMENT_TYPE.FACEBOOK],
+  ["reddit.com", STATEMENT_TYPE.REDDIT],
+  ["redd.it", STATEMENT_TYPE.REDDIT],
+  ["weibo.com", STATEMENT_TYPE.WEIBO],
+  ["weibo.cn", STATEMENT_TYPE.WEIBO],
+  ["mirror.xyz", STATEMENT_TYPE.MIRROR_XYZ],
+  ["youtu.be", STATEMENT_TYPE.YOUTUBE],
+  ["discord.com", STATEMENT_TYPE.DISCORD],
+  ["discord.gg", STATEMENT_TYPE.DISCORD],
+  ["discordapp.com", STATEMENT_TYPE.DISCORD],
+  ["t.me", STATEMENT_TYPE.TELEGRAM],
+  ["telegram.me", STATEMENT_TYPE.TELEGRAM],
+  ["telegram.org", STATEMENT_TYPE.TELEGRAM],
+  ["wechat.com", STATEMENT_TYPE.WECHAT],
+  ["weixin.qq.com", STATEMENT_TYPE.WECHAT],
+] as const;
+
+function websiteIconType(url: URL): string {
+  if (url.username || url.password || url.port) return STATEMENT_TYPE.WEBSITE;
+  return (
+    HEADER_SOCIAL_HOSTS.find(([host]) =>
+      matchesDomainOrSubdomain(url.hostname, host)
+    )?.[1] ?? STATEMENT_TYPE.WEBSITE
+  );
+}
+
 /** The website's address as a link; null when it isn't a web address. */
-function websiteLink(
-  value: string
-): { readonly href: string; readonly label: string } | null {
+function websiteLink(value: string) {
   const raw = value.trim();
   const withScheme = /^https?:/i.test(raw) ? raw : "https://" + raw;
   if (!URL.canParse(withScheme)) {
@@ -42,7 +71,11 @@ function websiteLink(
     return null;
   }
   const path = url.pathname === "/" ? "" : url.pathname;
-  return { href: url.href, label: shortLabel(url.host + path) };
+  return {
+    href: url.href,
+    label: shortLabel(url.host + path),
+    icon: websiteIconType(url),
+  };
 }
 
 /** The identity's website, beside the figures. */
@@ -60,8 +93,8 @@ export default function HeaderWebsite({ value }: { readonly value: string }) {
       title={link.href}
       data-header-website=""
     >
-      <span className="tw-inline-flex tw-shrink-0">
-        <WebsiteIcon />
+      <span aria-hidden="true" className="tw-inline-flex tw-size-5 tw-shrink-0">
+        <SocialStatementIcon statementType={link.icon} />
       </span>
       {/* A long path wraps inside the header rather than widening it. */}
       <span className="tw-min-w-0 tw-self-baseline tw-break-all">
