@@ -6,7 +6,9 @@ import { useInView } from "@/hooks/useInView";
 import { t } from "@/i18n/messages";
 import type { ArtworkRequest } from "@/lib/media/ethereum-artwork";
 
-const ArtworkReader = lazy(() => import("./EthereumArtworkReader"));
+const ArtworkReader = lazy(() =>
+  import("./EthereumArtworkReader").catch(() => ({ default: Unavailable }))
+);
 
 export interface EthereumArtworkProps {
   readonly request: ArtworkRequest;
@@ -19,6 +21,24 @@ export interface EthereumArtworkProps {
 
 function focusArtwork(element: HTMLDivElement | null) {
   element?.focus({ preventScroll: true });
+}
+
+function Unavailable({ fallback }: EthereumArtworkProps) {
+  const locale = useBrowserLocale();
+  return (
+    fallback ?? (
+      <span role="status">{t(locale, "drop.media.previewUnavailable")}</span>
+    )
+  );
+}
+
+function isActiveMedia({ uri, mime }: ArtworkRequest) {
+  const active = /^(?:text\/html|audio\/|video\/|model\/)/i;
+  return (
+    active.test(mime?.trim() ?? "") ||
+    (/^(?:data|onchain):/i.test(uri) &&
+      active.test(uri.slice(uri.indexOf(":") + 1)))
+  );
 }
 
 function Reader(props: EthereumArtworkProps) {
@@ -59,14 +79,8 @@ function PassivePreview(props: EthereumArtworkProps) {
         tabIndex={-1}
         ref={focusArtwork}
       >
-        {/^(?:data|onchain):(?:text\/html|audio\/|video\/|model\/)/i.test(
-          props.request.uri
-        ) ? (
-          (props.fallback ?? (
-            <span role="status">
-              {t(locale, "drop.media.previewUnavailable")}
-            </span>
-          ))
+        {isActiveMedia(props.request) ? (
+          <Unavailable {...props} />
         ) : (
           <Reader {...props} />
         )}

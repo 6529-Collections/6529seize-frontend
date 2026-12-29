@@ -49,9 +49,17 @@ describe("MarketplaceItemPreviewCard", () => {
     jest.restoreAllMocks();
   });
 
-  it.each([true, false])(
-    "keeps the Ethereum preview control outside marketplace links (compact %s)",
-    (compact) => {
+  it.each([
+    { compact: true, mediaUrl: "onchain:text/html", mime: "text/html" },
+    { compact: false, mediaUrl: "onchain:text/html", mime: "image/*" },
+    {
+      compact: true,
+      mediaUrl: "web3://0x" + "1".repeat(40) + "/video/7",
+      mime: "video/mp4",
+    },
+  ])(
+    "rejects $mediaUrl as $mime outside marketplace links (compact $compact)",
+    ({ compact, mediaUrl, mime }) => {
       const href =
         "https://opensea.io/item/ethereum/0x" + "1".repeat(40) + "/7";
       render(
@@ -59,8 +67,8 @@ describe("MarketplaceItemPreviewCard", () => {
           <MarketplaceItemPreviewCard
             href={href}
             compact={compact}
-            mediaUrl="onchain:text/html"
-            mediaMimeType="text/html"
+            mediaUrl={mediaUrl}
+            mediaMimeType={mime}
             title="Artwork"
           />
         </LinkPreviewProvider>
