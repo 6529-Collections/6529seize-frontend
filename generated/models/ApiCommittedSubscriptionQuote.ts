@@ -14,7 +14,26 @@
 
 export class ApiCommittedSubscriptionQuote {
     'quote_id': string;
-    'seasons': ApiCommittedSubscriptionQuoteSeasonsEnum;
+    'plan'?: ApiCommittedSubscriptionQuotePlanEnum;
+    /**
+    * A committed term qualifies if it covers at least 39 consecutive cards per copy at acceptance.
+    */
+    'priority'?: boolean;
+    /**
+    * Number of eligible cards in 16 rolling seasons.
+    */
+    'max_cards'?: number;
+    /**
+    * Calendar season at preview time, or season 18 before launch.
+    */
+    'current_season'?: number;
+    /**
+    * Cards left in current_season. After its last cutoff this is zero. Choose the next season explicitly for a named range.
+    */
+    'remaining_cards'?: number;
+    'cards'?: number;
+    'season_number'?: number;
+    'seasons'?: number;
     'quantity': number;
     'card_count': number;
     /**
@@ -50,9 +69,51 @@ export class ApiCommittedSubscriptionQuote {
             "format": ""
         },
         {
+            "name": "plan",
+            "baseName": "plan",
+            "type": "ApiCommittedSubscriptionQuotePlanEnum",
+            "format": ""
+        },
+        {
+            "name": "priority",
+            "baseName": "priority",
+            "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "max_cards",
+            "baseName": "max_cards",
+            "type": "number",
+            "format": ""
+        },
+        {
+            "name": "current_season",
+            "baseName": "current_season",
+            "type": "number",
+            "format": ""
+        },
+        {
+            "name": "remaining_cards",
+            "baseName": "remaining_cards",
+            "type": "number",
+            "format": ""
+        },
+        {
+            "name": "cards",
+            "baseName": "cards",
+            "type": "number",
+            "format": ""
+        },
+        {
+            "name": "season_number",
+            "baseName": "season_number",
+            "type": "number",
+            "format": ""
+        },
+        {
             "name": "seasons",
             "baseName": "seasons",
-            "type": "ApiCommittedSubscriptionQuoteSeasonsEnum",
+            "type": "number",
             "format": ""
         },
         {
@@ -124,14 +185,14 @@ export class ApiCommittedSubscriptionQuote {
     }
 }
 
-export enum ApiCommittedSubscriptionQuoteSeasonsEnum {
-    NUMBER_1 = 1,
-    NUMBER_4 = 4,
-    NUMBER_16 = 16
+export enum ApiCommittedSubscriptionQuotePlanEnum {
+    Committed = 'COMMITTED',
+    Flexible = 'FLEXIBLE'
 }
 export enum ApiCommittedSubscriptionQuoteStatusEnum {
     Available = 'AVAILABLE',
     InsufficientBalance = 'INSUFFICIENT_BALANCE',
-    AlreadyCommitted = 'ALREADY_COMMITTED'
+    AlreadyCommitted = 'ALREADY_COMMITTED',
+    PreviewOnly = 'PREVIEW_ONLY'
 }
 

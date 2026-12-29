@@ -24,6 +24,11 @@ function renderWithAuth(
   });
 }
 
+jest.mock("@/components/auth/seizeConnectContextValue", () => ({
+  SeizeConnectContext: jest
+    .requireActual("react")
+    .createContext({ address: "0x123", hasValidWalletAuth: true }),
+}));
 let mockHidePurchasing = false;
 jest.mock("@/hooks/useNftPurchasingVisibility", () => ({
   useNftPurchasingVisibility: () => ({ hideNftPurchasing: mockHidePurchasing }),
@@ -367,6 +372,19 @@ describe("UserPageSubscriptions", () => {
         });
       });
       expect(!!screen.queryByTestId("trial")).toBe(visible);
+      expect(
+        !!screen.queryByRole("heading", { name: "Live subscription settings" })
+      ).toBe(visible);
+      if (visible) {
+        expect(screen.getByText("Real ETH")).toBeInTheDocument();
+        expect(
+          screen.getByTestId("trial").compareDocumentPosition(
+            screen.getByRole("heading", {
+              name: "Live subscription settings",
+            })
+          ) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+      }
       expect(screen.getByTestId("subscriptions-upcoming")).toBeInTheDocument();
     }
   );

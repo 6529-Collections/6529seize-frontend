@@ -12,9 +12,14 @@
  */
 
 
+/**
+* Repeat exactly one range selector from the committed quote. Accept the terms explicitly.
+*/
 export class ApiCommittedSubscriptionConfirm {
     'quote_id': string;
-    'seasons': ApiCommittedSubscriptionConfirmSeasonsEnum;
+    'cards'?: number;
+    'season_number'?: number;
+    'seasons'?: number;
     'quantity': number;
     'idempotency_key': string;
     'accept_terms': boolean;
@@ -31,9 +36,21 @@ export class ApiCommittedSubscriptionConfirm {
             "format": ""
         },
         {
+            "name": "cards",
+            "baseName": "cards",
+            "type": "number",
+            "format": ""
+        },
+        {
+            "name": "season_number",
+            "baseName": "season_number",
+            "type": "number",
+            "format": ""
+        },
+        {
             "name": "seasons",
             "baseName": "seasons",
-            "type": "ApiCommittedSubscriptionConfirmSeasonsEnum",
+            "type": "number",
             "format": ""
         },
         {
@@ -62,10 +79,3 @@ export class ApiCommittedSubscriptionConfirm {
     public constructor() {
     }
 }
-
-export enum ApiCommittedSubscriptionConfirmSeasonsEnum {
-    NUMBER_1 = 1,
-    NUMBER_4 = 4,
-    NUMBER_16 = 16
-}
-

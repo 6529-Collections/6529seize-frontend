@@ -12,15 +12,24 @@ From 1024px, Subscription minting occupies the wider left column and Minting set
 
 [Profile Routes and Tab Visibility](../navigation/feature-tabs.md) explains when the tab appears and where links go when the tab is hidden.
 
-## Committed subscription trial on staging
+## Compare automatic subscriptions on staging
 
-On the staging website, sign in directly with your wallet and open your own profile with a handle. Look for **Committed subscription** above Upcoming Drops. The simulation uses 50 ETH of test credit per wallet. It sends no ETH, delivers no cards and leaves your flexible subscription unchanged. The regular **Top up** button still uses real ETH. It cannot fund the trial.
+Sign in directly with your wallet on the staging website and open your own profile with a handle. The comparison uses 50 ETH of test credit per wallet. The trial sends no ETH, delivers no cards and leaves your settings unchanged. **Live settings** takes you to your existing subscription. **Top up** transfers real ETH and cannot fund the trial.
 
-Choose 3, 12 or 48 months and 1 to 999 editions per drop. The term starts with the first eligible mint, no earlier than 1 January 2027 at 15:40 UTC. Check the wallet, first and last mints, cutoff, quote expiry, edition count, total cost and remaining test balance. If the test balance falls short, reduce the quantity or choose a shorter term.
+Both plans run automatically. One set of controls quotes the same cards, dates and copies for each plan.
 
-Select **Review commitment**. The proposed subscription prepays every drop for the term. You cannot skip a drop or cancel, and the term ends without renewal. A commitment replaces the same number of flexible requests per drop. For example, if you select three editions and commit to two, one stays flexible.
+- **Collect the series** would require payment in advance for every selected copy. You cannot skip cards or cancel a series. The term ends without renewal. Series copies would replace matching Auto-mint requests. If you request three copies and prepay for two, one stays on Auto-mint.
+- **Auto-mint** would charge for delivered copies. Your eligibility, seniority and the remaining supply determine what you receive. You can edit or skip before the cutoff. The comparison shows the maximum cost at the quoted price. It cannot save an Auto-mint order.
 
-Check the acknowledgement and select **Confirm trial**. If the quote expires, review a fresh quote. If you lose the response, choose **Check trial status** before trying again. The receipt lasts up to 24 hours and can disappear sooner. To start over, choose **Reset trial**, then **Clear test receipt**. This clears only the simulation.
+The initial quote covers one copy of each of the next 39 cards. It does not enroll you. Choose a preset or enter 1 to 999 copies per card. Use **Next 5**, **Next 39**, **1 year** or **1 epoch**. **Custom** offers an exact card count, the rest of a named season or 1 to 16 rolling seasons. When the current season has closed, you can choose the next named season. A rolling season lasts three months from the first eligible mint. A year covers four rolling seasons and an epoch covers sixteen. The epoch schedule sets the maximum card count.
+
+The first eligible mint starts no earlier than 1 January 2027 at 15:40 UTC. A series covering at least 39 consecutive cards at confirmation would give each copy priority by the start of Phase 1 through the last card. Delivery still depends on successful settlement. Two copies of each of 38 cards cover only 38 cards. You would still prepay without added priority, even within your phase. A card can sell out before your turn. **Preview 39 cards** shows a new quote without confirming it.
+
+Select **Review series** to check the wallet, dates, cutoff, quote expiry, total cost and remaining test balance. For example, five copies of each of 157 cards cost 51.25265 ETH at 0.06529 ETH per copy. That exceeds the test balance, so **Review cost only** shows the details without a confirmation button.
+
+For a funded trial, check the acknowledgement and select **Confirm trial**. If the quote expires, review a fresh quote. If you lose the response, choose **Check trial status** before trying again. The receipt lasts up to 24 hours and can disappear sooner. Choose **Reset trial**, then **Clear test receipt** to remove only this record.
+
+The trial compares prices and explains the proposed priority rule. It does not allocate cards. Earlier offline allocation examples gave every commitment priority.
 
 ## Location in the Site
 
@@ -183,7 +192,7 @@ A failed subscription-group move rolls back that group's changes, preventing a p
 
 - Route or component: `/{user}/subscriptions`, `components/user/subscriptions/*`, and the shared `components/common/OnchainTransactionModal.tsx` status surface.
 - The coverage summary and some subscription controls use your browser language. The summary formats dates and numbers for that language. Missing translations appear in US English.
-- On the staging website, `/{user}/subscriptions` shows the `CommitmentTrial` panel in US English for all browser locales. The `subscriptions.trial.*` messages cover pricing labels, terms, consent, errors and recovery. Readers need English to review the proposal. Dates, counts and ETH amounts follow the browser locale. The frontend subscriptions team owns registration in 6529 Translate and review of all supported languages before any public release.
+- On the staging website, `/{user}/subscriptions` shows the `SubscriptionOptions` comparison and `CommitmentTrial` panel in US English for all browser locales. The `subscriptions.trial.*` messages cover pricing labels, terms, consent, errors and recovery. Readers need English to review the proposal. Dates, counts and ETH amounts follow the browser locale. The frontend subscriptions team owns registration in 6529 Translate and review of all supported languages before any public release.
 - Some controls and transaction messages appear in English, including accessible names in the shared transaction dialog.
 - Owner or follow-up issue: frontend i18n backlog.
 - Expected remediation path: move the complete subscriptions and on-chain transaction message families into the shared i18n dictionaries together so visible copy, empty/loading states, and accessible names stay aligned across supported locales.

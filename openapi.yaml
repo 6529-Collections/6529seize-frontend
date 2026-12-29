@@ -27369,11 +27369,12 @@ paths:
     get:
       tags:
         - Subscriptions
-      summary: Preview a simulated subscription commitment
+      summary: Compare flexible and committed subscription trials
       description: >-
-        Staging only. The authenticated wallet owns one temporary trial with
-        simulated funds. Trial data can disappear with cache eviction. No real
-        charges, deliveries or changes to flexible subscriptions.
+        Staging only. Supply exactly one of cards, season_number and seasons.
+        Flexible previews estimate the cost at the quoted price. They cannot be
+        confirmed. Committed previews show the full simulated cost. No trial
+        charges a wallet, delivers cards or changes saved preferences.
       operationId: previewCommittedSubscription
       x-6529-router:
         enabled: true
@@ -27382,17 +27383,38 @@ paths:
           import: "@/api/subscriptions/committed-subscription.handlers"
           name: handlePreviewCommittedSubscription
       parameters:
-        - name: seasons
+        - name: plan
           in: query
-          required: true
+          schema:
+            type: string
+            enum:
+              - COMMITTED
+              - FLEXIBLE
+            default: COMMITTED
+        - name: cards
+          in: query
+          description: Number of consecutive eligible cards, up to max_cards.
           schema:
             type: integer
-            enum:
-              - 1
-              - 4
-              - 16
+            minimum: 1
+        - name: season_number
+          in: query
+          description: >-
+            Named season containing the first eligible card. Covers its
+            remaining cards.
+          schema:
+            type: integer
+            minimum: 1
+        - name: seasons
+          in: query
+          description: Rolling three-month periods from the first eligible card.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 16
         - name: quantity
           in: query
+          description: Copies per card.
           required: true
           schema:
             type: integer
@@ -27400,7 +27422,10 @@ paths:
             maximum: 999
       responses:
         "200":
-          description: Preview a simulated subscription commitment
+          description: >-
+            Only committed previews include an active trial receipt. Flexible
+            previews skip the ledger and show the simulated starting amount in
+            available_wei.
           content:
             application/json:
               schema:
@@ -27443,9 +27468,10 @@ paths:
         - Subscriptions
       summary: Confirm a simulated subscription commitment
       description: >-
-        Staging only. The authenticated wallet owns one temporary trial with
-        simulated funds. Trial data can disappear with cache eviction. No real
-        charges, deliveries or changes to flexible subscriptions.
+        Staging only. Use the exact quantity and range from an available
+        committed quote. Flexible quotes cannot be confirmed. The trial uses
+        simulated funds and never changes real subscriptions. The temporary
+        receipt can disappear if the cache evicts it.
       operationId: confirmCommittedSubscription
       x-6529-router:
         enabled: true
@@ -40931,10 +40957,12 @@ components:
           type: string
     ApiCommittedSubscriptionConfirm:
       type: object
+      description: >-
+        Repeat exactly one range selector from the committed quote. Accept the
+        terms explicitly.
       additionalProperties: false
       required:
         - quote_id
-        - seasons
         - quantity
         - idempotency_key
         - accept_terms
@@ -40942,12 +40970,16 @@ components:
         quote_id:
           type: string
           pattern: ^[0-9a-f]{64}$
+        cards:
+          type: integer
+          minimum: 1
+        season_number:
+          type: integer
+          minimum: 1
         seasons:
           type: integer
-          enum:
-            - 1
-            - 4
-            - 16
+          minimum: 1
+          maximum: 16
         quantity:
           type: integer
           minimum: 1
@@ -40984,7 +41016,6 @@ components:
       additionalProperties: false
       required:
         - quote_id
-        - seasons
         - quantity
         - card_count
         - first_mint_at
@@ -40998,12 +41029,37 @@ components:
       properties:
         quote_id:
           type: string
+        plan:
+          type: string
+          enum:
+            - COMMITTED
+            - FLEXIBLE
+        priority:
+          type: boolean
+          description: >-
+            A committed term qualifies if it covers at least 39 consecutive
+            cards per copy at acceptance.
+        max_cards:
+          type: integer
+          description: Number of eligible cards in 16 rolling seasons.
+        current_season:
+          type: integer
+          description: Calendar season at preview time, or season 18 before launch.
+        remaining_cards:
+          type: integer
+          description: >-
+            Cards left in current_season. After its last cutoff this is zero.
+            Choose the next season explicitly for a named range.
+        cards:
+          type: integer
+          minimum: 1
+        season_number:
+          type: integer
+          minimum: 1
         seasons:
           type: integer
-          enum:
-            - 1
-            - 4
-            - 16
+          minimum: 1
+          maximum: 16
         quantity:
           type: integer
           minimum: 1
@@ -41034,6 +41090,7 @@ components:
             - AVAILABLE
             - INSUFFICIENT_BALANCE
             - ALREADY_COMMITTED
+            - PREVIEW_ONLY
         mint_dates:
           type: array
           items:
