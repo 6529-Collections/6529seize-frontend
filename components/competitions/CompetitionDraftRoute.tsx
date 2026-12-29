@@ -37,9 +37,21 @@ export default function CompetitionDraftRoute({
     else router.replace(getCompetitionsRoute(waveId));
   };
   const denied = [hub.error, wave.error].some(isCompetitionAccessError);
-  const ready = hub.data && wave.data && !denied;
-  if (ready && hub.data.permissions.create_competition && !wavesWritesPaused) {
-    return <CompetitionDraftEditor wave={wave.data} onClose={close} />;
+  let notice = (
+    <CompetitionState error={denied || hub.isError || wave.isError} />
+  );
+  if (hub.data && wave.data && !denied) {
+    if (wavesWritesPaused) {
+      notice = (
+        <p role="status" className="tw-m-0 tw-p-4 tw-text-sm tw-text-iron-300">
+          {t(locale, "wavesMove.paused")}
+        </p>
+      );
+    } else if (hub.data.permissions.create_competition) {
+      return <CompetitionDraftEditor wave={wave.data} onClose={close} />;
+    } else {
+      notice = <CompetitionState error />;
+    }
   }
   return (
     <MobileWrapperDialog
@@ -48,15 +60,7 @@ export default function CompetitionDraftRoute({
       title={t(locale, "competitions.new")}
       onClose={close}
     >
-      {ready && wavesWritesPaused ? (
-        <p role="status" className="tw-m-0 tw-p-4 tw-text-sm tw-text-iron-300">
-          {t(locale, "wavesMove.paused")}
-        </p>
-      ) : (
-        <CompetitionState
-          error={Boolean(ready || denied || hub.isError || wave.isError)}
-        />
-      )}
+      {notice}
     </MobileWrapperDialog>
   );
 }
