@@ -6,6 +6,8 @@ import type { SubscriptionDetails } from "@/generated/models/SubscriptionDetails
 import { useContext, useEffect, useState } from "react";
 
 import { AuthContext } from "@/components/auth/Auth";
+import CommitmentTrial from "./CommitmentTrial";
+import { hasCommitmentTrial } from "./commitmentTrialApi";
 import ProfileOverviewGlow from "@/components/user/utils/ProfileOverviewGlow";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import SubscriptionTopUpButton from "./coverage/SubscriptionTopUpButton";
@@ -48,7 +50,12 @@ export default function UserPageSubscriptions(
     profile: ApiIdentity;
   }>
 ) {
-  const { connectedProfile, activeProfileProxy } = useContext(AuthContext);
+  const {
+    connectedProfile,
+    activeProfileProxy,
+    isDirectProfileSession,
+    isAuthenticated,
+  } = useContext(AuthContext);
   const locale = useBrowserLocale();
 
   const profileKey = activeProfileProxy
@@ -330,6 +337,11 @@ export default function UserPageSubscriptions(
               }}
             />
           )}
+          {!hideNftPurchasing &&
+            isConnectedAccount &&
+            isAuthenticated &&
+            isDirectProfileSession &&
+            hasCommitmentTrial() && <CommitmentTrial key={profileKey} />}
           <div className="tw-min-w-0 lg:tw-col-span-2">
             <UserPageSubscriptionsUpcoming
               profileKey={profileKey}
