@@ -5146,7 +5146,10 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     await expect(panel).toBeVisible();
     await expect(opener).toBeFocused();
     await opener.click();
-    const description = dialog.getByLabel("Description", { exact: true });
+    const description = dialog.getByRole("textbox", {
+      name: "Description",
+      exact: true,
+    });
     await description.fill("Keep this local edit");
     await page.goBack();
     await expect(page).toHaveURL(ROOT);
@@ -5181,13 +5184,15 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         name: "New decision",
         exact: true,
       });
+      const panel = page
+        .getByRole("dialog", { name: "New decision", exact: true })
+        .locator(".mobile-wrapper-dialog");
+      await expect(sheet).toHaveAttribute("aria-modal", "true");
+      await expect(panel).toBeVisible();
+      await expect(
+        sheet.getByRole("button", { name: "Close", exact: true })
+      ).toBeVisible();
       if (width < 768) {
-        await expect(
-          sheet.getByRole("button", { name: "Close", exact: true })
-        ).toBeVisible();
-        const panel = page
-          .getByRole("dialog", { name: "New decision", exact: true })
-          .locator(".mobile-wrapper-dialog");
         await expect
           .poll(async () => {
             const bounds = await panel.boundingBox();
@@ -5197,20 +5202,15 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         const bounds = await panel.boundingBox();
         expect(bounds!.width).toBeCloseTo(width, 0);
         expect(bounds!.y).toBeGreaterThan(0);
-        await expect(
-          sheet.getByRole("button", { name: "Next", exact: true })
-        ).toBeInViewport({ ratio: 1 });
       } else {
-        await expect(sheet).toHaveAttribute("aria-modal", "true");
-        const panel = sheet.getByTestId("mobile-dialog-header");
-        await expect(panel).toBeVisible();
         await expect
           .poll(async () => (await panel.boundingBox())?.x)
           .toBeCloseTo(24, 0);
-        await expect(
-          sheet.getByRole("button", { name: "Next", exact: true })
-        ).toBeInViewport({ ratio: 1 });
+        expect((await panel.boundingBox())!.width).toBeCloseTo(width - 48, 0);
       }
+      await expect(
+        sheet.getByRole("button", { name: "Next", exact: true })
+      ).toBeInViewport({ ratio: 1 });
       await expect(
         page.getByText("Step 1 of 8", { exact: true })
       ).toBeVisible();
