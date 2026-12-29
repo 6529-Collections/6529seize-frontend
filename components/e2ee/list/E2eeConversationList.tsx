@@ -333,8 +333,9 @@ function E2eeConversationRow({
     ? "tw-bg-iron-900 tw-text-iron-50 before:tw-absolute before:tw-inset-y-3.5 before:tw-left-0 before:tw-w-[3px] before:tw-rounded-r before:tw-bg-primary-400 before:tw-content-['']"
     : "tw-text-iron-200 desktop-hover:group-hover/conversation:tw-bg-iron-900/60";
   const desktopRowClass = active
-    ? "tw-bg-iron-700/50 tw-text-iron-50"
+    ? "tw-bg-iron-700/50 tw-text-iron-50 tw-outline tw-outline-1 -tw-outline-offset-1 tw-outline-iron-500"
     : "tw-text-iron-200 desktop-hover:hover:tw-bg-iron-900/80";
+  const backId = desktop && active ? `${timestampId}-back` : undefined;
   const instructionsId = linkProps?.["aria-describedby"];
   const timeId = conversation.updatedAt > 0 ? timestampId : undefined;
   const name = (
@@ -446,8 +447,9 @@ function E2eeConversationRow({
         onNavigate={handleNavigate}
         aria-current={active ? "page" : undefined}
         aria-describedby={
-          [!desktop && timeId, instructionsId].filter(Boolean).join(" ") ||
-          undefined
+          [!desktop && timeId, backId, instructionsId]
+            .filter(Boolean)
+            .join(" ") || undefined
         }
         className={clsx(
           "tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-3 tw-text-inherit tw-no-underline before:tw-absolute before:tw-inset-0 before:tw-z-[5] before:tw-content-[''] focus-visible:tw-outline-none focus-visible:before:tw-ring-2 focus-visible:before:tw-ring-inset focus-visible:before:tw-ring-primary-400",
@@ -510,6 +512,11 @@ function E2eeConversationRow({
           </span>
         </span>
       </Link>
+      {backId && (
+        <span id={backId} hidden>
+          {t(locale, "e2ee.conversation.backToMessages")}
+        </span>
+      )}
       {pinButton}
       {!desktop && timestamp}
     </div>

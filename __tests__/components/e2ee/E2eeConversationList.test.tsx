@@ -361,6 +361,27 @@ describe("encrypted conversation list", () => {
       expect(screen.queryByText("Select a Conversation")).toBeNull();
     });
 
+    it("describes the selected row's return action and restores focus on close", () => {
+      const value = contextFor(createFakeE2eeEngine({ conversations }));
+      const view = render(inbox(value));
+      const row = screen.getByRole("link", { name: /Collectors/ });
+      row.focus();
+      expect(row).not.toHaveAttribute("aria-describedby");
+      view.rerender(
+        <E2eeTestProvider value={value}>
+          <MessagesWorkspace activeGroup={GROUP_G} composing={false}>
+            <button type="button">Chat action</button>
+          </MessagesWorkspace>
+        </E2eeTestProvider>
+      );
+      expect(row).toHaveFocus();
+      expect(row).toHaveAccessibleDescription("Back to messages");
+      screen.getByRole("button", { name: "Chat action" }).focus();
+      view.rerender(inbox(value));
+      expect(row).toHaveFocus();
+      expect(row).not.toHaveAttribute("aria-describedby");
+    });
+
     it.each(["pending", "waiting", "failed"] as const)(
       "retains the %s state in the list",
       (initialSyncStatus) => {

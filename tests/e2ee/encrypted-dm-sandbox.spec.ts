@@ -386,12 +386,17 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     const list = await inbox.elementHandle();
     if (!list) throw new Error("Missing Messages inbox");
     const plus = pane.getByRole("button", { name: "New message" });
-    const workspace = page.locator("[data-messages-workspace]");
-    const panel = workspace.locator(":scope > div").filter({ has: pane });
-    const detail = page.locator("[data-messages-detail]");
-    const fullWidth = await workspace.evaluate((node) => node.clientWidth);
-    expect(fullWidth).toBeGreaterThan(320);
+    const panel = page
+      .getByRole("region", { name: "Messages", exact: true })
+      .locator("..");
+    const detail = page.getByRole("region", {
+      name: /^(Encrypted messages|New message)$/u,
+    });
     const expectFullInbox = async () => {
+      const fullWidth = await panel.evaluate(
+        (node) => node.parentElement?.clientWidth ?? 0
+      );
+      expect(fullWidth).toBeGreaterThan(320);
       await expect(pane).toHaveCSS("width", `${fullWidth}px`);
       await expect(panel).toHaveCSS("transition-duration", "0s");
       await expect(detail).toBeHidden();
@@ -422,6 +427,9 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     });
     await bobLink.click();
     await expect(bobLink).toHaveAttribute("aria-current", "page");
+    await expect(bobLink).toHaveAccessibleDescription(/Back to messages/);
+    const selectedRow = inbox.getByRole("link", { name: /bob/u }).locator("..");
+    await expect(selectedRow).toHaveCSS("outline-style", "solid");
     await expectSplitInbox();
     await expect(composer(page)).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
     await expect(
@@ -464,6 +472,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
 
     // Resizing desktop web does not install the touch-screen header.
     await page.setViewportSize({ width: 700, height: 900 });
+    await expectFullInbox();
     await expect(
       pane.getByRole("button", { name: "New message" })
     ).toBeVisible();
