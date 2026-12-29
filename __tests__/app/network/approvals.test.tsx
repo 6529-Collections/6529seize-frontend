@@ -1,4 +1,6 @@
 import ApprovalsPage, { generateMetadata } from "@/app/network/approvals/page";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { renderToString } from "react-dom/server";
 import { render, screen, within } from "@testing-library/react";
 
 // The page reads the constant at render, so each test picks its state.
@@ -31,7 +33,7 @@ const FACTS_SECTION = "Technical facts";
 const LIMITS_SECTION = "What the contract can and cannot do";
 const OPENING_SECTIONS = [
   FIRST_SECTION,
-  "What a Safe can do with it",
+  "Planned uses for a Safe",
   LIMITS_SECTION,
   STATUS_SECTION,
 ];
@@ -46,7 +48,7 @@ const REVIEWS_LINE =
   "Reviewers who wrote none of the code reviewed the first version six times and this version once. It has had no external audit.";
 const SOURCE_NOT_PUBLIC = "The source is not public yet.";
 const SOURCE_PUBLIC =
-  "The public repository includes the code, tests, six review reports and a summary of the remaining review.";
+  "The public repository includes the code and tests. It contains six full review reports and only a summary of one other completed review.";
 
 const STATES: ReadonlyArray<{
   readonly name: string;
@@ -159,17 +161,17 @@ describe("ApprovalsPage", () => {
         ).toBeTruthy();
       });
 
-      it("says that the 6529 Network does not read approvals today", () => {
+      it("says that the 6529 Network does not accept approval proofs", () => {
         render(<ApprovalsPage />);
 
         expect(
           screen.getByText(
-            "For now, steps 1 and 2 work only on Sepolia, an Ethereum test network. Steps 3 and 4 are not live yet. The 6529 Network does not read approvals today."
+            "For now, steps 1 and 2 work only on Sepolia, an Ethereum test network. Steps 3 and 4 are not live yet. The 6529 Network does not accept approval proofs."
           )
         ).toBeInTheDocument();
 
         const status = screen.getByRole("region", { name: STATUS_SECTION });
-        expect(status).toHaveTextContent("As of 29 December 2026:");
+        expect(status).toHaveTextContent("As of December 29, 2026:");
         expect(status).toHaveTextContent("It is not on Ethereum mainnet.");
         expect(status).toHaveTextContent(
           "The 6529 Network has yet to enable it."
@@ -180,7 +182,7 @@ describe("ApprovalsPage", () => {
         render(<ApprovalsPage />);
 
         const uses = screen.getByRole("region", {
-          name: "What a Safe can do with it",
+          name: "Planned uses for a Safe",
         });
         expect(uses).toHaveTextContent(
           "The 6529 Network has yet to enable approvals."
@@ -296,7 +298,7 @@ describe("ApprovalsPage", () => {
           "Sepolia",
           ADDRESS,
           CODE_HASH,
-          "10 December 2026, block 12,310,538",
+          "December 10, 2026, block 12,310,538",
           "Solidity 0.8.37",
           "MIT",
         ]);
@@ -323,6 +325,21 @@ describe("ApprovalsPage", () => {
       });
     });
   }
+
+  it("preserves the two UK calendar dates through hydration", () => {
+    const page = (
+      <RouteLanguageContext.Provider value="en-GB">
+        <ApprovalsPage />
+      </RouteLanguageContext.Provider>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(page);
+    expect(container).toHaveTextContent("As of 29 December 2026:");
+    expect(container).toHaveTextContent("10 December 2026, block 12,310,538");
+    render(page, { container, hydrate: true });
+    expect(container).toHaveTextContent("As of 29 December 2026:");
+    expect(container).toHaveTextContent("10 December 2026, block 12,310,538");
+  });
 
   describe("while the source is not public", () => {
     it("says so, and shows no link to GitHub", () => {
@@ -390,6 +407,7 @@ describe("ApprovalsPage", () => {
       expect(review).toHaveTextContent(
         "The time to find a flaw is now, before Ethereum mainnet."
       );
+      expect(review).toHaveTextContent("how to prove an approval");
       expectNewTabLink(
         "Read the study guide",
         `${REPO_URL}/blob/main/STUDY.md`

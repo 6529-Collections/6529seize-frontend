@@ -14,7 +14,7 @@ import {
   NETWORK_REFERENCE_PAGE_CLASSES,
 } from "@/components/network/networkPageLayoutClasses";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatInteger } from "@/i18n/format";
+import { formatDate, formatInteger } from "@/i18n/format";
 import "@/i18n/namespaces/approvals";
 import { t, tRich } from "@/i18n/messages";
 import { VALIDATOR_FEEDBACK_WAVE_HREF } from "@/lib/validator-page/content/pageText";
@@ -26,6 +26,8 @@ import ApprovalFlow from "./ApprovalFlow";
 const SEPOLIA_ADDRESS = "0x9636A7BD8Fa653d9CB1A718B7CccEeb97215603e";
 const SEPOLIA_CODE_HASH =
   "0xe0bc0d94e4ca9c5759bde20769e2f010fdf3577258b778dd1d5c69d89657dcff";
+const APPROVALS_STATUS_DATE = "2026-12-29";
+const SEPOLIA_DEPLOYMENT_DATE = "2026-12-10";
 const SEPOLIA_DEPLOYMENT_BLOCK = 12_310_538;
 const SEPOLIA_SOURCE_COMMIT = "39f0cddef103be7d30fa92982cfefbcb76d502d1";
 const SEPOLIA_CONTRACT_URL = `https://eth-sepolia.blockscout.com/address/${SEPOLIA_ADDRESS}`;
@@ -180,6 +182,9 @@ function ContractTable() {
     [
       t(locale, "approvals.facts.table.deployed"),
       t(locale, "approvals.facts.table.deployedValue", {
+        date: formatDate(locale, SEPOLIA_DEPLOYMENT_DATE, {
+          dateStyle: "long",
+        }),
         block: formatInteger(locale, SEPOLIA_DEPLOYMENT_BLOCK),
       }),
     ],
@@ -309,7 +314,11 @@ export default function ApprovalsContent({
           title={t(locale, "approvals.status.title")}
         >
           <p className={`${TDH_TEXT} tw-mb-4`}>
-            {t(locale, "approvals.status.asOf")}
+            {t(locale, "approvals.status.asOf", {
+              date: formatDate(locale, APPROVALS_STATUS_DATE, {
+                dateStyle: "long",
+              }),
+            })}
           </p>
           <ul className={LIST}>
             <li className={TDH_TEXT}>
