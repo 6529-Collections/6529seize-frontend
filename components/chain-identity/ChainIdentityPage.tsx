@@ -243,6 +243,7 @@ export default function ChainIdentityPage() {
 
         {!current && !holdCreateAndJoin && (
           <ChainIdentityCreate
+            needsFees={balances.data?.wallet === 0n && !balances.isError}
             wallet={wallet}
             config={config}
             rejoinWaitMs={rejoinWaitMs}

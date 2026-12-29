@@ -45,6 +45,7 @@
   "join6529.joining.wallet.title": "Connect a wallet",
   "join6529.joining.wallet.body": "Use your wallet to sign in and hold NFTs under your own identity.",
   "join6529.joining.profile.title": "Set up your profile",
+  "join6529.joining.profile.identity": "Create your identity with your wallet. You can set up your profile and chat in open Waves without a custom handle or TDH. Check the Handle section on your identity page to see which names you can claim.",
   "join6529.joining.profile.body": "Choose your avatar, display name, bio, and connected wallets. To claim a handle, you need {tdh} TDH from wallets that have been part of your identity for at least {days} days.",
   "join6529.joining.waves.title": "Join a Wave",
   "join6529.joining.waves.body": "A Wave is a public space to discuss, create, vote, and coordinate.",
