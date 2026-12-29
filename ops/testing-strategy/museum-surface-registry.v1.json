@@ -102,6 +102,11 @@
       "surface_ids": ["museum.acquisition"]
     },
     {
+      "file": "app/museum/network/alexandria/page.tsx",
+      "path": "/museum/network/alexandria",
+      "surface_ids": ["museum.home"]
+    },
+    {
       "file": "app/museum/network/artists/[slug]/page.tsx",
       "path": "/museum/network/artists/[slug]",
       "surface_ids": ["museum.artist"]
@@ -373,6 +378,14 @@
     {
       "file": "app/museum/network/acquisitions/_components/acquisitionData.ts",
       "surface_ids": ["museum.acquisition"]
+    },
+    {
+      "file": "app/museum/network/alexandria/Introduction.tsx",
+      "surface_ids": ["museum.home"]
+    },
+    {
+      "file": "app/museum/network/alexandria/Tools.tsx",
+      "surface_ids": ["museum.home"]
     },
     {
       "file": "app/museum/network/artists/_components/ArtistPage.tsx",

@@ -1,3 +1,4 @@
+import { AlexandriaIntroduction } from "./alexandria/Introduction";
 import { museumText } from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import { connection } from "next/server";
@@ -94,6 +95,7 @@ export default async function MuseumNetworkHomePage() {
         />
       )}
       <HomeArtists artists={catalogue.artists} />
+      <AlexandriaIntroduction />
       <HomeProvenance
         source={catalogue.source}
         statements={catalogue.statements}

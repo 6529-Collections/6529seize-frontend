@@ -11,6 +11,7 @@ import type { Catalogue } from "./types";
 /** The Museum's pages that exist whatever the registry holds. */
 const MUSEUM_SITEMAP_INDEX_PATHS = [
   museumRoutes.home,
+  museumRoutes.alexandria,
   museumRoutes.collection,
   museumRoutes.artists,
   museumRoutes.acquisitions,

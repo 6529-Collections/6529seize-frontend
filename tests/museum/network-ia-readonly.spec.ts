@@ -39,7 +39,7 @@ const MOBILE_PROJECT = "web-mobile-chromium";
 const MOBILE_VIEWPORT = { width: 390, height: 844 } as const;
 const DESKTOP_VIEWPORT = { width: 1440, height: 1000 } as const;
 const EVIDENCE_SCREENSHOT_TIMEOUT_MS = 15_000;
-// A 4×3 opaque PNG, so the lazy-image check needs no Museum asset on disk.
+// A 4Ã—3 opaque PNG, so the lazy-image check needs no Museum asset on disk.
 const LAZY_FIXTURE_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR42mNocFCAIwacHADRZwqBjaeolwAAAABJRU5ErkJggg==",
   "base64"
@@ -287,6 +287,24 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     expect(page.viewportSize()).toEqual(viewport);
   });
 
+  test("finds Alexandria below the art and checks a trial fingerprint locally", async ({
+    page,
+  }) => {
+    await openMuseumAcceptanceRoute(page, "/museum/network");
+    await page.getByRole("link", { name: "Explore Alexandria" }).click();
+    await expectMuseumHeading(page, "Alexandria");
+    await page.getByRole("button", { name: "Use a sample" }).click();
+    await page.getByRole("button", { name: "Check fingerprint" }).click();
+    await expect(page.getByText("Found in Lost Landscapes.")).toBeVisible();
+    await page
+      .getByRole("searchbox", { name: "Search the census" })
+      .fill("223");
+    await expect(
+      page.getByText("Geography and Map Division", { exact: true })
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+  });
+
   test("keeps the six sections, the catalogue title and one H1 on the home page and every index", async ({
     page,
   }, testInfo) => {
@@ -512,7 +530,7 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     await expectMuseumHeading(page, work.title);
     await expect(page).toHaveTitle(
       new RegExp(
-        `^${escapeRegExp(work.title)}, ${escapeRegExp(work.artist)}.* · ${escapeRegExp(MUSEUM_NAME)}$`,
+        `^${escapeRegExp(work.title)}, ${escapeRegExp(work.artist)}.* Â· ${escapeRegExp(MUSEUM_NAME)}$`,
         "u"
       )
     );
@@ -1222,7 +1240,7 @@ test.describe("Museum catalogue templates at 390 and 1440 px @surface @readonly"
         );
       } else {
         await expect(page).toHaveTitle(
-          new RegExp(`. · ${escapeRegExp(MUSEUM_NAME)}$`, "u")
+          new RegExp(`. Â· ${escapeRegExp(MUSEUM_NAME)}$`, "u")
         );
       }
       await expectMuseumColophon(page);
