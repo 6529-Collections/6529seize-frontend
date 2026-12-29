@@ -31,6 +31,18 @@ const options = [
 const control =
   "tw-min-h-11 tw-rounded-lg tw-border tw-border-solid tw-border-iron-500 tw-bg-iron-900 tw-px-3 tw-text-base tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300";
 
+function trialDate(
+  locale: ReturnType<typeof useBrowserLocale>,
+  value: string,
+  key = "date"
+) {
+  return (
+    <time key={key} lang={locale} dateTime={value} dir="auto">
+      {formatSubscriptionCoverageDeadline(locale, value)}
+    </time>
+  );
+}
+
 function Breakdown({
   quote,
   wallet,
@@ -44,14 +56,19 @@ function Breakdown({
 }>) {
   const locale = useBrowserLocale();
   const money = (n: bigint) => (
-    <bdi dir="ltr">
+    <bdi dir="ltr" lang={locale}>
       {t(locale, "subscriptions.coverage.balanceEth", {
         amount: formatDecimalString(locale, formatEther(n)),
       })}
     </bdi>
   );
   const delta = balance - BigInt(quote.total_wei);
-  const date = (d: string) => formatSubscriptionCoverageDeadline(locale, d);
+  const date = (d: string) => trialDate(locale, d);
+  const count = (n: number) => (
+    <bdi lang={locale} dir="auto">
+      {formatInteger(locale, n)}
+    </bdi>
+  );
   const groups = [
     [
       [
@@ -63,19 +80,13 @@ function Breakdown({
       ],
       [trialText["subscriptions.trial.first"], date(quote.first_mint_at)],
       [trialText["subscriptions.trial.last"], date(quote.last_mint_at)],
-      [
-        trialText["subscriptions.trial.drops"],
-        formatInteger(locale, quote.card_count),
-      ],
-      [
-        trialText["subscriptions.trial.quantity"],
-        formatInteger(locale, quote.quantity),
-      ],
+      [trialText["subscriptions.trial.drops"], count(quote.card_count)],
+      [trialText["subscriptions.trial.quantity"], count(quote.quantity)],
     ],
     [
       [
         trialText["subscriptions.trial.totalCopies"],
-        formatInteger(locale, quote.card_count * quote.quantity),
+        count(quote.card_count * quote.quantity),
       ],
       [trialText["subscriptions.trial.price"], money(BigInt(quote.price_wei))],
       [
@@ -133,7 +144,7 @@ function Breakdown({
           <span>
             {trialText["subscriptions.trial.deadlines"](
               date(quote.cutoff_at),
-              date(quote.expires_at)
+              trialDate(locale, quote.expires_at, "expires")
             )}
           </span>
         )}
@@ -472,11 +483,8 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
           <>
             <span>
               {trialText["subscriptions.trial.receiptDates"](
-                formatSubscriptionCoverageDeadline(
-                  locale,
-                  receipt.confirmed_at
-                ),
-                formatSubscriptionCoverageDeadline(locale, receipt.expires_at)
+                trialDate(locale, receipt.confirmed_at),
+                trialDate(locale, receipt.expires_at, "expires")
               )}
             </span>
             <p className="tw-m-0">

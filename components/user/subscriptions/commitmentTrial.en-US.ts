@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 // Staging trial only. Register these IDs in 6529 Translate before public use.
 export const trialText = {
   "subscriptions.trial.title": "Committed subscription",
@@ -19,8 +21,13 @@ export const trialText = {
   "subscriptions.trial.range": "Enter a whole number from 1 to 999.",
   "subscriptions.trial.first": "First mint",
   "subscriptions.trial.last": "Last mint",
-  "subscriptions.trial.deadlines": (cutoff: string, expires: string) =>
-    `Confirm before ${cutoff}. This quote expires at ${expires}.`,
+  "subscriptions.trial.deadlines": (cutoff: ReactNode, expires: ReactNode) => [
+    "Confirm before ",
+    cutoff,
+    ". This quote expires at ",
+    expires,
+    ".",
+  ],
   "subscriptions.trial.wallet": "Test wallet",
   "subscriptions.trial.drops": "Drops",
   "subscriptions.trial.totalCopies": "Total editions",
@@ -51,8 +58,10 @@ export const trialText = {
   "subscriptions.trial.receipt": "Test commitment saved",
   "subscriptions.trial.retention":
     "The test receipt lasts up to 24 hours and can disappear sooner. Resetting the trial clears only this test record.",
-  "subscriptions.trial.receiptDates": (confirmed: string, expires: string) =>
-    `Confirmed at ${confirmed}. The trial expires at ${expires}.`,
+  "subscriptions.trial.receiptDates": (
+    confirmed: ReactNode,
+    expires: ReactNode
+  ) => ["Confirmed at ", confirmed, ". The trial expires at ", expires, "."],
   "subscriptions.trial.expiredReceipt":
     "This test receipt expired. Check the trial status for an update.",
   "subscriptions.trial.reset": "Reset trial",
