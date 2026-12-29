@@ -1,5 +1,6 @@
 "use client";
 
+import { browserMedia } from "@/components/nft-image/utils/browser-media";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/collection-controls";
 import "@/i18n/namespaces/art-browse";
@@ -81,7 +82,7 @@ function getMemeLabMetadataLinks(metadata: unknown): MemeLabMetadataLinks {
 }
 
 function getFirstNonEmptyValue(values: readonly string[]): string {
-  return values.find((value) => value.length > 0) ?? "";
+  return values.map(browserMedia).find(Boolean) ?? "";
 }
 
 function getMemeLabArweaveRows(

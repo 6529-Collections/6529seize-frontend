@@ -1,5 +1,8 @@
 "use client";
 
+import { ContractMetadata } from "@/components/nft-image/ContractMetadata";
+import "@/i18n/namespaces/art-browse";
+import { browserMedia } from "@/components/nft-image/utils/browser-media";
 import {
   AdditionalDetailsSection,
   ArweaveLinkRow,
@@ -100,6 +103,7 @@ export function MemePageArt(props: {
     locale
   );
   const metadataHref = nft.uri.trim();
+  const onChain = /^web3:\/\//i.test(metadataHref);
   const attributes = Array.isArray(metadata?.attributes)
     ? metadata.attributes.filter(isAttribute)
     : [];
@@ -116,7 +120,7 @@ export function MemePageArt(props: {
   ]);
   const dimensions = hasAnimation ? animationDimensions : imageDimensions;
   const mediaRows: MediaRow[] = [
-    ...(metadataHref
+    ...(metadataHref && !onChain
       ? [
           {
             label: t(locale, "theMemes.detail.art.links.jsonLabel"),
@@ -226,13 +230,24 @@ export function MemePageArt(props: {
 
   return (
     <div className="tw-space-y-8 tw-pb-8 tw-pt-6 sm:tw-space-y-14 sm:tw-pt-8 md:tw-space-y-8">
-      {mediaRows.length > 0 && (
+      {(onChain || mediaRows.length > 0) && (
         <AdditionalDetailsSection
           compactMobile
-          title={t(locale, "theMemes.detail.art.sections.arweaveLinks")}
+          title={
+            onChain
+              ? t(locale, "artBrowse.metadata")
+              : t(locale, "theMemes.detail.art.sections.arweaveLinks")
+          }
           icon={LinkIcon}
         >
           <div>
+            {onChain && (
+              <ContractMetadata
+                uri={metadataHref}
+                metadata={rawMetadata}
+                label={t(locale, "theMemes.detail.art.links.jsonTitle")}
+              />
+            )}
             {mediaRows.map((row) => (
               <ArweaveLinkRow
                 compactMobile
@@ -400,7 +415,7 @@ function getMetadataObject(metadata: unknown): MemeMetadata | undefined {
 
 function firstNonEmpty(values: readonly (string | null | undefined)[]) {
   for (const value of values) {
-    const trimmedValue = value?.trim();
+    const trimmedValue = browserMedia(value);
     if (trimmedValue) {
       return trimmedValue;
     }

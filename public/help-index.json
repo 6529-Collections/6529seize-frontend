@@ -333,6 +333,27 @@
       ]
     },
     {
+      "id": "nft.ethereum-media",
+      "kind": "workflow",
+      "title": "View NFT metadata stored on Ethereum",
+      "aliases": ["web3://", "onchain:image", "Ethereum artwork"],
+      "keywords": ["renderer", "metadata", "JSON", "on-chain"],
+      "facts": [
+        "For a Meme Card with a web3:// address, open The Art and select JSON Metadata. For a Gradient with a web3:// address, select View under Metadata.",
+        "The website, desktop and mobile apps show the indexed JSON. The address identifies the Ethereum source. The apps use media copies from the indexer for viewing and downloads."
+      ],
+      "canonical_path": "/the-memes",
+      "link_label": "Browse The Memes",
+      "related_paths": ["/6529-gradient"],
+      "tags": ["nft", "memes", "media"],
+      "source_refs": [
+        "components/nft-image/ContractMetadata.tsx",
+        "components/the-memes/MemePageArt.tsx",
+        "components/6529Gradient/GradientPage.tsx",
+        "ops/docs/media/nft/feature-media-source-fallbacks.md"
+      ]
+    },
+    {
       "id": "nft.video-posters",
       "kind": "workflow",
       "title": "NFT and ReMeme video preview images",

@@ -1,3 +1,5 @@
+import { browserMedia } from "@/components/nft-image/utils/browser-media";
+
 const NON_IMAGE_EXTENSION =
   /\.(?:mp4|mov|webm|m4v|m3u8|ogv|ogg|avi|wmv|flv|mkv|html?|glb|gltf)$/i;
 
@@ -16,7 +18,7 @@ export function getVideoPosterSrc(
       continue;
     }
 
-    const src = candidate.trim();
+    const src = browserMedia(candidate);
     if (
       !src ||
       (/^data:/i.test(src) && !/^data:image\//i.test(src)) ||
