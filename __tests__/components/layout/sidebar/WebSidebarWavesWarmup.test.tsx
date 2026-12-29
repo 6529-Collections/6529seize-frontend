@@ -2,8 +2,10 @@ import { act, render, screen } from "@testing-library/react";
 
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import WebSidebar from "@/components/layout/sidebar/WebSidebar";
+import { useHasHydrated } from "@/hooks/useHasHydrated";
 import useIsConstrainedNetwork from "@/hooks/useIsConstrainedNetwork";
 
+jest.mock("@/hooks/useHasHydrated", () => ({ useHasHydrated: jest.fn() }));
 jest.mock("next/navigation", () => ({ usePathname: () => "/museum" }));
 jest.mock("@/hooks/useIsConstrainedNetwork", () => ({
   __esModule: true,
@@ -65,13 +67,21 @@ jest.mock("@/components/header/header-search/HeaderSearchModal", () => ({
 jest.mock("react-tooltip", () => ({ Tooltip: () => null }));
 
 it.each([
+  {
+    signedIn: true,
+    isMobile: false,
+    constrained: false,
+    hydrated: false,
+    warm: 0,
+  },
   { signedIn: true, isMobile: false, constrained: false, warm: 1 },
   { signedIn: false, isMobile: false, constrained: false, warm: 0 },
   { signedIn: true, isMobile: true, constrained: false, warm: 0 },
   { signedIn: true, isMobile: false, constrained: true, warm: 0 },
 ])(
   "warms Waves only for signed-in desktop readers on a good connection: %o",
-  async ({ signedIn, isMobile, constrained, warm }) => {
+  async ({ signedIn, isMobile, constrained, warm, hydrated = true }) => {
+    jest.mocked(useHasHydrated).mockReturnValue(hydrated);
     jest.mocked(useSeizeConnectContext).mockReturnValue({
       address: undefined,
       hasValidWalletAuth: signedIn,

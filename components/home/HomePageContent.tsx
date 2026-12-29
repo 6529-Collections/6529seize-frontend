@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { isDesktopApp } from "@/helpers/desktop-shell";
 import { watchHomeIndicators } from "./watchHomeIndicators";
 import { ErrorBoundary } from "react-error-boundary";
+import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useNowMintingStatus } from "@/hooks/useNowMintingStatus";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import HomeHowToStart from "@/components/home/newcomer/HomeHowToStart";
@@ -37,13 +38,17 @@ export default function HomePageContent({ initialDrop }: HomePageContentProps) {
 
 function HomePageSections({ initialDrop }: HomePageContentProps) {
   const { connectionState, hasValidWalletAuth } = useSeizeConnectContext();
+  const hasHydrated = useHasHydrated();
+  const showNewcomer = !hasHydrated || !hasValidWalletAuth;
   const mintStatus = useNowMintingStatus();
   const { rootRef, onClickCapture } = useHomepageTracking(hasValidWalletAuth);
   // The server renders the newcomer content for everyone. While sign-in is
   // still being checked, memberStartup hides it from browsers with a stored
   // session, so members never see it.
   const newcomerContentState =
-    connectionState === "initializing" || connectionState === "connecting"
+    !hasHydrated ||
+    connectionState === "initializing" ||
+    connectionState === "connecting"
       ? "pending"
       : "ready";
 
@@ -62,14 +67,14 @@ function HomePageSections({ initialDrop }: HomePageContentProps) {
       className="tw-overflow-x-hidden tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800"
     >
       <HeroHeader>
-        {!hasValidWalletAuth && (
+        {showNewcomer && (
           <div data-newcomer-content={newcomerContentState}>
             <HomeNewcomerIntro />
           </div>
         )}
       </HeroHeader>
       <LatestDropSection initialDrop={initialDrop} mintStatus={mintStatus} />
-      {!hasValidWalletAuth && (
+      {showNewcomer && (
         <div data-newcomer-content={newcomerContentState}>
           <HomeHowToStart />
         </div>

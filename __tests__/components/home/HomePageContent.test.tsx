@@ -6,7 +6,8 @@ import { LatestDropSection } from "@/components/home/now-minting";
 import type { ReactNode } from "react";
 import HomePageContent from "@/components/home/HomePageContent";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
-import { render, screen, waitFor } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 
 jest.mock("@/helpers/desktop-shell", () => ({
@@ -196,4 +197,26 @@ it("puts the newcomer actions and steps in the server HTML", () => {
 
   expect(html).toContain("Newcomer intro");
   expect(html).toContain("How to start");
+});
+
+it("hydrates the original visitor HTML when a saved session is already valid", async () => {
+  const setSession = (valid: boolean) =>
+    useSeizeConnectContextMock.mockReturnValue({
+      connectionState: valid ? "connected" : "initializing",
+      hasValidWalletAuth: valid,
+    } as ReturnType<typeof useSeizeConnectContext>);
+  setSession(false);
+  const container = document.createElement("div");
+  const element = <HomePageContent initialDrop={null} />;
+  container.innerHTML = renderToString(element);
+  expect(container.textContent).toContain("Newcomer intro");
+  setSession(true);
+  const onRecoverableError = jest.fn();
+  const root = await act(async () =>
+    hydrateRoot(container, element, { onRecoverableError })
+  );
+  expect(onRecoverableError).not.toHaveBeenCalled();
+  expect(container.textContent).not.toContain("Newcomer intro");
+  expect(container.textContent).not.toContain("How to start");
+  await act(async () => root.unmount());
 });
