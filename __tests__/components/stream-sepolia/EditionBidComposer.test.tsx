@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 
 import { BidComposer } from "@/components/stream-sepolia/EditionBidComposer";
@@ -116,6 +117,26 @@ it("withholds the quote, total and bid until the buyer corrects an oversized qua
   expect(mockTransaction).toHaveBeenCalledWith(
     expect.objectContaining({ functionName: "bid", args: [42n, 0n, 10n], value: price * 10n })
   );
+});
+
+it("keeps keyboard focus in the form when either quantity button reaches its limit", async () => {
+  const user = userEvent.setup();
+  const { field, fewer, more, bid } = composer(3);
+  more.focus();
+  await user.keyboard("{Enter}");
+  expect(more).toHaveFocus();
+  await user.keyboard("{Enter}");
+  expect(more).toBeDisabled();
+  expect(field).toHaveFocus();
+  await user.tab();
+  expect(bid).toHaveFocus();
+
+  fewer.focus();
+  await user.keyboard(" ");
+  expect(fewer).toHaveFocus();
+  await user.keyboard(" ");
+  expect(fewer).toBeDisabled();
+  expect(field).toHaveFocus();
 });
 
 it("revalidates the visible draft when the sale limit changes", () => {

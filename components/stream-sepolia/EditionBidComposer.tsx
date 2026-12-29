@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -50,9 +50,18 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
   const [typedPrice, setTypedPrice] = useState<string | null>(null);
   const priceText = typedPrice ?? formatEth(prices[step] ?? 0n, "en-US").replaceAll(",", "");
   const [quantityText, setQuantityText] = useState("1");
+  const quantityInput = useRef<HTMLInputElement>(null);
   const { maxCount } = detail.sale;
   const maxQuantity = maxCount > 0 ? Math.min(maxCount, MAX_BID_QUANTITY) : MAX_BID_QUANTITY;
   const entered = /^\d+$/.test(quantityText) ? Number(quantityText) : 0;
+  const stepQuantity = (button: HTMLButtonElement, delta: -1 | 1) => {
+    const next = entered + delta;
+    const boundary = delta === 1 ? maxQuantity : 1;
+    if (next === boundary && button.matches(":focus")) {
+      quantityInput.current?.focus();
+    }
+    setQuantityText(String(next));
+  };
   // Keep an invalid draft visible without quoting or submitting a different amount.
   const quantity = entered > 0 && entered <= maxQuantity ? entered : 0;
   const quantityHint = entered === 0
@@ -136,9 +145,10 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
               {t(locale, "streamSepolia.ed.editions")}
             </label>
             <div className={STEPPER}>
-              <button type="button" className={STEPPER_BUTTON} disabled={entered <= 1 || !Number.isSafeInteger(entered)} aria-label={t(locale, "streamSepolia.ed.fewer")} onClick={() => setQuantityText(String(entered - 1))}><span aria-hidden="true">−</span></button>
+              <button type="button" className={STEPPER_BUTTON} disabled={entered <= 1 || !Number.isSafeInteger(entered)} aria-label={t(locale, "streamSepolia.ed.fewer")} onClick={(event) => stepQuantity(event.currentTarget, -1)}><span aria-hidden="true">−</span></button>
               <input
                 id={qtyId}
+                ref={quantityInput}
                 className={STEPPER_INPUT}
                 inputMode="numeric"
                 autoComplete="off"
@@ -147,7 +157,7 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
                 value={quantityText}
                 onChange={(event) => setQuantityText(event.target.value)}
               />
-              <button type="button" className={STEPPER_BUTTON} disabled={entered >= maxQuantity} aria-label={t(locale, "streamSepolia.ed.more")} onClick={() => setQuantityText(String(entered + 1))}><span aria-hidden="true">+</span></button>
+              <button type="button" className={STEPPER_BUTTON} disabled={entered >= maxQuantity} aria-label={t(locale, "streamSepolia.ed.more")} onClick={(event) => stepQuantity(event.currentTarget, 1)}><span aria-hidden="true">+</span></button>
             </div>
             <p id={`${qtyId}-hint`} className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-300">
               {quantity > 0 ? quantityHint : null}
