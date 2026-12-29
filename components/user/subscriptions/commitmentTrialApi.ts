@@ -127,7 +127,7 @@ export type TrialPreview = z.infer<typeof previewSchema> & {
   flexible?: TrialQuote;
 };
 export type TrialReceipt = z.infer<typeof receiptSchema>;
-export type TrialRange =
+type TrialRange =
   | { cards: number }
   | { seasons: number }
   | { season_number: number };
@@ -158,11 +158,11 @@ function checkOwner(wallet: string, actual: string = wallet) {
   }
 }
 
-export function expiresAt(quote: TrialQuote) {
+function expiresAt(quote: TrialQuote) {
   return Math.min(Date.parse(quote.expires_at), Date.parse(quote.cutoff_at));
 }
 
-export async function previewTrial(
+async function previewTrial(
   wallet: string,
   choice: TrialChoice,
   signal: AbortSignal
