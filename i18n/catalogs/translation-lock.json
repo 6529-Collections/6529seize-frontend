@@ -1,10 +1,10 @@
 {
-  "revision": "8c51450312dcbc804c0ec7decc9aaafbfa1d1d42",
+  "revision": "8e7bd8c27b64ab5ea925486086e2b73d6e7daef6",
   "catalogs": {
     "header-search": "5c9a712bca00f532dea4da457ff301cb493723d45369376911331823d885af77",
     "artwork-share": "3eb0ad91be70ae489fda200cbcacb007fdf0a66c5063a5d43d655d8d64544dd5",
     "page-share": "874496d280b24eaa83622579d72f2b66e33e7ffeb3ecebeb7b2062411d954b9d",
-    "sitewide": "d6e2154afad6b562f5f365086f982dcd39d2756c1e61f7eff7783855e2c6fc77"
+    "sitewide": "d56530397912c1b12eab50c12aa562e8f5567e219d63de995bc89f5856fab8b7"
   },
   "locales": {
     "en-US": {
@@ -49,7 +49,7 @@
     },
     "tr-TR": {
       "count": 25306,
-      "sha256": "afacae1d559860a97c75ea3ad2fc73681cb4444e8df50858833cc18dcc83d61a"
+      "sha256": "0824ccb0c1728dd903d651366f11c785c2e71d09d674d8943a12ce3cfc8664ba"
     },
     "ru-RU": {
       "count": 25306,
@@ -161,7 +161,7 @@
     },
     "hu-HU": {
       "count": 25306,
-      "sha256": "bdb2b1c331cc7bce2e7f90e6f8850321279c90ec30e278fe9ad2e0d88495ca94"
+      "sha256": "25f54b8ebf9b637fc2e8924dbbfa02f171eb99ca58bcf960736be95e08f58797"
     },
     "hy-AM": {
       "count": 25306,
@@ -253,7 +253,7 @@
     },
     "mn-Cyrl-MN": {
       "count": 25306,
-      "sha256": "80271210afc2e9e2cd923188cab7f4d43c71fdf4da06175f422351ca381dd275"
+      "sha256": "3e524cd64fc2fe8a142487dee8c8561075a35d7946c441932e1e007c54626b37"
     },
     "mt-MT": {
       "count": 25306,

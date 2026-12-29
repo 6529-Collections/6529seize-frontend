@@ -23505,7 +23505,7 @@
   "waves.creationSettings.vote.minimumTimeAboveThresholdUnitLabel": "Босгоос дээш хамгийн бага хугацааны нэгж",
   "waves.creationSettings.votes.wholeNumberGreaterThanZeroError": "0-ээс их бүхэл тоо оруулна уу.",
   "waves.creationSettings.winners.maxWinnersOptionalLabel": "Хамгийн их ялагч (заавал биш)",
-  "waves.creationSettings.winners.positionsBounds": "{min}-аас {max} хүртэлх байруудыг оруулна уу.",
+  "waves.creationSettings.winners.positionsBounds": "{min}–{max} хоорондох байрлалуудыг оруулна уу.",
   "waves.creationSettings.winners.positionsInvalid": "Байрлалын формат буруу",
   "waves.creationSettings.winners.positionsRequired": "Байрлалуудыг оруулна уу",
   "waves.creationSettings.winners.positionsReversed": "Муж бүрд бага тоог эхэлж бичнэ үү.",
