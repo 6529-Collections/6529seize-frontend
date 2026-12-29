@@ -21,24 +21,12 @@ import {
 import {
   checkVersion,
   pageCount,
-  parseSubjectId,
   readHistory,
   readRecordById,
-  readRecordPage,
   type CheckOutcome,
   type RegistryView,
 } from "@/lib/provenance-site/explorer";
-import {
-  BUTTON,
-  ERROR_TEXT,
-  H2,
-  H3,
-  HINT,
-  INPUT,
-  LABEL,
-  MONO,
-  SMALL,
-} from "../../_components/ui";
+import { BUTTON, ERROR_TEXT, H2, H3, HINT, MONO, SMALL } from "../../_components/ui";
 import { CheckBadge, CheckDetail, type CheckState } from "./CheckResult";
 import {
   algorithmName,
@@ -47,6 +35,14 @@ import {
   shortHex,
   utcTime,
 } from "./explorerText";
+import { FindRecord, Pagination, RecordFilters } from "./RecordControls";
+import {
+  filteredRows,
+  NO_FILTER,
+  readMatchingPage,
+  type PageRequest,
+  type RecordPage,
+} from "./recordPages";
 import { useKeyedRead, type Load } from "./useKeyedRead";
 
 /** Checks run at once when a visitor checks a whole page. */
@@ -425,79 +421,6 @@ function RecordRow({
   );
 }
 
-function FindRecord({
-  initialText,
-  searching,
-  finding,
-  onFind,
-  onClear,
-}: Readonly<{
-  initialText: string;
-  searching: boolean;
-  finding: boolean;
-  onFind: (subjectId: Hex) => void;
-  onClear: () => void;
-}>) {
-  const locale = useBrowserLocale();
-  const id = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState(initialText);
-  const [invalid, setInvalid] = useState(false);
-  return (
-    <form
-      className="tw-flex tw-flex-col tw-gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const subjectId = parseSubjectId(text);
-        setInvalid(subjectId === null);
-        if (subjectId !== null) onFind(subjectId);
-      }}
-    >
-      <label htmlFor={id} className={LABEL}>
-        {t(locale, "provenance.explorer.records.find")}
-      </label>
-      <div className="tw-flex tw-flex-wrap tw-gap-2">
-        <input
-          ref={inputRef}
-          id={id}
-          className={`${INPUT} tw-min-w-0 tw-font-mono sm:tw-flex-1`}
-          value={text}
-          spellCheck={false}
-          autoComplete="off"
-          aria-invalid={invalid}
-          aria-describedby={`${id}-hint`}
-          onChange={(event) => setText(event.target.value)}
-        />
-        <button type="submit" className={BUTTON} disabled={finding}>
-          {t(locale, "provenance.explorer.records.findButton")}
-        </button>
-        {searching && (
-          <button
-            type="button"
-            className={BUTTON}
-            onClick={() => {
-              setText("");
-              setInvalid(false);
-              inputRef.current?.focus();
-              onClear();
-            }}
-          >
-            {t(locale, "provenance.explorer.records.findBack")}
-          </button>
-        )}
-      </div>
-      <p id={`${id}-hint`} className={invalid ? ERROR_TEXT : HINT}>
-        {t(
-          locale,
-          invalid
-            ? "provenance.explorer.records.findInvalid"
-            : "provenance.explorer.records.findHint"
-        )}
-      </p>
-    </form>
-  );
-}
-
 interface BatchState {
   readonly done: number;
   readonly total: number;
@@ -582,163 +505,6 @@ function PageCheck({
       </output>
     </div>
   );
-}
-
-function Pagination({
-  page,
-  pages,
-  busy,
-  onPage,
-}: Readonly<{
-  page: number;
-  pages: number;
-  busy: boolean;
-  onPage: (page: number) => void;
-}>) {
-  const locale = useBrowserLocale();
-  return (
-    <nav
-      aria-label={t(locale, "provenance.explorer.records.pagination")}
-      className="tw-flex tw-flex-wrap tw-items-center tw-gap-3"
-    >
-      <button
-        type="button"
-        className={BUTTON}
-        disabled={page === 0 || busy}
-        onClick={() => onPage(page - 1)}
-      >
-        {t(locale, "provenance.explorer.records.previous")}
-      </button>
-      <span className={SMALL} aria-live="polite">
-        {t(locale, "provenance.explorer.records.page", {
-          page: integer(locale, page + 1),
-          pages: integer(locale, pages),
-        })}
-      </span>
-      <button
-        type="button"
-        className={BUTTON}
-        disabled={page >= pages - 1 || busy}
-        onClick={() => onPage(page + 1)}
-      >
-        {t(locale, "provenance.explorer.records.next")}
-      </button>
-    </nav>
-  );
-}
-
-interface RecordFilter {
-  readonly label: string;
-  readonly type: string;
-}
-
-const NO_FILTER: RecordFilter = { label: "", type: "" };
-
-function filteredRows(rows: readonly SubjectSummary[], filter: RecordFilter) {
-  const label = filter.label.trim().normalize().toLowerCase();
-  if (!label && !filter.type) return rows;
-  return rows.filter(
-    (row) =>
-      (!filter.type || row.subject.recordType.toLowerCase() === filter.type) &&
-      (!label || row.latest?.label.normalize().toLowerCase().includes(label))
-  );
-}
-
-function RecordFilters({
-  view,
-  value,
-  busy,
-  onChange,
-}: Readonly<{
-  view: RegistryView;
-  value: RecordFilter;
-  busy: boolean;
-  onChange: (filter: RecordFilter) => void;
-}>) {
-  const locale = useBrowserLocale();
-  return (
-    <div className="tw-grid tw-min-w-0 tw-items-end tw-gap-3 sm:tw-grid-cols-[1fr_1fr_auto]">
-      <label className={`${LABEL} tw-flex tw-min-w-0 tw-flex-col tw-gap-1`}>
-        {t(locale, "provenance.explorer.history.label")}
-        <input
-          className={INPUT}
-          type="search"
-          maxLength={256}
-          placeholder={t(locale, "common.search")}
-          disabled={busy}
-          value={value.label}
-          onChange={(e) => onChange({ ...value, label: e.target.value })}
-        />
-      </label>
-      <label className={`${LABEL} tw-flex tw-min-w-0 tw-flex-col tw-gap-1`}>
-        {t(locale, "provenance.explorer.records.type")}
-        <select
-          className={INPUT}
-          disabled={busy}
-          value={value.type}
-          onChange={(e) => onChange({ ...value, type: e.target.value })}
-        >
-          <option value="">{t(locale, "waves.discovery.filter.all")}</option>
-          {view.registrations.recordTypes.map(({ id, literal }) => (
-            <option key={id} value={id.toLowerCase()}>
-              {literal}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button
-        type="button"
-        className={BUTTON}
-        disabled={busy || (!value.label && !value.type)}
-        onClick={() => onChange(NO_FILTER)}
-      >
-        {t(locale, "common.clear")}
-      </button>
-    </div>
-  );
-}
-
-interface PageRequest {
-  readonly start: number;
-  readonly step: 1 | -1;
-  readonly filter: RecordFilter;
-}
-
-interface RecordPage {
-  readonly page: number;
-  readonly rows: readonly SubjectSummary[];
-}
-
-// Each click can look ahead through eight pages at the same block. Stop on
-// the first page with matches and never scan the registry on a keystroke.
-const PAGE_SCAN_LIMIT = 8;
-
-async function readMatchingPage(
-  client: PublicClient,
-  view: RegistryView,
-  request: PageRequest,
-  signal: AbortSignal
-): Promise<RecordPage> {
-  const total = view.overview.subjectCount;
-  const pages = pageCount(total);
-  const { start, step, filter } = request;
-  const limit = filter.type || filter.label.trim() ? PAGE_SCAN_LIMIT : 1;
-  const remaining = step === 1 ? pages - start : start + 1;
-  const count = Math.min(remaining, limit);
-  let page = start;
-  let rows: readonly SubjectSummary[] = [];
-  for (let i = 0; i < count && !signal.aborted; i++) {
-    page = start + i * step;
-    rows = await readRecordPage(
-      client,
-      view.registry,
-      page,
-      total,
-      view.block.number
-    );
-    if (filteredRows(rows, filter).length > 0) break;
-  }
-  return { page, rows };
 }
 
 interface Search {
