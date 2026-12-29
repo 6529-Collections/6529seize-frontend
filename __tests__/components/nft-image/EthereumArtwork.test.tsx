@@ -24,6 +24,7 @@ beforeAll(() => {
 });
 it("requires a new deliberate action for each token and never links the source", async () => {
   const { container, rerender } = render(<EthereumArtwork {...props} />);
+  expect(screen.getByText("Poster")).toBeVisible();
   const button = await screen.findByRole("button");
   expect(container.querySelector("iframe")).toBeNull();
   fireEvent.click(button);

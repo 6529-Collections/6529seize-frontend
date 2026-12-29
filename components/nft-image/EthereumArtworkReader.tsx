@@ -65,6 +65,7 @@ function Poster({
   const load = t(locale, "latestDrop.loadInteractiveArtwork");
   const loading = media === undefined;
   const poster = loading && passive ? null : fallback;
+  const missingPoster = poster === null || poster === undefined;
   // Keep the same poster mounted from the start of the read through consent
   // or failure. Its image may itself be a multi-call Ethereum read.
   if (!media || !active)
@@ -90,12 +91,12 @@ function Poster({
         {loading && (
           <span
             role="status"
-            className={poster == null ? undefined : "tw-sr-only"}
+            className={missingPoster ? undefined : "tw-sr-only"}
           >
             {t(locale, "common.loading")}
           </span>
         )}
-        {media === null && poster == null && (
+        {media === null && missingPoster && (
           <span role="status">
             {t(locale, "drop.media.previewUnavailable")}
           </span>

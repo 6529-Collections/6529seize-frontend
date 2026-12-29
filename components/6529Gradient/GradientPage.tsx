@@ -166,6 +166,7 @@ function GradientMetadataLink({
         <ContractMetadata
           uri={metadataUrl}
           metadata={metadata}
+          groupLabel={t(uiLocale, "artBrowse.metadata")}
           label={t(locale, "common.view")}
         />
       </GradientInfoMetric>
