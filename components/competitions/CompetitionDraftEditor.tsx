@@ -53,6 +53,7 @@ import { useGroupMutations } from "@/hooks/groups/useGroupMutations";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import CompetitionDraftEditorFooter from "./CompetitionDraftEditorFooter";

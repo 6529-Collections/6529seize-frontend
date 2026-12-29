@@ -14,6 +14,7 @@ import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useApprovalDropStatus } from "@/hooks/waves/useApprovalDropStatus";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import ParticipationDropVoteDetailsTrigger from "./participation/ratings/ParticipationDropVoteDetailsTrigger";

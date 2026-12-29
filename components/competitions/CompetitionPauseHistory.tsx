@@ -8,6 +8,7 @@ import { useCompetitionResource } from "@/hooks/competitions/useCompetitionQueri
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useVisibleInterval } from "@/hooks/usePageVisibility";
 import { formatDate } from "@/i18n/format";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import type { ChainPause } from "@/lib/chain-waves/gateway";
 import { CompetitionLoadMore } from "./CompetitionLoadMore";

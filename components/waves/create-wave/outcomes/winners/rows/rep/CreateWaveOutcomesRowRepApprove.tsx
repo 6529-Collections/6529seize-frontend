@@ -1,4 +1,5 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-creation";
 import { t } from "@/i18n/messages";
 import { Tooltip } from "react-tooltip";
 import { useId } from "react";

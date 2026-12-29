@@ -33,6 +33,7 @@ import {
 } from "@/lib/chain-waves/optimistic";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 interface MyStreamWaveMyVotesResetProps {

@@ -9,6 +9,7 @@ import CreateDropPoll, {
 } from "@/components/waves/CreateDropPoll";
 import { useWaveDropLayers } from "@/components/waves/drops/WaveDropLayerContext";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 export default function CreateDropPollDialog({

@@ -10,6 +10,7 @@ import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
 import { useObjectUrls } from "@/hooks/useObjectUrl";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type React from "react";
 import { useId } from "react";

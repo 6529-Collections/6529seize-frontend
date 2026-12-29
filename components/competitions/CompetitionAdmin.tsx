@@ -22,6 +22,7 @@ import {
   useChainWavesActive,
   useWavesWritesPaused,
 } from "@/hooks/useWavesMovePhase";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import ChainDecisionAdmin from "./ChainDecisionAdmin";
 import CompetitionAppearance from "./CompetitionAppearance";

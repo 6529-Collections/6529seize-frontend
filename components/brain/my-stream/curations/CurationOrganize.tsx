@@ -26,6 +26,7 @@ import {
 import Button from "@/components/utils/button/Button";
 import type { CurationOrder } from "@/hooks/useCurationOrder";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-curation";
 import { t } from "@/i18n/messages";
 import { formatInteger } from "@/i18n/format";
 import type { CurationDropPlacement } from "@/services/api/curation-drop-order-api";

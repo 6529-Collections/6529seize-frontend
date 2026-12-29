@@ -1,5 +1,6 @@
 import "@/i18n/namespaces/group-criteria";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import { GroupDescriptionType } from "@/entities/IGroup";
 import type { GroupCardConfigProps } from "./GroupCardConfigs";

@@ -2,6 +2,7 @@
 import "@/i18n/namespaces/wave-link-previews";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
 import React from "react";

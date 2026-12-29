@@ -13,6 +13,7 @@ import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileToo
 import { DropAuthorBadges } from "@/components/waves/drops/DropAuthorBadges";
 import MemesLeaderboardDropRank from "./MemesLeaderboardDropRank";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 interface MemesLeaderboardDropArtistInfoProps {

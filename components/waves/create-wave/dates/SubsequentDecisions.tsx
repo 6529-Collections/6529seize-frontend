@@ -14,6 +14,7 @@ import {
 } from "../services/waveDecisionService";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t, tRich } from "@/i18n/messages";
 import { CREATE_WAVE_FORM_STYLES } from "../utils/createWaveFormStyles";
 

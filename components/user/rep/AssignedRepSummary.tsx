@@ -1,5 +1,6 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-rep";
 import { tRich } from "@/i18n/messages";
 import type { RepDirection } from "./UserPageRep.helpers";
 

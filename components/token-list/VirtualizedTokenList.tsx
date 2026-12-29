@@ -4,14 +4,12 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/token-picker";
 import { useMemo } from "react";
-import { createBreakpoint } from "react-use";
+import { useMinWidth } from "@/hooks/useMinWidth";
 
 import type { VirtualizedTokenListProps } from "./types";
 
 import { getTotalCount } from "./utils";
 import { VirtualizedTokenListContent } from "./VirtualizedTokenListContent";
-
-const useBreakpoint = createBreakpoint({ LG: 1024, MD: 768, S: 0 });
 
 export function VirtualizedTokenList({
   contractAddress,
@@ -43,9 +41,10 @@ export function VirtualizedTokenList({
     ) : (
       emptyState
     );
-  const breakpoint = useBreakpoint();
-  const responsiveColumns =
-    breakpoint === "LG" ? 3 : breakpoint === "MD" ? 2 : 1;
+  const isLargeWidth = useMinWidth(1024);
+  const isMediumWidth = useMinWidth(768);
+  const smallColumns = isMediumWidth ? 2 : 1;
+  const responsiveColumns = isLargeWidth ? 3 : smallColumns;
   const columns = columnsProp ?? responsiveColumns;
 
   const totalCount = useMemo(

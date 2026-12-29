@@ -16,6 +16,7 @@ import {
 import type { ApiCompetitionOutcome } from "@/generated/models/ApiCompetitionOutcome";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import { formatOutcomePositions } from "@/helpers/competition-outcomes.helpers";
 import { CompetitionState } from "./CompetitionState";

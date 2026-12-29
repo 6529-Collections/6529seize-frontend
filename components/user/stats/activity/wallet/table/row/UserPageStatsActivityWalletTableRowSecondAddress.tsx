@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import "@/i18n/namespaces/user-collected-stats";
 import { tRich } from "@/i18n/messages";
 import type { Transaction } from "@/entities/ITransaction";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";

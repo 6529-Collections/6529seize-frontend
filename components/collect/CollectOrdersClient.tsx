@@ -7,6 +7,7 @@ import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiMarketOperationResult } from "@/generated/models/ApiMarketOperationResult";
 import { ApiMarketBatchOperationKindEnum } from "@/generated/models/ApiMarketBatchOperation";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { fetchMarketHistoryWithBatches } from "@/services/api/market-batch-api";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";

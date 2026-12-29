@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 import { useWaveConfiguration } from "@/hooks/waves/useWaveConfiguration";
 import type { ApiWave } from "@/generated/models/ApiWave";

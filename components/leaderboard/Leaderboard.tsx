@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/user-collected-stats";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/network-browse";
 import "@/i18n/namespaces/network-tdh";

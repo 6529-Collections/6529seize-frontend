@@ -1,4 +1,5 @@
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 
 /** One presentation for the detail panel's initial asset, code, and market loads. */

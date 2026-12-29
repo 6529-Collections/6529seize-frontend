@@ -11,6 +11,7 @@ import { getWavesBaseRoute } from "@/helpers/navigation.helpers";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-creation";
 import { t } from "@/i18n/messages";
 
 export default function WavesCreatePageClient() {

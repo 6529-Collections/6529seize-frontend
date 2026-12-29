@@ -14,6 +14,7 @@ import type {
   GroupCriteriaSummary,
 } from "@/helpers/groups/group-criteria-summary";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 
 export type CreateWaveInlineGroupPanel =

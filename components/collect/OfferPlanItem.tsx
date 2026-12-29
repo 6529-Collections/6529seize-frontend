@@ -5,6 +5,7 @@ import {
 import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDecimalString, formatTime } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { t, type MessageKey } from "@/i18n/messages";
 import { formatEther } from "viem";
 import { useId } from "react";

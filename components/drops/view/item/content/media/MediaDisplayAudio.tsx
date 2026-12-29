@@ -1,5 +1,6 @@
 import DropListItemContentMediaAudio from "./DropListItemContentMediaAudio";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import React from "react";
 

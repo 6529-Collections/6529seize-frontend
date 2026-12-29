@@ -19,6 +19,7 @@ import {
 import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import CollectGoalDefinitionMobilePicker from "./CollectGoalDefinitionMobilePicker";
 import useCollectPageMobileLayout from "./useCollectPageMobileLayout";

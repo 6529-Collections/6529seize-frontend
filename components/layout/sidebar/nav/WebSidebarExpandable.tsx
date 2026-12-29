@@ -2,7 +2,7 @@
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import React, { useState, useMemo, useCallback } from "react";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import WebSidebarNavItem from "./WebSidebarNavItem";
 import WebSidebarExpandableGroup from "./WebSidebarExpandableGroup";

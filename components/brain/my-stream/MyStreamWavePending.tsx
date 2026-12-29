@@ -12,6 +12,7 @@ import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import { useMyStream } from "@/contexts/wave/MyStreamContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import WavePicture from "@/components/waves/WavePicture";
 import { COMPACT_ACTION_TOUCH_TARGET_CLASS } from "@/components/utils/button/compactActionButtonStyles";

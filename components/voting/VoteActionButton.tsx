@@ -4,6 +4,7 @@ import type { ComponentPropsWithoutRef } from "react";
 import clsx from "clsx";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import type { VoteControlVariant } from "./VoteControl.styles";

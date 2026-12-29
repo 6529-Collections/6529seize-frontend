@@ -3,11 +3,10 @@
 import type { ReactElement, RefObject } from "react";
 import { useEffect } from "react";
 import CommonDropdownItemsMobileWrapper from "./CommonDropdownItemsMobileWrapper";
-import { createBreakpoint } from "react-use";
+import { useMinWidth } from "@/hooks/useMinWidth";
 import CommonDropdownItemsDefaultWrapper from "./CommonDropdownItemsDefaultWrapper";
 
 type DropdownHorizontalAlign = "auto" | "left" | "right";
-const useBreakpoint = createBreakpoint({ LG: 1024, S: 0 });
 export default function CommonDropdownItemsWrapper({
   isOpen,
   filterLabel,
@@ -35,8 +34,7 @@ export default function CommonDropdownItemsWrapper({
   readonly onIsMobile: (isMobile: boolean) => void;
   readonly children: ReactElement | ReactElement[];
 }) {
-  const breakpoint = useBreakpoint();
-  const isMobile = breakpoint !== "LG";
+  const isMobile = !useMinWidth(1024);
 
   useEffect(() => {
     // Existing consumers derive item density from the wrapper breakpoint.

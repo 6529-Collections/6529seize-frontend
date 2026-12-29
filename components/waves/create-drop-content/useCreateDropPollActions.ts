@@ -6,6 +6,7 @@ import {
   type CreateDropPollDraft,
 } from "../CreateDropPoll";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import {
   useCallback,

@@ -1,4 +1,5 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/submission-discovery";
 import { t } from "@/i18n/messages";
 import React from "react";
 

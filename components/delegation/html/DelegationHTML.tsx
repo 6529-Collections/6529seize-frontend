@@ -1,5 +1,6 @@
 "use client";
 import "@/i18n/namespaces/delegation-forms";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/profile-display";

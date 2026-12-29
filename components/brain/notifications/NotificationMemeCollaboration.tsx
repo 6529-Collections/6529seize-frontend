@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { INotificationMemeCollaboration } from "@/types/feed.types";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/meme-collaborations";
 import { t } from "@/i18n/messages";
 import NotificationHeader from "./subcomponents/NotificationHeader";
 import NotificationTimestamp from "./subcomponents/NotificationTimestamp";

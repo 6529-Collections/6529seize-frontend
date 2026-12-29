@@ -1,5 +1,6 @@
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/moderation-checks";
 import { t } from "@/i18n/messages";
 import { getStructuredApiErrorCode } from "@/services/api/common-api";
 

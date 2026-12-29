@@ -22,6 +22,7 @@ import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import type { Mutable, NonNullableNotRequired } from "@/helpers/Types";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
 

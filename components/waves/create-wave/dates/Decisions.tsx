@@ -15,6 +15,7 @@ import {
 } from "../utils/createWaveFormStyles";
 import CreateWaveAdvancedSection from "../utils/CreateWaveAdvancedSection";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t, tRich } from "@/i18n/messages";
 import type { ReactNode } from "react";
 

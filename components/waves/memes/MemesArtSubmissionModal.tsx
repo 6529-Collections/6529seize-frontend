@@ -22,6 +22,7 @@ import { isKeyboardTextEntryElement } from "@/hooks/nativeKeyboardFocus";
 import { useDropDetailMetadata } from "@/components/waves/drop/useDropDetailMetadata";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
+import "@/i18n/namespaces/memes-submission";
 import { t, type MessageKey } from "@/i18n/messages";
 import useDialogKeyboard, {
   DIALOG_KEYBOARD_VIEWPORT_STYLE,

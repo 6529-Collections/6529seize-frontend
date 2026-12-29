@@ -17,6 +17,7 @@ import Button from "@/components/utils/button/Button";
 import { isE2eeReadSyncEnabled } from "@/config/e2eeReadSyncEnv";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import type {
   E2eeConversation,

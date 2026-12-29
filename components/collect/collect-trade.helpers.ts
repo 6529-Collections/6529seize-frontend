@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/collect";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { ApiMarketKind } from "@/generated/models/ApiMarketKind";
 import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";

@@ -1,7 +1,7 @@
 "use client";
 
 import { MainStageMemeCardPill } from "@/components/memes/drops/MainStageMemeCardLink";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import ArtistPill from "./ArtistPill";
 
 interface NowMintingHeaderProps {

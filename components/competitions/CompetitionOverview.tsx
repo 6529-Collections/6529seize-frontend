@@ -8,6 +8,7 @@ import {
   useCompetitionConfigEditable,
   useCompetitionConfigUpdate,
 } from "@/hooks/competitions/useCompetitionConfigUpdate";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import {
   WAVE_CUSTOM_RULES_MAX_LENGTH,

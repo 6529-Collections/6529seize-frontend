@@ -10,6 +10,7 @@ import { getRandomObjectId } from "@/helpers/AllowlistToolHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useEnsResolution } from "@/hooks/useEnsResolution";
 import { delegationCollectionLabel } from "./delegation-labels";
+import "@/i18n/namespaces/collection-delegation";
 import { t } from "@/i18n/messages";
 import { faInfoCircle, faTimesCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";

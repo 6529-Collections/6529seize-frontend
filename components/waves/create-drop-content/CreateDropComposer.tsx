@@ -2,6 +2,7 @@ import "@/i18n/namespaces/wave-composition";
 import { COMPOSER_ROW_GAP_CLASS_NAME } from "../composerPresentation";
 import { getChatLinkRestrictionMessage } from "@/helpers/waves/chat-link-restriction.helpers";
 import "@/i18n/namespaces/wave-stream-controls";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import { AnimatePresence, LazyMotion, domAnimation } from "framer-motion";

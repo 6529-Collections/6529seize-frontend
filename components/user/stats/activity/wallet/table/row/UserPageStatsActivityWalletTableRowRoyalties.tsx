@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/user-collected-stats";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import { formatNumber } from "@/i18n/format";
 import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";

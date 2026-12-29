@@ -13,7 +13,7 @@ import TranslationNotice from "@/components/i18n/DeferredTranslationNotice";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 

@@ -1,6 +1,7 @@
 import "next/dist/compiled/server-only";
 
 import type { ApiDrop } from "@/generated/models/ApiDrop";
+import type { ApiWaveDropsFeedV2 } from "@/generated/models/ApiWaveDropsFeedV2";
 import { fetchWaveDropsFeedV2 } from "@/services/api/wave-drops-v2-api";
 import {
   SERVER_WAVE_FEED_SEED_LIMIT,
@@ -23,10 +24,12 @@ const stripRepeatedWave = (
 
 export async function fetchServerWaveFeedSeed({
   headers,
+  page,
   routeFamily,
   waveId,
 }: {
   readonly headers: Record<string, string>;
+  readonly page?: Promise<ApiWaveDropsFeedV2> | undefined;
   readonly routeFamily: "/messages/[wave]" | "/waves/[wave]";
   readonly waveId: string;
 }): Promise<ServerWaveFeedSeedResult> {
@@ -43,6 +46,7 @@ export async function fetchServerWaveFeedSeed({
           waveId,
           limit: SERVER_WAVE_FEED_SEED_REQUEST_LIMIT,
           headers,
+          page,
         });
         const seedDrops = feed.drops.slice(0, SERVER_WAVE_FEED_SEED_LIMIT);
 

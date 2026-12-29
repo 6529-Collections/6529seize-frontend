@@ -1,5 +1,6 @@
 import "@/i18n/namespaces/drop-forge";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/meme-collaborations";
 import { t } from "@/i18n/messages";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/Auth";

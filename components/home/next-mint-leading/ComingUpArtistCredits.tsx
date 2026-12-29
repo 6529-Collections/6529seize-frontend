@@ -8,7 +8,7 @@ import { formatNumber } from "@/i18n/format";
 import { t, tRich } from "@/i18n/messages";
 import { getIdentityQueryOptions } from "@/services/api/identity-query";
 import { useQueries } from "@tanstack/react-query";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 
 const CREDIT_LINK_CLASS =
   "tw-min-h-6 tw-min-w-6 tw-rounded-sm tw-no-underline tw-transition-colors tw-duration-200 tw-ease-out focus-visible:tw-text-white focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-950 motion-reduce:tw-transition-none";

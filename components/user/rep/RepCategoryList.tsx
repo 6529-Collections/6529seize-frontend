@@ -6,6 +6,7 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiRepCategory } from "@/generated/models/ApiRepCategory";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 import { createLazyComponentLoader } from "@/components/utils/lazy-load/createLazyComponentLoader";
 import LazyBodyLoading from "@/components/utils/lazy-load/LazyBodyLoading";

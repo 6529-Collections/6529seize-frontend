@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { E2eeConfirmDialog } from "../ui/E2eeConfirmDialog";
 import { useRemoveE2eeLocalData } from "../useRemoveE2eeLocalData";

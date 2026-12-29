@@ -9818,6 +9818,9 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       `/waves/${WAVE}?tab=chat&competition=beta`
     );
     expect(documentResponse.ok()).toBe(true);
+    expect(await documentResponse.text()).toContain(
+      `data-public-wave-feed="${WAVE}"`
+    );
     expect(await readPublicPreviewCount()).toBe(1);
   });
 
@@ -10742,7 +10745,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     });
     await accept.click();
     await expect(dialog).toHaveCount(0);
-    const credits = page.getByRole("list", { name: "Collaborators", exact: true });
+    const credits = page.getByRole("list", {
+      name: "Collaborators",
+      exact: true,
+    });
     await expect(
       credits.getByRole("link", { name: "playwright", exact: true })
     ).toHaveCount(1);

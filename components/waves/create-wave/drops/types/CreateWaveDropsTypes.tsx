@@ -1,6 +1,7 @@
 import { ApiWaveParticipationRequirement } from "@/generated/models/ApiWaveParticipationRequirement";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t, type MessageKey } from "@/i18n/messages";
 import CreateWaveDropsType from "./CreateWaveDropsType";
 import { ExtendedWaveParticipationRequirement } from "./CreateWaveDropsTypes.constants";

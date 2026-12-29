@@ -4,6 +4,7 @@ import { Fragment, type ReactNode } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatNumber } from "@/i18n/format";
 import { formatActivityTime } from "@/components/latest-activity/formatActivityTime";
+import "@/i18n/namespaces/user-collected-stats";
 import { type MessageKey, t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/network-browse";
 import { MANIFOLD } from "@/constants/constants";
