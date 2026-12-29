@@ -287,10 +287,11 @@ async function expectVoteHeight(
     return {
       inputArea: element.getBoundingClientRect().height,
       container: container.getBoundingClientRect().height,
-      minimum: mini ? 56 : 80,
+      compact: !!mini,
     };
   });
-  expect(geometry.inputArea).toBeGreaterThanOrEqual(geometry.minimum);
+  if (geometry.compact) expect(geometry.inputArea).toBe(50);
+  else expect(geometry.inputArea).toBeGreaterThanOrEqual(80);
   expect(geometry.container).toBeGreaterThan(geometry.inputArea);
   if (previous) {
     expect(Math.abs(geometry.inputArea - previous.inputArea)).toBeLessThan(1);
@@ -318,7 +319,7 @@ async function verifyVoteBreakpoints(
       const bounds = element.getBoundingClientRect();
       return [
         ...element.querySelectorAll(
-          '[data-vote-panel-header], dl, button, input:not([type="range"]), textarea, [data-vote-slider-thumb]'
+          '[data-vote-panel-header], [data-vote-credits], dl:not(.tw-sr-only), button, input:not([type="range"]), textarea, [data-vote-slider-thumb]'
         ),
       ]
         .filter((child) => {
@@ -12788,7 +12789,30 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       const explain = dialog.getByRole("switch", { name: "Explain vote" });
       const expectCompactVoteFooter = async (expanded: boolean) => {
         await expect(save).toHaveCSS("height", "32px");
-        await expect(save).toHaveCSS("font-size", "13px");
+        await expect(save).toHaveCSS("font-size", "12px");
+        await expect(save).toHaveCSS("font-weight", "600");
+        await expect(save).toHaveCSS("line-height", "16px");
+        await expect(save).toHaveCSS("padding-inline", "12px");
+        const label = dialog
+          .getByRole("switch", { name: "Explain vote" })
+          .locator("xpath=ancestor::label[1]");
+        await expect(label).toHaveCSS("font-size", "12px");
+        await expect(label).toHaveCSS("font-weight", "500");
+        const credits = dialog
+          .getByRole("group", { name: "Vote controls", exact: true })
+          .locator("[data-vote-credits]");
+        await expect(credits).toHaveCSS("font-size", "12px");
+        await expect(credits).toHaveCSS("line-height", "16px");
+        await expect(credits).toHaveCSS(
+          "font-variant-numeric",
+          "proportional-nums"
+        );
+        await expect(credits.getByText("100", { exact: true })).toHaveCSS(
+          "font-weight",
+          "600"
+        );
+        await expect(credits).toContainText("100 TDH left");
+        await expect(credits).toContainText("0 of 100 spent");
         await expect
           .poll(async () => {
             const [inputBox, explainBox, saveBox, replyBox] = await Promise.all(
@@ -12846,13 +12870,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
             belowReply: true,
           });
         if (testInfo.project.use.hasTouch) {
-          const explainLabel = dialog
-            .getByRole("switch", { name: "Explain vote" })
-            .locator("xpath=ancestor::label[1]");
-          await expect(explainLabel).toHaveCSS("position", "relative");
+          await expect(label).toHaveCSS("position", "relative");
           for (const [target, pseudo] of [
             [save, "::after"],
-            [explainLabel, "::before"],
+            [label, "::before"],
           ] as const) {
             expect(
               await target.evaluate(
@@ -13371,24 +13392,24 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       ).toBeLessThan(2);
     };
     await expectCenteredVoteHeader();
-    const creditSummary = page
-      .getByRole("dialog", { name: "Vote for this artwork" })
-      .locator(".is-vote-panel dl:visible");
-    const creditGroups = page
-      .getByRole("dialog", { name: "Vote for this artwork" })
-      .locator(".is-vote-panel dl:visible > div");
-    await expect(creditGroups).toHaveCount(2);
-    await expect(creditGroups.nth(0)).toContainText("remaining");
-    await expect(creditGroups.nth(1)).toContainText(/of.*credits spent/);
-    for (const label of [
-      "Available credits",
-      "Spent credits",
+    const creditSummary = dialog
+      .getByRole("group", { name: "Vote controls", exact: true })
+      .locator("dl");
+    await expect(creditSummary).toHaveClass(/tw-sr-only/);
+    await expect(creditSummary.getByRole("term")).toHaveText([
       "Remaining credits",
-    ]) {
-      await expect(creditSummary.getByText(label, { exact: true })).toHaveClass(
-        /tw-sr-only/
-      );
-    }
+      "Spent credits",
+      "Available credits",
+    ]);
+    await expect(creditSummary.getByRole("definition")).toHaveText([
+      "100 TDH",
+      "0",
+      "100",
+    ]);
+    const creditGroups = dialog
+      .getByRole("group", { name: "Vote controls", exact: true })
+      .locator("[data-vote-credits] > span");
+    await expect(creditGroups).toHaveText(["100 TDH left", "0 of 100 spent"]);
     const creditBoxes = await Promise.all([
       creditGroups.nth(0).boundingBox(),
       creditGroups.nth(1).boundingBox(),

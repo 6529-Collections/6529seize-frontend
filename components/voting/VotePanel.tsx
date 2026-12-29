@@ -33,14 +33,18 @@ export function VotePanel({
       hidden={hidden}
       data-vote-mode={mode}
       className={clsx(
-        "is-vote-panel tw-group/inline-vote tw-min-w-0 tw-space-y-4 tw-@container/vote [&[hidden]]:tw-hidden",
-        mini &&
-          "is-mini tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-3"
+        "is-vote-panel tw-group/inline-vote tw-min-w-0 tw-@container/vote [&[hidden]]:tw-hidden",
+        mini
+          ? "is-mini tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-3"
+          : "tw-space-y-4"
       )}
     >
       <div
         data-vote-panel-header
-        className="tw-flex tw-min-h-[30px] tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3 tw-gap-y-2"
+        className={clsx(
+          "tw-flex tw-min-h-[30px] tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3 tw-gap-y-2",
+          mini && "tw-mb-2"
+        )}
       >
         <span
           className={clsx(
