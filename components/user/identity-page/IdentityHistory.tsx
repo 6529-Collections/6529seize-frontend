@@ -46,7 +46,7 @@ import { ChainReadState, IdentitySection } from "./identityPageUi";
 const KEY = [QueryKey.CHAIN_IDENTITY, "identity-page", "history"] as const;
 const TEXT = "tw-m-0 tw-py-4 tw-text-sm tw-leading-6 tw-text-iron-300";
 const HISTORY_CARD =
-  "tw-@container/history !tw-mt-4 tw-min-w-0 tw-break-words tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-1 sm:tw-px-5";
+  "tw-@container/history !tw-mt-6 tw-min-w-0 tw-break-words tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-1 sm:tw-px-5";
 const HISTORY_GRID =
   "tw-grid tw-items-center tw-gap-y-2.5 @3xl/history:tw-gap-y-1";
 const WITH_SIDES =

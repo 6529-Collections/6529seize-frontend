@@ -109,6 +109,15 @@ it("shows an empty list only with explicit complete coverage and no next page", 
   get.mockResolvedValue(page());
   show();
   expect(await screen.findByText("No transactions yet.")).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Transactions on the 6529 Network" })
+  ).toBeVisible();
+  expect(
+    screen.getByText(
+      "This identity and its linked wallets, newest first. Each rating shows the value set at the time."
+    )
+  ).toBeVisible();
+  expect(screen.queryByText(/may be missing/)).not.toBeInTheDocument();
 });
 it("shows the cutoff block's own UTC day for the owner", async () => {
   jest.mocked(readBlockTime).mockResolvedValue(Date.UTC(2026, 11, 2, 23, 59));

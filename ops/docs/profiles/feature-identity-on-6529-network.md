@@ -217,8 +217,8 @@ as missed. If a read fails, choose **Try again** when available.
 ## Read the History tab
 
 The History tab lists network transactions from newest to oldest. The first
-circle shows the sender. A second circle appears when the sentence names
-another account. Select a handle to open that profile.
+circle shows the sender. If the transaction names another account, the
+second circle shows that account. Select a handle to open that profile.
 
 Each successful rating shows the value set at that time. For example, changing
 40,000 REP to 50,000 REP leaves two transactions. The current rating is
@@ -240,9 +240,10 @@ answer, choose **Try again** if the button appears. After a successful
 keyboard retry, focus moves to the summary above the transactions unless
 you moved focus elsewhere.
 
-The separate Activity Log stays available below. Its filters apply only to
-that log. On a narrow screen, look below **All**, **REP** and **NIC** for
-the direction filters **All**, **Incoming** and **Outgoing**.
+The Activity Log stays available below. Its filters apply only to that
+log. The direction filters **All**, **Incoming** and **Outgoing** sit
+beside **All**, **REP** and **NIC** when they fit and below them on
+narrow screens.
 
 If a REP or NIC rating is still pending, check History before trying again. The same browser keeps checking after a reload when local storage is available. While it waits for a block, it holds off another change to the same rating. You can still give NIC alongside REP or use a different REP category.
 

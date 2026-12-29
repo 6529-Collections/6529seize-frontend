@@ -71,7 +71,7 @@ function Account({
         href={`/${encodeURIComponent(handle)}`}
         className={
           compact
-            ? "tw-font-medium tw-text-iron-100 tw-no-underline tw-underline-offset-4 hover:tw-underline focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+            ? "tw-font-semibold tw-text-iron-100 tw-no-underline tw-underline-offset-4 hover:tw-underline focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
             : TX_LINK
         }
         dir={compact ? "auto" : undefined}
