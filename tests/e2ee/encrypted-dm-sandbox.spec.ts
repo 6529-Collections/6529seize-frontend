@@ -61,6 +61,7 @@ import {
   dragPinnedChat,
   encryptedInbox,
   expectPinBeforeTimestamp,
+  expectPinBelowTimestamp,
   pinEncryptedChat,
 } from "../support/e2ee/pinLayout";
 
@@ -384,7 +385,33 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     const pane = page.getByRole("region", { name: "Messages", exact: true });
     const list = await inbox.elementHandle();
     if (!list) throw new Error("Missing Messages inbox");
-    const fullWidth = await pane.evaluate((node) => node.clientWidth);
+    const plus = pane.getByRole("button", { name: "New message" });
+    const panel = page
+      .getByRole("region", { name: "Messages", exact: true })
+      .locator("..");
+    const detail = page.getByRole("region", {
+      name: /^(Encrypted messages|New message)$/u,
+    });
+    const expectFullInbox = async () => {
+      const fullWidth = await panel.evaluate(
+        (node) => node.parentElement?.clientWidth ?? 0
+      );
+      expect(fullWidth).toBeGreaterThan(320);
+      await expect(pane).toHaveCSS("width", `${fullWidth}px`);
+      await expect(panel).toHaveCSS("transition-duration", "0s");
+      await expect(detail).toBeHidden();
+      await expect(
+        page.getByText("Select a Conversation", { exact: true })
+      ).toHaveCount(0);
+    };
+    const expectSplitInbox = async () => {
+      await expect(pane).toHaveCSS("width", "320px");
+      await expect(panel).toHaveCSS("transition-duration", "0s");
+      await expect(detail).toBeVisible();
+      await expect(detail).toHaveCSS("transition-property", "opacity");
+      await expect(detail).toHaveCSS("transition-duration", "0.16s");
+    };
+    await expectFullInbox();
     const nestedInbox = await page.evaluateHandle(() => {
       const selector =
         '[data-messages-detail] [data-messages-skeleton="inbox"], [data-messages-detail] [data-testid="stream-route-loading-shell"]';
@@ -398,19 +425,26 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         return duplicate;
       };
     });
-    expect(fullWidth).toBeGreaterThan(320);
     await bobLink.click();
     await expect(bobLink).toHaveAttribute("aria-current", "page");
-    await expect(pane).toHaveCSS("width", "320px");
+    await expect(bobLink).toHaveAccessibleDescription(/Back to messages/);
+    const selectedRow = inbox.getByRole("link", { name: /bob/u }).locator("..");
+    await expect(selectedRow).toHaveCSS("outline-style", "solid");
+    await expectSplitInbox();
+    await expect(composer(page)).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
+    await expect(
+      page.getByRole("link", { name: "Back to messages" })
+    ).toHaveCount(0);
     await groupLink.click();
     await expect(groupLink).toHaveAttribute("aria-current", "page");
     await expect(inbox).toHaveCount(1);
     await expect(groupLink).toBeInViewport();
+    await expectSplitInbox();
     expect(await nestedInbox.evaluate((finish) => finish())).toBe(false);
     await nestedInbox.dispose();
     await page.goBack();
     await expect(page).toHaveURL(/\/messages$/u);
-    await expect(pane).toHaveCSS("width", `${fullWidth}px`);
+    await expectFullInbox();
     await groupLink.click();
     await expect(groupLink).toHaveAttribute("aria-current", "page");
     await groupLink.click();
@@ -424,11 +458,21 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await expect(bobLink).toHaveAttribute("aria-current", "page");
     await bobLink.press("Escape");
     await expect(page).toHaveURL(/\/messages$/u);
+    await expectFullInbox();
+    await plus.click();
+    await expect(
+      detail.getByRole("heading", { name: "New message" })
+    ).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
+    await expectSplitInbox();
+    await detail.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(page).toHaveURL(/\/messages$/u);
+    await expectFullInbox();
     expect(await list.evaluate((element) => element.isConnected)).toBe(true);
     await list.dispose();
 
     // Resizing desktop web does not install the touch-screen header.
     await page.setViewportSize({ width: 700, height: 900 });
+    await expectFullInbox();
     await expect(
       pane.getByRole("button", { name: "New message" })
     ).toBeVisible();
@@ -1363,7 +1407,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       name: "Back to messages",
       includeHidden: true,
     });
-    await expect(webBack).toBeVisible();
+    await expect(webBack).toBeHidden();
     await bob.page.setViewportSize({ width: 834, height: 1194 });
     await expect(webBack).toBeVisible();
     await webBack.click();
@@ -1886,7 +1930,15 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await pin.click();
     }
     await expect(pin).toHaveAttribute("aria-pressed", "true");
-    await expectPinBeforeTimestamp(inboxRow);
+    if (mobile) {
+      await expectPinBeforeTimestamp(inboxRow);
+    } else {
+      await expectPinBelowTimestamp(
+        inboxRow,
+        "bob",
+        "An earlier encrypted message"
+      );
+    }
     await expect(alice.page).toHaveURL(new RegExp(`${INBOX_ROUTE}$`, "u"));
     await row.click();
     await expect(alice.page).toHaveURL(oldUrl);
