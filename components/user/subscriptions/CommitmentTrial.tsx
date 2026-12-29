@@ -231,6 +231,13 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
     setView(next);
     heading.current?.focus();
   };
+  const confirmChoice = async (choice: TrialPreview, signal: AbortSignal) => {
+    if (intent.current?.preview.quote.quote_id !== choice.quote.quote_id) {
+      intent.current = { preview: choice, key: crypto.randomUUID() };
+    }
+    const receipt = await confirmTrial(choice, signal, intent.current.key);
+    if (!signal.aborted) changeView({ kind: "saved", receipt });
+  };
   const submit = async () => {
     if (action.current || (view.kind !== "review" && view.kind !== "reset"))
       return;
@@ -254,15 +261,7 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
           heading.current?.focus();
         }
       } else {
-        const quoteId = view.preview.quote.quote_id;
-        if (intent.current?.preview.quote.quote_id !== quoteId)
-          intent.current = { preview: view.preview, key: crypto.randomUUID() };
-        const receipt = await confirmTrial(
-          view.preview,
-          controller.signal,
-          intent.current.key
-        );
-        if (!controller.signal.aborted) changeView({ kind: "saved", receipt });
+        await confirmChoice(view.preview, controller.signal);
       }
     } catch {
       if (!controller.signal.aborted) changeView({ kind: "uncertain" });
