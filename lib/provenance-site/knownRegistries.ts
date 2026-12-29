@@ -22,21 +22,30 @@ export interface KnownRegistry {
 }
 
 export interface IndependentRegistry extends KnownRegistry {
+  readonly operatorName: string;
   readonly operatorUrl: string;
   readonly operatorLabel: MessageKey;
 }
 
-export const AB5D_REGISTRY: IndependentRegistry = {
-  chainId: 1,
-  registry: getAddress("0xAB5Db80B65b25eC637B7641Dc4050FB0323F1E62"),
-  name: "provenance.explorer.independent.ab5d.name",
-  note: "provenance.explorer.independent.ab5d.note",
-  operatorUrl: "https://ab5d.xyz/about/who/",
-  operatorLabel: "provenance.explorer.independent.ab5d.operator",
-};
-
 export const INDEPENDENT_REGISTRIES: readonly IndependentRegistry[] = [
-  AB5D_REGISTRY,
+  {
+    chainId: 1,
+    registry: getAddress("0xAB5Db80B65b25eC637B7641Dc4050FB0323F1E62"),
+    name: "provenance.explorer.independent.ab5d.name",
+    note: "provenance.explorer.independent.ab5d.note",
+    operatorName: "AB5D",
+    operatorUrl: "https://ab5d.xyz/about/who/",
+    operatorLabel: "provenance.explorer.independent.ab5d.operator",
+  },
+  {
+    chainId: 1,
+    registry: getAddress("0x924cc72E06A8C7F445E76e10ea2FB59A42012Cf6"),
+    name: "provenance.explorer.independent.bd5d.name",
+    note: "provenance.explorer.independent.bd5d.note",
+    operatorName: "BD5D",
+    operatorUrl: "https://bd5d.xyz/about/who/",
+    operatorLabel: "provenance.explorer.independent.bd5d.operator",
+  },
 ];
 
 const COPY: Readonly<

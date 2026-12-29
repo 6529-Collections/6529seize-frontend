@@ -3,6 +3,7 @@ import type { ApiGroupDescription } from "@/generated/models/ApiGroupDescription
 import { ApiGroupFilterDirection } from "@/generated/models/ApiGroupFilterDirection";
 import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
 import { getGroupNftOwnershipCardSummary } from "@/helpers/groups/group-nft-ownership";
+import { selectCountKey } from "@/i18n/count-key";
 import { formatInteger, formatList } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/wave-create";
@@ -283,7 +284,10 @@ const formatExplicitCount = ({
 }): string =>
   t(
     locale,
-    `waves.create.groups.members.criteria.${kind}.${count === 1 ? "one" : "other"}`,
+    selectCountKey(locale, count, {
+      one: `waves.create.groups.members.criteria.${kind}.one`,
+      other: `waves.create.groups.members.criteria.${kind}.other`,
+    }),
     { count: formatInteger(locale, count) }
   );
 

@@ -378,6 +378,13 @@ function useNewDropCounter(
     currentDropHandler.current = handleDropUpdate;
   }, [connectedProfile?.id, handleDropUpdate]);
   const resolveDropUpdateRef = useDropUpdateRefMessages({
+    // An unresolved ref can also be a boost or edit. Recover counts from
+    // the list, sharing one staggered refresh across simultaneous failures.
+    onRetriesExhausted: useCallback(() => {
+      if (currentProfileId.current === connectedProfile?.id) {
+        requestWaveListRefresh();
+      }
+    }, [connectedProfile?.id, requestWaveListRefresh]),
     processIncomingDrop: useCallback(
       (drop: ApiDrop) => {
         if (currentProfileId.current === connectedProfile?.id) {
