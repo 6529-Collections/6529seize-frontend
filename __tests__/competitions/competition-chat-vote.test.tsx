@@ -322,13 +322,25 @@ it("keeps the entry budget note and missing amounts in the compact credit line",
   expect(screen.getByText("— of 1,500 spent")).toBeInTheDocument();
   expect(
     screen.getByText("Remaining credits").nextElementSibling
-  ).toHaveTextContent("— TDH");
+  ).toHaveTextContent(/^—$/);
   expect(
     screen.getByText("Spent credits").nextElementSibling
   ).toHaveTextContent("—");
   expect(
     screen.getByText("Available credits").nextElementSibling
   ).toHaveTextContent("1,500");
+});
+
+it("announces the voting unit with a zero balance", async () => {
+  jest.mocked(fetchCompetitionCredits).mockResolvedValue({
+    ...initialBudget,
+    remaining: 0,
+    spent: initialBudget.available,
+  });
+  mount("numeric", drop, undefined, SingleWaveDropVoteSize.MINI);
+  expect(
+    (await screen.findByText("Remaining credits")).nextElementSibling
+  ).toHaveTextContent(/^0 TDH$/);
 });
 
 it("adjusts the full Decision draft against the entry limits without submitting", async () => {

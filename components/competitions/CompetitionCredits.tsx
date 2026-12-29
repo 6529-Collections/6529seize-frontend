@@ -27,7 +27,7 @@ export default function CompetitionCredits({
       <dl className="tw-sr-only">
         <dt>{t(locale, "competitions.remaining")}</dt>
         <dd>
-          {remaining} {unit}
+          {budget.remaining === null ? remaining : `${remaining} ${unit}`}
         </dd>
         <dt>{t(locale, "competitions.spent")}</dt>
         <dd>{spent}</dd>
