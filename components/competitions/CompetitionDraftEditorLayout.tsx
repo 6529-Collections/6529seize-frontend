@@ -171,6 +171,10 @@ export default function CompetitionDraftEditorLayout({
   const labels = steps.map((step) =>
     getCreateWaveStepLabel({ step, waveType, locale })
   );
+  const stepCount = t(locale, "waves.create.progress.step", {
+    current: index + 1,
+    total: steps.length,
+  });
   const progress = (
     <div className="tw-w-full">
       <div className="tw-flex tw-items-baseline tw-justify-between tw-gap-2">
@@ -178,10 +182,7 @@ export default function CompetitionDraftEditorLayout({
           {labels[index]}
         </span>
         <span className="tw-text-end tw-text-xs tw-tabular-nums tw-text-iron-400">
-          {t(locale, "waves.create.progress.step", {
-            current: index + 1,
-            total: steps.length,
-          })}
+          {stepCount}
         </span>
       </div>
       <StepProgress steps={steps} index={index} />
@@ -222,7 +223,7 @@ export default function CompetitionDraftEditorLayout({
     >
       <div className="tw-flex tw-min-h-0 tw-flex-1">
         <ol
-          aria-label={title}
+          aria-label={stepCount}
           className="tw-m-0 tw-hidden tw-w-48 tw-shrink-0 tw-list-none tw-overflow-y-auto tw-border-y-0 tw-border-e tw-border-s-0 tw-border-solid tw-border-white/[0.06] tw-bg-black/30 tw-px-5 tw-py-6 lg:tw-block"
         >
           {steps.map((step, position) => (

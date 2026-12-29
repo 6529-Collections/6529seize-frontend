@@ -134,6 +134,12 @@ it.each([
     mockCompetition.permissions.edit_rules_after_activity = true;
     render(<CompetitionDetail waveId="wave" competitionId="native" />);
     expect(screen.getByText("Native draft editor")).toBeVisible();
+    expect(
+      screen.getByRole("heading", { level: 2, name: mockCompetition.title })
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("tab", { name: "Active and upcoming" })
+    ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Close editor" }));
     expect(mockReplace).toHaveBeenCalledWith(
       `/waves/wave/decisions/native?${expectedSearch}`
@@ -227,6 +233,9 @@ it.each(["", "tab=rules", "edit=1", "edit=1&competition=native&serialNo=42"])(
     mockCompetition.lifecycle = "DRAFT";
     render(<CompetitionDetail waveId="wave" competitionId="native" />);
     expect(screen.getByText("Native draft editor")).toBeVisible();
+    expect(
+      screen.getByRole("tab", { name: "Active and upcoming" })
+    ).toBeVisible();
     expect(screen.queryByText("Readable native entries")).toBeNull();
     expect(screen.queryByRole("tab", { name: "Leaderboard" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Close editor" }));

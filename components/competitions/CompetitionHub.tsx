@@ -61,7 +61,7 @@ function CompetitionRow({
     <li className="tw-min-w-0 tw-@container">
       <Link
         href={getCompetitionRoute(competition.wave_id, competition.id)}
-        className="tw-group tw-flex tw-items-start tw-gap-3 tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.06] tw-bg-iron-950 tw-p-4 tw-text-iron-100 tw-no-underline tw-transition-colors hover:tw-border-iron-600 hover:tw-bg-iron-900/60 hover:tw-text-iron-100 hover:tw-no-underline focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 @[561px]:tw-items-center @[561px]:tw-gap-5 @[561px]:tw-px-5 motion-reduce:tw-transition-none"
+        className="tw-group tw-flex tw-items-start tw-gap-3 tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.06] tw-bg-iron-950 tw-p-4 tw-text-iron-100 tw-no-underline tw-transition-colors hover:tw-border-iron-600 hover:tw-bg-iron-900/60 hover:tw-text-iron-100 hover:tw-no-underline focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 @[561px]:tw-items-center @[561px]:tw-gap-5 @[561px]:tw-px-5 motion-reduce:tw-transition-none max-lg:tw-bg-iron-900 max-lg:hover:tw-bg-iron-800 [.capacitor-native_&]:tw-bg-iron-900"
       >
         <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-gap-2 @[561px]:tw-flex-row @[561px]:tw-items-center @[561px]:tw-gap-5">
           <div className="tw-min-w-0 tw-flex-1">
@@ -174,10 +174,11 @@ export function CompetitionCollection({
     return () => window.cancelAnimationFrame(frame);
   }, [filter, useCompactFilters]);
 
-  // Keep the selected list mounted without fetching it on a direct editor link.
+  // The wave tabs already load active decisions, including on direct editor links.
+  // Observe that request or the selected filter's cache without another read.
   const query = useCompetitionList(hub.id, filter, !behindEditor);
   const visible = query.data?.pages.flatMap((page) => page.data) ?? [];
-  let results = behindEditor ? null : <CompetitionState padded={false} />;
+  let results = <CompetitionState padded={false} />;
   if (query.isError)
     results = (
       <CompetitionState

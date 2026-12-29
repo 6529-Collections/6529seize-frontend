@@ -4920,7 +4920,10 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
               ).toBeVisible();
             } else {
               const currentStep = editor
-                .getByRole("list", { name: "New decision", exact: true })
+                .getByRole("list", {
+                  name: `Step ${step + 1} of ${steps}`,
+                  exact: true,
+                })
                 .getByRole("listitem")
                 .nth(step);
               await expect(currentStep).toBeVisible();
@@ -5189,6 +5192,9 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         .getByRole("dialog", { name: "New decision", exact: true })
         .locator(".mobile-wrapper-dialog");
       await expect(sheet).toHaveAttribute("aria-modal", "true");
+      await expect(
+        page.getByText("Parallel Alpha", { exact: true })
+      ).toBeVisible();
       await expect(panel).toBeVisible();
       await expect(
         sheet.getByRole("button", { name: "Close", exact: true })
@@ -15262,6 +15268,12 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     const first = list.getByRole("link", { name: /Parallel Alpha/ });
     const second = list.getByRole("link", { name: /Long title/ });
     await expect(first).toContainText("Rank · Starts");
+    const cardColor =
+      testInfo.project.name === "web-mobile-chromium"
+        ? "rgb(28, 28, 33)"
+        : "rgb(19, 19, 22)";
+    await expect(first).toHaveCSS("background-color", cardColor);
+    await expect(second).toHaveCSS("background-color", cardColor);
     await expect(second).not.toContainText("Next result");
     await expect(second).not.toContainText("9999");
     const next = first.getByText("Next result", { exact: true });
@@ -15292,6 +15304,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     await selectCompetitionFilter(page, "All");
     const all = page.getByRole("tabpanel", { name: "All", exact: true });
     await expect(all.getByText("Parallel Alpha")).toBeVisible();
+    await expect(all.getByRole("link", { name: /Parallel Alpha/ })).toHaveCSS(
+      "background-color",
+      cardColor
+    );
     await expect(all).not.toContainText("Next result");
   });
 
@@ -15435,11 +15451,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     await expect(firstCard).toBeVisible();
     await expect(collection).toHaveCSS(
       "background-color",
-      app
-        ? await firstCard
-            .getByRole("link")
-            .evaluate((element) => getComputedStyle(element).backgroundColor)
-        : "rgba(0, 0, 0, 0)"
+      app ? "rgb(19, 19, 22)" : "rgba(0, 0, 0, 0)"
+    );
+    await expect(firstCard.getByRole("link")).toHaveCSS(
+      "background-color",
+      app ? "rgb(28, 28, 33)" : "rgb(19, 19, 22)"
     );
     if (app) {
       // The full-wave app view fills the viewport without bottom navigation.

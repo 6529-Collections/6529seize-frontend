@@ -332,6 +332,16 @@ describe.each(["detail", "new"] as const)(
   }
 );
 
+it("waits for access before opening a single new decision editor", () => {
+  mockHubRead.data = undefined;
+  const { rerender } = render(draftRoute("new"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByLabelText("Draft description")).toBeNull();
+  mockHubRead.data = mockHub;
+  rerender(draftRoute("new"));
+  expect(screen.getByLabelText("Draft description")).toBeVisible();
+});
+
 it("removes a new draft editor when refreshed creation permission is revoked", () => {
   const { rerender } = render(draftRoute("new"));
   expect(screen.getByLabelText("Draft description")).toBeVisible();

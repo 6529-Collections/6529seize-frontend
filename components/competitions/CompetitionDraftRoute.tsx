@@ -37,9 +37,10 @@ export default function CompetitionDraftRoute({
     else router.replace(getCompetitionsRoute(waveId));
   };
   const denied = [hub.error, wave.error].some(isCompetitionAccessError);
-  let notice = (
-    <CompetitionState error={denied || hub.isError || wave.isError} />
-  );
+  // The wave and list show their loading states. Mount the dialog once.
+  if ((!hub.data || !wave.data) && !hub.isError && !wave.isError && !denied)
+    return null;
+  let notice = <CompetitionState error />;
   if (hub.data && wave.data && !denied) {
     if (wavesWritesPaused) {
       notice = (
@@ -49,8 +50,6 @@ export default function CompetitionDraftRoute({
       );
     } else if (hub.data.permissions.create_competition) {
       return <CompetitionDraftEditor wave={wave.data} onClose={close} />;
-    } else {
-      notice = <CompetitionState error />;
     }
   }
   return (
