@@ -22,6 +22,7 @@ import {
   draftOperation,
 } from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
+import HandleGuidance from "./HandleGuidance";
 import ChainActionStatus from "./ChainActionStatus";
 import { chainErrorMessage, isCreateHandleRefusal } from "./chainErrorMessage";
 import { useChainRuleVersion } from "./chainRuleVersion";
@@ -92,11 +93,13 @@ export default function ChainIdentityCreate({
   wallet,
   config,
   rejoinWaitMs,
+  needsFees = false,
   onChanged,
   onIncluded,
 }: {
   readonly wallet: Hex;
   readonly config: Config;
+  readonly needsFees?: boolean;
   /** The chain's wait before a wallet that left can create again; null: unknown. */
   readonly rejoinWaitMs: number | null;
   readonly onChanged: () => void;
@@ -153,7 +156,7 @@ export default function ChainIdentityCreate({
   const handleHint = createHandleHint(locale, normalized, availability);
 
   const start = () => {
-    if (normalized === null || !handleOk) {
+    if (needsFees || normalized === null || !handleOk) {
       return;
     }
     // A new create shows its own steps here again.
@@ -217,8 +220,17 @@ export default function ChainIdentityCreate({
         </>
       ) : (
         <p className="tw-mb-0 tw-mt-0 tw-text-sm tw-text-iron-200">
-          {t(locale, "chainIdentity.create.handleLater")}
+          {t(locale, "chainIdentity.onboarding.start")}
         </p>
+      )}
+      <HandleGuidance />
+      {needsFees && (
+        <a
+          href="#chain-identity-fees"
+          className="tw-mt-3 tw-inline-flex tw-text-sm tw-text-iron-100 tw-underline"
+        >
+          {t(locale, "chainIdentity.onboarding.noFee")}
+        </a>
       )}
       {waiting && (
         <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-200">
@@ -235,6 +247,7 @@ export default function ChainIdentityCreate({
           disabled={
             action.busy ||
             normalized === null ||
+            needsFees ||
             !handleOk ||
             waiting !== null ||
             action.state.kind === "confirm"

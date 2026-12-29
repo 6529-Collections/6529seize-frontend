@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useDebounce } from "react-use";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
@@ -19,6 +19,8 @@ import {
 import { handleClaim, normalizeHandle } from "@/lib/chain-identity/identityOps";
 import { draftOperation } from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
+import HandleGuidance, { handleText } from "./HandleGuidance";
+import { useChainRuleVersion } from "./chainRuleVersion";
 import ChainActionStatus from "./ChainActionStatus";
 import IdentityFormPanel, {
   HELP,
@@ -47,23 +49,34 @@ interface HandleAnswer {
 const isShortHandle = (handle: string): boolean =>
   handle.length === 3 || handle.length === 4;
 
-/**
- * Why the identity can't claim any handle now: its 30-day wait or too little
- * seasoned TDH. Null when it can, or when the gateway doesn't say.
- */
 function claimBlockedCopy(
   locale: SupportedLocale,
-  claim: ChainHandleClaim | null | undefined
+  claim: ChainHandleClaim | null | undefined,
+  nextRules: boolean
 ): string | null {
-  if (claim?.reason === "wait" && claim.nextClaimAt !== null) {
-    return t(locale, "chainIdentity.handle.wait", {
-      date: formatUtcDateTime(locale, claim.nextClaimAt),
-    });
+  if (nextRules && claim?.reason === "level") {
+    return t(locale, "chainIdentity.onboarding.lowLevel");
   }
-  if (claim?.reason === "tdh") {
-    return t(locale, "chainIdentity.handle.tdhLow", {
+  if (claim?.reason === "wait" && claim.nextClaimAt !== null) {
+    return t(
+      locale,
+      nextRules
+        ? "chainIdentity.onboarding.waitNext"
+        : "chainIdentity.handle.wait",
+      {
+        date: formatUtcDateTime(locale, claim.nextClaimAt),
+      }
+    );
+  }
+  if (!nextRules && claim?.reason === "tdh") {
+    if (claim.seasonedTdh === null) {
+      return t(locale, "chainIdentity.onboarding.unknown", {
+        min: formatDecimalString(locale, claim.minTdh),
+      });
+    }
+    return t(locale, "chainIdentity.onboarding.known", {
       min: formatDecimalString(locale, claim.minTdh),
-      have: formatDecimalString(locale, claim.seasonedTdh ?? "0"),
+      have: formatDecimalString(locale, claim.seasonedTdh),
     });
   }
   return null;
@@ -78,7 +91,7 @@ function answerCopy(
   locale: SupportedLocale,
   answer: HandleAnswer,
   shortHeld: boolean,
-  explained: boolean
+  nextRules: boolean
 ): string {
   if (!answer.available) {
     return t(
@@ -90,13 +103,10 @@ function answerCopy(
   if (shortHeld || claim?.reason === "short") {
     return t(locale, "chainIdentity.handle.short");
   }
-  const blocked = claimBlockedCopy(locale, claim);
-  if (answer.claimable === false) {
-    return blocked === null || explained
-      ? t(locale, "chainIdentity.handle.availableNotYet")
-      : blocked;
+  if (answer.claimable === false || claim?.eligible === false) {
+    return t(locale, "chainIdentity.onboarding.notYet");
   }
-  if (claim?.reason === "tdh_unchecked") {
+  if (!nextRules && claim?.reason === "tdh_unchecked") {
     return t(locale, "chainIdentity.handle.availableTdhLater", {
       min: formatDecimalString(locale, claim.minTdh),
     });
@@ -104,16 +114,20 @@ function answerCopy(
   return t(locale, "chainIdentity.handle.available");
 }
 
-/**
- * HANDLE_CLAIM: take a free handle. From gateway 0.30 the chain also says
- * whether this identity may claim it now (short handles, one claim per 30
- * days, enough seasoned TDH), and Claim waits for that; an older gateway
- * answers availability alone.
- */
+function normalizeClaim(input: string, nextRules: boolean): string | null {
+  const name = input.trim().toLowerCase();
+  if (nextRules && /^t-[a-z0-9_]{8,13}$/.test(name)) return name;
+  return normalizeHandle(input);
+}
+
 export default function ChainIdentityHandle(props: HandleEditorProps) {
-  // A prepared fee confirmation belongs to the wallet that will sign it.
+  const version = useChainRuleVersion();
   return (
-    <HandleEditor key={`${props.wallet}:${props.principalId}`} {...props} />
+    <HandleEditor
+      key={`${props.wallet}:${props.principalId}`}
+      {...props}
+      version={version}
+    />
   );
 }
 
@@ -136,7 +150,8 @@ function HandleEditor({
   claim,
   onChanged,
   embedded = false,
-}: HandleEditorProps) {
+  version,
+}: HandleEditorProps & { readonly version: number | null }) {
   const locale = useBrowserLocale();
   const [input, setInput] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -148,39 +163,80 @@ function HandleEditor({
     },
     { onMove: onChanged, wallet }
   );
-  const handle = normalizeHandle(debounced);
+  const nextRules = version !== null && version >= 21;
+  const strict = version === null || version >= 19;
+  const handle = normalizeClaim(debounced, nextRules);
+  const inputRef = useRef<HTMLInputElement>(null);
   const availability = useQuery({
-    queryKey: [QueryKey.CHAIN_IDENTITY, "handle", handle, principalId],
+    queryKey: [QueryKey.CHAIN_IDENTITY, "handle", handle, principalId, version],
     queryFn: ({ signal }) =>
       chainGateway.getHandle(handle as string, signal, principalId),
     enabled: handle !== null && handle !== currentHandle,
     staleTime: 5_000,
   });
+  const normalized = normalizeClaim(input, nextRules);
   const typed = input.trim() !== "";
-  const invalid = typed && normalizeHandle(input) === null;
-  const shortNamesClosed = claim?.shortNamesOpen === false;
-  const answer =
-    availability.data !== undefined && handle === normalizeHandle(input)
-      ? availability.data
-      : undefined;
+  const invalid = typed && normalized === null;
+  const earlyTestnet = !nextRules && /^t-[a-z0-9_]{8,13}$/i.test(input.trim());
+  const same = typed && normalized !== null && normalized === currentHandle;
+  const checking = handle !== null && handle === normalized && !same;
+  const exact = checking && availability.data?.handle === handle;
+  const answer = exact && !availability.isError ? availability.data : undefined;
+  const specific = answer?.handleClaim;
+  const fallback = nextRules && claim?.reason !== "wait" ? null : claim;
+  const eligibility = specific ?? fallback;
+  const shortNamesClosed = (eligibility ?? claim)?.shortNamesOpen === false;
   const shortHeld =
     shortNamesClosed && handle !== null && isShortHandle(handle);
-  // An older gateway gives no `claimable`: availability alone, as before.
+  const uncertain =
+    strict &&
+    answer?.available === true &&
+    !shortHeld &&
+    (typeof answer.claimable !== "boolean" ||
+      eligibility?.reason === "tdh_unchecked");
+  const failed =
+    checking &&
+    (availability.isError || (availability.isSuccess && !exact) || uncertain);
   const claimable =
-    answer !== undefined &&
-    (answer.claimable ?? answer.available) &&
+    !failed &&
+    !availability.isFetching &&
+    answer?.available === true &&
+    answer.claimable !== false &&
+    eligibility?.eligible !== false &&
     !shortHeld;
-  const defaultHint: MessageKey = shortNamesClosed
-    ? "chainIdentity.handle.hintLong"
-    : "chainIdentity.handle.hint";
-  const blocked = claimBlockedCopy(locale, claim);
+  const blocked = claimBlockedCopy(locale, eligibility, nextRules);
   let hint: string;
-  if (invalid) {
-    hint = t(locale, "chainIdentity.handle.invalid");
-  } else if (answer === undefined) {
-    hint = t(locale, defaultHint);
+  if (earlyTestnet) {
+    hint = t(locale, "chainIdentity.onboarding.early");
+  } else if (invalid) {
+    hint = t(
+      locale,
+      nextRules
+        ? "chainIdentity.onboarding.invalidNext"
+        : "chainIdentity.handle.invalid"
+    );
+  } else if (same) {
+    hint = t(locale, "chainIdentity.onboarding.same");
+  } else if (failed) {
+    hint = t(locale, "chainIdentity.onboarding.retry");
+  } else if (answer) {
+    hint = answerCopy(
+      locale,
+      { ...answer, ...(eligibility ? { handleClaim: eligibility } : {}) },
+      shortHeld,
+      nextRules
+    );
+  } else if (typed) {
+    hint = t(locale, "chainIdentity.onboarding.checking");
+  } else if (nextRules) {
+    hint = t(locale, "chainIdentity.onboarding.futureHint");
   } else {
-    hint = answerCopy(locale, answer, shortHeld, blocked !== null);
+    hint = t(
+      locale,
+      shortNamesClosed
+        ? "chainIdentity.handle.hintLong"
+        : "chainIdentity.handle.hint"
+    );
   }
 
   const start = () => {
@@ -209,35 +265,42 @@ function HandleEditor({
       embedded={embedded}
     >
       <div className={ROW_FIRST}>
-        <p className={HELP}>
-          {t(
-            locale,
-            currentHandle === null
-              ? "chainIdentity.handle.bodyNone"
-              : "chainIdentity.handle.body"
-          )}
-        </p>
+        <div>
+          <p className={HELP}>
+            {t(
+              locale,
+              currentHandle === null
+                ? "chainIdentity.onboarding.ready"
+                : "chainIdentity.onboarding.change"
+            )}
+          </p>
+          <HandleGuidance />
+        </div>
         <div className="tw-min-w-0">
-          {blocked !== null && (
-            <p
-              id="chain-identity-handle-reason"
-              className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-200"
-            >
-              {blocked}
-            </p>
-          )}
+          <div aria-live="polite" aria-atomic="true">
+            {blocked !== null && (
+              <p
+                id="chain-identity-handle-reason"
+                className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-200"
+              >
+                {handleText(locale, blocked)}
+              </p>
+            )}
+          </div>
           <label htmlFor="chain-identity-handle-input" className={LABEL}>
             {t(locale, "chainIdentity.handle.label")}
           </label>
           <div className="tw-flex tw-flex-col tw-gap-3 @lg/own:tw-flex-row @lg/own:tw-items-center">
             <input
               id="chain-identity-handle-input"
+              dir="ltr"
+              ref={inputRef}
               className={`${INPUT} @lg/own:tw-max-w-sm`}
               value={input}
               autoComplete="off"
               spellCheck={false}
               maxLength={15}
-              disabled={action.busy}
+              disabled={action.busy || action.state.kind === "confirm"}
               aria-invalid={invalid}
               aria-describedby={
                 blocked === null
@@ -267,8 +330,21 @@ function HandleEditor({
             aria-live="polite"
             className={`${HELP} tw-mt-2`}
           >
-            {hint}
+            {handleText(locale, hint)}
           </p>
+          {failed && (
+            <Button
+              variant="secondary"
+              size="md"
+              disabled={action.busy || availability.isFetching}
+              onClick={() => {
+                inputRef.current?.focus();
+                void availability.refetch();
+              }}
+            >
+              {t(locale, "chainIdentity.retry")}
+            </Button>
+          )}
           <ChainActionStatus
             state={action.state}
             onConfirm={() => void action.confirm()}
