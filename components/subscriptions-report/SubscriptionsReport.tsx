@@ -41,6 +41,7 @@ import Link from "next/link";
 import useDownloader from "@/hooks/useDownloader";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
+import "@/i18n/namespaces/tools";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/collection-controls";
 import "@/i18n/namespaces/save-to-device";

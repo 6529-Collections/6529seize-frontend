@@ -19,6 +19,7 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { formatDecimalString, formatInteger } from "@/i18n/format";
 import { textDirection } from "@/i18n/direction";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/user-collected-stats";
 import { t, tRich, type MessageKey } from "@/i18n/messages";
 import {
   areEqualAddresses,

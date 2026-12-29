@@ -5,6 +5,7 @@ import Button from "@/components/utils/button/Button";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import type { E2eeEngine } from "@/lib/e2ee/types";
 import { tCount } from "../e2eeFormat";

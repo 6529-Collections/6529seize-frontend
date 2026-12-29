@@ -32,6 +32,8 @@ import MyStreamWaveCreateActionsMenu from "../my-stream/tabs/MyStreamWaveCreateA
 import WaveCurationCreateButton from "../my-stream/tabs/WaveCurationCreateButton";
 import MobileTabsScrollControls from "../my-stream/MobileTabsScrollControls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { TabCountBadge } from "@/components/common/TabCountBadge";
 import TabButton from "@/components/common/TabButton";

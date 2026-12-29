@@ -14,6 +14,7 @@ import type { MinimalWave } from "@/contexts/wave/hooks/useEnhancedWavesListCore
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { useHoverIntent } from "@/hooks/useHoverIntent";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 export const HIGHLY_RATED_PREVIEW_MAX_VISIBLE_COUNT = 6 as const;

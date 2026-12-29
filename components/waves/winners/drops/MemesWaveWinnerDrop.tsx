@@ -33,6 +33,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { formatDate } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { getMessageLocale, t } from "@/i18n/messages";
 import { withDisplayTimeZoneDate } from "@/lib/display-time-zone/displayTimeZone";
 import Image from "next/image";

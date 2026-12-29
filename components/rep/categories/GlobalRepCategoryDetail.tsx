@@ -19,6 +19,7 @@ import type { ApiGlobalRepCategoryRecipient } from "@/generated/models/ApiGlobal
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
 import { formatInteger } from "@/i18n/format";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
+import "@/i18n/namespaces/profile-rep";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import {

@@ -5,6 +5,7 @@ import type { ApiRepOverview } from "@/generated/models/ApiRepOverview";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-rep";
 import { t, tRich } from "@/i18n/messages";
 import { RateMatter } from "@/types/enums";
 import { useContext } from "react";

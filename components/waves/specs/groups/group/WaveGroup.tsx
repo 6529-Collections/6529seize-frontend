@@ -11,6 +11,7 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { canEditWave } from "@/helpers/waves/waves.helpers";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { useWaveChainSettings } from "../../useWaveChainSettings";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import WaveGroupMembersScope from "./WaveGroupMembersScope";
 import { WaveGroupType } from "./WaveGroup.types";

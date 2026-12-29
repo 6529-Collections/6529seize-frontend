@@ -2,6 +2,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-results-panel";
 import React from "react";
 import Button from "@/components/utils/button/Button";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 interface WaveLeaderboardCurationEmptyStateProps {

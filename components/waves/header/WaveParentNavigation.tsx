@@ -6,6 +6,7 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import { getParentWaveName } from "@/helpers/waves/waves.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 interface WaveParentNavigationProps {

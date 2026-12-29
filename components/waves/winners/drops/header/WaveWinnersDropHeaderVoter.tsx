@@ -7,6 +7,7 @@ import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import Link from "next/link";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { getMessageLocale, t } from "@/i18n/messages";
 
 interface WaveWinnersDropHeaderVoterProps {

@@ -2,6 +2,7 @@ import WaveRulesGroupMembersLink from "@/components/waves/specs/WaveRulesGroupMe
 import type { ApiGroup } from "@/generated/models/ApiGroup";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 export default function WaveGroupMembersScope({

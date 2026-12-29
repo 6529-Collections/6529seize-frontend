@@ -7,6 +7,7 @@ import { isCompetitionPathname } from "@/helpers/competition.helpers";
 import StreamRouteLoadingShell from "@/components/brain/my-stream/layout/StreamRouteLoadingShell";
 import SingleWaveDropLoading from "@/components/waves/drop/SingleWaveDropLoading";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 interface WavesRouteLoadingProps {

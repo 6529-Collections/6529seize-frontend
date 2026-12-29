@@ -7,6 +7,7 @@ import { Section, TraitField } from "./traits";
 import { FieldType, getFormSections } from "./traits/schema";
 import type { ApiMainStageTraitRule } from "@/generated/models/ApiMainStageTraitRule";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/memes-submission";
 import { t } from "@/i18n/messages";
 import type { TraitsData } from "./submission/types/TraitsData";
 

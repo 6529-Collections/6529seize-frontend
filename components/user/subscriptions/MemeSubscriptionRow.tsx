@@ -17,6 +17,7 @@ import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatUtcDate } from "@/i18n/format";
+import "@/i18n/namespaces/user-collected-stats";
 import { t } from "@/i18n/messages";
 import {
   commonApiPost,

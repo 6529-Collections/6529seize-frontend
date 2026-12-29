@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import type { CollectTradeAction } from "./collect.types";
 

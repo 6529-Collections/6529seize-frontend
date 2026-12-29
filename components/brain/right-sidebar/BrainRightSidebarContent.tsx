@@ -1,4 +1,5 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 import React from "react";
 import type { ApiWave } from "@/generated/models/ApiWave";

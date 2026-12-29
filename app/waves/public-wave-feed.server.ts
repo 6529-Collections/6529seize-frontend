@@ -99,8 +99,33 @@ const toPublicWaveFeedItem = (
   };
 };
 
+export async function readPublicWaveFeed(
+  waveId: string,
+  limit = PUBLIC_WAVE_FEED_REQUEST_LIMIT
+): Promise<ApiWaveDropsFeedV2> {
+  const query = new URLSearchParams({
+    limit: String(limit),
+    respect_drop_reply_collapse: "true",
+  });
+  const response = await anonymousSsrFetch(
+    apiUrl(
+      `/api/v2/waves/${encodeURIComponent(waveId)}/drops?${query.toString()}`
+    ),
+    {
+      cache: "no-store",
+    }
+  );
+  if (!response.ok) throw new Error("Public wave feed unavailable");
+  return (await response.json()) as ApiWaveDropsFeedV2;
+}
+
+/**
+ * @param signedOutPage A page this request already read without credentials.
+ * Never pass one that was read for a signed-in reader.
+ */
 export async function fetchPublicWaveFeed(
-  waveId: string
+  waveId: string,
+  signedOutPage?: Promise<ApiWaveDropsFeedV2>
 ): Promise<PublicWaveFeedResult> {
   const normalizedWaveId = waveId.trim();
   if (!normalizedWaveId) {
@@ -108,21 +133,7 @@ export async function fetchPublicWaveFeed(
   }
 
   try {
-    const query = new URLSearchParams({
-      limit: `${PUBLIC_WAVE_FEED_REQUEST_LIMIT}`,
-    });
-    const response = await anonymousSsrFetch(
-      apiUrl(
-        `/api/v2/waves/${encodeURIComponent(normalizedWaveId)}/drops?${query.toString()}`
-      ),
-      {
-        cache: "no-store",
-      }
-    );
-    if (!response.ok) {
-      return { ok: false, waveId: normalizedWaveId };
-    }
-    const feed = (await response.json()) as ApiWaveDropsFeedV2;
+    const feed = await (signedOutPage ?? readPublicWaveFeed(normalizedWaveId));
 
     const responseWaveId = feed.wave.id.trim();
     const waveName = feed.wave.name.trim();
@@ -137,6 +148,7 @@ export async function fetchPublicWaveFeed(
     }
 
     const items = feed.drops
+      .slice(0, PUBLIC_WAVE_FEED_REQUEST_LIMIT)
       .map((drop) => toPublicWaveFeedItem(drop, normalizedWaveId))
       .filter((item): item is PublicWaveFeedItem => item !== null)
       .slice(0, PUBLIC_WAVE_FEED_LIMIT);

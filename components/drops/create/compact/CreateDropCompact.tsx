@@ -2,6 +2,7 @@
 import "@/i18n/namespaces/wave-composition";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import PrimaryButton from "@/components/utils/button/PrimaryButton";
 import type {

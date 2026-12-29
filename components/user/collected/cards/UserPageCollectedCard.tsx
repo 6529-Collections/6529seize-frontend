@@ -5,6 +5,7 @@ import type { CollectedCard } from "@/entities/IProfile";
 import { CollectedCollectionType } from "@/entities/IProfile";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/transfer";
 import { t as translate } from "@/i18n/messages";
 import { buildCollectedCardHref } from "@/helpers/profile-collected-navigation";
 import { ContractType } from "@/types/enums";

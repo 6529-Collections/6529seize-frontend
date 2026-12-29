@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 function getInvalidOptions(

@@ -8,6 +8,7 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWaveMovedToChain } from "@/hooks/useWavesMovePhase";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 import { useContext, useId, useState } from "react";
 import { useWaveChatHistoryPurge } from "./useWaveChatHistoryPurge";

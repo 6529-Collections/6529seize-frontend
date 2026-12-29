@@ -5,6 +5,7 @@ import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import Button from "@/components/utils/button/Button";
 import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { fetchCollectRules } from "@/services/api/collect-rules-api";
 import { useQuery } from "@tanstack/react-query";

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { useE2eeComposePrefill } from "../e2eeComposePrefill";
 import { MessageDetailSkeleton } from "@/components/messages/MessagesSkeleton";

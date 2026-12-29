@@ -2,6 +2,7 @@
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatDecimalString } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import type { ReactNode } from "react";
 import type { CollectTradeReview } from "./collect.types";

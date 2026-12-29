@@ -13,6 +13,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWavesMovePhase } from "@/hooks/useWavesMovePhase";
 import { useWaveData } from "@/hooks/useWaveData";
 import { waveMoveSignal } from "@/lib/waves-move/scope";
+import "@/i18n/namespaces/moderation-checks";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import { applyModerationAction } from "@/services/api/moderation-checks-api";

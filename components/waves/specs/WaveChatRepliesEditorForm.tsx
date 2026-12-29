@@ -1,4 +1,5 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 import { useId } from "react";
 import type { WaveChatRepliesSettings } from "@/helpers/waves/wave-chat-replies.helpers";

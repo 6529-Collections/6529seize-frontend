@@ -1,6 +1,7 @@
 import type { ApiCollectCapabilities } from "@/generated/models/ApiCollectCapabilities";
 import type { ApiCollectCatalog } from "@/generated/models/ApiCollectCatalog";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import CollectAssetMedia from "./CollectAssetMedia";
 import { collectAssetHref } from "./collect.adapters";

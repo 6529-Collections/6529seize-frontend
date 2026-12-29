@@ -13,6 +13,7 @@ import { returnToMessagesInbox } from "@/helpers/messages-chat-history";
 import { useE2eeConversation, type UseE2eeResult } from "@/hooks/e2ee/useE2ee";
 import { usePhoneMessagesLayout } from "@/hooks/usePhoneMessagesLayout";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import { isUsableDm } from "@/lib/e2ee/dm-conversations";
 import type {

@@ -1,4 +1,5 @@
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { isMarketSendRejected } from "./market-send-attempt";
 import {

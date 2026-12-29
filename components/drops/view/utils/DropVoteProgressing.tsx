@@ -1,6 +1,7 @@
 import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
 import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";

@@ -3,6 +3,7 @@
 import CommonBorderedRadioButton from "@/components/utils/radio/CommonBorderedRadioButton";
 import type { ApiMarketTradeOrder } from "@/generated/models/ApiMarketTradeOrder";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { useId } from "react";
 import { marketAmount } from "./market.adapters";

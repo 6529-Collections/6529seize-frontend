@@ -22,6 +22,7 @@ import { useIdentity } from "@/hooks/useIdentity";
 import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { commonApiPost } from "@/services/api/common-api";
 import {

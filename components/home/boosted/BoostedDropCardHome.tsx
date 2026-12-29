@@ -15,7 +15,7 @@ import { convertApiDropToExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useDropBoostMutation } from "@/hooks/drops/useDropBoostMutation";
 import { t } from "@/i18n/messages";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import {
   memo,
   useCallback,

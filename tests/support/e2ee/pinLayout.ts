@@ -18,6 +18,35 @@ export async function expectPinBeforeTimestamp(row: Locator) {
   return timeBox;
 }
 
+export async function expectPinBelowTimestamp(
+  row: Locator,
+  name: string,
+  preview: string
+) {
+  const previewText = row.getByText(preview);
+  await expect(previewText).toBeVisible();
+  const [titleBox, timeBox, previewBox, pinBox] = await Promise.all([
+    row.getByText(name, { exact: true }).boundingBox(),
+    row.getByRole("time").boundingBox(),
+    previewText.boundingBox(),
+    row.getByRole("button").boundingBox(),
+  ]);
+  if (!titleBox || !timeBox || !previewBox || !pinBox) {
+    throw new Error("Missing chat title, time, preview or pin");
+  }
+  expect(timeBox.y + timeBox.height / 2).toBeCloseTo(
+    titleBox.y + titleBox.height / 2,
+    0
+  );
+  expect(pinBox.y).toBeGreaterThanOrEqual(timeBox.y + timeBox.height);
+  expect(pinBox.x + pinBox.width).toBeCloseTo(timeBox.x + timeBox.width, 0);
+  expect(previewBox.x + previewBox.width).toBeLessThanOrEqual(pinBox.x);
+  expect(pinBox.y + pinBox.height / 2).toBeGreaterThan(previewBox.y);
+  expect(pinBox.y + pinBox.height / 2).toBeLessThan(
+    previewBox.y + previewBox.height
+  );
+}
+
 export function encryptedInbox(page: Page): Locator {
   return page.getByRole("list", { name: "Encrypted chats" });
 }

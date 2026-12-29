@@ -11,6 +11,7 @@ import {
 import { CheckIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWaveJoin } from "@/hooks/waves/useWaveJoin";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 export enum WaveFollowBtnSize {

@@ -5,6 +5,7 @@ import { ApiMarketBatchOperationKindEnum } from "@/generated/models/ApiMarketBat
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatDecimalString } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import CollectReviewContract from "./CollectReviewContract";
 import {

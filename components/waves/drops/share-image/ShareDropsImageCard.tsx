@@ -9,6 +9,7 @@ import type { ClipboardMessage } from "@/helpers/waves/drop-clipboard.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/share-drops-image";
 import { t } from "@/i18n/messages";
 import {
   formatShareImageDateLine,

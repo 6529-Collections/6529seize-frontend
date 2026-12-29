@@ -9,6 +9,7 @@ import {
 import { getStructuredApiErrorStatus } from "@/services/api/common-api";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/moderation-checks";
 import { t, type MessageKey } from "@/i18n/messages";
 import {
   checkButtonClass,

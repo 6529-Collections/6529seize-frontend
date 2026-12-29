@@ -11,6 +11,7 @@ import {
   repOverviewQueryOptions,
 } from "@/services/api/profile-page-queries";
 import { observeGivenRatings } from "@/services/api/network-display";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 
 import type { ActivityLogParams } from "@/components/profile-activity/ProfileActivityLogs";

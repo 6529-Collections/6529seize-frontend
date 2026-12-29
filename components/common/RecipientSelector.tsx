@@ -9,6 +9,8 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useIdentity } from "@/hooks/useIdentity";
 import { formatInteger, formatNumber } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/transfer";
+import "@/i18n/namespaces/collect";
 import { t as translate } from "@/i18n/messages";
 import { searchIdentities } from "@/services/api/identity-search-api";
 import { faAnglesDown, faAnglesUp } from "@fortawesome/free-solid-svg-icons";

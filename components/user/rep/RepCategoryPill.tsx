@@ -3,6 +3,7 @@ import OverlappingAvatars from "@/components/common/OverlappingAvatars";
 import type { ApiRepCategory } from "@/generated/models/ApiRepCategory";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-rep";
 import { t, tRich } from "@/i18n/messages";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useId } from "react";

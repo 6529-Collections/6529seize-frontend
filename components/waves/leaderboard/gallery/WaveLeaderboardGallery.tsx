@@ -22,6 +22,7 @@ import {
 import ContentModerationDropGate from "@/components/content-moderation/ContentModerationDropGate";
 import WaveLeaderboardError from "../WaveLeaderboardError";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/submission-discovery";
 import { t } from "@/i18n/messages";
 
 interface WaveLeaderboardGalleryProps {

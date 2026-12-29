@@ -8,6 +8,7 @@ import {
   useCompetitionConfigUpdate,
 } from "@/hooks/competitions/useCompetitionConfigUpdate";
 import { parsePositiveWholeNumberInput } from "@/components/waves/create-wave/utils/positiveWholeNumberInput";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import { formatInteger, formatNumber } from "@/i18n/format";
 import CompetitionConfigSaveActions from "./CompetitionConfigSaveActions";

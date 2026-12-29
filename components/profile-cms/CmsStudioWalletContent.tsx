@@ -13,6 +13,7 @@ import { createPagePreviewCard } from "./site-renderer/nftHelpers";
 import type { PagePreviewCard, RendererContext } from "./site-renderer/types";
 import type { CmsBlockV1 } from "@/lib/profile-cms/protocol/v1";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-cms-studio";
 import { t } from "@/i18n/messages";
 
 const LINK_CLASS =

@@ -1,10 +1,4 @@
 export const EN_US_RECEIPT_MESSAGES = {
-  "collect.activity.purchaseConfirmed": "Your purchase is confirmed",
-  "collect.activity.saleConfirmed": "Your sale is confirmed",
-  "collect.activity.failed": "Your transaction did not complete",
-  "collect.activity.expired": "This order has expired",
-  "collect.activity.outcomeReady":
-    "View the outcome in Orders before trying again.",
   "collect.orders.proxyUnavailable":
     "Switch back to your own profile to view your Orders.",
   "collect.receipt.dialogProgress": "Transaction progress",
@@ -15,9 +9,6 @@ export const EN_US_RECEIPT_MESSAGES = {
   "collect.receipt.title.gift": "Your gift is delivered",
   "collect.receipt.title.delivered": "Collected and delivered",
   "collect.receipt.title.accept": "Sold",
-  "collect.receipt.title.list": "Your listing is live",
-  "collect.receipt.title.offer": "Your offer is live",
-  "collect.receipt.title.cancel": "Order cancelled",
   "collect.receipt.title.partial": "Partially sold",
   "collect.receipt.title.submitted": "Your transaction is on its way",
   "collect.receipt.title.included": "Included in a block",

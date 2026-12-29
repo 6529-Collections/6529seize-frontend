@@ -4,6 +4,7 @@ import type { Dispatch, KeyboardEvent, SetStateAction } from "react";
 import { useState } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { getMessageLocale, t } from "@/i18n/messages";
 import { domAnimation, LazyMotion, m } from "framer-motion";
 import { SingleWaveDropVoteSize } from "./SingleWaveDropVote.types";

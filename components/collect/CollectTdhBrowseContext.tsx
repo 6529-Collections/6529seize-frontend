@@ -8,6 +8,7 @@ import {
 } from "@/generated/models/ApiCollectTdhListings";
 import type { SupportedLocale } from "@/i18n/locales";
 import { formatDate, formatNumber } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 
 export default function CollectTdhBrowseContext({

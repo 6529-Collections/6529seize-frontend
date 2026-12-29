@@ -8,6 +8,7 @@ import type { ApiCollectAsset } from "@/generated/models/ApiCollectAsset";
 import { ApiCollectFamily } from "@/generated/models/ApiCollectFamily";
 import type { SupportedLocale } from "@/i18n/locales";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { fetchCollectAssets } from "@/services/api/collect-api";
 import { useQuery } from "@tanstack/react-query";
