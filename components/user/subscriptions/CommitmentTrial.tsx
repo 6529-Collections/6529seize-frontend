@@ -7,7 +7,12 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDecimalString, formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import { trialText } from "./commitmentTrial.en-US";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  ArrowDownIcon,
+  MinusIcon,
+  PlusIcon,
+} from "@heroicons/react/24/outline";
 import { formatEther } from "viem";
 import {
   confirmTrial,
@@ -23,13 +28,14 @@ import {
 import { formatSubscriptionCoverageDeadline } from "./coverage/subscriptionCoverage.helpers";
 import UserPageSubscriptionsSection from "./UserPageSubscriptionsSection";
 
+const PRIORITY_CARD_COUNT = 39;
 const options = [
   [1, "subscriptions.trial.one"],
   [4, "subscriptions.trial.four"],
   [16, "subscriptions.trial.sixteen"],
 ] as const;
 const control =
-  "tw-min-h-11 tw-rounded-lg tw-border tw-border-solid tw-border-iron-500 tw-bg-iron-900 tw-px-3 tw-text-base tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300";
+  "tw-min-h-11 tw-rounded-lg tw-border tw-border-solid tw-border-iron-500 tw-bg-iron-900 tw-px-2.5 tw-text-sm tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300";
 
 function trialDate(
   locale: ReturnType<typeof useBrowserLocale>,
@@ -43,16 +49,78 @@ function trialDate(
   );
 }
 
+function Copies({
+  count,
+  valid,
+  onChange,
+}: Readonly<{
+  count: string;
+  valid: boolean;
+  onChange: (value: string) => void;
+}>) {
+  const id = useId();
+  const step = (delta: number) => {
+    const next = valid ? Number(count) + delta : 1;
+    onChange(String(Math.min(999, Math.max(1, next))));
+  };
+  const buttonClass =
+    control +
+    " tw-min-w-11 tw-font-semibold disabled:tw-cursor-not-allowed disabled:tw-opacity-40";
+  return (
+    <div className="tw-grid tw-gap-2">
+      <label htmlFor={id} className="tw-m-0 tw-font-medium tw-text-iron-100">
+        {trialText["subscriptions.trial.quantity"]}
+      </label>
+      <div className="tw-flex tw-gap-1.5">
+        <button
+          type="button"
+          className={buttonClass}
+          aria-label={trialText["subscriptions.trial.minus"]}
+          disabled={valid && count === "1"}
+          onClick={() => step(-1)}
+        >
+          <MinusIcon className="tw-size-5" aria-hidden="true" />
+        </button>
+        <input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          className={
+            control +
+            " tw-w-16 tw-text-center !tw-text-base tw-font-semibold tw-tabular-nums"
+          }
+          value={count}
+          aria-invalid={!valid}
+          aria-describedby={!valid ? "commit-trial-count-error" : undefined}
+          onChange={(event) => onChange(event.target.value)}
+        />
+        <button
+          type="button"
+          className={buttonClass}
+          aria-label={trialText["subscriptions.trial.plus"]}
+          disabled={valid && count === "999"}
+          onClick={() => step(1)}
+        >
+          <PlusIcon className="tw-size-5" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Breakdown({
   quote,
   wallet,
   balance,
   saved,
+  editing,
 }: Readonly<{
   quote: TrialQuote;
   wallet: string;
   balance: bigint;
   saved: boolean;
+  editing: boolean;
 }>) {
   const locale = useBrowserLocale();
   const money = (n: bigint) => (
@@ -69,65 +137,72 @@ function Breakdown({
       {formatInteger(locale, n)}
     </bdi>
   );
-  const groups = [
+  const details = [
+    [trialText["subscriptions.trial.first"], date(quote.first_mint_at)],
+    [trialText["subscriptions.trial.last"], date(quote.last_mint_at)],
+    [trialText["subscriptions.trial.price"], money(BigInt(quote.price_wei))],
+    [trialText["subscriptions.trial.balance"], money(balance)],
     [
-      [
-        trialText["subscriptions.trial.term"],
-        trialText[
-          options.find(([n]) => n === quote.seasons)?.[1] ??
-            "subscriptions.trial.one"
-        ],
+      trialText[
+        delta < 0n ? "subscriptions.trial.short" : "subscriptions.trial.left"
       ],
-      [trialText["subscriptions.trial.first"], date(quote.first_mint_at)],
-      [trialText["subscriptions.trial.last"], date(quote.last_mint_at)],
-      [trialText["subscriptions.trial.drops"], count(quote.card_count)],
-      [trialText["subscriptions.trial.quantity"], count(quote.quantity)],
-    ],
-    [
-      [
-        trialText["subscriptions.trial.totalCopies"],
-        count(quote.card_count * quote.quantity),
-      ],
-      [trialText["subscriptions.trial.price"], money(BigInt(quote.price_wei))],
-      [
-        trialText["subscriptions.trial.cost"],
-        <strong key="amount" className="tw-text-lg">
-          {money(BigInt(quote.total_wei))}
-        </strong>,
-      ],
-      [trialText["subscriptions.trial.balance"], money(balance)],
-      [
-        trialText[
-          delta < 0n ? "subscriptions.trial.short" : "subscriptions.trial.left"
-        ],
-        money(delta < 0n ? -delta : delta),
-      ],
+      money(delta < 0n ? -delta : delta),
     ],
   ] as const;
   return (
     <>
-      <div className="tw-grid tw-gap-x-10 tw-gap-y-2 md:tw-grid-cols-2">
-        {groups.map((group) => (
-          <dl
-            key={group[0][0]}
-            className="tw-m-0 tw-grid tw-content-start tw-gap-2"
-          >
-            {group.map(([label, value]) => (
-              <div
-                key={label}
-                className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-3"
-              >
-                <dt className="tw-font-normal tw-text-iron-300">{label}</dt>
-                <dd className="tw-m-0 tw-break-words tw-font-medium tw-tabular-nums tw-text-iron-50">
-                  {value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        ))}
+      <div
+        role="status"
+        aria-atomic="true"
+        className="tw-flex tw-flex-wrap tw-items-end tw-justify-between tw-gap-3 tw-rounded-lg tw-bg-iron-900 tw-p-4"
+      >
+        <div className="tw-grid tw-gap-1">
+          <span className="tw-font-medium tw-text-iron-100">
+            {
+              trialText[
+                options.find(([n]) => n === quote.seasons)?.[1] ??
+                  "subscriptions.trial.one"
+              ]
+            }
+          </span>
+          <span>
+            {count(quote.quantity)} × {count(quote.card_count)}{" "}
+            {trialText["subscriptions.trial.drops"]} ={" "}
+            {count(quote.card_count * quote.quantity)}{" "}
+            {trialText["subscriptions.trial.totalCopies"]}
+          </span>
+        </div>
+        <div className="tw-grid tw-gap-1">
+          <span>{trialText["subscriptions.trial.cost"]}</span>
+          <strong className="tw-text-xl tw-tabular-nums tw-text-white">
+            {money(BigInt(quote.total_wei))}
+          </strong>
+        </div>
+        <p className="tw-m-0 tw-w-full tw-text-iron-100">
+          {quote.card_count >= PRIORITY_CARD_COUNT
+            ? trialText["subscriptions.trial.priority"]
+            : trialText["subscriptions.trial.noPriority"]}
+        </p>
       </div>
-      <div className="tw-grid tw-gap-1">
-        <dl className="tw-m-0 tw-flex tw-flex-wrap tw-gap-x-2">
+      <dl className="tw-m-0 tw-grid tw-content-start tw-gap-1.5">
+        {details.map(([label, value]) => (
+          <div
+            key={label}
+            className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-3"
+          >
+            <dt className="tw-font-normal tw-text-iron-300">{label}</dt>
+            <dd className="tw-m-0 tw-break-words tw-font-medium tw-tabular-nums tw-text-iron-50">
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="tw-grid tw-min-w-0 tw-gap-1">
+        <dl
+          className={
+            editing ? "tw-sr-only" : "tw-m-0 tw-flex tw-flex-wrap tw-gap-x-2"
+          }
+        >
           <dt className="tw-font-normal">
             {trialText["subscriptions.trial.wallet"]}
           </dt>
@@ -315,34 +390,57 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
   return (
     <UserPageSubscriptionsSection
       id="profile-subscriptions-committed"
+      headerClassName="tw-min-h-11"
       title={trialText["subscriptions.trial.title"]}
+      action={
+        <a
+          href="#profile-subscriptions"
+          className="tw-inline-flex tw-min-h-11 tw-items-center tw-gap-1 tw-rounded-md tw-text-sm tw-text-primary-300 tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 @[45.5rem]/subscription:tw-hidden"
+        >
+          {trialText["subscriptions.trial.flexTitle"]}
+          <ArrowDownIcon className="tw-size-4" aria-hidden="true" />
+        </a>
+      }
       titleAside={
         <span className="tw-rounded-full tw-bg-primary-400/10 tw-px-2.5 tw-py-1 tw-text-xs tw-font-semibold tw-text-primary-300">
           {trialText["subscriptions.trial.badge"]}
         </span>
       }
     >
-      <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-5 tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-text-sm tw-leading-6 tw-text-iron-200 sm:tw-p-7">
+      <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-4 tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-text-sm tw-leading-6 tw-text-iron-200 sm:tw-p-6">
         <h3
           tabIndex={-1}
           ref={heading}
-          className="tw-m-0 tw-scroll-mt-24 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-50 focus:tw-outline focus:tw-outline-2 focus:tw-outline-offset-2 focus:tw-outline-primary-300"
+          className={
+            edit
+              ? "tw-sr-only focus:tw-not-sr-only"
+              : "tw-m-0 tw-scroll-mt-24 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-50 focus:tw-outline focus:tw-outline-2 focus:tw-outline-offset-2 focus:tw-outline-primary-300"
+          }
         >
           {trialText[headings[view.kind]]}
         </h3>
-        <p className="tw-m-0">{trialText["subscriptions.trial.notice"]}</p>
+        <p className="tw-text-primary-200 tw-m-0">
+          {trialText["subscriptions.trial.notice"]}
+        </p>
+        {edit && (
+          <p className="tw-m-0">{trialText["subscriptions.trial.terms"]}</p>
+        )}
         {edit && (
           <>
-            <div className="tw-grid tw-gap-2 sm:tw-grid-cols-2 sm:tw-gap-10">
-              <p className="tw-m-0">{trialText["subscriptions.trial.flex"]}</p>
-              <p className="tw-m-0">{trialText["subscriptions.trial.terms"]}</p>
-            </div>
             <div className="tw-flex tw-flex-wrap tw-items-end tw-gap-4">
+              <Copies
+                count={count}
+                valid={valid}
+                onChange={(value) => {
+                  setCount(value);
+                  restart();
+                }}
+              />
               <fieldset className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0">
                 <legend className="tw-mb-2 tw-text-sm tw-font-medium tw-text-iron-100">
                   {trialText["subscriptions.trial.term"]}
                 </legend>
-                <div className="tw-flex tw-flex-wrap tw-gap-2">
+                <div className="tw-flex tw-flex-wrap tw-gap-1.5">
                   {options.map(([n, label]) => (
                     <button
                       type="button"
@@ -364,24 +462,6 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
                   ))}
                 </div>
               </fieldset>
-              <label className="tw-grid tw-gap-2 tw-font-medium tw-text-iron-100">
-                {trialText["subscriptions.trial.quantity"]}
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  className={control + " tw-w-24"}
-                  value={count}
-                  aria-invalid={!valid}
-                  aria-describedby={
-                    !valid ? "commit-trial-count-error" : undefined
-                  }
-                  onChange={(e) => {
-                    setCount(e.target.value);
-                    restart();
-                  }}
-                />
-              </label>
             </div>
             {!valid && (
               <div role="alert" id="commit-trial-count-error">
@@ -419,9 +499,14 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
                   ? BigInt(receipt.remaining_wei) + BigInt(quote.total_wei)
                   : BigInt(preview?.available_wei ?? "0")
               }
+              editing={edit}
               saved={!!receipt}
             />
-            <p className="tw-m-0">{trialText["subscriptions.trial.overlap"]}</p>
+            {!edit && (
+              <p className="tw-m-0">
+                {trialText["subscriptions.trial.overlap"]}
+              </p>
+            )}
           </>
         )}
         {low && (
@@ -571,7 +656,7 @@ function TrialActions({
 export default function CommitmentTrial() {
   const { address, hasValidWalletAuth } = useSeizeConnectContext();
   return address && hasValidWalletAuth ? (
-    <div lang="en-US" dir="ltr" className="tw-min-w-0 lg:tw-col-span-2">
+    <div lang="en-US" dir="ltr" className="tw-min-w-0">
       <TrialPanel key={address} wallet={address} />
     </div>
   ) : null;
