@@ -543,9 +543,12 @@ function SendForm({
         {phase.kind === "signing" && (
           <WalletCheckCard locale={locale} check={phase.check} />
         )}
-        {plan !== null && phase.kind !== "confirm" && (
-          <WalletCheckCard locale={locale} check={planCheck(plan)} />
-        )}
+        {plan !== null &&
+          (phase.kind === "idle" ||
+            phase.kind === "error" ||
+            phase.kind === "feeChanged") && (
+            <WalletCheckCard locale={locale} check={planCheck(plan)} />
+          )}
         <SayLine locale={locale} say={earlier} />
         {phase.kind === "confirm" && plan !== null ? (
           <ConfirmBox

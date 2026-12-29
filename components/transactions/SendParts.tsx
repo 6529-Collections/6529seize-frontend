@@ -79,9 +79,9 @@ export function FeeChangeNotice({
   }
   return (
     <>
-      {t(locale, "chainIdentity.error.FEE_UNCOVERED_LIMIT")}
+      {t(locale, "chainIdentity.error.FEE_UNCOVERED_LIMIT")}{" "}
       <span className="tw-flex tw-flex-wrap tw-gap-x-2">
-        <span>{t(locale, "transactions.record.fee")}</span>
+        <span>{t(locale, "transactions.record.fee")}</span>{" "}
         <span>
           {t(locale, "transactions.record.feeMost", {
             most: formatFake6529(locale, most, true),
