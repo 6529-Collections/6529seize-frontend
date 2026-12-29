@@ -10,6 +10,7 @@ import Button from "@/components/utils/button/Button";
 import type { ApiCollectAsset } from "@/generated/models/ApiCollectAsset";
 import type { ApiMarketTradeOrder } from "@/generated/models/ApiMarketTradeOrder";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import { useContext, type ReactNode } from "react";
@@ -288,7 +289,7 @@ function OfferOrdersLoading({ locale }: { readonly locale: SupportedLocale }) {
   return (
     <div role="status" className="tw-space-y-4">
       <p className="tw-m-0 tw-text-sm tw-text-iron-400">
-        {t(locale, "collect.loading")}
+        {t(locale, "collect.orders.loading")}
       </p>
       <div
         aria-hidden="true"

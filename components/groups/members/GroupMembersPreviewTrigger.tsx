@@ -5,6 +5,7 @@ import { UsersIcon } from "@heroicons/react/24/outline";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useGroupCriteriaIdentityLabels } from "@/hooks/useGroupCriteriaIdentityLabels";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import { getGroupCriteriaSummary } from "@/helpers/groups/group-criteria-summary";
 import { formatGroupMembersCount } from "@/helpers/groups/group-members-count";

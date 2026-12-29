@@ -2,6 +2,7 @@
 
 import UserPageErrorWrapper from "@/components/user/utils/UserPageErrorWrapper";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 
 export type GrantRepErrorField = "category" | "save" | "wallet";

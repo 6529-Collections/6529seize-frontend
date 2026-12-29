@@ -3,6 +3,7 @@ import type { ApiRepContributor } from "@/generated/models/ApiRepContributor";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useIsTouchDevice from "@/hooks/useIsTouchDevice";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 import { ChevronRightIcon } from "@heroicons/react/24/solid";
 import { useMemo } from "react";

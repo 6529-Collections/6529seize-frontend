@@ -5,6 +5,7 @@ import { areEqualAddresses } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useGroupCriteriaIdentityLabels } from "@/hooks/useGroupCriteriaIdentityLabels";
 import { useXtdhGrantQuery } from "@/hooks/useXtdhGrantQuery";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import { isChainGroupNamePending } from "@/lib/waves-move/chainGroupName";
 import { validateGroupPayload } from "@/services/groups/groupMutations";

@@ -8,6 +8,7 @@ import {
   delegationUseCaseLabel,
   delegationCollectionLabel,
 } from "../delegation-labels";
+import "@/i18n/namespaces/collection-delegation";
 import { t } from "@/i18n/messages";
 import {
   faArrowRight,

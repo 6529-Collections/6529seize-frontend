@@ -23,6 +23,9 @@ import { newCompetitionRequestKey } from "@/helpers/competition.helpers";
 import { useGroupMutations } from "@/hooks/groups/useGroupMutations";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
+import "@/i18n/namespaces/competitions";
+import "@/i18n/namespaces/wave-create";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import {
   commonApiFetch,

@@ -22,6 +22,7 @@ import type { ApiMarketTradeOrder } from "@/generated/models/ApiMarketTradeOrder
 import type { ApiMarketPrepareRequest } from "@/generated/models/ApiMarketPrepareRequest";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { fetchCollectCapabilities } from "@/services/api/collect-api";
 import {

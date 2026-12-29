@@ -3,6 +3,7 @@
 import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t, type MessageKey } from "@/i18n/messages";
 import { useId, useState, type ReactNode } from "react";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";

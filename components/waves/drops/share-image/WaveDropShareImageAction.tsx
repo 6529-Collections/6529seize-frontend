@@ -5,6 +5,7 @@ import IconButton from "@/components/utils/button/IconButton";
 import { PhotoIcon } from "@heroicons/react/24/outline";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/share-drops-image";
 import { t } from "@/i18n/messages";
 import DropActionTooltip from "../DropActionTooltip";
 import { useShareDropsSelection } from "./ShareDropsSelectionContext";

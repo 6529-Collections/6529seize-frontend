@@ -47,6 +47,7 @@ export function useWaveDecisions({
   const resolvedPageSize = getValidPageSize(pageSize);
   const {
     data,
+    dataUpdatedAt,
     isError,
     isFetchedAfterMount,
     error,
@@ -159,6 +160,7 @@ export function useWaveDecisions({
 
   return {
     decisionPoints,
+    dataUpdatedAt,
     isError,
     isFetchedAfterMount,
     hasLoadedDecisions: data !== undefined,

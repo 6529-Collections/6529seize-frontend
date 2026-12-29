@@ -26,6 +26,7 @@ import {
   useWaveCreationOnChain,
   useWaveCreationPaused,
 } from "@/hooks/useWavesMovePhase";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import MyStreamWaveCurationCreateDialog from "./MyStreamWaveCurationCreateDialog";
 

@@ -25,6 +25,7 @@ import GroupMembersPreviewDialog from "@/components/groups/members/GroupMembersP
 import type { GroupMembersPreviewTarget } from "@/services/api/group-members-api";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import GroupAssignmentPanel, {
   WAVE_ACCESS_PHONE_FOOTER_CLASS_NAME,

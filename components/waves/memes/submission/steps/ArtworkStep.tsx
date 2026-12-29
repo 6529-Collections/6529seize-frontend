@@ -10,6 +10,7 @@ import SecondaryButton from "@/components/utils/button/SecondaryButton";
 import MemesArtSubmissionFile from "@/components/waves/memes/MemesArtSubmissionFile";
 import MemesArtSubmissionTraits from "@/components/waves/memes/MemesArtSubmissionTraits";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/memes-submission";
 import { t } from "@/i18n/messages";
 import React, {
   useCallback,

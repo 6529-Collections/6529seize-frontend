@@ -30,6 +30,20 @@ const links = {
 };
 const facts = { hasParticipated: true, hasCollected: true };
 
+it("explains handle eligibility before profile setup", () => {
+  const { container } = render(
+    <JourneyTimelineSection
+      links={links}
+      locale="en-US"
+      pageState="inProgress"
+      timelineProgress={buildJoinJourneyProgress("inProgress", facts)}
+    />
+  );
+  expect(container.querySelector("#join-step-profile")).toHaveTextContent(
+    "1,000 TDH from wallets that have been part of your identity for at least 30 days."
+  );
+});
+
 it("removes the restricted Collect step and counts only visible progress", () => {
   const progress = buildJoinJourneyProgress("loggedIn", facts, true);
   const { container } = render(

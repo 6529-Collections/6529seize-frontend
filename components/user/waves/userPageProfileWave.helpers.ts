@@ -15,6 +15,7 @@ import {
 } from "@/helpers/waves/wave.helpers";
 import type { CreateWaveConfig } from "@/types/waves.types";
 import { formatInteger, formatNumber } from "@/i18n/format";
+import "@/i18n/namespaces/profile-curation";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/profile-display";
 import { formatWaveCount } from "@/i18n/wave-counts";

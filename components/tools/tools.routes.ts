@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/tools";
 import type { MessageKey } from "@/i18n/messages";
 
 type ToolsContentsGroupId =

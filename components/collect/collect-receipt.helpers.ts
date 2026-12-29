@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/collect";
 import { ApiMarketKind } from "@/generated/models/ApiMarketKind";
 import { ApiMarketBatchOperationKindEnum } from "@/generated/models/ApiMarketBatchOperation";
 import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";

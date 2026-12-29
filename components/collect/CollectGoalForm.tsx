@@ -5,6 +5,7 @@ import { darkCheckboxClassName } from "@/components/utils/input/dark-input-style
 import Button from "@/components/utils/button/Button";
 import useKeyboardFocusScroll from "@/components/waves/create-wave/hooks/useKeyboardFocusScroll";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t, type MessageKey } from "@/i18n/messages";
 import { useId, useRef, useState } from "react";
 import { validateCollectGoal } from "./collect-form.validation";

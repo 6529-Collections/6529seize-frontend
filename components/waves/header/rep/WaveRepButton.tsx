@@ -13,6 +13,7 @@ import useIsTouchDevice from "@/hooks/useIsTouchDevice";
 import { formatNumber } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { MessageLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { ScaleIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";

@@ -14,6 +14,7 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { formatAddress, isValidEthAddress } from "@/helpers/addressFormatting";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import {
   commonApiFetch,

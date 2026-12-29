@@ -22,6 +22,7 @@ import { useMutation, type UseMutationResult } from "@tanstack/react-query";
 import { useContext, useState } from "react";
 import UserPageIdentityAddStatementsInput from "./UserPageIdentityAddStatementsInput";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/moderation-checks";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/profile-identity-statements";
 import UserPageIdentityAddStatementsCustomLinkFields from "../add/nft-accounts/UserPageIdentityAddStatementsCustomLinkFields";

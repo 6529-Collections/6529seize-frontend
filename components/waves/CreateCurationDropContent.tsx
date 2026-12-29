@@ -3,6 +3,7 @@
 import "@/i18n/namespaces/wave-composition";
 import { presentationCompetition } from "@/helpers/competition-presentation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 
 import { ApiDropType } from "@/generated/models/ApiDropType";

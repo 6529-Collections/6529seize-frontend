@@ -11,6 +11,7 @@ import {
 import type { ApiMarketBatchPrepareRequest } from "@/generated/models/ApiMarketBatchPrepareRequest";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import {
   fetchMarketBatchCapabilities,

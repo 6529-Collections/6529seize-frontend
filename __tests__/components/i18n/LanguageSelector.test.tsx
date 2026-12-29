@@ -240,6 +240,37 @@ it("opens from the keyboard and returns to automatic without choosing a fixed la
   await waitFor(() => expect(button).toHaveFocus());
 });
 
+it("reopens with Enter after a mouse click and Escape", async () => {
+  jest.mocked(useLanguagePreference).mockReturnValue("en-US");
+  const user = userEvent.setup();
+  const onArrowDown = jest.fn();
+  render(
+    <div
+      onKeyDown={(event) => {
+        if (event.key === "ArrowDown") onArrowDown();
+      }}
+    >
+      <LanguageSelector compact />
+    </div>
+  );
+  const button = screen.getByRole("button");
+  await user.click(button);
+  await screen.findByRole("listbox");
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(button).toHaveFocus());
+  expect(screen.queryByRole("listbox")).toBeNull();
+
+  await user.keyboard("{Enter}");
+  const list = await screen.findByRole("listbox");
+  const selected = within(list).getByRole("option", { selected: true });
+  expect(selected).toHaveAccessibleName("English (US)");
+  await waitFor(() =>
+    expect(list).toHaveAttribute("aria-activedescendant", selected.id)
+  );
+  expect(onArrowDown).not.toHaveBeenCalled();
+  expect(setLanguagePreference).not.toHaveBeenCalled();
+});
+
 it("dismisses the list on Escape without closing the drawer or applying a change", async () => {
   const user = userEvent.setup();
   const onEscape = jest.fn();

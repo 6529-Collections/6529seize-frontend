@@ -4,6 +4,7 @@ import { ArrowUpLeftIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { getCompetitionsRoute } from "@/helpers/competition.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 
 export default function CompetitionBackLink({

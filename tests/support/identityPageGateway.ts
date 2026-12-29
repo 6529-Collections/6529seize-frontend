@@ -162,6 +162,7 @@ export const IDENTITY_PAGE_DOCUMENT = {
     "Northern skies, the Memes since season 2, and a few generative pieces.",
   banner1: "#312e81",
   banner2: "#be185d",
+  classification: "PSEUDONYM",
   website: "https://northlight.example/skies",
 } as const;
 /**
@@ -193,6 +194,8 @@ function documentBytes(
     readonly about: string;
     readonly banner1: string;
     readonly banner2: string;
+    readonly classification?: string;
+    readonly discord?: string;
     readonly website: string;
   }
 ): Buffer {
@@ -201,7 +204,13 @@ function documentBytes(
     ["banner1", values.banner1],
     ["banner2", values.banner2],
     ["bio", values.about],
+    ...(values.classification
+      ? [["classification", values.classification] as const]
+      : []),
     ["displayName", north.handle],
+    ...(values.discord
+      ? [["statement.SOCIAL_MEDIA_ACCOUNT.DISCORD.0", values.discord] as const]
+      : []),
     ["website", values.website],
   ];
   return Buffer.from(
@@ -221,9 +230,15 @@ const IMPORTED_BYTES = documentBytes(1, null, IDENTITY_PAGE_IMPORTED_DOCUMENT);
 const IMPORTED_CID = cidOf(IMPORTED_BYTES);
 const DOCUMENT_BYTES = documentBytes(2, IMPORTED_CID, IDENTITY_PAGE_DOCUMENT);
 const DOCUMENT_CID = cidOf(DOCUMENT_BYTES);
+const STATEMENT_BYTES = documentBytes(2, IMPORTED_CID, {
+  ...IDENTITY_PAGE_DOCUMENT,
+  discord: north.handle,
+});
+const STATEMENT_CID = cidOf(STATEMENT_BYTES);
 /** The bytes the gateway's document store serves, by CID. */
 const DOCUMENTS = new Map([
   [DOCUMENT_CID, DOCUMENT_BYTES],
+  [STATEMENT_CID, STATEMENT_BYTES],
   [IMPORTED_CID, IMPORTED_BYTES],
 ]);
 
@@ -760,6 +775,7 @@ export type GatewayState =
   | "different-rep"
   | "one-wallet"
   | "profile-document"
+  | "profile-with-statements"
   | "imported-document";
 
 function stateAnswer(state: GatewayState, path: string): unknown {
@@ -845,9 +861,17 @@ function stateAnswer(state: GatewayState, path: string): unknown {
     const identity = gatewayAnswer(path);
     return identity === NORTHLIGHT ? NORTHLIGHT_ONE_WALLET : identity;
   }
-  if (state === "profile-document" && path.startsWith("/v1/identities/by-")) {
+  if (
+    (state === "profile-document" || state === "profile-with-statements") &&
+    path.startsWith("/v1/identities/by-")
+  ) {
     const identity = gatewayAnswer(path);
-    return identity === NORTHLIGHT ? NORTHLIGHT_WITH_DOCUMENT : identity;
+    if (identity !== NORTHLIGHT) return identity;
+    if (state === "profile-document") return NORTHLIGHT_WITH_DOCUMENT;
+    return {
+      ...NORTHLIGHT,
+      profile: { ...NORTHLIGHT_WITH_DOCUMENT.profile, docCid: STATEMENT_CID },
+    };
   }
   if (state === "imported-document") {
     if (path.startsWith("/v1/identities/by-")) {
@@ -1012,7 +1036,9 @@ function gatewayReply(
     : undefined;
   if (
     document !== undefined &&
-    (state === "profile-document" || state === "imported-document")
+    (state === "profile-document" ||
+      state === "profile-with-statements" ||
+      state === "imported-document")
   ) {
     return {
       status: 200,

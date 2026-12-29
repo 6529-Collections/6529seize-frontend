@@ -64,7 +64,22 @@ const proposal = {
   nft_links: [],
 } satisfies ProposalCardDrop;
 
+let mockLocale = "en-US";
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => mockLocale,
+}));
+
 describe("ProposalCardContent", () => {
+  afterEach(() => {
+    mockLocale = "en-US";
+  });
+
+  it("uses the Russian singular ending for 21 parts", () => {
+    mockLocale = "ru-RU";
+    render(<ProposalCardContent drop={{ ...proposal, parts_count: 21 }} />);
+    expect(screen.getByText("21 часть")).toBeInTheDocument();
+  });
+
   beforeEach(() => {
     mockProposalCardRecipe = null;
   });

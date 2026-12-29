@@ -8,7 +8,6 @@ import { AuthContext } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
-import UserPageIdentityStatementsGuidance from "./UserPageIdentityStatementsGuidance";
 
 export default function UserPageIdentityAddStatementsHeader({
   profile,
@@ -32,16 +31,13 @@ export default function UserPageIdentityAddStatementsHeader({
 
   return (
     <div className="tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-3">
-      <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-1">
-        <IdentityStatementHeading
-          as="h3"
-          className="tw-m-0 tw-min-w-0 tw-break-words tw-text-lg tw-font-semibold tw-text-iron-100"
-          kind="statements"
-          locale={locale}
-          handle={profile.handle}
-        />
-        <UserPageIdentityStatementsGuidance />
-      </div>
+      <IdentityStatementHeading
+        as="h3"
+        className="tw-m-0 tw-min-w-0 tw-break-words tw-text-lg tw-font-semibold tw-text-iron-100"
+        kind="statements"
+        locale={locale}
+        handle={profile.handle}
+      />
       {headerAction ??
         (canEdit && (
           <UserPageIdentityStatementsAddButton profile={profile} size="xs" />

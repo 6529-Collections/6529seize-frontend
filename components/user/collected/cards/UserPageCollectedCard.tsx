@@ -5,7 +5,8 @@ import type { CollectedCard } from "@/entities/IProfile";
 import { CollectedCollectionType } from "@/entities/IProfile";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
-import { t as translate } from "@/i18n/messages";
+import "@/i18n/namespaces/transfer";
+import { t as translate, tRich } from "@/i18n/messages";
 import { buildCollectedCardHref } from "@/helpers/profile-collected-navigation";
 import { ContractType } from "@/types/enums";
 import {
@@ -26,6 +27,7 @@ export default function UserPageCollectedCard({
   contractType,
   showDataRow,
   mediaBadge,
+  variant = "collected",
   interactiveMode = "link",
   selected = false,
   onToggle,
@@ -41,7 +43,6 @@ export default function UserPageCollectedCard({
   readonly card: CollectedCard;
   readonly contractType: ContractType;
   readonly showDataRow: boolean;
-  readonly mediaBadge?: ReactNode;
   readonly interactiveMode?: "link" | "select" | undefined;
   readonly selected?: boolean | undefined;
   readonly onToggle: () => void;
@@ -53,7 +54,10 @@ export default function UserPageCollectedCard({
   readonly showZeroSeizedCount?: boolean | undefined;
   readonly locale?: SupportedLocale | undefined;
   readonly returnTo?: string | null | undefined;
-}) {
+} & (
+  | { readonly variant: "artist"; readonly mediaBadge?: ReactNode }
+  | { readonly variant?: "collected"; readonly mediaBadge?: never }
+)) {
   const collectionMeta = COLLECTED_COLLECTIONS_META[card.collection];
   const tokenPath = `${collectionMeta.cardPath}/${card.token_id}`;
   const path = buildCollectedCardHref({
@@ -80,7 +84,7 @@ export default function UserPageCollectedCard({
       restoreControlFocus.current = document.activeElement === button;
     };
   }, []);
-  const hasMediaBadge = Boolean(mediaBadge);
+  const isArtistCard = variant === "artist";
   const isSelectMode = interactiveMode === "select";
   const canSelect = copiesMax > 0;
   const isSelectModeAndCanSelect = isSelectMode && canSelect;
@@ -269,6 +273,108 @@ export default function UserPageCollectedCard({
     return "";
   };
 
+  const title = (
+    <h3
+      id={titleId}
+      className="tw-m-0 tw-line-clamp-1 tw-text-sm tw-font-semibold tw-leading-snug tw-text-iron-100 tw-transition-colors group-hover:tw-text-white group-data-[typography=collected]/collected-cards:tw-text-[15px] group-data-[typography=collected]/collected-cards:tw-leading-[19.25px]"
+    >
+      {card.token_name}
+    </h3>
+  );
+  const count = showSeizedCount && (
+    <span
+      className={
+        isArtistCard
+          ? "tw-flex tw-items-center tw-gap-0.5 tw-whitespace-nowrap tw-text-[11px] tw-font-medium tw-text-iron-500"
+          : "tw-flex tw-shrink-0 tw-items-center tw-gap-0.5 tw-tabular-nums tw-text-iron-300"
+      }
+    >
+      {getSeizedCountDisplay()}x
+      {hasBalanceMismatch && (
+        <>
+          <span
+            className="tw-relative tw-z-20 tw-cursor-help tw-text-primary-400"
+            data-tooltip-id={tooltipId}
+          >
+            *
+          </span>
+          <Tooltip
+            id={tooltipId}
+            variant="light"
+            className="tw-z-[9999] !tw-max-w-[85%] !tw-whitespace-normal !tw-px-2.5 !tw-py-1.5 !tw-text-xs [overflow-wrap:anywhere]"
+          >
+            {translate(locale, "transfer.card.balanceTooltip")}
+          </Tooltip>
+        </>
+      )}
+    </span>
+  );
+  const caption = isArtistCard ? (
+    <div className="tw-flex tw-flex-col tw-gap-0.5 tw-p-3">
+      <span className="tw-truncate tw-text-label tw-font-medium tw-uppercase tw-text-iron-500">
+        {collectionMeta.label}
+      </span>
+      <div className="tw-flex tw-items-center tw-justify-between tw-gap-x-2 [&>h3]:tw-min-w-0 [&>h3]:tw-flex-1">
+        {mediaBadge}
+        {title}
+        {count}
+      </div>
+      <span
+        id={numberId}
+        className="tw-text-meta tw-font-normal tw-leading-[18px] tw-text-iron-500"
+      >
+        #{card.token_id}
+      </span>
+      {showDataRow && (
+        <div className="tw-mt-1.5 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-2 tw-gap-y-1">
+          <div className="tw-flex tw-items-baseline tw-gap-1.5">
+            <span className="tw-text-[13px] tw-font-medium tw-leading-[18px] tw-text-iron-100">
+              {getTdhDisplay()}
+            </span>
+            <span className="tw-text-[13px] tw-font-normal tw-text-iron-500">
+              {translate(locale, "transfer.card.tdh")}
+            </span>
+          </div>
+          <span className="tw-text-[13px] tw-font-normal tw-leading-[18px] tw-text-iron-500">
+            {translate(locale, "transfer.card.rank", {
+              rank: getRankDisplay(),
+            })}
+          </span>
+        </div>
+      )}
+    </div>
+  ) : (
+    <div className="tw-flex tw-flex-col tw-p-3 tw-@container sm:tw-p-3.5">
+      {title}
+      <div className="tw-mt-0.5 tw-flex tw-items-center tw-justify-between tw-gap-x-1 tw-text-meta tw-font-normal tw-leading-[18px] tw-tracking-tight @[9.25rem]:tw-gap-x-2 @[9.25rem]:tw-tracking-normal">
+        <span className="tw-flex tw-min-w-0 tw-gap-x-1 tw-text-iron-500">
+          <span className="tw-truncate">{collectionMeta.label}</span>
+          <span id={numberId} className="tw-shrink-0">
+            #{card.token_id}
+          </span>
+        </span>
+        {count}
+      </div>
+      {showDataRow && (
+        <div className="tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-1 tw-gap-y-1 tw-text-meta tw-font-normal tw-leading-[18px] tw-tracking-tight tw-text-iron-500 @[9.25rem]:tw-gap-x-2 @[9.25rem]:tw-tracking-normal">
+          <span>
+            <span className="tw-text-iron-300">{getTdhDisplay()}</span>{" "}
+            {translate(locale, "transfer.card.tdh")}
+          </span>
+          <span>
+            {tRich(locale, "transfer.card.rank", {
+              rank: (
+                <span key="rank" className="tw-text-iron-300">
+                  {getRankDisplay()}
+                </span>
+              ),
+            })}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+
   const CardBody = (
     <div
       className={[
@@ -283,7 +389,9 @@ export default function UserPageCollectedCard({
       {OverlayControls}
 
       {/* Image container */}
-      <div className="tw-relative tw-flex tw-aspect-square tw-items-center tw-justify-center tw-overflow-hidden tw-bg-iron-950">
+      <div
+        className={`tw-relative tw-flex tw-aspect-square tw-items-center tw-justify-center tw-overflow-hidden ${isArtistCard ? "tw-bg-iron-950" : "tw-bg-black"}`}
+      >
         {!isImageLoaded && (
           <div className="tw-absolute tw-inset-0 tw-animate-pulse tw-bg-iron-800" />
         )}
@@ -305,71 +413,7 @@ export default function UserPageCollectedCard({
         />
       </div>
 
-      {/* Content */}
-      <div className="tw-flex tw-flex-col tw-gap-0.5 tw-p-3">
-        <span className="tw-truncate tw-text-label tw-font-medium tw-uppercase tw-text-iron-500">
-          {collectionMeta.label}
-        </span>
-
-        <div
-          className={`tw-flex tw-justify-between tw-gap-x-2 ${hasMediaBadge ? "tw-items-center [&>h3]:tw-min-w-0 [&>h3]:tw-flex-1" : ""}`}
-        >
-          {mediaBadge}
-          <h3
-            id={titleId}
-            className="tw-m-0 tw-line-clamp-1 tw-text-sm tw-font-semibold tw-leading-snug tw-text-iron-100 tw-transition-colors group-hover:tw-text-white group-data-[typography=collected]/collected-cards:tw-text-[15px] group-data-[typography=collected]/collected-cards:tw-leading-[19.25px]"
-          >
-            {card.token_name}
-          </h3>
-          {showSeizedCount && (
-            <span className="tw-flex tw-items-center tw-gap-0.5 tw-whitespace-nowrap tw-text-[11px] tw-font-medium tw-text-iron-500 group-data-[typography=collected]/collected-cards:tw-text-meta group-data-[typography=collected]/collected-cards:tw-font-normal group-data-[typography=collected]/collected-cards:tw-tabular-nums">
-              {getSeizedCountDisplay()}x
-              {hasBalanceMismatch && (
-                <>
-                  <span
-                    className="tw-relative tw-z-20 tw-cursor-help tw-text-primary-400"
-                    data-tooltip-id={tooltipId}
-                  >
-                    *
-                  </span>
-                  <Tooltip
-                    id={tooltipId}
-                    variant="light"
-                    className="tw-z-[9999] !tw-max-w-[85%] !tw-whitespace-normal !tw-px-2.5 !tw-py-1.5 !tw-text-xs [overflow-wrap:anywhere]"
-                  >
-                    {translate(locale, "transfer.card.balanceTooltip")}
-                  </Tooltip>
-                </>
-              )}
-            </span>
-          )}
-        </div>
-
-        <span
-          id={numberId}
-          className="tw-text-meta tw-font-normal tw-leading-[18px] tw-text-iron-500"
-        >
-          #{card.token_id}
-        </span>
-
-        {showDataRow && (
-          <div className="tw-mt-1.5 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-2 tw-gap-y-1">
-            <div className="tw-flex tw-items-baseline tw-gap-1.5">
-              <span className="tw-text-[13px] tw-font-medium tw-leading-[18px] tw-text-iron-100">
-                {getTdhDisplay()}
-              </span>
-              <span className="tw-text-[13px] tw-font-normal tw-text-iron-500">
-                {translate(locale, "transfer.card.tdh")}
-              </span>
-            </div>
-            <span className="tw-text-[13px] tw-font-normal tw-leading-[18px] tw-text-iron-500">
-              {translate(locale, "transfer.card.rank", {
-                rank: getRankDisplay(),
-              })}
-            </span>
-          </div>
-        )}
-      </div>
+      {caption}
     </div>
   );
 

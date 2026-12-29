@@ -2,6 +2,7 @@
 
 import "@/i18n/namespaces/wave-stream-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import PendingDecisionEntries from "@/components/chain-waves/PendingDecisionEntries";
 import React, { useCallback } from "react";

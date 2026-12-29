@@ -1,4 +1,5 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-rep";
 import { getMessageLocale, t } from "@/i18n/messages";
 import { LazyMotion, domAnimation, m, useReducedMotion } from "framer-motion";
 import RepCategorySearchItem from "./RepCategorySearchItem";

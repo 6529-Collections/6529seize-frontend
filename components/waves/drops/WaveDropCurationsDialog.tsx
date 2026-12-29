@@ -15,6 +15,7 @@ import {
 import { useDropCurationMembershipMutation } from "@/hooks/drops/useDropCurationMembershipMutation";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWaveMovedToChain } from "@/hooks/useWavesMovePhase";
+import "@/i18n/namespaces/profile-curation";
 import { getMessageLocale, t } from "@/i18n/messages";
 import { compareLocalized } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";

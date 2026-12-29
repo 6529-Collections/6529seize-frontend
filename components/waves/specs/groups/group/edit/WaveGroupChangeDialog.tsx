@@ -22,6 +22,7 @@ import type { ApiGroup } from "@/generated/models/ApiGroup";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t, type MessageKey } from "@/i18n/messages";
 import { CreateWaveGroupConfigType } from "@/types/waves.types";
 import { WaveGroupType } from "../WaveGroup.types";

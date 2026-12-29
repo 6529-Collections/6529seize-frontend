@@ -7,6 +7,7 @@ import CircleLoader from "@/components/distribution-plan-tool/common/CircleLoade
 import Button from "@/components/utils/button/Button";
 import { type UseE2eeResult, useE2ee } from "@/hooks/e2ee/useE2ee";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { E2eeCenteredMessage } from "../ui/E2eePageShell";
 import { E2eeDeviceLimitPanel } from "./E2eeDeviceLimitPanel";

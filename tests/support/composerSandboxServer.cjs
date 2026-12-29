@@ -121,6 +121,8 @@ const CHAIN_IN_BLOCK_NETWORK_ID = `0x${"0".repeat(60)}6529`;
 // PLAYWRIGHT_IDENTITY_PAGE_SWITCHES=on turns it on.
 const isIdentityPageSandbox =
   process.env.PLAYWRIGHT_IDENTITY_PAGE_SANDBOX === "1";
+const isSubscriptionsSandbox =
+  process.env.PLAYWRIGHT_SUBSCRIPTIONS_SANDBOX === "1";
 const identityPageSwitchesOn =
   process.env.PLAYWRIGHT_IDENTITY_PAGE_SWITCHES === "on";
 const identityPageSandbox = isIdentityPageSandbox
@@ -165,8 +167,7 @@ const localProfile = {
   query: SANDBOX_HANDLE,
   handle: SANDBOX_HANDLE,
   normalised_handle: SANDBOX_HANDLE,
-  consolidation_key:
-    process.env.PLAYWRIGHT_SUBSCRIPTIONS_SANDBOX === "1" ? SANDBOX_WALLET : "",
+  consolidation_key: isSubscriptionsSandbox ? SANDBOX_WALLET : "",
   display: SANDBOX_HANDLE,
   banner1: null,
   banner2: null,
@@ -2631,14 +2632,16 @@ function loggedRequestBody(pathname, body) {
   return undefined;
 }
 
-function recordRequest(method, url, body) {
+function recordRequest(method, url, body, headers) {
   const pathname = normalizedPath(url);
-  // The anonymous HTML preview asks for 10 + 1 drops; the streamed feed seed
-  // separately asks for 50 + 1 and must keep loading during client navigation.
+  // Count standalone previews and anonymous server reads shared with the
+  // chat seed. Browser pagination and signed-in chat reads are separate.
+  const limit = url.searchParams.get("limit");
   if (
     method === "GET" &&
     pathname === `/api/v2/waves/${SANDBOX_WAVE_ID}/drops` &&
-    url.searchParams.get("limit") === "11"
+    (limit === "11" ||
+      (limit === "51" && !headers.authorization && !headers["sec-fetch-dest"]))
   ) {
     publicWavePreviewReads += 1;
   }
@@ -2929,6 +2932,18 @@ const mockApiExactReadRoutes = new Map([
   ["/api/content-moderation/blocked-profiles", () => []],
   ["/api/feed", () => []],
 ]);
+
+if (isSubscriptionsSandbox) {
+  // Keep the published Website action alongside the owner's other controls.
+  const homepage = require("../../ops/workstreams/profile-native-cms-roadmap/phase-1/fixtures/valid/minimal-profile-homepage.package.json");
+  const site = JSON.parse(
+    JSON.stringify(homepage).replaceAll("punk6529", SANDBOX_HANDLE)
+  );
+  mockApiExactReadRoutes.set(
+    `/api/profile-cms/${SANDBOX_HANDLE}/primary`,
+    () => site
+  );
+}
 
 if (isTransactionsSandbox) {
   // A visitor's Proxy tab must resolve to the same recipient on SSR and in the browser.
@@ -3761,13 +3776,13 @@ async function handleRequest(req, res) {
   try {
     requestBody = await parseRequestBody(method, req);
   } catch {
-    recordRequest(method, url, { __body_read_error: true });
+    recordRequest(method, url, { __body_read_error: true }, req.headers);
     writeJson(res, 413, {
       error: "Sandbox request body exceeded the local size limit.",
     });
     return;
   }
-  const requestKind = recordRequest(method, url, requestBody);
+  const requestKind = recordRequest(method, url, requestBody, req.headers);
 
   if (handleMockApi(method, pathname, url, requestBody, res, requestKind)) {
     return;
@@ -3838,7 +3853,13 @@ function buildPublicRuntime() {
           NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: "2026-11-30T02:00:00Z",
         }
       : {}),
-    ...(isIdentityPageSandbox
+    ...(isSubscriptionsSandbox
+      ? {
+          PROFILE_CMS_RUNTIME_ENABLED: "true",
+          PROFILE_CMS_RUNTIME_FIXTURE_PRIMARY: "true",
+        }
+      : {}),
+    ...(isIdentityPageSandbox || isSubscriptionsSandbox
       ? {
           // A run may set its own gateway address, which its spec answers.
           NEXT_PUBLIC_CHAIN_GATEWAY_URL:
@@ -3846,8 +3867,14 @@ function buildPublicRuntime() {
             identityPageFixture.gateway,
           NEXT_PUBLIC_CHAIN_NETWORK_ID: identityPageFixture.networkId,
           NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: "true",
-          NEXT_PUBLIC_IDENTITY_FREEZE_AT: "2026-11-29T00:00:00Z",
-          NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: "2026-11-30T02:00:00Z",
+          // Subscription forecasts run on fixed clocks starting in October.
+          // The move must already be complete on those clocks, too.
+          NEXT_PUBLIC_IDENTITY_FREEZE_AT: isSubscriptionsSandbox
+            ? "2026-01-01T00:00:00Z"
+            : "2026-11-29T00:00:00Z",
+          NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: isSubscriptionsSandbox
+            ? "2026-01-02T00:00:00Z"
+            : "2026-11-30T02:00:00Z",
           ...(identityPageSwitchesOn
             ? {
                 NEXT_PUBLIC_FEATURE_TRANSACTIONS_PAGE: "true",

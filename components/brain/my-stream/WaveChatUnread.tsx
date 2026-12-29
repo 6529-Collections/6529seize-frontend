@@ -6,6 +6,7 @@ import { useMyStream } from "@/contexts/wave/MyStreamContext";
 import { useWaveUnread } from "@/contexts/wave/WaveUnreadContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 export function useChatUnread(

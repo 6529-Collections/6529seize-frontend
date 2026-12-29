@@ -26,15 +26,19 @@ Grant controls appear where network signing is enabled.
 For a grant held by a particular wallet, connect that wallet.
 
 - To grant to a particular person, open their `Proxy` tab and select
-  `Grant proxy TDH`. Their handle is filled in and locked. Check your
+  `Grant proxy TDH`. Below 1024px, the form opens in a bottom sheet.
+  At 1024px and wider, it opens below the grant card.
+  Their handle is filled in and locked. Check your
   sending identity, then review the recipient's handle and network identity
   ID before signing. The latest block and the final record must agree. If
   the handle moves, start again from the correct profile.
   To grant to someone else or a wallet, use your own `Proxy` tab.
 - Choose one of seven scopes. None is selected automatically. `Everything`
   covers all votes and ratings, including REP, NIC and wave REP.
-- On your own tab, select `Grant proxy TDH` beside the `Proxy TDH` heading.
-  The form opens below the introduction. Enter a handle or wallet address,
+- On your own tab, select `Grant proxy TDH` next to the introduction or
+  below it when space is tight. Below 1024px, the form opens in a bottom
+  sheet. At 1024px and wider, it opens below the introduction.
+  Enter a handle or wallet address,
   choose what the grant covers, enter a whole amount within the limit shown
   and choose an end date.
   For a single wave or decision, supply its link or ID. The form allows 3 to

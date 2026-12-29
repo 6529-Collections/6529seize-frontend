@@ -5,6 +5,7 @@ import HoverCard from "@/components/utils/tooltip/HoverCard";
 import { formatInteger, formatNumber } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { MessageLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import Link from "next/link";
 import type { ReactElement, ReactNode } from "react";

@@ -7,6 +7,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useIntersectionObserver } from "@/hooks/useIntersectionObserver";
 import { useWaveTopVoters } from "@/hooks/useWaveTopVoters";
 import { useDropVoters } from "@/hooks/useDropVoters";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { UserGroupIcon } from "@heroicons/react/24/outline";
 import { ChevronDownIcon } from "@heroicons/react/24/solid";

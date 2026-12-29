@@ -23,6 +23,7 @@ import {
   getPreferencesHref,
   type PreferencesRouteTab,
 } from "@/helpers/preferences-navigation";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/devices-security";
 import { useE2eeBackupOff } from "@/hooks/e2ee/useE2eeBackup";

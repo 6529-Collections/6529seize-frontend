@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collection-delegation";
 import { t } from "@/i18n/messages";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {

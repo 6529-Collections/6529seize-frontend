@@ -4,6 +4,7 @@ import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import { useIdentity } from "@/hooks/useIdentity";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/transfer";
 import { t as translate } from "@/i18n/messages";
 import { getAddress, isAddress } from "viem";
 import { mainnet } from "viem/chains";

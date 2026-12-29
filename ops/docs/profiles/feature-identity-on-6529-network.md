@@ -172,9 +172,10 @@ your draft.
 A holder-signed document supplies the About, website, picture and banner in
 the profile header. Imported snapshots only fill gaps in site details. A
 blocked image is hidden. If the document cannot be read or verified, the
-page uses site details. The Identity tab shows the signed classification
-and statements separately from site statements. These are claims by the
-holder. Signing does not verify control of another account.
+page uses site details. The Identity tab keeps signed statements separate
+from site statements. If the holder has no signed statements, the tab shows
+the signed classification only when it differs from the profile header.
+Signing does not verify control of another account.
 
 ### Saving from the site builder
 
@@ -215,8 +216,11 @@ as missed. If a read fails, choose **Try again** when available.
 
 ## Read the History tab
 
-The History tab lists network transactions from newest to oldest. Each
-successful rating shows the value set at that time. For example, changing
+The History tab lists network transactions from newest to oldest. The first
+circle shows the sender. If the transaction names another account, the
+second circle shows that account. Select a handle to open that profile.
+
+Each successful rating shows the value set at that time. For example, changing
 40,000 REP to 50,000 REP leaves two transactions. The current rating is
 50,000 REP. On the Identity tab, use **REP**, then **Received** or
 **Given**, for current ratings.
@@ -236,9 +240,12 @@ answer, choose **Try again** if the button appears. After a successful
 keyboard retry, focus moves to the summary above the transactions unless
 you moved focus elsewhere.
 
-The separate Activity Log stays available below. Its filters apply only to
-that log. On a narrow screen, look below **All**, **REP** and **NIC** for
-the direction filters **All**, **Incoming** and **Outgoing**.
+You can still read the Activity Log below the transactions if the network
+cannot answer. Its filters apply only to that log. The direction filters
+**All**, **Incoming** and **Outgoing** sit beside **All**, **REP** and
+**NIC** when they fit and below them on narrow screens.
+
+If a REP or NIC rating is still pending, check History before trying again. The same browser keeps checking after a reload when local storage is available. While it waits for a block, it holds off another change to the same rating. You can still give NIC alongside REP or use a different REP category.
 
 ## Network rules
 

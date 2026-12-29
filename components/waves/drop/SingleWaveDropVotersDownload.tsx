@@ -6,6 +6,7 @@ import { apiUrl } from "@/services/api/api-endpoints";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import useDownloader from "@/hooks/useDownloader";
+import "@/i18n/namespaces/wave-thread";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/save-to-device";
 import { getAuthJwt, getStagingAuth } from "@/services/auth/auth.utils";

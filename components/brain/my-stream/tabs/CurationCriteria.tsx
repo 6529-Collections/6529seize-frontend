@@ -20,6 +20,8 @@ import { useGroupCriteria } from "@/hooks/groups/useGroupCriteria";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useGroupCriteriaIdentityLabels } from "@/hooks/useGroupCriteriaIdentityLabels";
 import { useXtdhGrantQuery } from "@/hooks/useXtdhGrantQuery";
+import "@/i18n/namespaces/profile-curation";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import type { GroupMembersPreviewTarget } from "@/services/api/group-members-api";
 

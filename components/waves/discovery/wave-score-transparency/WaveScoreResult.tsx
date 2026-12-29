@@ -2,6 +2,7 @@
 
 import "@/i18n/namespaces/wave-discovery-score";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t, tRich } from "@/i18n/messages";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { useEffect, useId, useRef, useState } from "react";

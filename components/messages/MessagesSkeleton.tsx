@@ -1,11 +1,13 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import { DesktopMessagesContext } from "./DesktopMessagesContext";
 import { useRouter } from "next/navigation";
 import { E2eePhoneHeader } from "@/components/e2ee/ui/E2eePhoneHeader";
 import { returnToMessagesInbox } from "@/helpers/messages-chat-history";
 import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 
 const previews = [54, 72, 39, 61, 43, 68, 51, 35, 57, 70, 46, 63] as const;
@@ -96,11 +98,14 @@ function PhoneChatLoadingHeader() {
 export function MessageDetailSkeleton({
   kind,
   header = true,
+  webInbox = false,
 }: {
   readonly kind: Detail;
   readonly header?: boolean;
+  readonly webInbox?: boolean;
 }) {
   const locale = useBrowserLocale();
+  const desktop = useContext(DesktopMessagesContext);
   const composing = kind === "compose";
   const phoneChat = useContext(PhoneChatLoadingContext) && !composing;
   return (
@@ -117,7 +122,9 @@ export function MessageDetailSkeleton({
         className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col motion-safe:tw-animate-pulse"
       >
         {header && !phoneChat && (
-          <div className="tw-flex tw-h-[61px] tw-shrink-0 tw-items-center tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4">
+          <div
+            className={`tw-flex tw-h-[61px] tw-shrink-0 tw-items-center tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4 ${desktop || webInbox ? "lg:tw-h-[74px]" : ""}`}
+          >
             <div className="tw-size-9 tw-rounded-full tw-bg-iron-800" />
             <div className="tw-h-4 tw-w-32 tw-rounded tw-bg-iron-800" />
           </div>

@@ -1,5 +1,6 @@
 import { formatWaveIntervalUnit } from "@/helpers/waves/format-wave-interval";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 
 export const SLOW_MODE_MIN_MS = 1000;

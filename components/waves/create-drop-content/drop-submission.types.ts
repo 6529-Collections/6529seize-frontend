@@ -13,6 +13,8 @@ export interface DropErrorReport {
 export interface DropMutationBody {
   readonly drop: ApiCreateDropRequest;
   readonly dropId: string | null;
+  /** Read after any guidelines or wallet prompt, when the GIF is accepted. */
+  readonly hasUnsentReplyText?: () => boolean;
   readonly onSuccess?: (() => void) | undefined;
   readonly onError?:
     | ((error: unknown, report?: DropErrorReport) => boolean | void)

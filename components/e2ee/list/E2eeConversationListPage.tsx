@@ -1,10 +1,12 @@
 "use client";
 
 import {
+  Cog6ToothIcon,
   DevicePhoneMobileIcon,
   LockClosedIcon,
   PlusIcon,
 } from "@heroicons/react/24/outline";
+import clsx from "clsx";
 import Link from "next/link";
 import {
   useContext,
@@ -13,6 +15,11 @@ import {
   useRef,
   useState,
 } from "react";
+import { getPreferencesHref } from "@/helpers/preferences-navigation";
+import {
+  DesktopMessagesContext,
+  MESSAGE_HEADER_ACTION,
+} from "@/components/messages/DesktopMessagesContext";
 import { MessagesHeaderContext } from "@/components/layout/MessagesHeaderContext";
 import { InboxRowsSkeleton } from "@/components/messages/MessagesSkeleton";
 import PreferencesGearLink from "@/components/preferences/PreferencesGearLink";
@@ -28,6 +35,7 @@ import {
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { usePhoneMessagesLayout } from "@/hooks/usePhoneMessagesLayout";
 import useCreateModalState from "@/hooks/useCreateModalState";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { E2EE_INITIAL_INBOX_WAIT_MS } from "@/lib/e2ee/types";
 import { E2eeNewDeviceNotice } from "../devices/E2eeNewDeviceNotice";
@@ -50,22 +58,22 @@ function DevicesLink({
   readonly compact: boolean;
 }) {
   const locale = useBrowserLocale();
+  const desktop = useContext(DesktopMessagesContext);
+  const actionClass = phone
+    ? E2EE_PHONE_HEADER_ACTION_CLASS
+    : `${ACTION_LINK_CLASS} tw-border-white/10 tw-bg-white/[0.07] tw-text-iron-100 desktop-hover:hover:tw-bg-white/10`;
   return (
     <Link
       href={phone ? getEncryptedDevicesPhoneHref() : getEncryptedDevicesRoute()}
       title={t(locale, "e2ee.devices.open")}
       aria-label={t(locale, "e2ee.devices.open")}
-      className={
-        phone
-          ? E2EE_PHONE_HEADER_ACTION_CLASS
-          : `${ACTION_LINK_CLASS} tw-border-white/10 tw-bg-white/[0.07] tw-text-iron-100 desktop-hover:hover:tw-bg-white/10`
-      }
+      className={desktop ? MESSAGE_HEADER_ACTION : actionClass}
     >
       <DevicePhoneMobileIcon
         aria-hidden="true"
-        className={phone ? "tw-size-5" : "tw-size-4"}
+        className={phone || desktop ? "tw-size-5" : "tw-size-4"}
       />
-      {!phone && !compact && (
+      {!phone && !desktop && !compact && (
         <span className="tw-hidden sm:tw-inline">
           {t(locale, "e2ee.action.devices")}
         </span>
@@ -230,16 +238,32 @@ function InboxHeader({
   const webMessagesHeader = useContext(MessagesHeaderContext);
   const sharedHeader = webMessagesHeader || native;
   const Heading = compact ? "h2" : "h1";
-  const settings = (
+  const desktop = useContext(DesktopMessagesContext);
+  const settingsLabel = t(locale, "profilePreferences.dm.linkLabel");
+  const settings = desktop ? (
+    <Link
+      href={getPreferencesHref({ tab: "messages" })}
+      aria-label={settingsLabel}
+      title={settingsLabel}
+      className={MESSAGE_HEADER_ACTION}
+    >
+      <Cog6ToothIcon aria-hidden="true" className="tw-size-5" />
+    </Link>
+  ) : (
     <PreferencesGearLink
       tab="messages"
-      label={t(locale, "profilePreferences.dm.linkLabel")}
+      label={settingsLabel}
       className={sharedHeader ? "" : "!tw-size-8"}
     />
   );
   return (
     <header
-      className={`tw-flex tw-shrink-0 tw-items-center tw-gap-2 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-bg-black tw-px-4 ${sharedHeader ? "tw-min-h-11" : "tw-min-h-[74px] tw-py-3"}`}
+      className={clsx(
+        "tw-flex tw-shrink-0 tw-items-center tw-gap-2 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-bg-black tw-px-4",
+        desktop && "tw-h-[74px]",
+        sharedHeader && "tw-min-h-11",
+        !desktop && !sharedHeader && "tw-min-h-[74px] tw-py-3"
+      )}
     >
       <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col">
         {sharedHeader ? (
@@ -251,7 +275,7 @@ function InboxHeader({
             <Heading className="tw-m-0 tw-truncate tw-text-xl tw-font-bold tw-leading-tight tw-text-iron-50">
               {t(locale, "quickDm.listTitle")}
             </Heading>
-            {settings}
+            {!desktop && settings}
           </div>
         )}
         {ready && (
@@ -260,13 +284,19 @@ function InboxHeader({
               aria-hidden="true"
               className="tw-size-3.5 tw-shrink-0"
             />
-            <span className="tw-truncate">
+            <span
+              className={
+                desktop
+                  ? "tw-line-clamp-2 tw-break-words tw-text-iron-400"
+                  : "tw-truncate"
+              }
+            >
               {t(locale, "e2ee.badge.encrypted")}
             </span>
           </span>
         )}
       </div>
-      {sharedHeader && settings}
+      {(sharedHeader || desktop) && settings}
       {ready && <DevicesLink phone={phone} compact={compact} />}
       {!sharedHeader && (
         <Button

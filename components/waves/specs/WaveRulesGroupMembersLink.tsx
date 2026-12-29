@@ -3,6 +3,7 @@
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useGroupCriteriaIdentityLabels } from "@/hooks/useGroupCriteriaIdentityLabels";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { getGroupCriteriaSummary } from "@/helpers/groups/group-criteria-summary";

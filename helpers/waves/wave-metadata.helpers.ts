@@ -2,6 +2,7 @@ import type { ApiCreateWaveMetadataRequest } from "@/generated/models/ApiCreateW
 import type { ApiWaveMetadata } from "@/generated/models/ApiWaveMetadata";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type {
   CreateWaveApproveDisplayConfig,

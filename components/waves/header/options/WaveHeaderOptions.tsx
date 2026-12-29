@@ -13,6 +13,7 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { EllipsisVerticalIcon } from "@heroicons/react/24/outline";
 import { useRef, type ReactNode } from "react";

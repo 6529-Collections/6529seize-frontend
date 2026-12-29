@@ -7,6 +7,7 @@ import type { ApiCollectTdhTargetPlan } from "@/generated/models/ApiCollectTdhTa
 import type { ApiCollectTdhTargetRequest } from "@/generated/models/ApiCollectTdhTargetRequest";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { createCollectTdhTargetPlan } from "@/services/api/collect-tdh-target-api";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";

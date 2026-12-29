@@ -1,28 +1,26 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Address, Hex } from "viem";
+import type { Hex } from "viem";
 import RegistryExplorer from "@/app/provenance/explore/_components/RegistryExplorer";
-import { knownBuilds } from "@/lib/provenance-core/config/builds";
 import { ChainMismatchError } from "@/lib/provenance-core/registry";
-import type {
-  Release,
-  SubjectSummary,
-  Version,
-} from "@/lib/provenance-core/registry";
 import {
   checkVersion,
   explorerClient,
   readRecordById,
-  readRecordPage,
   readRegistryView,
-  type RegistryView,
 } from "@/lib/provenance-site/explorer";
 import { initialFromSearchParams } from "@/lib/provenance-site/explorerParams";
+import {
+  BETA1,
+  BETA3,
+  latest,
+  MUSEUM,
+  resetExplorer,
+  SUBJECT,
+  summary,
+  view,
+} from "./registryFixture";
 
-const replace = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ replace }),
-}));
 jest.mock("@/lib/provenance-site/explorer", () => ({
   ...jest.requireActual("@/lib/provenance-site/explorer"),
   explorerClient: jest.fn(() => ({})),
@@ -33,118 +31,7 @@ jest.mock("@/lib/provenance-site/explorer", () => ({
   checkVersion: jest.fn(),
 }));
 
-const MUSEUM: Address = "0x03412407fB9B9c38fFBA1046712a6d8cd9D52707";
-const BETA3: Address = "0xD21b24aE64D82685B0752db11Fe6af473999A55C";
-const BETA1: Address = "0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03";
-const SAFE: Address = "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68";
-const ZERO: Address = "0x0000000000000000000000000000000000000000";
-const ZERO32: Hex = `0x${"0".repeat(64)}`;
-const TYPE_ID: Hex = `0x${"11".repeat(32)}`;
-const SUBJECT: Hex = `0x${"22".repeat(32)}`;
-const V1 = knownBuilds.find((build) => build.name === "v1.0.0")!;
-
-function view(overrides: Partial<RegistryView> = {}): RegistryView {
-  return {
-    chainId: 1,
-    registry: MUSEUM,
-    block: { number: 12_300_000n, finalized: true },
-    check: {
-      hasCode: true,
-      codeHash: V1.runtimeCodeHash,
-      codeBytes: V1.runtimeCodeBytes,
-      build: V1,
-      interfaces: [],
-    },
-    overview: {
-      owner: SAFE,
-      pendingOwner: ZERO,
-      frozen: false,
-      frozenAt: 0,
-      successor: ZERO,
-      subjectCount: 1,
-      sequenceCount: 1,
-      releaseCount: 1,
-      openReleaseId: 0,
-      deletionCount: 0,
-      schemaCount: 0,
-      recordTypeCount: 1,
-      canonicalizationCount: 0,
-      ownerCount: 1,
-      publisherChangeCount: 0,
-    },
-    owner: { kind: "safe", owners: [SAFE, SAFE, SAFE], threshold: 2 },
-    registrations: {
-      canonicalizations: [],
-      recordTypes: [{ id: TYPE_ID, literal: "PRV_ENTITY", registeredAt: 1 }],
-      schemas: [],
-    },
-    releases: [
-      {
-        releaseId: 1,
-        isSealed: true,
-        openedAt: 1_796_400_000,
-        sealedAt: 1_796_410_000,
-        firstSequence: 1,
-        recordCount: 1,
-        openedBy: SAFE,
-        sealedBy: SAFE,
-        manifestCid: "0x",
-        manifestHash: {
-          algorithm: 1,
-          digest: ZERO32,
-          canonicalizationId: ZERO32,
-        },
-        rootCid: "0x",
-        arweaveId: ZERO32,
-        sourceCommit: "0x0000000000000000000000000000000000000000",
-        label: "Catalog release 1",
-      } as Release,
-    ],
-    ...overrides,
-  };
-}
-
-const latest = {
-  version: 1,
-  sequence: 1,
-  releaseId: 1,
-  schemaId: ZERO32,
-  contentHash: { algorithm: 1, digest: ZERO32, canonicalizationId: ZERO32 },
-  effectiveAt: 1_796_400_000n,
-  publishedAt: 1_796_400_000,
-  publisher: SAFE,
-  deleted: false,
-  deletionId: 0,
-  cid: "0x01551220",
-  arweaveId: ZERO32,
-  label: "Casey Reas",
-} as unknown as Version;
-
-const summary: SubjectSummary = {
-  id: SUBJECT,
-  subject: {
-    recordType: TYPE_ID,
-    versionCount: 1,
-    firstSequence: 1,
-    deleted: false,
-    liveVersionCount: 1,
-    deletionId: 0,
-  },
-  latest,
-};
-
-beforeEach(() => {
-  replace.mockReset();
-  jest.mocked(explorerClient).mockClear();
-  jest.mocked(readRegistryView).mockReset();
-  jest.mocked(readRecordPage).mockResolvedValue([summary]);
-  jest.mocked(checkVersion).mockResolvedValue({
-    status: "matches",
-    reason: "match",
-    url: "https://ipfs.6529.io/ipfs/x",
-    size: 120,
-  });
-});
+beforeEach(resetExplorer);
 
 describe("RegistryExplorer", () => {
   it("reads the Museum's registry on open and shows what it holds", async () => {
@@ -156,7 +43,7 @@ describe("RegistryExplorer", () => {
     expect(await screen.findByText("Safe, 2 of 3 signers")).toBeInTheDocument();
     expect(readRegistryView).toHaveBeenCalledWith(expect.anything(), 1, MUSEUM);
     // The read made on arrival keeps the link the visitor came with.
-    expect(replace).not.toHaveBeenCalled();
+    expect(window.location.search).toBe("");
     expect(screen.getByText("Release", { selector: "dt" })).toBeVisible();
     expect(screen.getByText("Record", { selector: "dt" })).toBeVisible();
     expect(screen.getByText("Version", { selector: "dt" })).toBeVisible();
@@ -193,7 +80,7 @@ describe("RegistryExplorer", () => {
     );
     expect(await navigator.clipboard.readText()).toBe(MUSEUM);
     expect(screen.getByText("Copied")).toBeVisible();
-    expect(replace).not.toHaveBeenCalled();
+    expect(window.location.search).toBe("");
   });
 
   it("offers a return to the record list only during a subject search", async () => {
@@ -246,7 +133,9 @@ describe("RegistryExplorer", () => {
     });
     await user.paste(nextSubject);
     await user.keyboard("{Enter}");
-    expect(await screen.findByText("Another record")).toBeVisible();
+    expect(
+      await screen.findByRole("heading", { name: "Another record" })
+    ).toBeVisible();
     expect(readRecordById).toHaveBeenLastCalledWith(
       expect.anything(),
       MUSEUM,
@@ -443,8 +332,20 @@ describe("RegistryExplorer", () => {
     expect(input).toHaveAttribute("aria-invalid", "true");
   });
 
-  it("opens AB5D from the independent list without adding it to 6529's deployments", async () => {
-    const registry: Address = "0xAB5Db80B65b25eC637B7641Dc4050FB0323F1E62";
+  it.each([
+    {
+      name: "AB5D",
+      title: /^AB5D · The first 500 Art Blocks projects/u,
+      registry: "0xAB5Db80B65b25eC637B7641Dc4050FB0323F1E62" as const,
+      url: "https://ab5d.xyz/about/who/",
+    },
+    {
+      name: "BD5D",
+      title: /^BD5D · BrainDrops archive/u,
+      registry: "0x924cc72E06A8C7F445E76e10ea2FB59A42012Cf6" as const,
+      url: "https://bd5d.xyz/about/who/",
+    },
+  ])("opens $name independently", async ({ name, title, registry, url }) => {
     jest
       .mocked(readRegistryView)
       .mockResolvedValueOnce({ status: "ok", view: view() })
@@ -456,14 +357,14 @@ describe("RegistryExplorer", () => {
     const independent = within(
       screen.getByRole("group", { name: "Independent registries" })
     );
-    expect(within(known).queryByText(/AB5D/u)).not.toBeInTheDocument();
+    expect(within(known).queryByText(title)).not.toBeInTheDocument();
     expect(independent.getByText(/does not imply endorsement/u)).toBeVisible();
-    const operator = independent.getByRole("link", { name: "Who runs AB5D?" });
-    expect(operator).toHaveAttribute("href", "https://ab5d.xyz/about/who/");
-    expect(operator).not.toHaveAttribute("target");
-    const entry = independent.getByRole("button", {
-      name: /^AB5D · The first 500 Art Blocks projects/u,
+    const operator = independent.getByRole("link", {
+      name: `Who runs ${name}?`,
     });
+    expect(operator).toHaveAttribute("href", url);
+    expect(operator).not.toHaveAttribute("target");
+    const entry = independent.getByRole("button", { name: title });
     expect(entry).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(entry);
     await waitFor(() =>
@@ -474,9 +375,8 @@ describe("RegistryExplorer", () => {
       )
     );
     expect(entry).toHaveAttribute("aria-pressed", "true");
-    expect(replace).toHaveBeenCalledWith(
-      `/provenance/explore?chain=1&registry=${registry}`,
-      { scroll: false }
+    expect(window.location.pathname + window.location.search).toBe(
+      `/provenance/explore?chain=1&registry=${registry}`
     );
   });
 
@@ -501,9 +401,8 @@ describe("RegistryExplorer", () => {
         BETA1
       )
     );
-    expect(replace).toHaveBeenCalledWith(
-      `/provenance/explore?chain=11155111&registry=${BETA1}`,
-      { scroll: false }
+    expect(window.location.pathname + window.location.search).toBe(
+      `/provenance/explore?chain=11155111&registry=${BETA1}`
     );
   });
   it("identifies the custom endpoint after opting into a link's mainnet RPC", async () => {
@@ -589,11 +488,13 @@ describe("RegistryExplorer", () => {
     jest
       .mocked(readRegistryView)
       .mockResolvedValue({ status: "ok", view: view({ chainId: 7777777 }) });
+    jest.mocked(readRecordById).mockResolvedValue(summary);
     render(
       <RegistryExplorer
         initial={initialFromSearchParams({
           chain: "7777777",
           registry: MUSEUM,
+          subject: SUBJECT,
           rpc: "https://rpc.example.org",
         })}
       />
@@ -608,6 +509,7 @@ describe("RegistryExplorer", () => {
     );
     expect(readRegistryView).not.toHaveBeenCalled();
     expect(explorerClient).not.toHaveBeenCalled();
+    expect(readRecordById).not.toHaveBeenCalled();
 
     await userEvent.click(
       screen.getByRole("button", { name: "Read the registry" })
@@ -618,6 +520,10 @@ describe("RegistryExplorer", () => {
         7777777,
         MUSEUM
       )
+    );
+    await screen.findByRole("button", { name: "Hide the versions" });
+    expect(new URLSearchParams(window.location.search).get("subject")).toBe(
+      SUBJECT
     );
     expect(explorerClient).toHaveBeenCalledWith(
       7777777,

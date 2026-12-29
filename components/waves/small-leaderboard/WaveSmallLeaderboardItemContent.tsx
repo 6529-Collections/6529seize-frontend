@@ -5,6 +5,7 @@ import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import { DropImagePreview } from "@/components/drops/view/item/content/media/DropImagePreview";
 import { isUploadedDropGif } from "@/helpers/gif-preview.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import {
   ExtendedDrop,

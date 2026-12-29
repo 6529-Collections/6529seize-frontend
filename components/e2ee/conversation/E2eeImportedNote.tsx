@@ -3,6 +3,7 @@
 import { ArrowDownTrayIcon } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import type { E2eeImported, E2eeMember } from "@/lib/e2ee/types";
 import { findMember, tCount } from "../e2eeFormat";

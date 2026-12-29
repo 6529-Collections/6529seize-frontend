@@ -15,7 +15,7 @@ import {
 } from "@/helpers/waves/drop.helpers";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import clsx from "clsx";
 import {
   ComingUpArtistCredits,

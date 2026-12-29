@@ -3,6 +3,7 @@ import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrappe
 import Button from "@/components/utils/button/Button";
 import type { ApiWaveCuration } from "@/generated/models/ApiWaveCuration";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-curation";
 import { t } from "@/i18n/messages";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import type { ReactNode } from "react";

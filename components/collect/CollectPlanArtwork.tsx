@@ -1,4 +1,5 @@
 import type { ApiCollectAsset } from "@/generated/models/ApiCollectAsset";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import { PhotoIcon } from "@heroicons/react/24/outline";

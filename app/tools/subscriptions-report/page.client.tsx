@@ -3,6 +3,7 @@
 import SubscriptionsReportComponent from "@/components/subscriptions-report/SubscriptionsReport";
 import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/tools";
 import { t } from "@/i18n/messages";
 import styles from "@/styles/Home.module.css";
 import clsx from "clsx";

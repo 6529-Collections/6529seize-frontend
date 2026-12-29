@@ -21,7 +21,7 @@ import { formatDate, formatInteger, formatTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import { useSyncExternalStore } from "react";
 import HomeArtworkFrame from "./HomeArtworkFrame";
 import ArtistPill from "./ArtistPill";

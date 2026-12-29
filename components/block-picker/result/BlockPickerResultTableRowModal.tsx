@@ -1,4 +1,5 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/tools";
 import { t } from "@/i18n/messages";
 import { formatInteger } from "@/i18n/format";
 import type { PredictBlockNumbersResponseApiModel } from "@/app/tools/block-finder/page.client";

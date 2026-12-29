@@ -12,6 +12,7 @@ import MobileNavigationView from "@/components/mobile-navigation/MobileNavigatio
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-stream-controls";
 import { updateWaveHub } from "@/services/api/wave-hub-api";

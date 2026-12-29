@@ -66,15 +66,27 @@ export default function DropListItemRateGiveSubmit({
   const optimisticRollbackRef = useRef<(() => void) | null>(null);
   const chainWriters = useChainWavesWriters();
 
+  const savingChainVote = chainWriters !== null && mutating;
+
   const rateChangeMutation = useMutation({
     mutationFn: async (param: {
       rate: number;
       category: string;
-    }): Promise<ApiDrop> => {
+    }): Promise<ApiDrop | null> => {
       if (chainWriters) {
         // On the 6529 Network the vote carries its own signature; the caches
         // show it until 6529.io's index reads it from the chain.
         await chainWriters.vote({ dropId: drop.id, amount: param.rate });
+        if (!isSessionActive()) return null;
+        applyOptimisticDropUpdate({
+          waveId: drop.wave.id,
+          dropId: drop.id,
+          update: (draft) => {
+            if (draft.type === DropSize.FULL) {
+              Object.assign(draft, withViewerVote(draft, param.rate));
+            }
+          },
+        });
         return withViewerVote(drop, param.rate);
       }
       return await commonApiPost<DropRateChangeRequest, ApiDrop>({
@@ -86,6 +98,7 @@ export default function DropListItemRateGiveSubmit({
       });
     },
     onSuccess: (updatedDrop) => {
+      if (!updatedDrop) return;
       onSuccessfulRateChange();
       applyWaveDropVoteUpdate(queryClient, updatedDrop, drop.wave.id, {
         contextProfile: activeProfileProxy
@@ -152,7 +165,7 @@ export default function DropListItemRateGiveSubmit({
       return;
     }
 
-    if (applyOptimisticDropUpdate && drop.wave.id) {
+    if (!chainWriters && drop.wave.id) {
       const previousHasRating = previousRate !== 0;
       const newHasRating = newRate !== 0;
       const ratersCountDelta = Number(newHasRating) - Number(previousHasRating);
@@ -203,10 +216,14 @@ export default function DropListItemRateGiveSubmit({
       optimisticRollbackRef.current = handle?.rollback ?? null;
     }
 
-    await rateChangeMutation.mutateAsync({
-      rate: newRate,
-      category: DEFAULT_DROP_RATE_CATEGORY,
-    });
+    try {
+      await rateChangeMutation.mutateAsync({
+        rate: newRate,
+        category: DEFAULT_DROP_RATE_CATEGORY,
+      });
+    } catch {
+      // The mutation handles refusals and wallet cancellations in onError.
+    }
   }, [
     canVote,
     isSessionActive,
@@ -246,14 +263,35 @@ export default function DropListItemRateGiveSubmit({
   if (!hasProfileSession) return null;
 
   return (
-    <div>
+    <div className="tw-relative">
       <DropListItemRateGiveClap
         rate={rate}
         onSubmit={onRateSubmit}
         voteState={voteState}
         canVote={canVote}
+        saving={savingChainVote}
         isMobile={isMobile}
       />
+      {chainWriters && (
+        <output
+          aria-atomic="true"
+          className={
+            savingChainVote
+              ? "tw-pointer-events-none tw-absolute tw-inset-0 tw-z-20 tw-flex tw-items-center tw-justify-center tw-rounded-full tw-bg-iron-900"
+              : "tw-sr-only"
+          }
+        >
+          {savingChainVote && (
+            <>
+              <span
+                aria-hidden="true"
+                className="tw-size-4 tw-rounded-full tw-border-2 tw-border-solid tw-border-iron-500 tw-border-t-primary-400 motion-safe:tw-animate-spin"
+              />
+              <span className="tw-sr-only">{t(locale, "common.saving")}</span>
+            </>
+          )}
+        </output>
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { useCallback, useRef } from "react";
 import type { DropMutationBody } from "./drop-submission.types";
