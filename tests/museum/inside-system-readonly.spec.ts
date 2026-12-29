@@ -242,9 +242,10 @@ test.describe("Museum series pages @surface @readonly", () => {
           const mobile = testInfo.project.name === MOBILE_PROJECT;
           if (mobile) {
             // The mobile header can shift the whole essay as it hydrates.
-            await expect(
-              page.locator("[data-web-small-header] > header")
-            ).toHaveAttribute("aria-busy", "false");
+            await expect(page.getByRole("banner")).toHaveAttribute(
+              "aria-busy",
+              "false"
+            );
           }
           const summary = page.getByText("Suggest a change", { exact: true });
           await summary.evaluate(async (element) => {
