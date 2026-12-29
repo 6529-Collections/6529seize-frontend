@@ -13,7 +13,7 @@ import { t } from "@/i18n/messages";
 import CommitmentTrial from "@/components/user/subscriptions/CommitmentTrial";
 import {
   hasCommitmentTrial,
-  previewTrial,
+  loadTrial,
 } from "@/components/user/subscriptions/commitmentTrialApi";
 import { commonApiFetch, commonApiPost } from "@/services/api/common-api";
 import { getApiBase } from "@/services/api/api-endpoints";
@@ -623,10 +623,11 @@ it("rejects malformed or cross-account terms", async () => {
   ]) {
     get.mockResolvedValueOnce(data);
     await expect(
-      previewTrial(
+      loadTrial(
         wallet,
         { quantity: 1, cards: 39 },
-        new AbortController().signal
+        new AbortController().signal,
+        false
       )
     ).rejects.toThrow();
   }
@@ -811,10 +812,11 @@ it("does not approve mismatched preview plans, calendar, prices, priority or cut
       .mockResolvedValueOnce(preview)
       .mockResolvedValueOnce({ ...preview, quote: { ...flex, ...patch } });
     await expect(
-      previewTrial(
+      loadTrial(
         wallet,
         { quantity: 1, cards: 39 },
-        new AbortController().signal
+        new AbortController().signal,
+        false
       )
     ).rejects.toThrow();
   }
