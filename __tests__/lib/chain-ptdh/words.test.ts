@@ -1,4 +1,7 @@
 import type { Hex } from "viem";
+import { MESSAGE_LOCALES } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/proxy-tdh";
 import type { PtdhGrant, PtdhScope } from "@/lib/chain-ptdh/gateway";
 import {
   dayText,
@@ -6,6 +9,7 @@ import {
   isLive,
   listWords,
   partyWords,
+  profileGrantText,
   scopeParts,
   scopeWords,
   shortOf,
@@ -52,6 +56,25 @@ const grantOf = (
   covers: Partial<PtdhScope["families"]>,
   votesEnded = false
 ) => ({ status, votesEnded, scope: scope({ families: families(covers) }) });
+
+describe("profileGrantText", () => {
+  it.each(MESSAGE_LOCALES)(
+    "keeps both names and all the original text in %s",
+    (locale) => {
+      const sender = "alice";
+      const recipient = "bob";
+      const { grant, revoke } = profileGrantText(locale, sender, recipient);
+      const original = t(locale, "proxyTdh.grant.fromProfile", {
+        sender,
+        recipient,
+      });
+      expect(grant).toContain(sender);
+      expect(grant).toContain(recipient);
+      expect(revoke).not.toBe("");
+      expect([grant + revoke, `${grant} ${revoke}`]).toContain(original);
+    }
+  );
+});
 
 describe("tdhText", () => {
   it.each([

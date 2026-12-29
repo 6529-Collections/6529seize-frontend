@@ -1,7 +1,10 @@
 export const HEADING =
   "tw-m-0 tw-text-lg tw-font-semibold tw-leading-7 tw-tracking-tight tw-text-iron-100";
-export const INTRO =
-  "tw-m-0 tw-mt-1 tw-max-w-3xl tw-text-pretty tw-text-sm tw-leading-[22px] tw-text-iron-400";
+const INTRO_TEXT =
+  "tw-m-0 tw-mt-1 tw-text-sm tw-leading-[22px] tw-text-iron-400";
+export const INTRO = `${INTRO_TEXT} tw-max-w-3xl tw-text-pretty`;
+export const VISITOR_INTRO = `${INTRO_TEXT} tw-max-w-4xl tw-text-pretty`;
+export const OWNER_INTRO = `${INTRO_TEXT} tw-max-w-4xl tw-text-balance`;
 export const HELP =
   "tw-m-0 tw-text-pretty tw-text-meta tw-leading-5 tw-text-iron-400";
 export const LABEL =

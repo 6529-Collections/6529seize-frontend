@@ -221,25 +221,81 @@ for (const width of [390, 1440]) {
     "a visited Proxy tab keeps the sender and every scope clear at " +
       width +
       " @auth @local-only",
-    async ({ page }) => {
+    async ({ page, browserName }) => {
       await page.setViewportSize({ width, height: 900 });
       const writes: string[] = [];
       await answerGrantReads(page, writes);
       await page.goto("/proxyguest/proxy");
       const tab = page.getByTestId("proxy-tdh-tab");
-      await expect(
-        tab.getByText(/from playwright to proxyguest/)
-      ).toBeVisible();
-      await expect(
-        tab.getByRole("link", { name: /Manage grants/ })
-      ).toHaveAttribute("href", "/playwright/proxy");
+      const grantText = tab.getByText(
+        "Grant your proxy TDH from playwright to proxyguest.",
+        { exact: true }
+      );
+      const revokeText = tab.getByText(
+        "To revoke a grant, choose End a proxy on your own Proxy tab.",
+        { exact: true }
+      );
+      const manage = tab.getByRole("link", { name: /Manage grants/ });
+      await expect(grantText).toBeVisible();
+      await expect(revokeText).toBeVisible();
+      await expect(manage).toHaveAttribute("href", "/playwright/proxy");
       await expect(
         tab.getByRole("button", { name: /End a proxy/ })
       ).toHaveCount(0);
       const trigger = tab.getByRole("button", { name: "Grant proxy TDH" });
+      await expect(trigger).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      for (const [label, action] of [
+        [grantText, trigger],
+        [revokeText, manage],
+      ] as const) {
+        const textBox = (await label.boundingBox())!;
+        const actionBox = (await action.boundingBox())!;
+        if (width === 390) {
+          expect(actionBox.y).toBeGreaterThanOrEqual(
+            textBox.y + textBox.height
+          );
+          expect(actionBox.x).toBeCloseTo(textBox.x, 0);
+        } else {
+          expect(actionBox.x).toBeGreaterThan(textBox.x + textBox.width);
+          expect(actionBox.y + actionBox.height / 2).toBeCloseTo(
+            textBox.y + textBox.height / 2,
+            0
+          );
+        }
+      }
+      await expectNoHorizontalOverflow(page);
       await trigger.focus();
+      await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+      await expect(manage).toBeFocused();
+      await expect(manage).toHaveCSS("outline-style", "solid");
+      await page.keyboard.press(
+        browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab"
+      );
+      await expect(trigger).toBeFocused();
+      await expect(trigger).toHaveCSS("outline-style", "solid");
       await trigger.press("Enter");
-      const form = tab.getByTestId("proxy-tdh-grant-form");
+      const sheet = page.getByRole("dialog", { name: "Grant proxy TDH" });
+      const mobile = width === 390;
+      const form = mobile ? sheet : tab.getByTestId("proxy-tdh-grant-form");
+      await expect(
+        form.getByRole("heading", { name: "Grant proxy TDH" })
+      ).toBeFocused();
+      if (mobile) {
+        await expect(tab.getByTestId("proxy-tdh-grant-form")).toHaveCount(0);
+        await expect(sheet).toHaveAttribute("aria-modal", "true");
+        await expect(sheet.getByTestId("proxy-tdh-grant-form")).toHaveCSS(
+          "width",
+          "390px"
+        );
+      } else {
+        await expect(sheet).toHaveCount(0);
+        await expect(manage).toBeVisible();
+        expect((await form.boundingBox())!.width).toBeCloseTo(
+          (await tab.boundingBox())!.width,
+          0
+        );
+      }
       const to = form.getByLabel("To", { exact: true });
       await expect(to).toHaveValue("proxyguest");
       await expect(to).not.toBeEditable();
@@ -251,9 +307,12 @@ for (const width of [390, 1440]) {
       await all.focus();
       await all.press("Space");
       await expect(all).toBeChecked();
-      await all.press("ArrowRight");
+      // WebKit stops at the last radio instead of wrapping to the first.
+      await all.press(browserName === "webkit" ? "ArrowLeft" : "ArrowRight");
       await expect(all).not.toBeChecked();
-      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press(
+        browserName === "webkit" ? "ArrowRight" : "ArrowLeft"
+      );
       await expect(all).toBeChecked();
       await expect(all).toBeFocused();
       await expect(all).toHaveAccessibleDescription(
@@ -263,15 +322,119 @@ for (const width of [390, 1440]) {
         "Everything covers every use"
       );
       await expectNoHorizontalOverflow(page);
+      const controlHeight = mobile ? "44px" : "40px";
+      const checkField = async (label: string) => {
+        const field = form.getByLabel(label, { exact: true });
+        await expect(field).toHaveCSS("height", controlHeight);
+        await expect(field).toHaveCSS("width", mobile ? "350px" : "448px");
+        await expect(field).toHaveCSS("font-size", mobile ? "16px" : "14px");
+        await expect(field).toHaveCSS("border-width", "1px");
+      };
+      await checkField("To");
+      await checkField("Amount");
+      for (const [option, label] of [
+        ["Votes in one wave", "Wave"],
+        ["Votes in one decision", "Decision"],
+        ["A date", "End date"],
+      ] as const) {
+        await form.getByRole("radio", { name: option }).press("Space");
+        await checkField(label);
+      }
+      const submit = form.getByRole("button", { name: "Grant proxy TDH" });
+      await expect(submit).toHaveCSS("height", controlHeight);
+      await expect(submit).toHaveCSS("font-size", "14px");
+      await expectNoHorizontalOverflow(page);
       const close = form.getByRole("button", { name: "Close" });
       await expect(close).toHaveAttribute("title", "Close");
       await expect(close).toHaveText("");
       await close.click();
       await expect(trigger).toBeFocused();
+      await expect(manage).toBeVisible();
+      if (mobile) {
+        await trigger.click();
+        await expect(sheet.getByTestId("proxy-tdh-grant-form")).toBeVisible();
+        await expect(
+          sheet.getByRole("radio", { name: "Everything" })
+        ).not.toBeChecked();
+        await page.keyboard.press("Escape");
+        await expect(sheet).toHaveCount(0);
+        await expect(trigger).toBeFocused();
+      }
       expect(writes).toEqual([]);
     }
   );
 }
+
+test("the visited grant form chooses its layout on open and keeps the draft on resize @auth @local-only", async ({
+  page,
+}) => {
+  const writes: string[] = [];
+  await answerGrantReads(page, writes);
+  await page.setViewportSize({ width: 1023, height: 800 });
+  await page.goto("/proxyguest/proxy");
+  const tab = page.getByTestId("proxy-tdh-tab");
+  const trigger = tab.getByRole("button", { name: "Grant proxy TDH" });
+  await trigger.click();
+  const sheet = page.getByRole("dialog", { name: "Grant proxy TDH" });
+  const amount = sheet.getByLabel("Amount", { exact: true });
+  const sheetForm = sheet.getByTestId("proxy-tdh-grant-form");
+  await expect(amount).toHaveCSS("height", "44px");
+  await expect(amount).toHaveCSS("font-size", "16px");
+  const fieldWidth = (await sheetForm.evaluate((el) => el.clientWidth)) - 40;
+  await expect(amount).toHaveCSS("width", `${fieldWidth}px`);
+  await amount.fill("10");
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await expect(amount).toHaveValue("10");
+  await expect(amount).toHaveCSS("height", "44px");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  const inline = tab.getByTestId("proxy-tdh-grant-form");
+  await expect(inline.getByLabel("Amount", { exact: true })).toHaveValue("");
+  await expect(sheet).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
+
+test("the owner can enter a recipient in a mobile sheet or inline on desktop @auth @local-only", async ({
+  page,
+}) => {
+  const writes: string[] = [];
+  await answerGrantReads(page, writes);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/playwright/proxy");
+  const tab = page.getByTestId("proxy-tdh-tab");
+  const trigger = tab.getByRole("button", { name: "Grant proxy TDH" });
+  const intro = tab.getByText(/^Proxy TDH lets other identities/);
+  await expect(trigger).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const textBox = (await intro.boundingBox())!;
+  const buttonBox = (await trigger.boundingBox())!;
+  expect(buttonBox.y).toBeGreaterThan(textBox.y + textBox.height);
+  expect(buttonBox.x).toBeCloseTo(textBox.x, 0);
+  await trigger.click();
+  const sheet = page.getByRole("dialog", { name: "Grant proxy TDH" });
+  const to = sheet.getByLabel("To", { exact: true });
+  await expect(to).toBeEditable();
+  await expect(to).toHaveValue("");
+  await expect(to).toHaveCSS("height", "44px");
+  await expect(to).toHaveCSS("width", "350px");
+  await to.fill("proxyguest");
+  await page.setViewportSize({ width: 1024, height: 844 });
+  await expect(to).toHaveValue("proxyguest");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  const wideText = (await intro.boundingBox())!;
+  expect((await trigger.boundingBox())!.x).toBeGreaterThan(
+    wideText.x + wideText.width
+  );
+  await trigger.click();
+  const inline = tab.getByTestId("proxy-tdh-grant-form");
+  await expect(inline.getByLabel("To", { exact: true })).toBeEditable();
+  await expect(sheet).toHaveCount(0);
+  await inline.getByRole("button", { name: "Close" }).click();
+  await expect(trigger).toBeFocused();
+  expect(writes).toEqual([]);
+});
 
 test("the network page keeps its own grant entry and returns focus on close @auth @local-only", async ({
   page,
