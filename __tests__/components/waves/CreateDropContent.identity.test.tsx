@@ -563,7 +563,7 @@ describe("CreateDropContent identity picker flow", () => {
     readonly isDropMode?: boolean;
     readonly wave?: any;
     readonly drop?: any;
-    readonly activeDrop?: ActiveDropState;
+    readonly activeDrop?: ActiveDropState | null;
     readonly submitDrop?: jest.Mock;
     readonly isChatBlockedBySlowMode?: boolean;
     readonly identityPickerPlacement?: "modal" | "inline";
