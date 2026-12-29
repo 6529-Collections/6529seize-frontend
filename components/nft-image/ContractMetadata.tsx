@@ -2,15 +2,17 @@ export function ContractMetadata({
   uri,
   metadata,
   label,
+  groupLabel = label,
 }: {
   readonly uri: string;
   readonly metadata: unknown;
   readonly label: string;
+  readonly groupLabel?: string;
 }) {
   return (
     <div
       role="group"
-      aria-label={label}
+      aria-label={groupLabel}
       className="tw-min-w-0 tw-break-all tw-font-mono tw-text-xs tw-text-iron-300"
     >
       <span dir="ltr" translate="no">
