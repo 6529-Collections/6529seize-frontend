@@ -663,7 +663,16 @@ for (const width of WIDTHS) {
             await expect(stats).toContainText("1,284 Followers");
             await expect(stats).toContainText("91,204,330 TDH");
             await expect(stats).toContainText("4,952,507 Rep");
-            await expect(stats).not.toContainText(/raters|61,420/);
+            await expect(stats.locator("[data-tdh-day]")).toContainText(
+              "+61,420 on Thu 10 Dec"
+            );
+            await expect(stats.locator('[data-raters="rep"]')).toContainText(
+              "from 497 raters"
+            );
+            await expect(stats.locator('[data-raters="nic"]')).toContainText(
+              "from 141 raters"
+            );
+            await expect(level).not.toContainText(/raters|61,420/);
             await expect(level).not.toContainText(/91,204,330|4,952,507/);
             await expect(level).toContainText("94.8% TDH");
             await expect(level).toContainText("5.2% Rep");
@@ -833,7 +842,13 @@ for (const width of WIDTHS) {
           );
           expect(status!.y).toBeLessThan(avatar!.y + avatar!.height);
           if (width.mobile) {
-            await expect(main.locator("[data-network-links]")).toHaveCount(0);
+            const network = main.locator("[data-network-links]");
+            await expect(
+              network.getByRole("link", { name: "3 wallets" })
+            ).toHaveAttribute("href", "/northlight/wallets");
+            await expect(
+              network.getByRole("link", { name: "2 validators" })
+            ).toHaveAttribute("href", "/northlight/validators");
             const banner = await main
               .locator("[data-profile-banner]")
               .boundingBox();
@@ -1582,8 +1597,7 @@ for (const width of WIDTHS) {
       const diagram = page.getByRole("main").locator("[data-profile-level]");
       await expect(diagram).toHaveCSS("overflow-wrap", "anywhere");
       const links = page.getByRole("main").locator("[data-network-links]");
-      if (width.mobile) await expect(links).toHaveCount(0);
-      else await expect(links).toContainText("16 wallets");
+      await expect(links).toContainText("16 wallets");
       await expect(
         diagram.getByText("Level 134", { exact: true })
       ).toBeVisible();
@@ -1677,29 +1691,6 @@ for (const width of WIDTHS) {
       const tdhChange = page
         .getByRole("main")
         .locator("[data-tdh-day] [data-tdh-day-change]");
-      if (width.mobile) {
-        const level = page.getByRole("main").locator("[data-profile-level]");
-        await expect(caption).toHaveCount(0);
-        await expect(level).toContainText("+61,420");
-        await expect(level).not.toContainText("Thu 10 Dec");
-        await page.evaluate(() => document.fonts.ready.then(() => true));
-        const before = await level.boundingBox();
-        hold.release();
-        await expect(
-          page.getByRole("main").locator("[data-chain-since]")
-        ).toHaveCount(1);
-        await expect(level).toContainText("+61,420 on Thu 10 Dec");
-        expect(await level.boundingBox()).toEqual(before);
-        await level
-          .getByRole("button", { name: "Select a level on the chart" })
-          .tap();
-        await expect(page.getByRole("dialog")).toContainText(
-          "+61,420 on Thu 10 Dec"
-        );
-        await expectNoHorizontalOverflow(page);
-        expect(pageErrors).toEqual([]);
-        return;
-      }
       // Held: no validator count and no TDH day yet, with their rooms.
       await expect(caption).toContainText("3 wallets");
       await expect(caption).not.toHaveText(/validator/);
@@ -1738,6 +1729,18 @@ for (const width of WIDTHS) {
       expect
         .soft(answered.caption, "the network links keep their box")
         .toEqual(held.caption);
+      if (width.mobile) {
+        const level = page.getByRole("main").locator("[data-profile-level]");
+        await expect(tdhChange).toHaveText("+61,420 on Thu 10 Dec");
+        await expect(level).not.toContainText("+61,420");
+        await level
+          .getByRole("button", { name: "Select a level on the chart" })
+          .tap();
+        await expect(page.getByRole("dialog")).toContainText(
+          "+61,420 on Thu 10 Dec"
+        );
+        await expectNoHorizontalOverflow(page);
+      }
       // The page can measure narrower than its window (-30 px at 1440),
       // never wider.
       expect.soft(held.overflow, "no overflow, held").toBeLessThanOrEqual(0);
@@ -1891,7 +1894,34 @@ test.describe("Single-column profile header", () => {
       notice.getByRole("button", { name: "Download my xTDH record" })
     ).toBeVisible();
     await expect(stats).toContainText(/TDH.*Rep.*NIC.*Followers.*Following/);
-    await expect(level).toContainText("+2,104 on Thu 10 Dec");
+    await expect(stats.locator("[data-tdh-day]")).toContainText(
+      "+2,104 on Thu 10 Dec"
+    );
+    await expect(stats.locator('[data-raters="rep"]')).toContainText(
+      "from 64 raters"
+    );
+    await expect(stats.locator('[data-raters="nic"]')).toContainText(
+      "from 23 raters"
+    );
+    const cells = stats.locator("[data-tdh-day], [data-raters]");
+    await expect(cells).toHaveCount(3);
+    for (const cell of await cells.all()) {
+      const [number, detail] = await Promise.all([
+        cell.getByRole("link").boundingBox(),
+        cell.locator(":scope > span").boundingBox(),
+      ]);
+      expect(detail!.x).toBeCloseTo(number!.x, 0);
+      expect(detail!.y).toBeCloseTo(number!.y + number!.height, 0);
+    }
+    const links = main.locator("[data-network-links]");
+    const history = main.getByText("Network history", { exact: true });
+    await expect(links).toContainText("2 wallets");
+    await expect(links).toContainText("2 validators");
+    expect((await links.boundingBox())!.y).toBeCloseTo(
+      (await history.boundingBox())!.y,
+      0
+    );
+    await expect(level).not.toContainText("+2,104");
     const [banner, picture, heading, grid, summary, plot, box, row] =
       await Promise.all(
         [
@@ -1913,13 +1943,13 @@ test.describe("Single-column profile header", () => {
     expect(picture!.height).toBe(89);
     expect(banner!.y + banner!.height - picture!.y).toBe(55);
     expect(heading!.y - picture!.y - picture!.height).toBe(21);
-    expect(grid!.height).toBe(47);
+    expect(grid!.height).toBe(68);
     expect(summary!.y - grid!.y - grid!.height).toBe(34);
     expect(box!.y - plot!.y - plot!.height).toBe(21);
     expect(box!.height).toBe(94);
     expect(row!.y - box!.y - box!.height).toBe(16);
     // Relative to the banner so an optional install prompt cannot affect the check.
-    expect(row!.y - banner!.y).toBe(778);
+    expect(row!.y - banner!.y).toBe(804);
     await expectNoHorizontalOverflow(page);
     await level.getByRole("button", { name: "Level 61", exact: true }).tap();
     const sheet = page.getByRole("dialog", { name: "Level 61" });
@@ -1974,14 +2004,12 @@ test.describe("at 320", () => {
     const website = page
       .getByRole("main")
       .locator("[data-header-details] a[data-header-website]");
-    const wallets = page
-      .getByRole("main")
-      .locator("[data-header-details] [data-network-links] a");
+    const wallets = page.getByRole("main").locator("[data-network-links] a");
     const history = page
       .getByRole("main")
       .getByText("Network history", { exact: true });
     await expect(website).toBeVisible();
-    await expect(wallets).toHaveCount(0);
+    await expect(wallets).toHaveText(/3 wallets/);
     await expect(history).toBeVisible();
     await expect(bio).toBeVisible();
     await expect(
@@ -1993,7 +2021,7 @@ test.describe("at 320", () => {
       await expectNoHorizontalOverflow(page);
       const compact =
         width < 1024 || testInfo.project.name.startsWith("capacitor");
-      await expect(wallets).toHaveCount(compact ? 0 : 1);
+      await expect(wallets).toHaveCount(1);
       const [about, row, scale, site, summary] = await Promise.all(
         [bio, details, level, website, history].map((item) =>
           item.boundingBox()
@@ -2002,7 +2030,9 @@ test.describe("at 320", () => {
       expect(row!.y).toBeGreaterThanOrEqual(about!.y + about!.height);
       if (compact) {
         expect(scale!.y).toBeGreaterThanOrEqual(row!.y + row!.height);
-        expect(summary!.y + summary!.height).toBeLessThanOrEqual(about!.y);
+        expect(about!.y - summary!.y - summary!.height).toBeGreaterThanOrEqual(
+          13
+        );
       } else {
         await expect(wallets).toHaveText(/3 wallets/);
         const wallet = await wallets.boundingBox();
@@ -2035,7 +2065,7 @@ test.describe("at 320", () => {
     const scale = await visitProfile(page, context, baseURL, "different-rep");
     await expect(
       page.getByRole("main").locator("[data-network-links]")
-    ).toHaveCount(0);
+    ).toContainText("3 wallets");
     await expect(scale.getByText("Level 134", { exact: true })).toBeVisible();
     await expect(
       page
@@ -2052,7 +2082,10 @@ test.describe("at 320", () => {
     await expectNoHorizontalOverflow(page);
   });
 
-  for (const state of ["eight-wallets", "one-wallet"] as const) {
+  for (const [state, count] of [
+    ["eight-wallets", "8 wallets"],
+    ["one-wallet", "1 wallet"],
+  ] as const) {
     test(`${state}: the chart scrolls with the page and the level sheet supports dragging`, async ({
       page,
       context,
@@ -2061,7 +2094,7 @@ test.describe("at 320", () => {
       const header = await visitProfile(page, context, baseURL, state);
       await expect(
         page.getByRole("main").locator("[data-network-links]")
-      ).toHaveCount(0);
+      ).toContainText(count);
       await expect(header.locator("[data-level-ruler]")).toBeVisible();
       await expect(header.locator("[data-score-split]")).toBeVisible();
       const stats = page.getByRole("main").locator("[data-profile-stats]");
@@ -2250,12 +2283,15 @@ test.describe("at 320 beside the side rail", () => {
     const caption = figure.locator("[data-score-split] + div");
     await expect(
       page.getByRole("main").locator("[data-network-links]")
-    ).toHaveCount(0);
+    ).toContainText("validator");
     await page.getByText("Network history", { exact: true }).click();
     await expect(
       page.getByRole("main").locator("[data-chain-since]")
     ).toBeVisible();
-    await expect(caption).toContainText("+61,420");
+    await expect(caption).toContainText("94.8% TDH");
+    await expect(
+      page.getByRole("main").locator("[data-tdh-day]")
+    ).toContainText("+61,420 on Thu 10 Dec");
     await expect(
       page.getByRole("main").locator("[data-level-ruler]")
     ).toBeVisible();

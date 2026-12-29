@@ -169,23 +169,22 @@ test.describe("Own profile Following sandbox @auth @medium @local-only", () => {
       try {
         await page.goto("/following-artist-0");
         const history = page.getByText("Network history", { exact: true });
-        const details = page.getByRole("main").locator("[data-header-details]");
-        const wallet = details.getByRole("link", { name: "1 wallet" });
+        const links = page.getByRole("main").locator("[data-network-links]");
+        const wallet = links.getByRole("link", { name: "1 wallet" });
         await expect(history).toBeVisible();
-        if ((page.viewportSize()?.width ?? 0) >= 1024) {
-          await expect(wallet).toBeVisible();
-          const [link, summary, gap] = await Promise.all([
-            wallet.boundingBox(),
-            history.boundingBox(),
-            details.evaluate((row) =>
-              Number.parseFloat(getComputedStyle(row).columnGap)
-            ),
-          ]);
-          expect(summary!.y).toBeCloseTo(link!.y, 0);
-          expect(summary!.x - link!.x - link!.width).toBeCloseTo(gap, 0);
-        } else {
-          await expect(wallet).toHaveCount(0);
-        }
+        await expect(wallet).toHaveAttribute(
+          "href",
+          "/following-artist-0/wallets"
+        );
+        const [link, summary, gap] = await Promise.all([
+          wallet.boundingBox(),
+          history.boundingBox(),
+          links.evaluate((row) =>
+            Number.parseFloat(getComputedStyle(row).columnGap)
+          ),
+        ]);
+        expect(summary!.y).toBeCloseTo(link!.y, 0);
+        expect(summary!.x - link!.x - link!.width).toBeCloseTo(gap, 0);
         const line = page.getByText("Validator on record since Sep 30, 2026", {
           exact: true,
         });

@@ -28,13 +28,19 @@
   top: calc(var(--dot-center) - 1px);
 }
 
-.row.compact {
+.row.compact,
+.row.network {
   --dot-center: 10.5px;
 }
 
 .compact p,
-.compact > div div {
+.compact > div div,
+.network details p {
   line-height: 21px;
+}
+
+.network:has([data-network-links], details p) {
+  padding-top: 5px;
 }
 
 /* The tabs already have 16px of space above them. */

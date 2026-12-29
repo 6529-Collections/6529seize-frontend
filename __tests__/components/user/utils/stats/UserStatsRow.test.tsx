@@ -28,6 +28,44 @@ describe("UserStatsRow", () => {
     expect(screen.getByText("1 284")).toBeInTheDocument();
   });
 
+  it("keeps the dated TDH gain and each rater count with its number in the mobile header", () => {
+    const { container } = render(
+      <UserStatsRow
+        profileHeader
+        summary
+        handle="bob"
+        tdh={36832}
+        tdh_rate={40}
+        tdhDay="Tue 29 Dec"
+        cic={56351}
+        rep={527182}
+        followersCount={110}
+        raters={{ nic: 5, rep: 19 }}
+      />
+    );
+    expect(container.querySelector("[data-tdh-day]")).toHaveTextContent(
+      "36,832 TDH+40 on Tue 29 Dec"
+    );
+    expect(container.querySelector('[data-raters="rep"]')).toHaveTextContent(
+      "527,182 Repfrom 19 raters"
+    );
+    expect(container.querySelector('[data-raters="nic"]')).toHaveTextContent(
+      "56,351 NICfrom 5 raters"
+    );
+    expect(screen.getByText("TDH").closest("a")).toHaveAttribute(
+      "href",
+      "/bob/collected"
+    );
+    expect(screen.getByText("Rep").closest("a")).toHaveAttribute(
+      "href",
+      "/bob"
+    );
+    expect(screen.getByText("NIC").closest("a")).toHaveAttribute(
+      "href",
+      "/bob"
+    );
+  });
+
   it("shows how many identities rate NIC and Rep under each figure", () => {
     render(
       <UserStatsRow

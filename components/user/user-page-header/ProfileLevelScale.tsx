@@ -245,44 +245,37 @@ export default function ProfileLevelScale({
     );
   }
   return (
-    <>
-      {summary && !coherent && Boolean(summary.gain) && (
-        <div className="tw-mt-1 tw-text-[13px] tw-leading-[21px] tw-text-iron-400">
-          {summary.gain}
-        </div>
-      )}
-      <div
-        className={
-          summary
-            ? "tw-mt-[34px] tw-tabular-nums tw-text-iron-50 [overflow-wrap:anywhere]"
-            : "tw-mb-4 tw-w-full tw-min-w-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-5 tw-tabular-nums tw-text-iron-50 tw-@container [overflow-wrap:anywhere] lg:tw-col-start-2 lg:tw-row-span-3 lg:tw-row-start-2 lg:tw-mb-0 lg:tw-self-start lg:tw-justify-self-end lg:tw-border-t-0 lg:tw-pt-4"
-        }
-        data-profile-level=""
-      >
-        <div className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-3">
-          <strong
-            className={
-              summary
-                ? "tw-text-lg tw-tracking-tight"
-                : "tw-text-lg tw-tracking-tight sm:tw-text-xl lg:tw-text-2xl"
-            }
-          >
-            {title}
-          </strong>
-          {total}
-        </div>
-        {coherent && (
-          <>
-            <ProfileScoreSplit tdh={tdh} rep={rep} summary={summary} />
-            {chart && <LevelRuler key={level} {...chart} outlet={outlet} />}
-            {progress && !progress.chart && (
-              <span className="tw-col-span-full tw-text-sm tw-text-iron-100">
-                {progress.gap}
-              </span>
-            )}
-          </>
-        )}
+    <div
+      className={
+        summary
+          ? "tw-mt-[34px] tw-tabular-nums tw-text-iron-50 [overflow-wrap:anywhere]"
+          : "tw-mb-4 tw-w-full tw-min-w-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-5 tw-tabular-nums tw-text-iron-50 tw-@container [overflow-wrap:anywhere] lg:tw-col-start-2 lg:tw-row-span-3 lg:tw-row-start-2 lg:tw-mb-0 lg:tw-self-start lg:tw-justify-self-end lg:tw-border-t-0 lg:tw-pt-4"
+      }
+      data-profile-level=""
+    >
+      <div className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-3">
+        <strong
+          className={
+            summary
+              ? "tw-text-lg tw-tracking-tight"
+              : "tw-text-lg tw-tracking-tight sm:tw-text-xl lg:tw-text-2xl"
+          }
+        >
+          {title}
+        </strong>
+        {total}
       </div>
-    </>
+      {coherent && (
+        <>
+          <ProfileScoreSplit tdh={tdh} rep={rep} summary={summary} />
+          {chart && <LevelRuler key={level} {...chart} outlet={outlet} />}
+          {progress && !progress.chart && (
+            <span className="tw-col-span-full tw-text-sm tw-text-iron-100">
+              {progress.gap}
+            </span>
+          )}
+        </>
+      )}
+    </div>
   );
 }

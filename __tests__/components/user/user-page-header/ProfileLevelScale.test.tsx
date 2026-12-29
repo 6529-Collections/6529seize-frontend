@@ -570,7 +570,7 @@ describe("Single-column profile level", () => {
     expect(container).toHaveTextContent("93.5%");
     expect(container).toHaveTextContent("27.95% complete");
     expect(container).toHaveTextContent("36,025 points to Level 51");
-    expect(container).toHaveTextContent("+40 on Mon 28 Dec");
+    expect(container).not.toHaveTextContent("+40 on Mon 28 Dec");
     expect(container).not.toHaveTextContent(/raters|36,792|527,183|563,975/);
     expect(screen.getByRole("button", { name: "Level 50" })).toHaveAttribute(
       "aria-haspopup",
@@ -604,7 +604,7 @@ describe("Single-column profile level", () => {
     expect(container.querySelector("[data-profile-level]")?.textContent).toBe(
       "Level 50"
     );
-    expect(container).toHaveTextContent("+40 on Mon 28 Dec");
+    expect(container).not.toHaveTextContent("+40 on Mon 28 Dec");
     expect(screen.queryByRole("button")).toBeNull();
   });
 

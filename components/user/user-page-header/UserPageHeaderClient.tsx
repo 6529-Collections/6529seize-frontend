@@ -210,14 +210,21 @@ function ProfileHeaderContent({
   websiteAction,
 }: ProfileHeaderContentProps) {
   const { showAbout, website } = documentContent;
-  const history = (
-    <ProfileNetworkHistory
-      profile={profile}
-      compact={compact}
-      className={compact ? "tw-min-w-0" : "tw-mt-1 tw-min-w-0"}
-    >
-      <ChainSinceLine profile={profile} />
-    </ProfileNetworkHistory>
+  const network = (
+    <>
+      <IdentityNetworkLinks
+        profile={profile}
+        handle={normalizedHandleOrWallet}
+        compact={compact}
+      />
+      <ProfileNetworkHistory
+        profile={profile}
+        compact={compact}
+        className={compact ? "tw-min-w-0" : "tw-mt-1 tw-min-w-0"}
+      >
+        <ChainSinceLine profile={profile} />
+      </ProfileNetworkHistory>
+    </>
   );
   const handleLinks = (
     <IdentityHandleLinksLazy profile={profile} compact={compact} />
@@ -282,7 +289,6 @@ function ProfileHeaderContent({
                 profileEnabledAt={profileEnabledAt}
                 variant="summary"
                 compact={compact}
-                metaAccessory={compact ? history : null}
                 titleAccessory={
                   <>
                     {moderationControls.isSuspended ||
@@ -301,11 +307,18 @@ function ProfileHeaderContent({
                 }
               />
             </div>
+            {compact && (
+              <div
+                className={`${details["row"] ?? ""} ${details["network"] ?? ""} tw-flex tw-flex-wrap tw-items-baseline`}
+              >
+                {network}
+              </div>
+            )}
             {showAbout && (
               <div
                 className={
                   compact
-                    ? "tw-pt-2"
+                    ? "tw-pt-[13px]"
                     : "tw-pt-4 lg:tw-col-start-1 lg:tw-row-start-3 lg:tw-min-w-0"
                 }
               >
@@ -331,15 +344,7 @@ function ProfileHeaderContent({
                 data-header-details=""
               >
                 {website ? <HeaderWebsite value={website} /> : null}
-                {!compact && (
-                  <>
-                    <IdentityNetworkLinks
-                      profile={profile}
-                      handle={normalizedHandleOrWallet}
-                    />
-                    {history}
-                  </>
-                )}
+                {!compact && network}
               </div>
               {!compact && handleLinks}
             </div>
@@ -731,7 +736,7 @@ export default function UserPageHeaderClient({
         />
         <RatingDisplaySource
           identity={normalizedHandleOrWallet}
-          desktopLayout={!isApp}
+          desktopLayout={!compact}
         />
       </section>
       <MobileWrapperConfirmationDialog

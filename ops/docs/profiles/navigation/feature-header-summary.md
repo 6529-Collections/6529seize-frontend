@@ -43,14 +43,16 @@ The profile header appears on profile routes under `/{user}` and shows:
      on narrow screens, both appear above the level chart. A social icon
      identifies the website’s platform. Other websites show a globe.
      Neither the icon nor a signed profile proves who owns a linked account.
-   - wallet and validator counts on desktop. In the app and on smaller
-     screens, use the **Wallets** and **Validators** tabs. The Validators
-     tab identifies which wallet runs the validators.
+   - wallet and validator counts. Select a count to open **Wallets** or
+     **Validators**. On smaller screens the counts sit beside **Network
+     history**. The Validators tab identifies which wallet runs the validators.
    - **Network history** opens the available onchain identity creation date and
      the date shown under **Validator on record since**. The latter can be
      earlier on the site than on a node that only sees currently named keys.
-   - On screens narrower than 1024 pixels and in the app, TDH, Rep and NIC appear together below the
-     profile details. Followers and your own Following count appear below them.
+   - On screens narrower than 1024 pixels and in the app, TDH, Rep and NIC
+     appear together below the profile details. The latest gain sits under
+     TDH, with its date when available. Rep and NIC each show how many people
+     rated the identity. Followers and your own Following count come next.
      On desktop, the figures appear below the chart.
    - the assigned level and TDH + REP. The colored bar shows each
      share of the score. A negative Rep reduces it, so that case shows
@@ -61,8 +63,7 @@ The profile header appears on profile routes under `/{user}` and shows:
      in **Per level**. Progress always refers to the next level.
      In the app and on screens narrower than 1024 pixels, tap the chart
      or the level number to see the total score and how many people gave Rep.
-     The latest TDH gain appears beside the TDH share, with its date when
-     available. Below the shares, you can see how many points you need for
+     Below the shares, you can see how many points you need for
      the next level and the percentage complete. You can scroll past the
      chart on the profile and drag across the bars in the sheet.
      In the sheet or on desktop, tap, hover over or focus the percentage

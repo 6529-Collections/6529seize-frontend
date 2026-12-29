@@ -87,7 +87,7 @@ export default function ProfileScoreSplit({
         <>
           <span>{figure}</span>
           {detailed && share}
-          {id === "tdh" && gain}
+          {detailed && id === "tdh" && gain}
           {detailed && id === "rep" && raters !== null && (
             <span>{formatRaters(raters, locale)}</span>
           )}
@@ -122,7 +122,6 @@ export default function ProfileScoreSplit({
           </div>
         )}
         {message}
-        {!split && !detailed && gain}
       </div>
     );
   }

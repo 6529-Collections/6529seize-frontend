@@ -131,8 +131,26 @@
 }
 
 .summary > * {
-  @apply tw-min-w-0 tw-text-start tw-text-sm tw-leading-[21px] tw-no-underline desktop-hover:hover:tw-underline;
+  @apply tw-min-w-0 tw-text-start tw-text-sm tw-leading-[21px] tw-no-underline;
   overflow-wrap: anywhere;
+}
+
+.summary .action,
+.summary > button {
+  @apply tw-no-underline desktop-hover:hover:tw-underline;
+}
+
+.summary [data-tdh-day],
+.summary [data-raters] {
+  @apply tw-text-[13px];
+}
+
+.summary [data-tdh-day-change] {
+  text-wrap: balance;
+}
+
+.summary .action {
+  @apply tw-text-sm tw-leading-[21px];
 }
 
 .summary > button {

@@ -11,8 +11,8 @@ export default function UserPageHeaderSkeleton() {
       <div className="tw-relative tw-bg-black tw-px-4 tw-pb-[21px] tw-pt-2 motion-safe:tw-animate-pulse sm:tw-px-6 md:tw-px-8 lg:tw-hidden">
         <div className="-tw-mt-[63px] tw-size-[89px] tw-rounded-xl tw-bg-iron-800 sm:-tw-mt-[66px] sm:tw-size-28" />
         <div className="tw-mt-[21px] tw-h-[30px] tw-w-48 tw-rounded tw-bg-iron-800 md:tw-h-9" />
-        <div className="tw-mt-2 tw-h-[21px] tw-w-72 tw-max-w-full tw-rounded tw-bg-iron-900" />
-        <div className="tw-mt-[21px] tw-h-[47px] tw-rounded tw-bg-iron-900" />
+        <div className="tw-mt-2 tw-h-[47px] tw-w-72 tw-max-w-full tw-rounded tw-bg-iron-900" />
+        <div className="tw-mt-[21px] tw-h-[73px] tw-rounded tw-bg-iron-900" />
         <div className="tw-mt-[34px] tw-h-[21px] tw-w-24 tw-rounded tw-bg-iron-800" />
         <div className="tw-mt-[13px] tw-h-[5px] tw-rounded-sm tw-bg-iron-800" />
         <div className="tw-mt-2 tw-h-[21px] tw-rounded tw-bg-iron-900" />

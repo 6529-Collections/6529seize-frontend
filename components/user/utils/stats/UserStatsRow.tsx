@@ -246,16 +246,16 @@ export default function UserStatsRow({
     const showRate = (id === "tdh" || id === "xtdh") && rate > 0;
     const rateValue = showRate ? formatUserStatsRowStatFloor(rate, locale) : "";
 
-    const raterCount = summary ? null : ratersOf(id, raters);
+    const raterCount = ratersOf(id, raters);
     const rateUnder =
-      !summary && id === "tdh" && showRate && (!!tdhDay || !!tdhDayNames);
+      id === "tdh" && showRate && (summary || !!tdhDay || !!tdhDayNames);
     const content = (
       <>
         <span className={styles["value"]}>{value}</span>{" "}
         <span className={styles["label"]}>
           {getUserStatsRowMessage(`user.statsRow.labels.${id}`, {}, locale)}
         </span>
-        {showRate && !summary && !rateUnder && (
+        {showRate && !rateUnder && (
           <>
             {" "}
             <span className={rateClasses}>+{rateValue}</span>
@@ -293,7 +293,7 @@ export default function UserStatsRow({
             day={tdhDay}
             names={tdhDayNames}
             locale={locale}
-            className={rateClasses}
+            className={summary ? (styles["rate"] ?? "") : rateClasses}
           />
         </span>
       );
@@ -304,7 +304,11 @@ export default function UserStatsRow({
     return (
       <span key={id} className="tw-inline-flex tw-flex-col" data-raters={id}>
         {link}
-        <span className="tw-text-xs tw-text-iron-500">
+        <span
+          className={
+            summary ? "tw-text-iron-400" : "tw-text-xs tw-text-iron-500"
+          }
+        >
           {formatRaters(raterCount, locale)}
         </span>
       </span>
