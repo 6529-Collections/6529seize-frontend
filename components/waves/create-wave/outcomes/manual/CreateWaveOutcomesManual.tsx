@@ -2,13 +2,17 @@
 
 import "@/i18n/namespaces/wave-creation-settings";
 import { useEffect, useState } from "react";
-import type { CreateWaveOutcomeConfig } from "@/types/waves.types";
+import type {
+  CreateWaveOutcomeConfig,
+  CreateWaveOutcomeConfigWinnersConfig,
+} from "@/types/waves.types";
 import {
   CreateWaveOutcomeType,
   CreateWaveOutcomeConfigWinnersCreditValueType,
 } from "@/types/waves.types";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import Button from "@/components/utils/button/Button";
+import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-create";
 import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
@@ -18,6 +22,50 @@ import {
   getCreateWaveOutcomeInputStateClasses,
   getCreateWaveOutcomeLabelStateClasses,
 } from "../createWaveOutcomeStyles";
+
+const MAX_WINNING_POSITION = 10_000;
+
+function parseWinningPositions(
+  input: string
+): CreateWaveOutcomeConfigWinnersConfig | MessageKey {
+  // Keep only the furthest end at each start. Even overlapping ranges
+  // need just one pass through the positions, regardless of repetition.
+  const ends = new Map<number, number>();
+  let last = 0;
+  for (const segment of input.split(",")) {
+    const [from = "", to = from, extra] = segment.split("-");
+    if (extra !== undefined || !/^\d+$/.test(from) || !/^\d+$/.test(to)) {
+      return "waves.creationSettings.winners.positionsInvalid";
+    }
+
+    const start = Number(from);
+    const end = Number(to);
+    if (start < 1 || end < 1 || Math.max(start, end) > MAX_WINNING_POSITION) {
+      return "waves.creationSettings.winners.positionsBounds";
+    }
+    if (start > end) {
+      return "waves.creationSettings.winners.positionsReversed";
+    }
+
+    ends.set(start, Math.max(end, ends.get(start) ?? 0));
+    last = Math.max(last, end);
+  }
+
+  const winners: CreateWaveOutcomeConfigWinnersConfig["winners"] = [];
+  let through = 0;
+  let totalAmount = 0;
+  for (let position = 1; position <= last; position++) {
+    through = Math.max(through, ends.get(position) ?? 0);
+    const value = position <= through ? 1 : 0;
+    totalAmount += value;
+    winners.push({ value });
+  }
+  return {
+    creditValueType: CreateWaveOutcomeConfigWinnersCreditValueType.ABSOLUTE_VALUE,
+    winners,
+    totalAmount,
+  };
+}
 
 export default function CreateWaveOutcomesManual({
   waveType,
@@ -45,42 +93,6 @@ export default function CreateWaveOutcomesManual({
     }
   };
 
-  const parseRange = (range: string): number[] | null => {
-    if (range.includes("-")) {
-      const [start, end] = range.split("-").map((num) => parseInt(num));
-      if (isNaN(start!) || isNaN(end!) || start! < 1 || end! < start!) {
-        return null;
-      }
-      return Array.from({ length: end! - start! + 1 }, (_, i) => start! + i);
-    }
-
-    const num = parseInt(range);
-    return isNaN(num) || num < 1 ? null : [num];
-  };
-
-  const parsePositions = (input: string): number[] | null => {
-    const cleanInput = input.replace(/\s/g, "");
-    if (!cleanInput) return null;
-
-    if (!/^(\d+(-\d+)?)(,\d+(-\d+)?)*$/.test(cleanInput)) {
-      return null;
-    }
-
-    try {
-      const ranges = cleanInput.split(",");
-      const positions = ranges
-        .map(parseRange)
-        .filter((range): range is number[] => range !== null)
-        .flat();
-
-      return positions.length > 0
-        ? Array.from(new Set(positions)).sort((a, b) => a - b)
-        : null;
-    } catch {
-      return null;
-    }
-  };
-
   const [isInputEmptyError, setIsInputEmptyError] = useState<boolean>(false);
 
   useEffect(() => setIsInputEmptyError(false), [value]);
@@ -101,29 +113,18 @@ export default function CreateWaveOutcomesManual({
         return;
       }
 
-      const parsedPositions = parsePositions(positions);
-      if (!parsedPositions) {
-        setPositionsError("waves.creationSettings.winners.positionsInvalid");
+      const parsed = parseWinningPositions(positions);
+      if (typeof parsed === "string") {
+        setPositionsError(parsed);
         return;
       }
-
-      const maxPosition = Math.max(...parsedPositions);
-      const winners: number[] = new Array(maxPosition).fill(0);
-      parsedPositions.forEach((pos) => {
-        winners[pos - 1] = 1;
-      });
 
       onOutcome({
         title: value,
         type: CreateWaveOutcomeType.MANUAL,
         credit: null,
         category: null,
-        winnersConfig: {
-          creditValueType:
-            CreateWaveOutcomeConfigWinnersCreditValueType.ABSOLUTE_VALUE,
-          totalAmount: winners.reduce((acc, curr) => acc + curr, 0),
-          winners: winners.map((winner) => ({ value: winner })),
-        },
+        winnersConfig: parsed,
       });
     } else {
       onOutcome({
@@ -249,7 +250,9 @@ export default function CreateWaveOutcomesManual({
                     />
                   </svg>
                   <div className="tw-text-xs tw-font-medium tw-text-error">
-                    {t(locale, positionsError)}
+                    {t(locale, positionsError, {
+                      max: formatInteger(locale, MAX_WINNING_POSITION),
+                    })}
                   </div>
                 </div>
               )}
