@@ -2,8 +2,41 @@ import type { ReactNode } from "react";
 
 // Staging trial only. Register these IDs in 6529 Translate before public use.
 export const trialText = {
-  "subscriptions.trial.title": "Committed",
-  "subscriptions.trial.flexTitle": "Flexible",
+  "subscriptions.trial.title": "Compare subscriptions",
+  "subscriptions.trial.jump": "Live settings",
+  "subscriptions.trial.flexTitle": "Live subscription settings",
+  "subscriptions.trial.series": "Collect the series",
+  "subscriptions.trial.automatic": "Auto-mint",
+  "subscriptions.trial.automaticInfo":
+    "Away at mint time? Pay from your balance as each card arrives. Regular eligibility, seniority and supply apply. Edit or skip before cutoff. No charge for missing copies.",
+  "subscriptions.trial.previewOnly":
+    "Estimate only. This preview can’t change your live settings.",
+  "subscriptions.trial.upTo": "Estimated maximum",
+  "subscriptions.trial.upfront": "Prepaid total",
+  "subscriptions.trial.custom": "Custom",
+  "subscriptions.trial.five": "Next 5 cards",
+  "subscriptions.trial.next": "Next 39 cards",
+  "subscriptions.trial.year": "1 year",
+  "subscriptions.trial.epoch": "1 epoch",
+  "subscriptions.trial.byCount": "Number of cards",
+  "subscriptions.trial.rest": "Rest of SZN",
+  "subscriptions.trial.nextSeason": "Next SZN",
+  "subscriptions.trial.rolling": "Rolling seasons",
+  "subscriptions.trial.seasons": "Seasons",
+  "subscriptions.trial.rollingInfo":
+    "Each season runs three months from the first mint. Choose 1 to 16 seasons. A year covers four and an epoch covers sixteen.",
+  "subscriptions.trial.extra": "Extra cards to reach 39",
+  "subscriptions.trial.extend": "Preview 39 cards",
+  "subscriptions.trial.shortReview": "Review cost only",
+  "subscriptions.trial.unfunded":
+    "Cost preview only. The test balance can’t cover this order. Real top-ups cannot fund this trial.",
+  "subscriptions.trial.range": "Enter a whole number from 1 to 999.",
+  "subscriptions.trial.closed": "That season has closed. Choose a new range.",
+  "subscriptions.trial.rangeError":
+    "Enter a whole number within the range shown.",
+  "subscriptions.trial.oneCard": "card",
+  "subscriptions.trial.oneCopy": "copy",
+  "subscriptions.trial.priceTotal": "Total at the quoted price",
   "subscriptions.trial.live": "Real ETH",
   "subscriptions.trial.funding":
     "Top-ups transfer real ETH and are non-refundable.",
@@ -14,21 +47,18 @@ export const trialText = {
   "subscriptions.trial.unknownHeading": "Trial result unknown",
   "subscriptions.trial.resetHeading": "Clear the test receipt?",
   "subscriptions.trial.notice":
-    "Simulation only. No payment or delivery. Your flexible settings stay unchanged.",
+    "Simulation only. Collect the series and Auto-mint both run automatically. No payment, delivery or change to your current settings.",
   "subscriptions.trial.flex":
-    "Choose eligible cards and how many copies to request. Change or skip any card before its cutoff. Eligibility and remaining supply determine what you receive.",
+    "Manage your existing minting mode, balance and delivery address here. Changes apply to your account.",
   "subscriptions.trial.terms":
-    "You’d prepay for every card. No skips, cancellations or automatic renewal.",
+    "Want every card? Prepay for the series. No skips, cancellations or automatic renewal.",
   "subscriptions.trial.priority":
-    "This term covers at least 39 distinct cards. Each copy would get priority by the start of Phase 1.",
+    "At least 39 consecutive cards. Each copy would get priority by the start of Phase 1 through the last card. Delivery is not guaranteed.",
   "subscriptions.trial.noPriority":
-    "This term covers fewer than 39 distinct cards. You’d still commit to every card with no added priority, even within your phase. Extra copies don’t count toward 39.",
+    "You’d still prepay. Fewer than 39 cards gives no added priority, even within your phase. Extra copies don’t count toward 39. A card can sell out before your turn.",
   "subscriptions.trial.term": "Term",
-  "subscriptions.trial.one": "3 months",
-  "subscriptions.trial.four": "12 months",
-  "subscriptions.trial.sixteen": "48 months",
+  "subscriptions.trial.copyControls": "Copies per card options",
   "subscriptions.trial.quantity": "Copies per card",
-  "subscriptions.trial.range": "Enter a whole number from 1 to 999.",
   "subscriptions.trial.first": "First mint",
   "subscriptions.trial.last": "Last mint",
   "subscriptions.trial.deadlines": (cutoff: ReactNode, expires: ReactNode) => [
@@ -41,31 +71,30 @@ export const trialText = {
   "subscriptions.trial.wallet": "Connected wallet",
   "subscriptions.trial.drops": "cards",
   "subscriptions.trial.totalCopies": "copies",
-  "subscriptions.trial.cost": "Total test cost",
   "subscriptions.trial.price": "Per copy",
-  "subscriptions.trial.balance": "Test balance before",
-  "subscriptions.trial.left": "Test balance after",
-  "subscriptions.trial.short": "Shortfall",
+  "subscriptions.trial.balance": "Series test balance",
+  "subscriptions.trial.left": "After prepayment",
+  "subscriptions.trial.short": "Series shortfall",
   "subscriptions.trial.low":
-    "Not enough test credit. Choose fewer copies or a shorter term. Real top-ups cannot fund this trial.",
+    "Not enough test credit. You can review the cost or try a shorter series or fewer copies. Real top-ups cannot fund this trial.",
   "subscriptions.trial.overlap":
-    "A commitment would replace matching flexible requests. If you requested three copies and committed to two, one would stay flexible.",
-  "subscriptions.trial.review": "Review commitment",
-  "subscriptions.trial.reviewing": "Review your test commitment",
+    "Series copies would replace matching Auto-mint requests. If you requested three copies and prepaid for two, one would stay on Auto-mint.",
+  "subscriptions.trial.review": "Review series",
+  "subscriptions.trial.reviewing": "Review your series",
   "subscriptions.trial.back": "Edit choices",
   "subscriptions.trial.accept":
     "I understand that a real commitment would cover every drop without skips or cancellation.",
   "subscriptions.trial.submit": "Confirm trial",
   "subscriptions.trial.loading": "Checking the test balance and mint dates…",
   "subscriptions.trial.failure":
-    "Could not load the trial. Check your active wallet and try again.",
+    "Could not verify these dates and prices. Check your wallet and try again or select a new range.",
   "subscriptions.trial.uncertain":
     "We couldn’t verify the result. Check the trial status before trying again.",
   "subscriptions.trial.expired":
     "This quote expired. Check the latest dates and cost before confirming.",
   "subscriptions.trial.retry": "Check trial status",
   "subscriptions.trial.restored": "Current test receipt for this wallet",
-  "subscriptions.trial.receipt": "Test commitment saved",
+  "subscriptions.trial.receipt": "Series trial saved",
   "subscriptions.trial.retention":
     "The test receipt lasts up to 24 hours and can disappear sooner. Resetting the trial clears only this test record.",
   "subscriptions.trial.receiptDates": (

@@ -18,6 +18,8 @@ export function hasCommitmentTrial() {
   );
 }
 
+export const PRIORITY_CARD_COUNT = 39;
+
 const wei = z.string().regex(/^\d{1,78}$/u);
 const instant = z.iso.datetime();
 const owner = z.object({
@@ -27,7 +29,14 @@ const owner = z.object({
 const quoteSchema = z
   .object({
     quote_id: z.string().regex(/^[0-9a-f]{64}$/u),
-    seasons: z.union([z.literal(1), z.literal(4), z.literal(16)]),
+    seasons: z.int().min(1).max(16).optional(),
+    cards: z.int().positive().optional(),
+    season_number: z.int().min(18).optional(),
+    plan: z.enum(["COMMITTED", "FLEXIBLE"]).optional(),
+    priority: z.boolean().optional(),
+    max_cards: z.int().positive().optional(),
+    current_season: z.int().min(18).optional(),
+    remaining_cards: z.int().nonnegative().optional(),
     quantity: z.int().min(1).max(999),
     card_count: z.int().positive(),
     first_mint_at: instant,
@@ -36,10 +45,48 @@ const quoteSchema = z
     expires_at: instant,
     price_wei: wei,
     total_wei: wei,
-    status: z.enum(["AVAILABLE", "INSUFFICIENT_BALANCE", "ALREADY_COMMITTED"]),
+    status: z.enum([
+      "AVAILABLE",
+      "INSUFFICIENT_BALANCE",
+      "ALREADY_COMMITTED",
+      "PREVIEW_ONLY",
+    ]),
     mint_dates: z.array(instant).min(1),
   })
   .refine((q) => {
+    const legacy = q.plan === undefined;
+    if (legacy) {
+      if (
+        q.seasons === undefined ||
+        ![1, 4, 16].includes(q.seasons) ||
+        q.cards !== undefined ||
+        q.season_number !== undefined ||
+        q.priority !== undefined ||
+        q.max_cards !== undefined ||
+        q.current_season !== undefined ||
+        q.remaining_cards !== undefined
+      )
+        return false;
+    } else if (
+      [q.seasons, q.cards, q.season_number].filter((v) => v !== undefined)
+        .length !== 1 ||
+      q.priority !==
+        (q.plan === "COMMITTED" && q.card_count >= PRIORITY_CARD_COUNT) ||
+      (q.plan === "FLEXIBLE") !== (q.status === "PREVIEW_ONLY") ||
+      q.max_cards === undefined ||
+      q.max_cards < q.card_count ||
+      q.current_season === undefined ||
+      q.remaining_cards === undefined ||
+      q.remaining_cards > q.max_cards ||
+      (q.cards !== undefined && q.cards !== q.card_count) ||
+      (q.seasons === 16 && q.max_cards !== q.card_count) ||
+      (q.season_number !== undefined &&
+        (q.remaining_cards === 0
+          ? q.season_number !== q.current_season + 1
+          : q.season_number !== q.current_season ||
+            q.remaining_cards !== q.card_count))
+    )
+      return false;
     const dates = q.mint_dates.map((value) => Date.parse(value));
     return (
       q.card_count === dates.length &&
@@ -76,9 +123,30 @@ const previewSchema = owner.extend({
 });
 
 export type TrialQuote = z.infer<typeof quoteSchema>;
-export type TrialPreview = z.infer<typeof previewSchema>;
+export type TrialPreview = z.infer<typeof previewSchema> & {
+  flexible?: TrialQuote;
+};
 export type TrialReceipt = z.infer<typeof receiptSchema>;
-export type TrialChoice = Pick<TrialQuote, "quantity" | "seasons">;
+export type TrialRange =
+  | { cards: number }
+  | { seasons: number }
+  | { season_number: number };
+export type TrialChoice = TrialRange & { quantity: number };
+
+function selector(quote: TrialQuote): TrialRange {
+  if (quote.cards !== undefined) return { cards: quote.cards };
+  if (quote.season_number !== undefined)
+    return { season_number: quote.season_number };
+  if (quote.seasons !== undefined) return { seasons: quote.seasons };
+  throw new Error("Missing preview range");
+}
+
+export function previewDeadline(preview: TrialPreview) {
+  return Math.min(
+    expiresAt(preview.quote),
+    preview.flexible ? expiresAt(preview.flexible) : Infinity
+  );
+}
 
 function checkOwner(wallet: string, actual: string = wallet) {
   if (
@@ -100,34 +168,94 @@ export async function previewTrial(
   signal: AbortSignal
 ) {
   checkOwner(wallet);
-  const data = previewSchema.parse(
-    await commonApiFetch<unknown>({
-      endpoint: "subscriptions/committed/preview",
-      cache: "no-store",
-      params: {
-        seasons: String(choice.seasons),
-        quantity: String(choice.quantity),
-      },
-      signal,
-    })
-  );
-  checkOwner(wallet, data.wallet);
+  const read = async (plan: "COMMITTED" | "FLEXIBLE") => {
+    checkOwner(wallet);
+    const data = previewSchema.parse(
+      await commonApiFetch<unknown>({
+        endpoint: "subscriptions/committed/preview",
+        cache: "no-store",
+        params: {
+          plan,
+          ...Object.fromEntries(
+            Object.entries(choice).map(([k, v]) => [k, String(v)])
+          ),
+        },
+        signal,
+      })
+    );
+    checkOwner(wallet, data.wallet);
+    const q = data.quote;
+    if (
+      q.plan !== plan ||
+      q.quantity !== choice.quantity ||
+      ("cards" in choice && q.cards !== choice.cards) ||
+      ("seasons" in choice && q.seasons !== choice.seasons) ||
+      ("season_number" in choice && q.season_number !== choice.season_number) ||
+      (q.status === "ALREADY_COMMITTED") !== !!data.commitment ||
+      (q.status === "AVAILABLE" &&
+        BigInt(data.available_wei) < BigInt(q.total_wei)) ||
+      (q.status === "INSUFFICIENT_BALANCE" &&
+        BigInt(data.available_wei) >= BigInt(q.total_wei))
+    )
+      throw new Error("Inconsistent trial quote");
+    return data;
+  };
+  const data = await read("COMMITTED");
   const { quote, commitment } = data;
-  if (
-    quote.seasons !== choice.seasons ||
-    quote.quantity !== choice.quantity ||
-    (quote.status === "ALREADY_COMMITTED") !== !!commitment ||
-    (quote.status === "AVAILABLE" &&
-      BigInt(data.available_wei) < BigInt(quote.total_wei))
-  ) {
-    throw new Error("Inconsistent trial quote");
-  }
   if (commitment) {
     checkOwner(wallet, commitment.wallet);
     if (commitment.remaining_wei !== data.available_wei)
       throw new Error("Inconsistent test balance");
+    return data;
   }
-  return data;
+  if (signal.aborted) throw new Error("Cancelled preview");
+  const { quote: flexible } = await read("FLEXIBLE");
+  if (
+    flexible.cutoff_at !== quote.cutoff_at ||
+    flexible.price_wei !== quote.price_wei ||
+    flexible.max_cards !== quote.max_cards ||
+    flexible.current_season !== quote.current_season ||
+    flexible.remaining_cards !== quote.remaining_cards ||
+    JSON.stringify(flexible.mint_dates) !== JSON.stringify(quote.mint_dates)
+  )
+    throw new Error("The two plans use different schedules or prices");
+  return { ...data, flexible };
+}
+
+export async function loadTrial(
+  wallet: string,
+  choice: TrialChoice,
+  signal: AbortSignal,
+  recover: boolean
+) {
+  const status = () =>
+    previewTrial(wallet, { cards: PRIORITY_CARD_COUNT, quantity: 1 }, signal);
+  let fallback: TrialPreview | undefined;
+  if (
+    recover &&
+    !(
+      "cards" in choice &&
+      choice.cards === PRIORITY_CARD_COUNT &&
+      choice.quantity === 1
+    )
+  ) {
+    fallback = await status();
+    if (fallback.commitment || signal.aborted) return { data: fallback };
+  }
+  try {
+    return { data: await previewTrial(wallet, choice, signal) };
+  } catch (error) {
+    if (signal.aborted || !("season_number" in choice)) throw error;
+    const current = fallback ?? (await status());
+    if (current.commitment) return { data: current };
+    const { current_season, remaining_cards } = current.quote;
+    if (
+      current_season !== undefined &&
+      choice.season_number < current_season + (remaining_cards === 0 ? 1 : 0)
+    )
+      return { closed: current.quote };
+    throw error;
+  }
 }
 
 export function matchesIntent(preview: TrialPreview, receipt: TrialReceipt) {
@@ -146,9 +274,11 @@ export async function confirmTrial(
   const { wallet, quote } = preview;
   checkOwner(wallet);
   if (
+    quote.plan !== "COMMITTED" ||
+    preview.flexible?.plan !== "FLEXIBLE" ||
     quote.status !== "AVAILABLE" ||
     preview.commitment ||
-    expiresAt(quote) <= Date.now()
+    previewDeadline(preview) <= Date.now()
   ) {
     throw new Error("Quote unavailable");
   }
@@ -158,7 +288,7 @@ export async function confirmTrial(
       signal,
       body: {
         quote_id: quote.quote_id,
-        seasons: quote.seasons,
+        ...selector(quote),
         quantity: quote.quantity,
         idempotency_key: idempotencyKey,
         accept_terms: true,

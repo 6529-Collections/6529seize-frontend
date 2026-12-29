@@ -12,21 +12,24 @@ From 1024px, Subscription minting occupies the wider left column and Minting set
 
 [Profile Routes and Tab Visibility](../navigation/feature-tabs.md) explains when the tab appears and where links go when the tab is hidden.
 
-## Committed subscription trial on staging
+## Compare automatic subscriptions on staging
 
-On the staging website, sign in directly with your wallet and open your own profile with a handle. **Committed** and **Flexible** appear side by side. On narrow screens, use the **Flexible** link to jump to your current subscription. You can still change or skip eligible cards before the cutoff. **Top up** transfers real ETH and cannot fund the trial.
+Sign in directly with your wallet on the staging website and open your own profile with a handle. The comparison uses 50 ETH of test credit per wallet. The trial sends no ETH, delivers no cards and leaves your settings unchanged. **Live settings** takes you to your existing subscription. **Top up** transfers real ETH and cannot fund the trial.
 
-**Committed** appears first with a **Recommended** label. The simulation starts with one copy per card for three months. These defaults do not enroll you. You have 50 ETH of test credit per wallet. The trial sends no ETH, delivers no cards and leaves your existing settings unchanged.
+Both plans run automatically. One set of controls quotes the same cards, dates and copies for each plan.
 
-Under **Copies per card**, type a whole number from 1 to 999 or use the minus and plus buttons. Choose 3, 12 or 48 months from the first eligible mint, no earlier than 1 January 2027 at 15:40 UTC. The quote shows the total number of copies and the cost. For example, three copies of each of 39 cards cost 7.63893 test ETH at 0.06529 ETH per copy. If the test balance falls short, reduce the quantity or choose a shorter term.
+- **Collect the series** would require payment in advance for every selected copy. You cannot skip cards or cancel a series. The term ends without renewal. Series copies would replace matching Auto-mint requests. If you request three copies and prepay for two, one stays on Auto-mint.
+- **Auto-mint** would charge for delivered copies. Your eligibility, seniority and the remaining supply determine what you receive. You can edit or skip before the cutoff. The comparison shows the maximum cost at the quoted price. It cannot save an Auto-mint order.
 
-Select **Review commitment**. Check the wallet, first and last mints, cutoff, quote expiry, total cost and remaining test balance. Under the proposal, you would prepay for every card. The term would end without renewal. You cannot skip or cancel. If you request three copies and commit to two, one request stays under **Flexible**.
+The initial quote covers one copy of each of the next 39 cards. It does not enroll you. Choose a preset or enter 1 to 999 copies per card. Use **Next 5**, **Next 39**, **1 year** or **1 epoch**. **Custom** offers an exact card count, the rest of a named season or 1 to 16 rolling seasons. When the current season has closed, you can choose the next named season. A rolling season lasts three months from the first eligible mint. A year covers four rolling seasons and an epoch covers sixteen. The epoch schedule sets the maximum card count.
 
-Priority depends on how many distinct cards the term covers when you confirm. A commitment covering at least 39 cards would give each copy priority by the start of Phase 1. Two copies of each of 38 cards still cover only 38 cards. That commitment would carry no extra priority, even within your phase.
+The first eligible mint starts no earlier than 1 January 2027 at 15:40 UTC. A series covering at least 39 consecutive cards at confirmation would give each copy priority by the start of Phase 1 through the last card. Delivery still depends on successful settlement. Two copies of each of 38 cards cover only 38 cards. You would still prepay without added priority, even within your phase. A card can sell out before your turn. **Preview 39 cards** shows a new quote without confirming it.
 
-The trial simulates pricing and explains the proposed rule. It does not allocate cards. The separate offline allocation helper still gives every commitment priority.
+Select **Review series** to check the wallet, dates, cutoff, quote expiry, total cost and remaining test balance. For example, five copies of each of 157 cards cost 51.25265 ETH at 0.06529 ETH per copy. That exceeds the test balance, so **Review cost only** shows the details without a confirmation button.
 
-Check the acknowledgement and select **Confirm trial**. If the quote expires, review a fresh quote. If you lose the response, choose **Check trial status** before trying again. The receipt lasts up to 24 hours and can disappear sooner. To start over, choose **Reset trial**, then **Clear test receipt**. This clears only the simulation.
+For a funded trial, check the acknowledgement and select **Confirm trial**. If the quote expires, review a fresh quote. If you lose the response, choose **Check trial status** before trying again. The receipt lasts up to 24 hours and can disappear sooner. Choose **Reset trial**, then **Clear test receipt** to remove only this record.
+
+The trial compares prices and explains the proposed priority rule. It does not allocate cards. Earlier offline allocation examples gave every commitment priority.
 
 ## Location in the Site
 
