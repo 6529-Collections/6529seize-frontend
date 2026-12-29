@@ -11191,7 +11191,7 @@
   "museum.catalogue.shell.correction.instructions": "Kopiraj predlogo, jo izpolni in objavi v razpravi {wave} ali pa v muzejskem repozitoriju na GitHubu odpri zahtevek za popravek (Correction). Obe objavi sta javni.",
   "museum.catalogue.shell.correction.outline": "Stran: {page}\nZapis: {subjectId}\nOdlomek za popravek:\nPredlagana sprememba:\nVir in kaj dokazuje:",
   "museum.catalogue.shell.correction.title": "Predlagaj spremembo",
-  "museum.catalogue.shell.correction.wave": "Museum Wave",
+  "museum.catalogue.shell.correction.wave": "Wave muzeja",
   "museum.catalogue.shell.decisionName.accession": "Pridobitev: {title}",
   "museum.catalogue.shell.decisionName.amendment": "Sprememba: {title}",
   "museum.catalogue.shell.decisionName.approval": "Odobritev: {title}",
