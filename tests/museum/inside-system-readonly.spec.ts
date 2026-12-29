@@ -230,22 +230,31 @@ test.describe("Museum series pages @surface @readonly", () => {
       });
     }
 
-    test("shows the correction outline at double text size", async ({
-      page,
-    }) => {
-      await withDiagnostics(page, async () => {
-        await openAtDoubleText(page, seriesPath("chromie-squiggle"));
-        await page.getByText("Suggest a change", { exact: true }).click();
-        await expect(
-          page.getByText(
-            "Page: https://6529.io/museum/network/series/chromie-squiggle"
-          )
-        ).toBeVisible();
-        await expect(
-          page.getByRole("button", { name: "Copy outline" })
-        ).toBeVisible();
+    for (const path of [
+      seriesPath("chromie-squiggle"),
+      MUSEUM_SUBJECTS.molnar.seriesPath,
+    ]) {
+      test(`shows the correction outline at double text size on ${path}`, async ({
+        page,
+      }) => {
+        await withDiagnostics(page, async () => {
+          await openAtDoubleText(page, path);
+          await page.getByText("Suggest a change", { exact: true }).click();
+          await expect(
+            page.getByText(`Page: https://6529.io${path}`)
+          ).toBeVisible();
+          await expect(
+            page.getByRole("button", { name: "Copy outline" })
+          ).toBeVisible();
+          await expect(
+            page.getByRole("link", { name: "the Museum Wave", exact: true })
+          ).toHaveAttribute(
+            "href",
+            "/waves/5f207393-5418-4a75-8738-e40edb44a94d"
+          );
+        });
       });
-    });
+    }
 
     test("keeps room names and descriptions inside every card", async ({
       page,
