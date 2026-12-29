@@ -679,6 +679,22 @@ for (const width of WIDTHS) {
             await expect(
               stats.getByRole("button", { name: /following/i })
             ).toHaveCount(scenario.own ? 1 : 0);
+            const statRows = await stats.evaluate((group) => {
+              const items = group.querySelectorAll("a, button");
+              return {
+                width: group.clientWidth,
+                tops: Array.from(items, (item) =>
+                  Math.round(
+                    item.firstElementChild!.getBoundingClientRect().top
+                  )
+                ),
+              };
+            });
+            expect(statRows.tops).toHaveLength(scenario.own ? 5 : 4);
+            expect(new Set(statRows.tops.slice(0, 3)).size).toBe(1);
+            expect(new Set(statRows.tops.slice(3)).size).toBe(1);
+            const singleRow = statRows.width >= (scenario.own ? 576 : 480);
+            expect(new Set(statRows.tops).size).toBe(singleRow ? 1 : 2);
             await expect(
               stats.getByRole("link", { name: /collected TDH/ })
             ).toHaveAttribute("href", "/northlight/collected");
@@ -689,7 +705,7 @@ for (const width of WIDTHS) {
               stats.boundingBox(),
               level.boundingBox(),
             ]);
-            expect(chart!.y - counts!.y - counts!.height).toBeCloseTo(34, 0);
+            expect(chart!.y - counts!.y - counts!.height).toBeCloseTo(21, 0);
           } else {
             const items = page
               .getByRole("main")
@@ -854,7 +870,7 @@ for (const width of WIDTHS) {
               .boundingBox();
             expect(status!.y - banner!.y - banner!.height).toBeCloseTo(8, 0);
             if (width.viewport.width < 640) {
-              expect(banner!.height).toBe(144);
+              expect(banner!.height).toBe(112);
               expect(avatar!.height).toBe(89);
               expect(avatar!.y - banner!.y - banner!.height).toBeCloseTo(
                 -55,
@@ -893,6 +909,22 @@ for (const width of WIDTHS) {
           } else {
             await expect(preferences).toHaveText("");
             expect(settings!.height).toBe(44);
+            expect(settings!.width).toBe(44);
+            expect(settings!.height).toBe(status!.height);
+            expect(settings!.x - status!.x - status!.width).toBeCloseTo(8, 0);
+            for (const property of [
+              "background-color",
+              "border-color",
+              "border-radius",
+            ]) {
+              await expect(preferences).toHaveCSS(
+                property,
+                await coverage.evaluate(
+                  (node, key) => getComputedStyle(node).getPropertyValue(key),
+                  property
+                )
+              );
+            }
             expect(settings!.y).toBeCloseTo(status!.y, 0);
             expect(settings!.x + settings!.width).toBeGreaterThan(
               width.viewport.width - 64
@@ -1287,9 +1319,11 @@ for (const width of WIDTHS) {
       page,
       context,
       baseURL,
+      browserName,
     }) => {
       test.setTimeout(240_000);
       const { checkPage } = await monitorProfilePage(page, "fixture");
+      await routeAppKitHostedReads(page);
       await routeIdentityPageApi(page, baseURL);
       await routeIdentityPageGateway(page, [], "fixture");
       await hideNextDevOverlay(context);
@@ -1311,15 +1345,36 @@ for (const width of WIDTHS) {
           "column-gap",
           "3px"
         );
+        await expect(header).toContainText("96,156,837 TDH + Rep");
+        await expect(
+          header.getByText("Points per level", { exact: true })
+        ).toBeVisible();
+        await expect(header.locator("[data-level-ruler]")).toHaveCSS(
+          "height",
+          "148px"
+        );
         const bounds = await header.evaluate((el) => {
           const bars = el.querySelectorAll("[data-level-ruler] svg > rect");
-          const box = el.getBoundingClientRect();
+          const split = el.querySelector("[data-score-split]")!;
+          const box = split.getBoundingClientRect();
+          const first = el.children[0]!.getBoundingClientRect();
+          const second = el.children[1]!.getBoundingClientRect();
           return [
-            bars[0]!.getBoundingClientRect().left - box.left,
-            box.right - bars[bars.length - 1]!.getBoundingClientRect().right,
+            bars[0]!.getBoundingClientRect().left -
+              second.left -
+              (box.left - first.left),
+            second.right -
+              bars[bars.length - 1]!.getBoundingClientRect().right -
+              (first.right - box.right),
           ];
         });
         for (const gap of bounds) expect(Math.abs(gap)).toBeLessThan(3);
+        await header.getByRole("link", { name: "5.2% Rep" }).focus();
+        await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+        const shortcut = header.getByRole("button", { name: "Compare levels" });
+        await expect(shortcut).toBeFocused();
+        await expect(shortcut).toBeInViewport({ ratio: 1 });
+        await expect(preview).toBeInViewport({ ratio: 0.99 });
         await preview.tap();
         await expect(dialog).toHaveCount(1);
         await expect(dialog).toHaveAccessibleName("Level 134");
@@ -1329,6 +1384,10 @@ for (const width of WIDTHS) {
         await expect(dialog).toContainText("+61,420 on Thu 10 Dec");
         await expect(dialog).toContainText("from 497 raters");
         await expect(dialog).toContainText("96,156,837 TDH + Rep");
+        await expect(dialog.locator("[data-level-ruler]")).toHaveCSS(
+          "height",
+          "148px"
+        );
       }
       const scale = width.mobile
         ? dialog.locator("[data-level-detail]")
@@ -1871,6 +1930,29 @@ test("ID statement labels stay above their values as the card changes width", as
   checkPage();
 });
 
+async function swipeLevelCards(
+  page: Page,
+  y: number,
+  from: number,
+  to: number
+) {
+  const client = await page.context().newCDPSession(page);
+  try {
+    for (let i = 0; i <= 8; i++) {
+      await client.send("Input.dispatchTouchEvent", {
+        type: i === 0 ? "touchStart" : "touchMove",
+        touchPoints: [{ x: from + ((to - from) * i) / 8, y }],
+      });
+    }
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+  } finally {
+    await client.detach();
+  }
+}
+
 test.describe("Single-column profile header", () => {
   test.use({
     viewport: { width: 393, height: 852 },
@@ -1885,6 +1967,7 @@ test.describe("Single-column profile header", () => {
     baseURL,
   }) => {
     const { checkPage } = await monitorProfilePage(page, "nothing-waits");
+    await routeAppKitHostedReads(page);
     await routeIdentityPageApi(page, baseURL);
     await routeIdentityPageGateway(page, [], "nothing-waits");
     await page.route("**/xtdh/stats/**", (route) =>
@@ -1948,17 +2031,39 @@ test.describe("Single-column profile header", () => {
           return bounds;
         })
       );
-    expect(banner!.height).toBe(144);
+    expect(banner!.height).toBe(112);
     expect(picture!.height).toBe(89);
     expect(banner!.y + banner!.height - picture!.y).toBe(55);
     expect(heading!.y - picture!.y - picture!.height).toBe(21);
     expect(grid!.height).toBe(68);
-    expect(summary!.y - grid!.y - grid!.height).toBe(34);
-    expect(box!.y - plot!.y - plot!.height).toBe(21);
+    expect(summary!.y - grid!.y - grid!.height).toBe(21);
+    expect(summary!.height).toBe(166);
+    expect(plot!.height).toBe(148);
+    const cards = level.locator(":scope > div");
+    await expect(cards).toHaveCount(2);
+    const first = await cards.first().boundingBox();
+    const second = await cards.last().boundingBox();
+    expect(first!.x).toBe(16);
+    expect(first!.width).toBe(summary!.width - 69);
+    expect(second!.width).toBe(first!.width);
+    expect(second!.x - first!.x - first!.width).toBe(8);
+    expect(second!.y).toBe(first!.y);
+    expect(box!.y - summary!.y - summary!.height).toBe(12);
     expect(box!.height).toBe(94);
     expect(row!.y - box!.y - box!.height).toBe(16);
     // Relative to the banner so an optional install prompt cannot affect the check.
-    expect(row!.y - banner!.y).toBe(804);
+    expect(row!.y - banner!.y).toBeCloseTo(645, 0);
+    if (context.browser()?.browserType().name() === "chromium") {
+      const y = summary!.y + summary!.height / 2;
+      await swipeLevelCards(page, y, 300, 58);
+      await expect(cards.last()).toBeInViewport({ ratio: 0.99 });
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      expect(await notice.boundingBox()).toEqual(box);
+      expect(await tabs.boundingBox()).toEqual(row);
+      await swipeLevelCards(page, y, 68, 310);
+      await expect(cards.first()).toBeInViewport({ ratio: 0.99 });
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
     await expectNoHorizontalOverflow(page);
     await level.getByRole("button", { name: "Level 61", exact: true }).tap();
     const sheet = page.getByRole("dialog", { name: "Level 61" });

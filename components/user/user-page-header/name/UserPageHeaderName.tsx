@@ -68,7 +68,7 @@ export function ProfileNetworkHistory({
   return (
     <details className={`tw-hidden has-[p]:tw-block ${className}`}>
       <summary
-        className={`tw-w-fit tw-cursor-pointer tw-rounded tw-text-[13px] tw-font-medium focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300 ${compact ? "tw-leading-[21px] tw-text-iron-400 hover:tw-text-iron-50" : "tw-leading-6 tw-text-primary-300"}`}
+        className={`tw-w-fit tw-cursor-pointer tw-rounded tw-text-[13px] tw-font-medium focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300 ${compact ? "tw-leading-[21px] tw-text-iron-300 hover:tw-text-iron-50" : "tw-leading-6 tw-text-primary-300"}`}
       >
         {t(locale, "identityPage.header.history")}
       </summary>

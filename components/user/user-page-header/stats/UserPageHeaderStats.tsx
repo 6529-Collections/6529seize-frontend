@@ -159,7 +159,7 @@ export default function UserPageHeaderStats({
       data-profile-stats={compact ? "" : "split"}
       className={
         compact
-          ? "tw-mt-[21px] tw-min-w-0"
+          ? "tw-mt-4 tw-min-w-0 tw-@container"
           : "tw-mt-4 tw-min-w-0 lg:tw-col-span-2 lg:tw-row-start-5"
       }
     >

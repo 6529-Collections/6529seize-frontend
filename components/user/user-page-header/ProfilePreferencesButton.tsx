@@ -27,9 +27,9 @@ export default function ProfilePreferencesButton({
         href={PROFILE_PREFERENCES_HREF}
         aria-label={label}
         title={label}
-        className="tw-inline-flex tw-size-11 tw-shrink-0 tw-items-center tw-justify-center tw-text-iron-400 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-primary-300"
+        className={`${USER_PAGE_HEADER_SURFACE_CLASS} ${USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS} tw-inline-flex tw-size-11 tw-shrink-0 tw-items-center tw-justify-center !tw-rounded-lg !tw-p-0 tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300`}
       >
-        <Cog6ToothIcon className="tw-size-5" aria-hidden="true" />
+        <Cog6ToothIcon className="tw-size-[1.125rem]" aria-hidden="true" />
       </Link>
     );
   }

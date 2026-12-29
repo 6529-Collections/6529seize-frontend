@@ -184,7 +184,7 @@ function SubscriptionLoading({
       <div
         role="status"
         aria-label={label}
-        className="tw-grid tw-min-h-11 tw-min-w-0 tw-grid-cols-1 tw-rounded-lg tw-bg-iron-900 tw-py-[5px] tw-pe-[13px] tw-ps-[37px] tw-text-[13px] tw-font-medium tw-leading-4 motion-safe:tw-animate-pulse"
+        className="tw-grid tw-min-h-11 tw-min-w-0 tw-grid-cols-1 tw-rounded-lg tw-bg-iron-900 tw-py-[5px] tw-pe-[13px] tw-ps-[37px] tw-text-[13px] tw-font-medium tw-leading-4 motion-safe:tw-animate-pulse max-[340px]:tw-pe-[9px] max-[340px]:tw-ps-[33px]"
       >
         {COVERAGE_STATES.map((state) => (
           <span
@@ -435,7 +435,7 @@ function SubscriptionButton({
           className={clsx(
             USER_PAGE_HEADER_SURFACE_CLASS,
             USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
-            "tw-flex tw-min-h-11 tw-min-w-0 tw-max-w-full tw-items-center tw-gap-2 tw-rounded-lg tw-px-3 tw-py-1 tw-text-start tw-text-[13px] tw-font-medium tw-leading-4 tw-text-iron-50 tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-primary-300"
+            "tw-flex tw-min-h-11 tw-min-w-0 tw-max-w-full tw-items-center tw-gap-2 tw-rounded-lg tw-px-3 tw-py-1 tw-text-start tw-text-[13px] tw-font-medium tw-leading-4 tw-text-iron-50 tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-primary-300 max-[340px]:tw-px-2"
           )}
         >
           {icon}

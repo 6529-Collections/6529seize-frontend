@@ -45,7 +45,7 @@
 
 /* The tabs already have 16px of space above them. */
 .header {
-  padding-bottom: 21px;
+  padding-bottom: 12px;
 }
 
 .header:has(+ div > nav:first-child) {

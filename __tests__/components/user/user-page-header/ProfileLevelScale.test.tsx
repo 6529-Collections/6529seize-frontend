@@ -558,7 +558,7 @@ describe("Single-column profile level", () => {
     raters: 19,
   };
 
-  it("separates the score shares from progress and moves chart controls off the page", () => {
+  it("keeps the level and shares together and the chart on the next card", () => {
     const { container } = render(
       <ProfileLevelScale
         summary={summary}
@@ -571,7 +571,15 @@ describe("Single-column profile level", () => {
     expect(container).toHaveTextContent("27.95% complete");
     expect(container).toHaveTextContent("36,025 points to Level 51");
     expect(container).not.toHaveTextContent("+40 on Mon 28 Dec");
-    expect(container).not.toHaveTextContent(/raters|36,792|527,183|563,975/);
+    expect(container).not.toHaveTextContent(/raters|36,792|527,183/);
+    const [level, chart] = container.querySelectorAll(
+      "[data-profile-level] > div"
+    );
+    expect(level).toHaveTextContent("563,975 TDH + Rep");
+    expect(level).toHaveTextContent("36,025 points to Level 51");
+    expect(level).not.toHaveTextContent("Compare levels");
+    expect(chart).toHaveTextContent("Points per level");
+    expect(chart).toHaveTextContent("Compare levels");
     expect(screen.getByRole("button", { name: "Level 50" })).toHaveAttribute(
       "aria-haspopup",
       "dialog"

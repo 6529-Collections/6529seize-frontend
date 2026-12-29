@@ -99,6 +99,7 @@ export default function ProfileAscent({
   });
   const plot = (
     <ProfileLevelPlot
+      preview={preview}
       help={help}
       current={level}
       score={score}

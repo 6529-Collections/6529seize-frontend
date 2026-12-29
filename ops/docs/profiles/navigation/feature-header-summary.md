@@ -52,7 +52,8 @@ The profile header appears on profile routes under `/{user}` and shows:
    - On screens narrower than 1024 pixels and in the app, TDH, Rep and NIC
      appear together below the profile details. The latest gain sits under
      TDH, with its date when available. Rep and NIC each show how many people
-     rated the identity. Followers and your own Following count come next.
+     rated the identity. Followers and your own Following count share that
+     row when there is room. On narrow screens they sit below it.
      On desktop, the figures appear below the chart.
    - the assigned level and TDH + REP. The colored bar shows each
      share of the score. A negative Rep reduces it, so that case shows
@@ -61,18 +62,20 @@ The profile header appears on profile routes under `/{user}` and shows:
      level and thresholds for other levels. Both views use the same whole
      score shares when available. **Reset chart** restores the next step
      in **Per level**. Progress always refers to the next level.
-     In the app and on screens narrower than 1024 pixels, tap the chart
-     or the level number to see the total score and how many people gave Rep.
-     Below the shares, you can see how many points you need for
-     the next level and the percentage complete. You can scroll past the
-     chart on the profile and drag across the bars in the sheet.
+     In the app and on screens narrower than 1024 pixels, the level card
+     shows the percentage complete and the points you need for the next
+     level. The total TDH + Rep score sits above the colored bar.
+     Swipe sideways to **Points per level** to see the cost of each step.
+     Tap the chart or the level number to open the full chart and see how
+     many people gave Rep. Drag across the bars in the sheet to select a
+     level. If you have an xTDH record, its download stays below both cards.
      In the sheet or on desktop, tap, hover over or focus the percentage
      to see the points earned
      and the full cost of the step. The information icon explains the
      selected chart view.
      Select a bar or use the arrows to see the exact cost and threshold.
-     The white dot marks the selected level. Open **Compare levels** beside
-     the level or below the interactive chart. In the app and on smaller
+     The white dot marks the selected level. Open **Compare levels** above
+     the chart preview or below the interactive chart. In the app and on smaller
      screens, **Back** returns to the chart and **Close** returns to the
      profile. Choose a level with the slider, the plus and minus buttons
      or a row in the comparison. Each row in **Points per level** shows the

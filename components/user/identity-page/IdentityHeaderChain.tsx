@@ -127,7 +127,7 @@ export function IdentityNetworkLinks({
   const reserveSpace =
     wallets.length > 0 && (loadingValidators || validatorCount > 0);
   const linkStyle = compact
-    ? "tw-text-iron-400 tw-no-underline hover:tw-text-iron-50 hover:tw-underline"
+    ? "tw-text-iron-300 tw-no-underline hover:tw-text-iron-50 hover:tw-underline"
     : "tw-text-primary-300 tw-no-underline hover:tw-underline";
   const walletsLabel = t(
     locale,

@@ -67,8 +67,8 @@ export default function ProfileScoreSplit({
           key="share"
           className={
             id === "tdh"
-              ? "tw-font-medium tw-text-[#72ecd2]"
-              : "tw-font-medium tw-text-[#c1a5ff]"
+              ? "tw-font-semibold tw-text-[#72ecd2]"
+              : "tw-font-semibold tw-text-[#c1a5ff]"
           }
         >
           {percent(value, units)}
@@ -107,7 +107,13 @@ export default function ProfileScoreSplit({
       );
     }
     return (
-      <div className="tw-mt-[13px] tw-text-[13px] tw-leading-[21px] tw-text-iron-400">
+      <div
+        className={
+          detailed
+            ? "tw-mt-[13px] tw-text-[13px] tw-leading-[21px] tw-text-iron-400"
+            : "tw-mt-2"
+        }
+      >
         {bar}
         {(split !== null || detailed) && (
           <div

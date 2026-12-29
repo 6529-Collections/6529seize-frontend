@@ -29,7 +29,8 @@ export function chartData(
   first: number,
   current: number,
   total: boolean,
-  score: number
+  score: number,
+  preview = false
 ) {
   const extra = current >= first && current < first + count ? 1.55 : 0;
   const cell = (width - 16) / (count + extra);
@@ -39,6 +40,11 @@ export function chartData(
     return level === current ? score : threshold(level)!;
   });
   const peak = Math.max(...values);
+  // The preview caption shares the top left of the plot. Leave room for
+  // the labels over the first half of the bars and scale all bars equally.
+  const maxBarHeight = preview
+    ? Math.min(88, (48 * peak) / Math.max(...values.slice(0, 18)))
+    : 88;
   let edge = 8;
   return values.map((value, i) => {
     const level = first + i;
@@ -51,7 +57,7 @@ export function chartData(
       x: left + step / 2,
       right: edge,
       width: step - cell * 0.26,
-      height: (value / peak) * 88,
+      height: (value / peak) * maxBarHeight,
     };
   });
 }

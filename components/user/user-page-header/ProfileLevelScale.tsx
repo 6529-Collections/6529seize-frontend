@@ -67,7 +67,7 @@ function levelProgress(
       points: tRich(locale, "identityPage.scale.gap", {
         count: tRich(locale, levelPointsKey(locale, range.needed), {
           count: (
-            <bdi key="gap" className="tw-font-medium tw-text-iron-50">
+            <bdi key="gap" className="tw-font-semibold tw-text-iron-50">
               {fmt(range.needed)}
             </bdi>
           ),
@@ -206,12 +206,22 @@ export default function ProfileLevelScale({
     level: formatInteger(locale, level),
   });
   const total = coherent && (
-    <span className="tw-ms-auto tw-text-[13px] tw-font-medium tw-text-iron-300">
+    <span
+      className={
+        summary
+          ? "tw-text-[13px] tw-text-iron-400"
+          : "tw-ms-auto tw-text-[13px] tw-font-medium tw-text-iron-300"
+      }
+    >
       {tRich(locale, "identityPage.scale.desktopScore", {
         score: (
           <bdi
             key="score"
-            className="tw-text-sm tw-font-semibold tw-text-iron-50"
+            className={
+              summary
+                ? "tw-font-semibold tw-text-iron-50"
+                : "tw-text-sm tw-font-semibold tw-text-iron-50"
+            }
           >
             {formatNumber(locale, score)}
           </bdi>
@@ -248,7 +258,7 @@ export default function ProfileLevelScale({
     <div
       className={
         summary
-          ? "tw-mt-[34px] tw-tabular-nums tw-text-iron-50 [overflow-wrap:anywhere]"
+          ? "tw-mt-[21px] tw-rounded-xl tw-bg-iron-950 tw-p-[13px] tw-text-[13px] tw-tabular-nums tw-leading-[21px] tw-text-iron-400 [overflow-wrap:anywhere]"
           : "tw-mb-4 tw-w-full tw-min-w-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-5 tw-tabular-nums tw-text-iron-50 tw-@container [overflow-wrap:anywhere] lg:tw-col-start-2 lg:tw-row-span-3 lg:tw-row-start-2 lg:tw-mb-0 lg:tw-self-start lg:tw-justify-self-end lg:tw-border-t-0 lg:tw-pt-4"
       }
       data-profile-level=""
@@ -257,7 +267,7 @@ export default function ProfileLevelScale({
         <strong
           className={
             summary
-              ? "tw-text-lg tw-tracking-tight"
+              ? "tw-text-lg tw-tracking-tight tw-text-iron-50"
               : "tw-text-lg tw-tracking-tight sm:tw-text-xl lg:tw-text-2xl"
           }
         >

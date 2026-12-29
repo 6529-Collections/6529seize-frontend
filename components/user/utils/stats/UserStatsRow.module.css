@@ -128,6 +128,20 @@
 .summary {
   @apply tw-grid tw-items-baseline tw-justify-between tw-gap-x-2 tw-gap-y-[5px];
   grid-template-columns: repeat(3, minmax(0, max-content));
+  grid-auto-columns: minmax(0, max-content);
+}
+
+/* The fifth item is the owner's private Following count. */
+@container (min-width: 30rem) {
+  .summary:not(:has(> :nth-child(5))) {
+    grid-auto-flow: column;
+  }
+}
+
+@container (min-width: 36rem) {
+  .summary {
+    grid-auto-flow: column;
+  }
 }
 
 .summary > * {
