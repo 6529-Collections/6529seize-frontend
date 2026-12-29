@@ -38,14 +38,15 @@ const OPENING_SECTIONS = [
 const STEP_TITLES = [
   "The owners agree",
   "The Safe records its approval on Ethereum",
-  "The 6529 Network reads the record",
-  "The action happens",
+  "Someone submits proof",
+  "The network checks the action",
 ];
 const NOT_LIVE_LABEL = "Not live yet";
 const REVIEWS_LINE =
   "Reviewers who wrote none of the code reviewed the first version six times and this version once. It has had no external audit.";
 const SOURCE_NOT_PUBLIC = "The source is not public yet.";
-const SOURCE_PUBLIC = "The code, the tests and the reviews are public.";
+const SOURCE_PUBLIC =
+  "The public repository includes the code, tests, six review reports and a summary of the remaining review.";
 
 const STATES: ReadonlyArray<{
   readonly name: string;
@@ -127,6 +128,14 @@ describe("ApprovalsPage", () => {
         STEP_TITLES.forEach((title, index) => {
           expect(steps[index]).toHaveTextContent(title);
         });
+        expect(steps[2]).toHaveTextContent(
+          "anyone with an eligible key wallet can send proof to the 6529 Network"
+        );
+        expect(steps[2]).toHaveTextContent("The sender pays the network fee.");
+        expect(steps[3]).toHaveTextContent(
+          "The action still has to meet the network's rules."
+        );
+
         // Steps 3 and 4 are not live, and each says so in words inside its card.
         expect(
           steps.map((step) => within(step).queryByText(NOT_LIVE_LABEL) !== null)
@@ -160,15 +169,59 @@ describe("ApprovalsPage", () => {
         ).toBeInTheDocument();
 
         const status = screen.getByRole("region", { name: STATUS_SECTION });
-        expect(status).toHaveTextContent("As of 10 December 2026:");
+        expect(status).toHaveTextContent("As of 29 December 2026:");
         expect(status).toHaveTextContent("It is not on Ethereum mainnet.");
         expect(status).toHaveTextContent(
-          "The 6529 Network does not read approvals yet."
+          "The 6529 Network has yet to enable it."
+        );
+      });
+
+      it("distinguishes the first proposal from later rules and separate approval types", () => {
+        render(<ApprovalsPage />);
+
+        const uses = screen.getByRole("region", {
+          name: "What a Safe can do with it",
+        });
+        expect(uses).toHaveTextContent(
+          "The 6529 Network has yet to enable approvals."
+        );
+        expect(uses).toHaveTextContent(
+          "A Safe can batch several calls in one Ethereum transaction."
+        );
+        expect(uses).toHaveTextContent(
+          "The first proposal covered five actions."
+        );
+        expect(uses).toHaveTextContent(
+          "revoke a delegation it made or renounce one it received"
+        );
+        expect(uses).toHaveTextContent(
+          "Rule version 19 adds more actions, including naming a delegate."
+        );
+        expect(uses).toHaveTextContent(
+          "Direct approval of keys to validate with the Safe's own TDH needs separate support."
+        );
+        expect(uses).toHaveTextContent(
+          "Direct approval of a vote with the Safe's own TDH also needs separate support."
+        );
+      });
+
+      it("explains the limits of caller identification and the effect on funds", () => {
+        render(<ApprovalsPage />);
+
+        const limits = screen.getByRole("region", { name: LIMITS_SECTION });
+        expect(limits).toHaveTextContent(
+          "It cannot move funds on Ethereum or access your tokens."
+        );
+        expect(limits).toHaveTextContent(
+          "An approval can authorize a transfer on the 6529 Network."
+        );
+        expect(limits).toHaveTextContent(
+          "If a contract in your identity forwards calls for anyone, anyone can approve in its name and act for that identity."
         );
         expect(
-          screen.getByRole("region", { name: "What a Safe can do with it" })
+          screen.getByRole("region", { name: FACTS_SECTION })
         ).toHaveTextContent(
-          "Name a delegate. This one also waits for delegate rules, which the 6529 Network does not run yet."
+          "Those facts alone cannot prove the caller is a Safe."
         );
       });
 
@@ -380,7 +433,7 @@ describe("ApprovalsPage", () => {
 
     expect(metadata.title).toBe("6529 Approvals");
     expect(metadata.description).toContain(
-      "How a Safe will sign on the 6529 Network: it records its approval on Ethereum, and the 6529 Network reads the record. Not live yet."
+      "How a Safe records an approval on Ethereum and how someone submits proof to the 6529 Network. Not live yet."
     );
     expect(JSON.stringify(metadata)).toContain("/network/approvals");
   });

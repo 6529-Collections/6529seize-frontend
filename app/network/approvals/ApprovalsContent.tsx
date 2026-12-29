@@ -30,7 +30,7 @@ const SEPOLIA_DEPLOYMENT_BLOCK = 12_310_538;
 const SEPOLIA_SOURCE_COMMIT = "39f0cddef103be7d30fa92982cfefbcb76d502d1";
 const SEPOLIA_CONTRACT_URL = `https://eth-sepolia.blockscout.com/address/${SEPOLIA_ADDRESS}`;
 
-const USES = ["delegate", "action", "validatorKeys", "vote"] as const;
+const USES = ["action", "delegate", "validatorKeys", "vote"] as const;
 const LIMITS = [
   "records",
   "caller",
