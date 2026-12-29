@@ -133,7 +133,7 @@ function Reader({ request, label, id, fallback, passive }: Props) {
       if (temporary) URL.revokeObjectURL(temporary);
     };
   }, [source]);
-  if (media === null)
+  if (media === null || (passive && media && !media.mime.startsWith("image/")))
     return (
       fallback ?? (
         <span role="status">{t(locale, "drop.media.previewUnavailable")}</span>
@@ -173,7 +173,6 @@ function Reader({ request, label, id, fallback, passive }: Props) {
         unoptimized
       />
     );
-  if (passive) return fallback;
   if (mime === "text/html")
     return (
       <div
@@ -231,7 +230,18 @@ function LazyPreview(props: Props) {
 function PassivePreview(props: Props) {
   const [started, setStarted] = useState(false);
   const locale = useBrowserLocale();
-  if (started) return <Reader {...props} />;
+  if (started)
+    return (
+      <div
+        className="tw-h-full tw-max-h-72 tw-w-full"
+        role="group"
+        aria-label={props.label}
+        tabIndex={-1}
+        ref={focusArtwork}
+      >
+        <Reader {...props} />
+      </div>
+    );
   return (
     <>
       {props.fallback}

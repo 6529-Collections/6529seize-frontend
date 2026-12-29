@@ -59,7 +59,9 @@ export default function MarketplaceItemPreviewMediaLink({
         label={t(locale, "waveLinkPreviews.marketplaceItemMedia")}
         fallback={null}
       />
-    ) : null;
+    ) : (
+      <span role="status">{t(locale, "drop.media.previewUnavailable")}</span>
+    );
   } else if (useDirectImageRendering) {
     // Gamma media can resolve through several hosts, so this direct preview skips optimization.
     mediaContent = (

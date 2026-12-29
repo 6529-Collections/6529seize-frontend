@@ -121,7 +121,7 @@ export function MemePageArtViewer({
   const imageMimeType = getImageMimeTypeFromMetadata(metadata);
   const animationMimeType = getAnimationMimeTypeFromMetadata(metadata);
   const imageHref = getResolvedImageSrc(nft);
-  const hasImage = Boolean(imageHref ?? artworkRequest(nft, false));
+  const hasImage = Boolean(imageHref ?? artworkRequest(nft, false, true));
   const isShowingAnimation = hasAnimation && (currentSlide === 0 || !hasImage);
   const isVideoAnimation = animationMimeType?.startsWith("video/") ?? false;
   const isImageAnimation = animationMimeType?.startsWith("image/") ?? false;

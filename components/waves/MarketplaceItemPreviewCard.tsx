@@ -11,6 +11,7 @@ import { LinkPreviewCardLayout } from "./OpenGraphPreview";
 import MarketplaceCompactCta from "./marketplace/MarketplaceCompactCta";
 import MarketplaceDataHealthIcon from "./marketplace/MarketplaceDataHealthIcon";
 import MarketplaceFullFooter from "./marketplace/MarketplaceFullFooter";
+import { contractReference } from "@/components/nft-image/utils/ethereum-source";
 import MarketplaceItemPreviewMediaLink from "./marketplace/MarketplaceItemPreviewMediaLink";
 import type { MarketplaceItemPreviewCardProps } from "./marketplace/MarketplaceItemPreviewCard.types";
 import {
@@ -147,13 +148,17 @@ export default function MarketplaceItemPreviewCard({
     event.preventDefault();
     openResolvedHref(resolvedPreviewHref);
   };
-  const sharedCardProps = {
-    role: "link",
-    tabIndex: 0,
-    onClick: handleCardClick,
-    onKeyDown: handleCardKeyDown,
-    "aria-label": ctaAriaLabel,
-  } as const;
+  // The Ethereum preview button and the existing marketplace CTA are siblings.
+  // A second link role on the outer card would contain the preview button.
+  const sharedCardProps = contractReference(mediaUrl)
+    ? {}
+    : ({
+        role: "link",
+        tabIndex: 0,
+        onClick: handleCardClick,
+        onKeyDown: handleCardKeyDown,
+        "aria-label": ctaAriaLabel,
+      } as const);
 
   if (compact) {
     return (
