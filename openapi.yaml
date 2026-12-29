@@ -27365,6 +27365,200 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+  /subscriptions/committed/preview:
+    get:
+      tags:
+        - Subscriptions
+      summary: Preview a simulated subscription commitment
+      description: >-
+        Staging only. The authenticated wallet owns one temporary trial with
+        simulated funds. Trial data can disappear with cache eviction. No real
+        charges, deliveries or changes to flexible subscriptions.
+      operationId: previewCommittedSubscription
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/subscriptions/committed-subscription.handlers"
+          name: handlePreviewCommittedSubscription
+      parameters:
+        - name: seasons
+          in: query
+          required: true
+          schema:
+            type: integer
+            enum:
+              - 1
+              - 4
+              - 16
+        - name: quantity
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 999
+      responses:
+        "200":
+          description: Preview a simulated subscription commitment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiCommittedSubscriptionPreview"
+        "400":
+          description: Invalid trial request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Sign in to use the trial
+        "403":
+          description: Trial requires a direct wallet session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Simulation disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "409":
+          description: Trial state changed or quote unavailable. Refresh the preview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          description: Trial store unavailable. Read the preview before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /subscriptions/committed/confirm:
+    post:
+      tags:
+        - Subscriptions
+      summary: Confirm a simulated subscription commitment
+      description: >-
+        Staging only. The authenticated wallet owns one temporary trial with
+        simulated funds. Trial data can disappear with cache eviction. No real
+        charges, deliveries or changes to flexible subscriptions.
+      operationId: confirmCommittedSubscription
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/subscriptions/committed-subscription.handlers"
+          name: handleConfirmCommittedSubscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiCommittedSubscriptionConfirm"
+      responses:
+        "200":
+          description: Confirm a simulated subscription commitment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiCommittedSubscriptionReceipt"
+        "400":
+          description: Invalid trial request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Sign in to use the trial
+        "403":
+          description: Trial requires a direct wallet session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Simulation disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "409":
+          description: Trial state changed or quote unavailable. Refresh the preview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          description: Trial store unavailable. Read the preview before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /subscriptions/committed/reset:
+    post:
+      tags:
+        - Subscriptions
+      summary: Reset a simulated subscription commitment
+      description: >-
+        Staging only. The authenticated wallet owns one temporary trial with
+        simulated funds. Trial data can disappear with cache eviction. No real
+        charges, deliveries or changes to flexible subscriptions.
+      operationId: resetCommittedSubscription
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/subscriptions/committed-subscription.handlers"
+          name: handleResetCommittedSubscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiCommittedSubscriptionReset"
+      responses:
+        "200":
+          description: Reset a simulated subscription commitment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiCommittedSubscriptionResetResult"
+        "400":
+          description: Invalid trial request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Sign in to use the trial
+        "403":
+          description: Trial requires a direct wallet session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Simulation disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "409":
+          description: Trial state changed or quote unavailable. Refresh the preview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          description: Trial store unavailable. Read the preview before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /subscriptions/consolidation/coverage/{consolidation_key}:
     get:
       tags:
@@ -40735,6 +40929,162 @@ components:
           type: string
         value:
           type: string
+    ApiCommittedSubscriptionConfirm:
+      type: object
+      additionalProperties: false
+      required:
+        - quote_id
+        - seasons
+        - quantity
+        - idempotency_key
+        - accept_terms
+      properties:
+        quote_id:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        seasons:
+          type: integer
+          enum:
+            - 1
+            - 4
+            - 16
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 999
+        idempotency_key:
+          type: string
+          format: uuid
+        accept_terms:
+          type: boolean
+          enum:
+            - true
+    ApiCommittedSubscriptionPreview:
+      type: object
+      additionalProperties: false
+      required:
+        - wallet
+        - simulation
+        - available_wei
+        - quote
+      properties:
+        wallet:
+          type: string
+        simulation:
+          type: boolean
+        available_wei:
+          type: string
+          pattern: ^[0-9]+$
+        quote:
+          $ref: "#/components/schemas/ApiCommittedSubscriptionQuote"
+        commitment:
+          $ref: "#/components/schemas/ApiCommittedSubscriptionReceipt"
+    ApiCommittedSubscriptionQuote:
+      type: object
+      additionalProperties: false
+      required:
+        - quote_id
+        - seasons
+        - quantity
+        - card_count
+        - first_mint_at
+        - last_mint_at
+        - cutoff_at
+        - expires_at
+        - price_wei
+        - total_wei
+        - status
+        - mint_dates
+      properties:
+        quote_id:
+          type: string
+        seasons:
+          type: integer
+          enum:
+            - 1
+            - 4
+            - 16
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 999
+        card_count:
+          type: integer
+        first_mint_at:
+          type: string
+          description: UTC instant in ISO 8601 format
+        last_mint_at:
+          type: string
+          description: UTC instant in ISO 8601 format
+        cutoff_at:
+          type: string
+          description: UTC instant in ISO 8601 format
+        expires_at:
+          type: string
+          description: UTC instant in ISO 8601 format
+        price_wei:
+          type: string
+          pattern: ^[0-9]+$
+        total_wei:
+          type: string
+          pattern: ^[0-9]+$
+        status:
+          type: string
+          enum:
+            - AVAILABLE
+            - INSUFFICIENT_BALANCE
+            - ALREADY_COMMITTED
+        mint_dates:
+          type: array
+          items:
+            type: string
+            description: UTC instant in ISO 8601 format
+    ApiCommittedSubscriptionReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - wallet
+        - simulation
+        - confirmed_at
+        - expires_at
+        - remaining_wei
+        - quote
+      properties:
+        id:
+          type: string
+        wallet:
+          type: string
+        simulation:
+          type: boolean
+        confirmed_at:
+          type: string
+          description: UTC instant in ISO 8601 format
+        expires_at:
+          type: string
+          description: UTC instant in ISO 8601 format
+        remaining_wei:
+          type: string
+          pattern: ^[0-9]+$
+        quote:
+          $ref: "#/components/schemas/ApiCommittedSubscriptionQuote"
+    ApiCommittedSubscriptionReset:
+      type: object
+      additionalProperties: false
+      required:
+        - commitment_id
+      properties:
+        commitment_id:
+          type: string
+          format: uuid
+    ApiCommittedSubscriptionResetResult:
+      type: object
+      additionalProperties: false
+      required:
+        - reset
+      properties:
+        reset:
+          type: boolean
     ApiCommunityMemberMinimal:
       type: object
       required:
