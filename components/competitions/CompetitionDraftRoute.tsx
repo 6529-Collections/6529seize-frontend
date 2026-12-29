@@ -11,6 +11,7 @@ import CompetitionDraftEditor from "./CompetitionDraftEditor";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 
 export default function CompetitionDraftRoute({
