@@ -62,7 +62,7 @@ const ROW =
 const DIVIDED_ROW = `${ROW} ${LINE} tw-py-6`;
 const TITLE = "tw-m-0 tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-100";
 const PROFILE_INPUT =
-  "tw-h-11 tw-w-full tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.15] tw-bg-black/25 tw-px-3 tw-text-base tw-text-iron-100 placeholder:tw-text-iron-500 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 @lg/proxy:tw-h-10 @lg/proxy:tw-max-w-md @lg/proxy:tw-text-sm";
+  "tw-h-11 tw-w-full tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-500 tw-bg-black/25 tw-px-3 tw-text-base tw-text-iron-100 placeholder:tw-text-iron-500 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 @lg/proxy:tw-h-10 @lg/proxy:tw-max-w-md @lg/proxy:tw-text-sm";
 const PROFILE_GRANT = {
   input: PROFILE_INPUT,
   date: `${PROFILE_INPUT} [color-scheme:dark]`,

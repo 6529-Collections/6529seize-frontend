@@ -327,7 +327,9 @@ test("the mobile grant sheet stays open until the user finishes reviewing", asyn
   const width = jest.replaceProperty(window, "innerWidth", 390);
   try {
     await openRecipient();
-    const sheet = screen.getByRole("dialog", { name: "Grant proxy TDH" });
+    const sheet = await screen.findByRole("dialog", {
+      name: "Grant proxy TDH",
+    });
     const controls = within(sheet);
     fireEvent.click(controls.getByLabelText("NIC"));
     fill("Amount", "10");
