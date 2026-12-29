@@ -184,12 +184,18 @@ it("retains earlier records through a page failure and retries the same cursor",
 it("keeps an unavailable gateway distinct from an empty history", async () => {
   get.mockRejectedValue(new ChainGatewayError(404, "not_found", "missing"));
   show();
-  expect(await screen.findByText(/isn't available/)).toBeInTheDocument();
+  expect(await screen.findByText(/isn't available/)).toHaveClass(
+    "tw-italic",
+    "tw-text-iron-500"
+  );
   expect(screen.queryByText(/No transactions yet/)).not.toBeInTheDocument();
 });
 it("does not infer history from a login or a previously linked wallet", () => {
   show("north", null);
-  expect(screen.getByText(/isn't available/)).toBeInTheDocument();
+  expect(screen.getByText(/isn't available/)).toHaveClass(
+    "tw-italic",
+    "tw-text-iron-500"
+  );
   expect(get).not.toHaveBeenCalled();
   expect(identity).not.toHaveBeenCalled();
 });
