@@ -616,65 +616,79 @@ export function CompetitionVoteForm({
         event.preventDefault();
         void submit();
       }}
-      className={controlVariant === "compact" ? "tw-space-y-4" : "tw-space-y-3"}
+      className={
+        controlVariant === "compact"
+          ? "tw-flex tw-flex-col tw-gap-y-3.5"
+          : "tw-space-y-3"
+      }
     >
       <div
-        data-vote-input-area
-        className={`tw-flex tw-min-w-0 tw-flex-col tw-justify-center ${VOTE_INPUT_AREA_CLASSES[controlVariant]}`}
+        className={
+          controlVariant === "compact" ? "tw-space-y-2.5" : "tw-space-y-3"
+        }
       >
-        {voteMode === "slider" ? (
-          <fieldset
-            className={`tw-m-0 tw-min-w-0 tw-border-0 tw-px-2 ${controlVariant === "compact" ? "tw-pb-0 tw-pt-8" : "tw-pb-2 tw-pt-0"}`}
-            disabled={busy || disabled || !canVoteNow}
-          >
-            <legend className="tw-sr-only">{voteValueLabel}</legend>
-            <SingleWaveDropVoteSlider
-              voteValue={Number.isFinite(numeric) ? numeric : 0}
-              minValue={min ?? 0}
-              maxValue={max ?? 0}
-              size={size}
-              label={creditLabel}
-              setVoteValue={(next) => {
-                setVoteDraft(
-                  String(typeof next === "function" ? next(numeric) : next)
-                );
-                setSaved(false);
-              }}
-            />
-          </fieldset>
-        ) : (
-          <div className="tw-relative">
-            <label htmlFor={voteInputId} className="tw-sr-only">
-              {voteValueLabel}
-            </label>
-            <VoteNumericInput
-              id={voteInputId}
-              unit={creditLabel}
-              variant={controlVariant}
-              type="number"
-              step="1"
-              min={min ?? undefined}
-              max={max ?? undefined}
-              value={value}
+        <div
+          data-vote-input-area
+          className={`tw-flex tw-min-w-0 tw-flex-col tw-justify-center ${VOTE_INPUT_AREA_CLASSES[controlVariant]}`}
+        >
+          {voteMode === "slider" ? (
+            <fieldset
+              className={`tw-m-0 tw-min-w-0 tw-border-0 tw-px-2 ${controlVariant === "compact" ? "tw-pb-0 tw-pt-[26px]" : "tw-pb-2 tw-pt-0"}`}
               disabled={busy || disabled || !canVoteNow}
-              aria-invalid={!valid}
-              aria-describedby={errorDescriptionId}
-              onChange={(event) => updateNumericDraft(event.target.value)}
-              adjustments={
-                typeof min === "number" && typeof max === "number"
-                  ? {
-                      min,
-                      max,
-                      value: Number.isSafeInteger(numeric) ? numeric : 0,
-                      onChange: (next) => updateNumericDraft(String(next)),
-                    }
-                  : undefined
-              }
-            />
-          </div>
-        )}
+            >
+              <legend className="tw-sr-only">{voteValueLabel}</legend>
+              <SingleWaveDropVoteSlider
+                voteValue={Number.isFinite(numeric) ? numeric : 0}
+                minValue={min ?? 0}
+                maxValue={max ?? 0}
+                size={size}
+                label={creditLabel}
+                setVoteValue={(next) => {
+                  setVoteDraft(
+                    String(typeof next === "function" ? next(numeric) : next)
+                  );
+                  setSaved(false);
+                }}
+              />
+            </fieldset>
+          ) : (
+            <div className="tw-relative">
+              <label htmlFor={voteInputId} className="tw-sr-only">
+                {voteValueLabel}
+              </label>
+              <VoteNumericInput
+                id={voteInputId}
+                unit={creditLabel}
+                variant={controlVariant}
+                type="number"
+                step="1"
+                min={min ?? undefined}
+                max={max ?? undefined}
+                value={value}
+                disabled={busy || disabled || !canVoteNow}
+                aria-invalid={!valid}
+                aria-describedby={errorDescriptionId}
+                onChange={(event) => updateNumericDraft(event.target.value)}
+                adjustments={
+                  typeof min === "number" && typeof max === "number"
+                    ? {
+                        min,
+                        max,
+                        value: Number.isSafeInteger(numeric) ? numeric : 0,
+                        onChange: (next) => updateNumericDraft(String(next)),
+                      }
+                    : undefined
+                }
+              />
+            </div>
+          )}
+        </div>
+        <CompetitionCredits
+          budget={credit.data}
+          unit={creditLabel}
+          variant={controlVariant}
+        />
       </div>
-      <CompetitionCredits budget={credit.data} />
       {reply ? reply.renderContent(voteAction) : voteAction}
       {(disabled || !canVoteNow) && (
         <p className="tw-text-sm tw-text-iron-400">
