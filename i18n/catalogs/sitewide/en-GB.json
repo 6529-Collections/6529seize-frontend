@@ -60,6 +60,8 @@
   "ai.pinned.where.here": "Your network address places you in {country}, where its licence applies.",
   "ai.use.askAboutAPicture.alt1": "The answer: the Earth as a blue marble against space, the grey cratered surface of the Moon in front, taken from the Moon looking back.",
   "approvals.facts.table.license": "Licence",
+  "approvals.flow.read.body": "Once Ethereum finalises the approval, anyone with an eligible key wallet can send proof to the 6529 Network. The sender pays the network fee.",
+  "approvals.limits.records": "The contract records approvals. It cannot move funds on Ethereum or access your tokens. An approval can authorise a transfer on the 6529 Network.",
   "apps.provenance.description": "A dated record of works of art that anyone can check. Read a registry, or deploy one for a museum, a collection or an artist catalogue.",
   "artworkDocumentation.allPrograms": "All programmes",
   "artworkDocumentation.artistReviewers": "Artist and authorised reviewers",
