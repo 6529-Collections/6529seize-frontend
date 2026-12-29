@@ -14,7 +14,7 @@ export type StatementFields = Pick<
   | "statement_comment"
 >;
 
-const SOCIAL_HOSTS = new Map<string, string>([
+export const SOCIAL_HOSTS: ReadonlyMap<string, string> = new Map([
   ["threads.net", "THREADS"],
   ["threads.com", "THREADS"],
   ["substack.com", STATEMENT_TYPE.SUBSTACK],

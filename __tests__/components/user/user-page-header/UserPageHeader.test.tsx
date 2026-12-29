@@ -26,6 +26,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { useIdentity } from "@/hooks/useIdentity";
+import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 import { commonApiFetch } from "@/services/api/common-api";
 import { useProfileBlockState } from "@/hooks/content-moderation/useProfileBlockState";
 import { useContentModeratorAccess } from "@/hooks/content-moderation/useContentModeratorAccess";
@@ -34,6 +35,10 @@ let mockIsSuspended = false;
 let mockIsModerator = false;
 
 jest.mock("@/config/e2eeEnv", () => ({ isE2eeEnabled: jest.fn() }));
+jest.mock("@/hooks/useIdentityMovePhase", () => ({
+  ...jest.requireActual("@/hooks/useIdentityMovePhase"),
+  useIdentityEditingPaused: jest.fn(),
+}));
 jest.mock("next/dynamic", () => () => () => <div />);
 jest.mock(
   "@/components/user/user-page-header/banner/UserPageHeaderBanner",
@@ -257,6 +262,7 @@ describe("UserPageHeader", () => {
     mockIsModerator = false;
     jest.clearAllMocks();
     jest.mocked(isE2eeEnabled).mockReturnValue(false);
+    jest.mocked(useIdentityEditingPaused).mockReturnValue(true);
     (useContentModeratorAccess as jest.Mock).mockImplementation(() => ({
       data: { moderator: mockIsModerator },
     }));
@@ -802,7 +808,7 @@ describe("UserPageHeader", () => {
     expect(links).toHaveAttribute("data-handle", "bob");
   });
 
-  it("does not render follow or DM actions on your own profile", () => {
+  it("keeps owner shortcuts without the old editor after the identity move", () => {
     render(
       <AuthContext.Provider value={ownProfileAuth}>
         <UserPageHeaderClient
@@ -825,6 +831,9 @@ describe("UserPageHeader", () => {
     );
 
     expect(screen.queryByTestId("follow")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Edit profile", hidden: true })
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId("subscription-status")).toHaveAttribute(
       "data-layout",
       "button"
@@ -857,8 +866,9 @@ describe("UserPageHeader", () => {
   });
 
   it.each([true, false, undefined])(
-    "only enables profile editing for a confirmed direct session (%s)",
+    "before the move, only enables editing for a confirmed direct session (%s)",
     (isDirectProfileSession) => {
+      jest.mocked(useIdentityEditingPaused).mockReturnValue(false);
       render(
         <AuthContext.Provider
           value={{ ...ownProfileAuth, isDirectProfileSession }}
@@ -1090,6 +1100,9 @@ describe("UserPageHeader", () => {
           within(container).queryAllByRole("link", { name: "Preferences" })
             .length > 0
         ).toBe(showsPreferences);
+        expect(
+          within(container).queryAllByTestId("subscription-status")
+        ).toHaveLength(viewer === "owner" ? 1 : 0);
         expect(within(container).queryAllByTestId("follow").length > 0).toBe(
           viewer === "visitor"
         );

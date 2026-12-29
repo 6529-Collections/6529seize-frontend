@@ -40,7 +40,9 @@ The profile header appears on profile routes under `/{user}` and shows:
    - display name, CIC icon and any artist and validator badges
    - classification and the month the identity joined 6529.io, when available
    - About text and a personal website link, when available. In the app and
-     on narrow screens, both appear above the level chart.
+     on narrow screens, both appear above the level chart. A social icon
+     identifies the website’s platform. Other websites show a globe.
+     Neither the icon nor a signed profile proves who owns a linked account.
    - wallet and validator counts linking to their tabs. The Validators tab
      identifies which wallet runs the validators.
    - **Network history** opens the available onchain identity creation date and
@@ -86,13 +88,13 @@ The profile header appears on profile routes under `/{user}` and shows:
    - winners-only: opens `Winning Artworks`
    - both: opens `Active Submissions` first
 7. Actions depend on viewer context:
-   - own profile with a handle and a confirmed direct session: desktop layouts
-     show `Edit` beside `Preferences`, opening Profile cover, Profile picture,
-     Profile name, Classification, and About statement together. The desktop editor loads when you select `Edit`. If it fails to open, select `Edit` again.
-   - smaller layouts keep the circular `Edit profile` action, opening a field
-     menu and then the selected editor; no active proxy can edit
-   - **Subscriptions** appears to the right of your profile picture when
-     available.
+   - On the 6529 Network, open your **Identity** tab and select **Edit your
+     details**. The header editor stays hidden after the move to the network.
+   - Where site editing is still open, sign in directly to your profile with a
+     handle. Select **Edit** beside **Preferences** on desktop or **Edit profile**
+     in the banner on smaller screens.
+   - Look for **Subscriptions** below your profile links and above your level.
+     At 640 pixels and wider, it sits to the right of your profile picture.
    - **Preferences** opens privacy, direct message, and notification settings.
      At 640 pixels and wider, it shares the row with **Subscriptions**.
      On narrower screens, the **Preferences** icon sits at the top right of
@@ -128,7 +130,7 @@ also offers a direct shortcut to add or edit an optional About statement.
 
 - Display name fallback order: `handle` -> `display` -> primary wallet -> route
   value.
-- Owners use one `Edit` action beside `Preferences` on desktop. It opens a
+- Where site editing is open, **Edit** beside **Preferences** opens a
   dialog with Profile cover, Profile picture, Profile name, Classification,
   and About statement together.
   Save and Cancel stay below the scrolling fields on short screens.
@@ -145,7 +147,7 @@ also offers a direct shortcut to add or edit an optional About statement.
   focus to Classification. Your profile editor stays open.
 - If the profile name check fails, select `Retry` to check the same name
   again. Your draft stays in the editor.
-- Smaller layouts keep the circular `Edit profile` button in the banner.
+- On smaller screens, the site editor opens from **Edit profile** in the banner.
   Choose a field in its icon menu to open that editor; use `Back` to return.
   These editors use the same compact field styling as desktop. The picture
   editor shows Meme search and file upload together, separated by `or`.
@@ -162,15 +164,22 @@ also offers a direct shortcut to add or edit an optional About statement.
   the bottom; only the profile picture crosses that boundary.
 - In the app, the standard app header stays above the banner, retaining Search,
   Share page, and the usual Back or account-menu control. There is no separate
-  profile Back overlay. **Edit profile** stays at the top right of the banner.
-- **Subscriptions · Covered** means your subscription is funded. Select
+  profile Back overlay.
+- On the web and Android, your **Subscriptions** button shows your status
+  or next action beside the title. If the two don't fit side by side,
+  the status or action starts on the next line. The iOS app hides the
+  button and the Subscriptions tab.
+  **Covered** means your subscription is funded. Select
   anywhere on the button, including the checkmark, to go to the subscription
   overview. It shows the last funded Meme and its date when available.
   On desktop, hover over the button or focus it with the keyboard to preview
   those details. On smaller screens, select **Minting settings** on the
   Subscriptions page to open the settings sheet.
-- **Top up**, **Set up**, or **Choose drops** appears beside **Subscriptions**
-  when you need to act. Select the button to open the corresponding section.
+- **Plan a top up**, **Running low · Top up** and **Action required · Top up**
+  all open **Top up**. If one drop is still funded, you see **Running low**
+  before **Action required**.
+- **Choose drops** opens `Upcoming Drops`. **Set up** and **No current
+  eligibility** open **Minting settings**.
 - `Followers` opens a modal list; it does not navigate to a followers tab.
 - `Following` shows the total number of identities you follow, including rows
   not yet loaded. The list loads when you open it and shows profile images,
@@ -216,8 +225,9 @@ also offers a direct shortcut to add or edit an optional About statement.
 - **New message** shows encrypted-message eligibility and any chat creation
   errors after you open it from a profile.
 - If profile header edits fail, users get a toast or inline error and can retry.
-- If coverage cannot load, the button shows **Coverage unavailable** with
-  a question mark. You can still open **Subscriptions**.
+- A question mark means **Coverage unavailable**. If the service reports
+  unknown coverage, select the button to open **Minting settings**. If the
+  service fails to respond, the button opens the **Subscriptions** page.
 - If the profile cannot be resolved, users see the shared not-found screen:
   - [Route Error and Not-Found Screens](../../shared/feature-route-error-and-not-found.md).
 

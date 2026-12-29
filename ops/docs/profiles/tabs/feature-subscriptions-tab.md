@@ -58,11 +58,12 @@ On the web and Android, the tab appears after the page loads.
 
 - Open `/{user}/subscriptions` directly.
 - Open a profile and choose the `Subscriptions` tab.
-- On your own profile, select **Subscriptions · Covered** beside your profile
-  picture to go to the subscription overview. The checkmark and text open
-  the same section. Below 1024px, select **Minting settings** on the
-  Subscriptions page to open the settings sheet. If the profile button shows
-  **Top up**, **Set up**, or **Choose drops**, it opens that action directly.
+- On your own profile, the [Subscriptions button](../navigation/feature-header-summary.md#common-tasks)
+  opens the overview when you see **Covered**. Select
+  **Plan a top up**, **Running low · Top up** or **Action required · Top up**
+  to open **Top up**. The icon and text open the same section.
+  Below 1024px, select **Minting settings** on the Subscriptions page to
+  open the settings sheet.
 - On the web and Android, open a subscription top-up notification. It links to
   `Top up` (`/{user}/subscriptions#profile-subscriptions-top-up`).
   Once loaded, the dialog opens and focuses its heading in every owner coverage
@@ -287,11 +288,12 @@ On the web and Android, the tab appears after the page loads.
   During a transaction, the existing transaction-status dialog replaces the
   amount-picker dialog. Dismissing success or error returns
   to the amount picker.
-- The shared profile header and notifications retain the API status thresholds:
-  - `Covered`: at least 7 consecutive intended drops are fully funded
-  - `Plan a top up`: 4-6 drops are fully funded
-  - `Running low`: 2-3 drops are fully funded
-  - `Action required`: 0-1 drops are fully funded
+- The profile header and coverage notifications count consecutive fully
+  funded drops, starting with your next selected drop.
+  - **Covered** means 7 or more drops are funded.
+  - **Plan a top up** means 4 to 6 drops are funded.
+  - **Running low** means 1 to 3 drops are funded.
+  - **Action required** means the next selected drop needs more funding.
 - The Subscription minting card uses the selected forecast to explain those
   numbers. It says `Covered` when at least one selected drop is funded and no
   unfunded drop is identified. One funded drop before an identified shortfall
