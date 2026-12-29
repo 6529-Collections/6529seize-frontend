@@ -84,4 +84,5 @@ export function artworkRequest(
     !nft.thumbnail
   )
     return { contract, token, field, uri: "", document: true };
+  return undefined;
 }
