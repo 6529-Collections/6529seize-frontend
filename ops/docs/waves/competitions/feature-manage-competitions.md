@@ -18,8 +18,9 @@ Decisions filter row, at 13px with a 44px touch area. It aligns with **+ Curatio
 at the end of the wave tab row. The chips scroll beside it without edge fades. The action remains visible
 when the list is empty and requires the existing decision creation permission.
 Below 768px it opens the setup editor in a bottom sheet with its own title,
-Close control and fixed navigation actions. Wider screens keep the inline
-editor. The action is not in **More wave actions**.
+Close control and fixed navigation actions. On wider screens, the editor
+opens in a dialog over the decision list. Closing it returns you to the
+filter you selected. The action is not in **More wave actions**.
 
 In the app and web views below 768px, the selected collection filter stays
 visible beside **More**. The menu contains the other permitted filters, including
@@ -45,11 +46,14 @@ The **Decisions** tab follows the selected decision's **Settings** tab and prece
    In the app, the setup editor keeps the focused name or description field
    above the keyboard and action bar. Closing the keyboard restores the editor's
    full height.
-   On phones, a segmented progress line follows the steps available for this
-   decision, and the navigation actions stay at the bottom while you scroll.
+   A wide editor lists the steps on the left and marks the current step.
+   On phones and in narrower windows, the step name and count appear above
+   the progress bar. The steps reflect the rules you can edit. For example,
+   **Perpetual Ranking** skips **Outcomes**.
+   The navigation buttons stay at the bottom while you scroll.
    Decision on/off settings use matching switches on phones and larger screens.
-   The desktop editor uses **Close editor** without a duplicate **All decisions**
-   link. If **Next** finds incomplete required settings,
+   On desktop, use **Close editor**, the **Close** button or Escape to
+   leave the editor. If **Next** finds incomplete required settings,
    the validation message appears above the phone navigation actions.
    **Text preview limit** and **Image on summary card** share one group under
    **Appearance and labels**.

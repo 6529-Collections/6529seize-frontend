@@ -1168,7 +1168,7 @@ const competition = (id: string, title: string) => ({
   },
   decisions: {
     strategy: null,
-    next_decision_time: null,
+    next_decision_time: null as number | null,
     winning_min_threshold: null,
     winning_max_threshold: null,
     winning_threshold_min_duration_ms: 0,
@@ -4944,6 +4944,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         await page.goto(`${ROOT}/new`);
         await dismissNextDevTools(page);
         const name = page.getByLabel("Decision name", { exact: true });
+        await expect(name).toBeVisible();
+        await expect(page.getByText("Saved on this device")).toBeHidden();
         await name.fill(`Editor layout ${mode}`);
         if (mode === "approve") {
           await page
@@ -4956,13 +4958,10 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         if (mode === "perpetual")
           await page.getByText("Perpetual Ranking", { exact: true }).click();
         const steps = mode === "perpetual" ? 7 : 8;
-        const editor = page.getByRole(
-          testInfo.project.name === "web-mobile-chromium" ? "dialog" : "region",
-          {
-            name: "New decision",
-            exact: true,
-          }
-        );
+        const editor = page.getByRole("dialog", {
+          name: "New decision",
+          exact: true,
+        });
         for (const reopened of [false, true]) {
           if (reopened) {
             await page.addStyleTag({
@@ -4984,6 +4983,23 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
                 .getByTestId("competition-step-progress")
                 .locator(".tw-bg-iron-100")
             ).toHaveCount(step + 1);
+            if (testInfo.project.name === "web-mobile-chromium") {
+              await expect(
+                editor.getByText(`Step ${step + 1} of ${steps}`, {
+                  exact: true,
+                })
+              ).toBeVisible();
+            } else {
+              const currentStep = editor
+                .getByRole("list", {
+                  name: `Step ${step + 1} of ${steps}`,
+                  exact: true,
+                })
+                .getByRole("listitem")
+                .nth(step);
+              await expect(currentStep).toBeVisible();
+              await expect(currentStep).toHaveAttribute("aria-current", "step");
+            }
             if (mode === "approve" && step === 4)
               await page
                 .getByRole("textbox", {
@@ -4996,6 +5012,27 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
               exact: true,
             });
             await expect(action).toBeInViewport({ ratio: 1 });
+            if (
+              step === 0 &&
+              testInfo.project.name === "web-desktop-chromium"
+            ) {
+              await expect
+                .poll(() =>
+                  action.evaluate((button) => {
+                    const { left, width, top, height } =
+                      button.getBoundingClientRect();
+                    return [0.1, 0.5, 0.9].every((fraction) =>
+                      button.contains(
+                        document.elementFromPoint(
+                          left + width * fraction,
+                          top + height / 2
+                        )
+                      )
+                    );
+                  })
+                )
+                .toBe(true);
+            }
             if (step > 0)
               await expect(
                 editor.getByRole("button", { name: "Previous", exact: true })
@@ -5090,6 +5127,118 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     }
   }
 
+  test("keeps decision setup and progress across the phone breakpoint in German", async ({
+    page,
+  }, testInfo) => {
+    await installCompetitionApi(page);
+    await page.setViewportSize({ width: 768, height: 844 });
+    await page.goto(`${ROOT}/new`);
+    const name = page.getByLabel("Decision name", { exact: true });
+    await name.fill("Testentscheidung");
+    await page.getByText("Perpetual Ranking", { exact: true }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByText("Step 2 of 7", { exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 844 });
+    const sheet = page.getByRole("dialog", {
+      name: "New decision",
+      exact: true,
+    });
+    await expect(sheet.getByText("Step 2 of 7", { exact: true })).toBeVisible();
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "languages", {
+        configurable: true,
+        value: ["de-DE"],
+      });
+      globalThis.dispatchEvent(new Event("languagechange"));
+    });
+    await expect(
+      page.getByText("Schritt 2 von 7", { exact: true })
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await page.getByRole("button", { name: "Zurück", exact: true }).click();
+    const field = page.getByLabel("Name der Entscheidung", { exact: true });
+    await expect(field).toHaveValue("Testentscheidung");
+    await page.screenshot({
+      path: testInfo.outputPath("decision-german.png"),
+      animations: "disabled",
+      scale: "css",
+    });
+    await page.setViewportSize({ width: 768, height: 844 });
+    await expect(
+      page
+        .getByRole("dialog", { name: "Neue Entscheidung", exact: true })
+        .getByLabel("Name der Entscheidung", { exact: true })
+    ).toBeVisible();
+    await expect(field).toHaveValue("Testentscheidung");
+    await expect(
+      page.getByText("Schritt 1 von 7", { exact: true })
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("keeps the filtered list behind New decision and restores focus on close", async ({
+    page,
+  }, testInfo) => {
+    await installCompetitionApi(page);
+    await page.goto(ROOT);
+    await selectCompetitionFilter(page, "All");
+    const panel = page.getByRole("tabpanel", { name: "All", exact: true });
+    const opener = page.getByRole("link", {
+      name: /^(?:New decision|Decision)$/,
+    });
+    await expect(
+      panel.getByRole("link", { name: /Parallel Alpha/ })
+    ).toBeVisible();
+    const listReads: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.method() === "GET" &&
+        new URL(request.url()).pathname.endsWith(`/waves/${WAVE}/competitions`)
+      )
+        listReads.push(request.url());
+    });
+    await opener.focus();
+    await opener.press("Enter");
+    const dialog = page.getByRole("dialog", {
+      name: "New decision",
+      exact: true,
+    });
+    await expect(
+      dialog.getByLabel("Decision name", { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByText("Parallel Alpha", { exact: true })
+    ).toBeVisible();
+    await expect(page.getByRole("tabpanel")).toHaveCount(0);
+    expect(listReads).toEqual([]);
+    await page.screenshot({
+      path: testInfo.outputPath("decision-over-list.png"),
+      animations: "disabled",
+      style: "nextjs-portal { visibility: hidden; }",
+    });
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(ROOT);
+    await expect(panel).toBeVisible();
+    await expect(opener).toBeFocused();
+    await opener.click();
+    const description = dialog.getByRole("textbox", {
+      name: "Description",
+      exact: true,
+    });
+    await description.fill("Keep this local edit");
+    await page.goBack();
+    await expect(page).toHaveURL(ROOT);
+    await expect(panel).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await opener.click();
+    await expect(description).toHaveValue("Keep this local edit");
+    if (testInfo.project.name === "web-desktop-chromium") {
+      await page.mouse.click(12, 12);
+      await expect(page).toHaveURL(ROOT);
+      await expect(panel).toBeVisible();
+    }
+  });
+
   test("uses the decision sheet below md and preserves drafts when its header closes", async ({
     page,
   }, testInfo) => {
@@ -5110,13 +5259,18 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         name: "New decision",
         exact: true,
       });
+      const panel = page
+        .getByRole("dialog", { name: "New decision", exact: true })
+        .locator(".mobile-wrapper-dialog");
+      await expect(sheet).toHaveAttribute("aria-modal", "true");
+      await expect(
+        page.getByText("Parallel Alpha", { exact: true })
+      ).toBeVisible();
+      await expect(panel).toBeVisible();
+      await expect(
+        sheet.getByRole("button", { name: "Close", exact: true })
+      ).toBeVisible();
       if (width < 768) {
-        await expect(
-          sheet.getByRole("button", { name: "Close", exact: true })
-        ).toBeVisible();
-        const panel = page
-          .getByRole("dialog", { name: "New decision", exact: true })
-          .locator(".mobile-wrapper-dialog");
         await expect
           .poll(async () => {
             const bounds = await panel.boundingBox();
@@ -5126,15 +5280,18 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         const bounds = await panel.boundingBox();
         expect(bounds!.width).toBeCloseTo(width, 0);
         expect(bounds!.y).toBeGreaterThan(0);
-        await expect(
-          sheet.getByRole("button", { name: "Next", exact: true })
-        ).toBeInViewport({ ratio: 1 });
       } else {
-        await expect(sheet).toHaveCount(0);
-        await expect(
-          page.getByRole("region", { name: "New decision", exact: true })
-        ).toBeVisible();
+        await expect
+          .poll(async () => (await panel.boundingBox())?.x)
+          .toBeCloseTo(24, 0);
+        expect((await panel.boundingBox())!.width).toBeCloseTo(width - 48, 0);
       }
+      await expect(
+        sheet.getByRole("button", { name: "Next", exact: true })
+      ).toBeInViewport({ ratio: 1 });
+      await expect(
+        page.getByText("Step 1 of 8", { exact: true })
+      ).toBeVisible();
       await name.fill(`Sheet draft ${width}`);
       await page.screenshot({
         path: testInfo.outputPath(`decision-presentation-${width}.png`),
@@ -5142,7 +5299,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       });
       await page
         .getByRole("button", {
-          name: width < 768 ? "Close" : "Close editor",
+          name: "Close",
           exact: true,
         })
         .click();
@@ -14613,7 +14770,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     await expect(page.getByLabel("Decision name", { exact: true })).toHaveValue(
       "Native draft"
     );
-    // The phone editor is modal; retain the rendered background-shell checks.
+    // The modal keeps the wave tabs mounted behind the editor.
     const draftContent = page
       .getByRole("main", { includeHidden: true })
       .locator(
@@ -14646,12 +14803,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       })
     ).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
-    if ((page.viewportSize()?.width ?? 1280) < 768)
-      await expect(
-        page
-          .getByRole("dialog", { name: "New decision", exact: true })
-          .getByRole("button", { name: "Archive", exact: true })
-      ).toBeVisible();
+    await expect(
+      page
+        .getByRole("dialog", { name: "New decision", exact: true })
+        .getByRole("button", { name: "Archive", exact: true })
+    ).toBeVisible();
     await page.getByRole("button", { name: "Archive", exact: true }).click();
     const archiveDialog = page.getByRole("dialog").last();
     await expect(
@@ -15156,6 +15312,76 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     });
   }
 
+  test("stacks decision rows and moves the next result below narrow content", async ({
+    page,
+  }, testInfo) => {
+    const sandbox = await installCompetitionApi(page);
+    const defaults = competition("alpha", "Parallel Alpha");
+    const result = Date.UTC(2035, 6, 12, 14);
+    sandbox.setCompetition("alpha", {
+      participation: {
+        ...defaults.participation,
+        starts_at: result - 86400000,
+      },
+      decisions: { ...defaults.decisions, next_decision_time: result },
+    });
+    sandbox.setCompetition("beta", {
+      title: "Long title ".repeat(12),
+      description: "A long description ".repeat(30),
+      type: "APPROVE",
+      decisions: {
+        ...defaults.decisions,
+        next_decision_time: Date.UTC(9999, 0),
+      },
+    });
+    await page.goto(ROOT);
+    const list = page.getByRole("tabpanel", { name: "Active and upcoming" });
+    const first = list.getByRole("link", { name: /Parallel Alpha/ });
+    const second = list.getByRole("link", { name: /Long title/ });
+    await expect(first).toContainText("Rank · Starts");
+    const cardColor =
+      testInfo.project.name === "web-mobile-chromium"
+        ? "rgb(28, 28, 33)"
+        : "rgb(19, 19, 22)";
+    await expect(first).toHaveCSS("background-color", cardColor);
+    await expect(second).toHaveCSS("background-color", cardColor);
+    await expect(second).not.toContainText("Next result");
+    await expect(second).not.toContainText("9999");
+    const next = first.getByText("Next result", { exact: true });
+    await expect(next).toBeVisible();
+    await expect(first).toContainText(/Next result.*2035/);
+    const row = (await first.boundingBox())!;
+    const following = (await second.boundingBox())!;
+    expect(following.x).toBeCloseTo(row.x, 0);
+    expect(following.width).toBeCloseTo(row.width, 0);
+    expect(following.y - row.y - row.height).toBeCloseTo(12, 0);
+    const description = (await first
+      .getByText(defaults.description)
+      .boundingBox())!;
+    const label = (await next.boundingBox())!;
+    if (row.width <= 560) {
+      expect(label.x).toBeCloseTo(description.x, 0);
+      expect(label.y).toBeGreaterThanOrEqual(
+        description.y + description.height
+      );
+    } else {
+      expect(label.x).toBeGreaterThan(description.x + description.width);
+    }
+    await expectNoHorizontalOverflow(page);
+    await page.screenshot({
+      path: testInfo.outputPath("decision-rows.png"),
+      animations: "disabled",
+    });
+    await selectCompetitionFilter(page, "All");
+    const all = page.getByRole("tabpanel", { name: "All", exact: true });
+    await expect(all.getByText("Parallel Alpha")).toBeVisible();
+    await expect(all.getByRole("link", { name: /Parallel Alpha/ })).toHaveCSS(
+      "background-color",
+      cardColor
+    );
+    await expect(all).not.toContainText("Next result");
+  });
+
   test("uses the existing More filters below md on the web without changing selections", async ({
     page,
   }, testInfo) => {
@@ -15296,11 +15522,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     await expect(firstCard).toBeVisible();
     await expect(collection).toHaveCSS(
       "background-color",
-      app
-        ? await firstCard
-            .getByRole("link")
-            .evaluate((element) => getComputedStyle(element).backgroundColor)
-        : "rgba(0, 0, 0, 0)"
+      app ? "rgb(19, 19, 22)" : "rgba(0, 0, 0, 0)"
+    );
+    await expect(firstCard.getByRole("link")).toHaveCSS(
+      "background-color",
+      app ? "rgb(28, 28, 33)" : "rgb(19, 19, 22)"
     );
     if (app) {
       // The full-wave app view fills the viewport without bottom navigation.
@@ -16485,19 +16711,24 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     });
     await expect(trigger).toHaveText("Rank");
     const name = page.getByLabel("Decision name", { exact: true });
+    const description = page.getByLabel("Description", { exact: true });
     await name.focus();
     await page.keyboard.press("Tab");
-    await expect(trigger).toBeFocused();
+    await expect(description).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(page.getByLabel("Description", { exact: true })).toBeFocused();
+    await expect(trigger).toBeFocused();
     await expect
       .poll(async () => {
         const nameBox = await name.boundingBox();
         const typeBox = await trigger.boundingBox();
-        if (!nameBox || !typeBox) return false;
-        return app
-          ? typeBox.y >= nameBox.y + nameBox.height
-          : Math.abs(typeBox.y - nameBox.y) <= 1;
+        const descriptionBox = await description.boundingBox();
+        if (!nameBox || !typeBox || !descriptionBox) return false;
+        return (
+          Math.abs(nameBox.width - descriptionBox.width) <= 1 &&
+          descriptionBox.y >= nameBox.y + nameBox.height &&
+          typeBox.y >= descriptionBox.y + descriptionBox.height &&
+          Math.abs(typeBox.x + typeBox.width - nameBox.x - nameBox.width) <= 1
+        );
       })
       .toBe(true);
     await expect(trigger).toHaveAttribute(
