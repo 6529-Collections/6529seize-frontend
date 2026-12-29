@@ -53,6 +53,10 @@ function display(art: Artwork): Display {
   };
 }
 
+function focusArtwork(element: HTMLDivElement | null) {
+  element?.focus({ preventScroll: true });
+}
+
 function Interactive({
   media,
   fallback,
@@ -60,13 +64,9 @@ function Interactive({
   readonly media: Display;
   readonly fallback: ReactNode;
 }) {
-  const wrapper = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
   const locale = useBrowserLocale();
   const load = t(locale, "latestDrop.loadInteractiveArtwork");
-  useEffect(() => {
-    if (active) wrapper.current?.focus({ preventScroll: true });
-  }, [active]);
   if (!active)
     return (
       <InteractiveMediaLoadGate
@@ -79,7 +79,7 @@ function Interactive({
     );
   return (
     <div
-      ref={wrapper}
+      ref={focusArtwork}
       role="group"
       aria-label={t(locale, "media.interactive.frameTitle")}
       tabIndex={-1}
@@ -98,15 +98,14 @@ function Interactive({
 
 function Reader({ request, label, id, fallback, passive }: Props) {
   const locale = useBrowserLocale();
-  const [media, setMedia] = useState<Display>();
-  const [failed, setFailed] = useState(false);
+  const [media, setMedia] = useState<Display | null>();
   // The keyed parent remounts this reader for every new token or reference.
   const source = useRef(request);
   useEffect(() => {
     const controller = new AbortController();
     const timeout = globalThis.setTimeout(() => {
       controller.abort();
-      setFailed(true);
+      setMedia(null);
     }, 30000);
     let temporary: string | undefined;
     async function read() {
@@ -125,7 +124,7 @@ function Reader({ request, label, id, fallback, passive }: Props) {
     }
     void read()
       .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
+        if (!controller.signal.aborted) setMedia(null);
       })
       .finally(() => globalThis.clearTimeout(timeout));
     return () => {
@@ -134,7 +133,7 @@ function Reader({ request, label, id, fallback, passive }: Props) {
       if (temporary) URL.revokeObjectURL(temporary);
     };
   }, [source]);
-  if (failed)
+  if (media === null)
     return (
       fallback ?? (
         <span role="status">{t(locale, "drop.media.previewUnavailable")}</span>
@@ -156,7 +155,7 @@ function Reader({ request, label, id, fallback, passive }: Props) {
   const props = {
     id,
     className: "tw-h-full tw-max-h-full tw-w-full tw-object-contain",
-    onError: () => setFailed(true),
+    onError: () => setMedia(null),
   };
   if (mime.startsWith("image/"))
     return (

@@ -41,7 +41,7 @@ const allowed = new Set([
   "audio/webm",
   "audio/flac",
 ]);
-export function mimeFor(format: unknown) {
+function mimeFor(format: unknown) {
   if (typeof format !== "string") return;
   const key = format.toUpperCase();
   return Object.hasOwn(formats, key) ? formats[key] : undefined;
