@@ -1303,7 +1303,19 @@ test.describe("Media, mint, and detail read-only coverage @surface @medium @larg
         width >= 768 ? "none" : "uppercase"
       );
       await expect(editionSize).toHaveCSS("font-size", "14px");
-      for (const name of ["Arweave links", "Properties", "TDH breakdown"]) {
+      const contractUri = page.getByText(
+        /^web3:\/\/0x[0-9a-f]{40}\/tokenJSON\/1$/
+      );
+      const archived = await contractUri.isVisible();
+      if (archived) {
+        const panel = contractUri.locator("..").locator("details");
+        await panel.getByText("JSON Metadata", { exact: true }).click();
+        await expect(panel.locator("pre")).toContainText("onchain:image/jpeg");
+        await expectNoHorizontalOverflow(page);
+        await panel.getByText("JSON Metadata", { exact: true }).click();
+      }
+      const source = archived ? "Metadata" : "Arweave links";
+      for (const name of [source, "Properties", "TDH breakdown"]) {
         await expect(
           page
             .getByRole("heading", { name, exact: true })

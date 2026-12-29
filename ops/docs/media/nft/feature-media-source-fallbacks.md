@@ -52,9 +52,9 @@ The website, desktop and mobile apps use the indexed media files for playback an
 ### Historical Timeline previews
 
 - Each image, video, or interactive HTML preview starts with its recorded historical media URL.
-- Timeline videos start paused. Use the Play control to watch added, removed, or before/after video previews. This applies only to the Timeline; the card's main artwork playback is unchanged.
+- Timeline videos start paused. Use the Play control to watch added, removed, or before/after video previews. The main artwork keeps its own playback settings.
 - Historical animations use the format recorded for that side of the change. A removed video stays a video even if today's card has no animation, and the before and after previews can use different formats. Current artwork continues to use the current card's media and format.
-- When a historical Arweave animation's format is missing or unrecognized, the preview checks that file's content type through supported HTTPS gateways. An `Open` link remains available while checking or if the format cannot be identified; it does not assume an image or use today's card format. Header checks stop after roughly eight seconds. Other sources without a recorded format keep the `Open` link without an automatic header request.
+- When a historical Arweave animation's format is missing or unrecognized, the preview checks that file's content type through supported HTTPS gateways. An `Open` link remains available while checking or if the format cannot be identified. The preview uses only historical data. Header checks stop after roughly eight seconds. Other sources without a recorded format keep the `Open` link without an automatic header request.
 - `Open` links support HTTP and HTTPS. Native Arweave references open through a matching HTTPS gateway. Malformed or unsupported media URLs show preview unavailable text instead of a link.
 - For recognized Arweave references, a failed preview can try the 6529 media resolver and approved gateways for the same transaction and file path. Each candidate is tried at most once. Changing the historical preview resets that list.
 - HTML previews can advance if the frame reports an error or has not loaded after roughly eight seconds. The browser can report a successful load even when another site returns an error page.
@@ -132,7 +132,7 @@ The website, desktop and mobile apps use the indexed media files for playback an
 ## Limitations / Notes
 
 - Source order is fixed and not user-configurable.
-- Fallback only swaps URLs; it does not guarantee decode success for corrupted assets.
+- Switching URLs cannot repair a damaged file.
 - HTML and GLB animation formats use dedicated iframe/model renderers and do not run this image/video fallback chain.
 - Metadata fallback works only when the metadata field exists and has a usable non-blank URL.
 
