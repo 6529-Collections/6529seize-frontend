@@ -4803,6 +4803,9 @@ export const EN_US_ROOT_MESSAGES = {
   "subscriptions.coverage.header.noFundedThrough": "{status}",
   "subscriptions.trial.title": "Committed subscription",
   "subscriptions.trial.badge": "Simulation",
+  "subscriptions.trial.choices": "Choose a test term and quantity",
+  "subscriptions.trial.unknownHeading": "Trial result unknown",
+  "subscriptions.trial.resetHeading": "Clear the test receipt?",
   "subscriptions.trial.notice":
     "This trial uses a separate test balance. No ETH moves, no cards arrive and your flexible settings stay unchanged.",
   "subscriptions.trial.flex":
@@ -4817,7 +4820,8 @@ export const EN_US_ROOT_MESSAGES = {
   "subscriptions.trial.range": "Enter a whole number from 1 to 999.",
   "subscriptions.trial.first": "First mint",
   "subscriptions.trial.last": "Last mint",
-  "subscriptions.trial.cutoff": "Confirm before",
+  "subscriptions.trial.deadlines":
+    "Confirm before {cutoff}. This quote expires at {expires}.",
   "subscriptions.trial.wallet": "Test wallet",
   "subscriptions.trial.drops": "Drops",
   "subscriptions.trial.totalCopies": "Total editions",
@@ -4843,13 +4847,13 @@ export const EN_US_ROOT_MESSAGES = {
     "We couldn’t verify the result. Check the trial status before trying again.",
   "subscriptions.trial.expired":
     "This quote expired. Check the latest dates and cost before confirming.",
-  "subscriptions.trial.quoteExpiry": "Quote expires",
   "subscriptions.trial.retry": "Check trial status",
   "subscriptions.trial.restored": "Current test receipt for this wallet",
   "subscriptions.trial.receipt": "Test commitment saved",
   "subscriptions.trial.retention":
     "The test receipt lasts up to 24 hours and can disappear sooner. Resetting the trial clears only this test record.",
-  "subscriptions.trial.receiptExpiry": "Trial expires",
+  "subscriptions.trial.receiptDates":
+    "Confirmed at {confirmed}. The trial expires at {expires}.",
   "subscriptions.trial.expiredReceipt":
     "This test receipt expired. Check the trial status for an update.",
   "subscriptions.trial.reset": "Reset trial",
@@ -4857,7 +4861,6 @@ export const EN_US_ROOT_MESSAGES = {
     "Clear this test receipt and restore the test balance?",
   "subscriptions.trial.clear": "Clear test receipt",
   "subscriptions.trial.keep": "Keep receipt",
-  "subscriptions.trial.savedAt": "Confirmed",
   "subscriptions.trial.refund":
     "Delivery can fail. Missing editions need a separate review.",
   "subscriptions.page.title": "Subscription minting",

@@ -5,6 +5,10 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MESSAGE_LOCALES } from "@/i18n/locales";
+import { formatDecimalString } from "@/i18n/format";
+import { t } from "@/i18n/messages";
 import CommitmentTrial from "@/components/user/subscriptions/CommitmentTrial";
 import {
   hasCommitmentTrial,
@@ -32,7 +36,7 @@ jest.mock("@/services/auth/auth.utils", () => ({
   getWalletAddress: jest.fn(),
 }));
 jest.mock("@/hooks/useBrowserLocale", () => ({
-  useBrowserLocale: () => "en-US",
+  useBrowserLocale: () => mockLocale,
 }));
 jest.mock("@/components/auth/SeizeConnectContext", () => ({
   useSeizeConnectContext: () => ({
@@ -43,6 +47,7 @@ jest.mock("@/components/auth/SeizeConnectContext", () => ({
 
 const wallet = "0x" + "a".repeat(40);
 let mockAddress = wallet;
+let mockLocale: (typeof MESSAGE_LOCALES)[number] = "en-US";
 const get = jest.mocked(commonApiFetch);
 const post = jest.mocked(commonApiPost);
 const cutoff = "2026-12-31T00:00:00.000Z";
@@ -91,6 +96,7 @@ beforeEach(() => {
   jest.useFakeTimers({ now: Date.parse("2026-12-29T00:00:00.000Z") });
   jest.resetAllMocks();
   mockAddress = wallet;
+  mockLocale = "en-US";
   jest.mocked(getWalletAddress).mockImplementation(() => mockAddress);
   jest.mocked(getApiBase).mockReturnValue("https://api.staging.6529.io");
   jest.mocked(getBrowserOrigin).mockReturnValue("https://staging.6529.io");
@@ -106,6 +112,91 @@ const review = async () =>
   );
 const submit = () => screen.getByRole("button", { name: "Confirm trial" });
 const agree = () => fireEvent.click(screen.getByRole("checkbox"));
+
+it("keeps localized totals, dates and wallet direction for every browser locale", async () => {
+  const ui = render(<CommitmentTrial />);
+  await screen.findByText("2.54631 ETH");
+  for (const locale of MESSAGE_LOCALES) {
+    mockLocale = locale;
+    ui.rerender(<CommitmentTrial />);
+    expect(
+      screen.getByText(
+        t(locale, "subscriptions.coverage.balanceEth", {
+          amount: formatDecimalString(locale, "2.54631"),
+        }),
+        { normalizer: (value) => value }
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText(wallet)).toHaveAttribute("dir", "ltr");
+    expect(
+      screen.getByLabelText(t(locale, "subscriptions.trial.quantity"))
+    ).toBeInTheDocument();
+    expect(screen.getByText(/This quote expires/u).textContent).not.toContain(
+      "{"
+    );
+  }
+});
+
+it("restores keyboard focus during review, expiry, status recovery and reset", async () => {
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  get.mockResolvedValueOnce(preview).mockResolvedValueOnce({
+    ...preview,
+    quote: { ...quote, expires_at: "2026-12-29T00:20:00.000Z" },
+  });
+  post.mockResolvedValueOnce({
+    ...receipt,
+    quote: { ...quote, expires_at: "2026-12-29T00:20:00.000Z" },
+  });
+  render(<CommitmentTrial />);
+  const start = await screen.findByRole("button", {
+    name: "Review commitment",
+  });
+  start.focus();
+  await user.keyboard("{Enter}");
+  await user.tab();
+  expect(screen.getByRole("checkbox")).toHaveFocus();
+  act(() => jest.advanceTimersByTime(600001));
+  expect(
+    screen.getByRole("button", { name: "Check trial status" })
+  ).toHaveFocus();
+  await user.keyboard("{Enter}");
+  const choices = screen.getByRole("heading", { level: 3 });
+  expect(choices).toHaveFocus();
+  const current = await screen.findByRole("button", {
+    name: "Review commitment",
+  });
+  current.focus();
+  await user.keyboard("{Enter}");
+  await user.tab();
+  await user.keyboard(" ");
+  await user.tab();
+  await user.tab();
+  expect(submit()).toHaveFocus();
+  await user.keyboard("{Enter}");
+  await screen.findByText("Test commitment saved");
+  expect(choices).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole("button", { name: "Reset trial" })).toHaveFocus();
+  await user.keyboard("{Enter}");
+  await user.tab();
+  expect(screen.getByRole("button", { name: "Keep receipt" })).toHaveFocus();
+  await user.keyboard("{Enter}");
+  expect(choices).toHaveFocus();
+});
+
+it("leaves focus outside the trial alone when a quote expires", async () => {
+  render(
+    <>
+      <CommitmentTrial />
+      <button type="button">Outside</button>
+    </>
+  );
+  await review();
+  const outside = screen.getByRole("button", { name: "Outside" });
+  outside.focus();
+  act(() => jest.advanceTimersByTime(600001));
+  expect(outside).toHaveFocus();
+});
 
 it("requires the staging build, browser and API together", () => {
   expect(hasCommitmentTrial()).toBe(true);
@@ -214,7 +305,10 @@ it("checks status after a lost confirmation instead of resubmitting", async () =
   fireEvent.click(submit());
   await screen.findByRole("alert");
   expect(screen.queryByRole("button", { name: "Confirm trial" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Check trial status" }));
+  const check = screen.getByRole("button", { name: "Check trial status" });
+  check.focus();
+  fireEvent.click(check);
+  expect(screen.getByRole("heading", { level: 3 })).toHaveFocus();
   await screen.findByText("Test commitment saved");
   expect(post).toHaveBeenCalledTimes(1);
 });

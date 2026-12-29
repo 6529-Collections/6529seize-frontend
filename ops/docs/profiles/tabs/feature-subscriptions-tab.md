@@ -183,7 +183,7 @@ A failed subscription-group move rolls back that group's changes, preventing a p
 
 - Route or component: `/{user}/subscriptions`, `components/user/subscriptions/*`, and the shared `components/common/OnchainTransactionModal.tsx` status surface.
 - The coverage summary and some subscription controls use your browser language. The summary formats dates and numbers for that language. Missing translations appear in US English.
-- The staging trial uses US English where translations are missing.
+- On the staging website, `/{user}/subscriptions` shows all `subscriptions.trial.*` messages in US English for every other browser locale. This includes pricing labels, trial terms, confirmation and recovery. The frontend localization backlog covers registration and language review before any public release.
 - Some controls and transaction messages appear in English, including accessible names in the shared transaction dialog.
 - Owner or follow-up issue: frontend i18n backlog.
 - Expected remediation path: move the complete subscriptions and on-chain transaction message families into the shared i18n dictionaries together so visible copy, empty/loading states, and accessible names stay aligned across supported locales.
