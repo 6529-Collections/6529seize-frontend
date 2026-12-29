@@ -37,6 +37,7 @@ export function ArtistPrevoteCollectedCard({
     <div className="tw-flex tw-h-full tw-flex-col [&>a>div]:tw-flex-1 [&>a]:tw-flex [&>a]:tw-flex-1 [&_.tw-items-baseline>span:last-child]:tw-font-normal [&_.tw-items-baseline>span:last-child]:tw-text-iron-500 [&_.tw-items-baseline>span]:tw-text-sm [&_.tw-items-baseline>span]:tw-tabular-nums">
       <UserPageCollectedCard
         card={cardWithViewerBalance}
+        variant="artist"
         contractType={ContractType.ERC1155}
         showDataRow={true}
         mediaBadge={
