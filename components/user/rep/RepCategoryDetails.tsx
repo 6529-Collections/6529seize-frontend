@@ -14,6 +14,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { chainRatingBlockedText } from "@/components/chain-identity/chainErrorMessage";
 import { useRepAllocation } from "@/hooks/useRepAllocation";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-rep";
 import { t, tRich } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
 import { getIdentityQueryOptions } from "@/services/api/identity-query";

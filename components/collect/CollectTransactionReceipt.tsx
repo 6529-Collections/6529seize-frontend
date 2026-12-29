@@ -7,6 +7,7 @@ import Button from "@/components/utils/button/Button";
 import { getButtonClasses } from "@/components/utils/button/buttonStyles";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatDecimalString } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import {
   CheckIcon,

@@ -15,6 +15,7 @@ import {
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { formatList } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/devices-security";
 import {

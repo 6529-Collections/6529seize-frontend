@@ -16,6 +16,7 @@ import { isOfficiallyApprovedDrop } from "@/helpers/waves/approve-wave.helpers";
 import { DropAuthorBadges } from "@/components/waves/drops/DropAuthorBadges";
 import { isAnonymousAuthor } from "@/helpers/anonymous-author.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { getMessageLocale, t } from "@/i18n/messages";
 import {
   AnonymousAuthorAvatar,

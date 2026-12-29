@@ -11,6 +11,7 @@ import PencilIcon, {
   PencilIconSize,
 } from "@/components/utils/icons/PencilIcon";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import IconButton from "@/components/utils/button/IconButton";
 import WaveHeaderNameEditModal from "./WaveHeaderNameEditModal";

@@ -28,6 +28,7 @@ import {
   hasRetiredGroupRule,
 } from "@/components/waves/create-wave/groups/createWaveInlineGroupBuilder";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t, type MessageKey } from "@/i18n/messages";
 
 const RULE_LABELS: Record<CreateWaveInlineGroupRuleType, MessageKey> = {

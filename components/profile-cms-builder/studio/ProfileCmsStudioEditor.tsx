@@ -4,6 +4,7 @@ import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import CmsSiteRenderer from "@/components/profile-cms/CmsSiteRenderer";
 import { getString } from "@/components/profile-cms/site-renderer/data";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/profile-cms-studio";
 import { t } from "@/i18n/messages";
 import type {
   CmsBlockV1,

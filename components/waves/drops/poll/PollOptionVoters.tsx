@@ -2,6 +2,8 @@
 
 import "@/i18n/namespaces/wave-stream-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/waves-right-panel";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import Button from "@/components/utils/button/Button";

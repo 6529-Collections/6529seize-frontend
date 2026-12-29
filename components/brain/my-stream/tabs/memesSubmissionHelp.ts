@@ -1,5 +1,6 @@
 import { SubmissionStatus, type useWave } from "@/hooks/useWave";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type { DisplayTimeZone } from "@/lib/display-time-zone/displayTimeZone";
 import type { WaveSubmissionHelpAction } from "@/components/waves/header/WaveSubmissionHelpDialog";

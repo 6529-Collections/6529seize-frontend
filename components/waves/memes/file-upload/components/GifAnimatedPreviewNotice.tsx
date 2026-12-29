@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/memes-submission";
 import { t } from "@/i18n/messages";
 import {
   GIF_ANIMATED_PREVIEW_MAX_FRAME_PIXELS,

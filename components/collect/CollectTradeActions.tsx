@@ -8,6 +8,7 @@ import {
   COLLECT_SECONDARY_ACTION_STYLE,
 } from "./collect-action.styles";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import {
   CheckCircleIcon,

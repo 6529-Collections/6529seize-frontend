@@ -3,6 +3,7 @@
 import type { ApiCollectDailyTdhPlan } from "@/generated/models/ApiCollectDailyTdhPlan";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { createCollectDailyTdhPlan } from "@/services/api/collect-tdh-daily-api";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";

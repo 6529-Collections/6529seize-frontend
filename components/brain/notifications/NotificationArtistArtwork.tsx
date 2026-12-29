@@ -2,6 +2,7 @@ import Link from "next/link";
 import ArtworkNotificationThumbnail from "@/components/notifications/ArtworkNotificationThumbnail";
 import { getCompetitionDropRoute } from "@/helpers/competition.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t, tRich } from "@/i18n/messages";
 import type { INotificationArtistArtwork } from "@/types/feed.types";
 import NotificationTimestamp from "./subcomponents/NotificationTimestamp";

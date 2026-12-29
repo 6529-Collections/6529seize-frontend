@@ -13,6 +13,7 @@ import {
   useWaveCompetitionEntries,
 } from "@/hooks/useWaveCompetitionEntries";
 import { formatDate, formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { CalendarDaysIcon, FlagIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";

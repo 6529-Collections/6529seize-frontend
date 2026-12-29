@@ -28,6 +28,7 @@ import {
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { usePhoneMessagesLayout } from "@/hooks/usePhoneMessagesLayout";
 import useCreateModalState from "@/hooks/useCreateModalState";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { E2EE_INITIAL_INBOX_WAIT_MS } from "@/lib/e2ee/types";
 import { E2eeNewDeviceNotice } from "../devices/E2eeNewDeviceNotice";

@@ -6,6 +6,7 @@ import LazyEmojiPicker, {
   type EmojiPickerSelection,
 } from "@/components/waves/LazyEmojiPicker";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { CUSTOM_EMOJI_ID } from "@/lib/e2ee/emoji-pack";
 import { EmojiPickerControl } from "@/components/waves/CreateDropEmojiPicker";

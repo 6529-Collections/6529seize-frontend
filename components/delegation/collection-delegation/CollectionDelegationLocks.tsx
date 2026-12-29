@@ -17,6 +17,7 @@ import { areEqualAddresses } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { delegationUseCaseLabel } from "../delegation-labels";
+import "@/i18n/namespaces/collection-delegation";
 import { t } from "@/i18n/messages";
 import {
   faInfoCircle,

@@ -15,6 +15,8 @@ import {
   AnonymousAuthorName,
 } from "@/components/waves/drops/AnonymousDropAuthor";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 import {
   ArrowRightIcon,

@@ -9,6 +9,7 @@ import {
 } from "@/generated/models/ApiMainStageTraitIssue";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/memes-submission";
 import { t } from "@/i18n/messages";
 import { getStructuredApiErrorStatus } from "@/services/api/common-api";
 import {

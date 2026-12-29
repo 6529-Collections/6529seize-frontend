@@ -2,6 +2,7 @@ import "@/i18n/namespaces/wave-stream-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatInteger, formatNumber } from "@/i18n/format";
 import { waveCountLabel } from "@/components/waves/utils/waveCountLabel";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-drop-controls";
 import React from "react";

@@ -9,6 +9,7 @@ import {
 } from "@/helpers/waves/wave-name.helpers";
 import { formatDate, formatInteger, formatRelativeTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type React from "react";
 

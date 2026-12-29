@@ -5,6 +5,7 @@ import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import { useRef, useState, type ReactNode } from "react";
 import { useRetainedDialogFocus } from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 
 /** A full-viewport checkout with one scrolling surface and a persistent back control. */

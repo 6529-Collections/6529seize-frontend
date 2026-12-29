@@ -13,6 +13,7 @@ import { useTitle } from "@/contexts/TitleContext";
 import { parseLocalDateTime } from "@/helpers/block-finder.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/tools";
 import { t } from "@/i18n/messages";
 import { useEffect, useState } from "react";
 

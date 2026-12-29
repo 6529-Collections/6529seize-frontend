@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/profile-cms-studio";
 import { t } from "@/i18n/messages";
 import type {
   CmsNavigationItemV1,

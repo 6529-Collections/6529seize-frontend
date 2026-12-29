@@ -11,6 +11,7 @@ import {
   WAVE_IDENTITY_DUPLICATES_COPY,
   WAVE_IDENTITY_WHO_CAN_BE_SUBMITTED_COPY,
 } from "@/helpers/waves/wave-submission-strategy.helpers";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import type { ReactNode } from "react";
 import {

@@ -6,6 +6,7 @@ import { AuthContext } from "@/components/auth/Auth";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWaveJoin } from "@/hooks/waves/useWaveJoin";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 export default function WaveItemFollow({ wave }: { readonly wave: ApiWave }) {

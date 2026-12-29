@@ -3,11 +3,10 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import CommonDropdown from "@/components/utils/select/dropdown/CommonDropdown";
 
-let mockBreakpoint = "LG";
+let mockIsDesktop = true;
 
-jest.mock("react-use", () => ({
-  ...jest.requireActual("react-use"),
-  createBreakpoint: () => () => mockBreakpoint,
+jest.mock("@/hooks/useMinWidth", () => ({
+  useMinWidth: () => mockIsDesktop,
 }));
 
 jest.mock(
@@ -51,7 +50,7 @@ function setup(closeOnSelect = true) {
 
 afterEach(() => {
   jest.restoreAllMocks();
-  mockBreakpoint = "LG";
+  mockIsDesktop = true;
 });
 
 it("names the desktop menu, wraps focus and restores it on Escape", async () => {
@@ -141,7 +140,7 @@ it("does not move focus on pointer open or reclaim it on click away", async () =
 });
 
 it("leaves the mobile sheet in charge of keyboard focus", async () => {
-  mockBreakpoint = "S";
+  mockIsDesktop = false;
   const { user, trigger } = setup();
   await user.keyboard("{ArrowDown}");
   expect(trigger).toHaveAttribute("aria-expanded", "false");

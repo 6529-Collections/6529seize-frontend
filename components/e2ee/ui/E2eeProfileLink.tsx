@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { isAddress } from "viem";
 import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileTooltipWrapper";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import type { E2eeMember } from "@/lib/e2ee/types";
 

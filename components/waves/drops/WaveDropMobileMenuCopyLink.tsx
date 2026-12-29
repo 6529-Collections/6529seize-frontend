@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-thread";
 import { useSeizeSettings } from "@/contexts/SeizeSettingsContext";
 import { useMyStreamOptional } from "@/contexts/wave/MyStreamContext";
 import type { ApiDrop } from "@/generated/models/ApiDrop";

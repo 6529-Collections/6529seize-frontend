@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import "@/i18n/namespaces/e2ee";
 import type { MessageKey } from "@/i18n/messages";
 import type { E2eeMember, E2eeMessage } from "@/lib/e2ee/types";
 import { MAX_ATTACHMENT_FILE_BYTES } from "@/lib/e2ee/media";

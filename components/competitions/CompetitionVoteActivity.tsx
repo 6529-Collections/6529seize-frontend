@@ -6,6 +6,7 @@ import type { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import { WaveLeaderboardRightSidebarActivityLog } from "@/components/waves/leaderboard/sidebar/WaveLeaderboardRightSidebarActivityLog";
 import { useCompetitionDropNavigation } from "@/hooks/competitions/useCompetitionDropNavigation";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import { CompetitionState, COMPETITION_BUTTON } from "./CompetitionState";
 import { CompetitionVotesSkeleton } from "./CompetitionVotesSkeleton";

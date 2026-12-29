@@ -5,6 +5,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDropMessages } from "@/hooks/useDropMessages";
 import { useMyStreamWaveMessages } from "@/contexts/wave/MyStreamContext";
 import { getVisibleThreadReplies } from "./pending-replies";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import HighlightDropWrapper from "@/components/drops/view/HighlightDropWrapper";
 import { useLinkedReply, useWaveReplyThreads } from "./WaveReplyThreadsContext";

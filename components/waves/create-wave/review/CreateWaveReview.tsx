@@ -10,6 +10,8 @@ import { buildCreateWaveReview } from "@/helpers/waves/create-wave-review.helper
 import { useAuth } from "@/components/auth/Auth";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
+import "@/i18n/namespaces/competitions";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import WaveRulesPanel from "../../specs/WaveRulesPanel";
 import CreateWaveRulesGroupMembers from "../rules/CreateWaveRulesGroupMembers";

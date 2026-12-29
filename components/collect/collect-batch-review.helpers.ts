@@ -1,6 +1,7 @@
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { formatDecimalString } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { formatEther, isAddress, zeroAddress } from "viem";
 import type {

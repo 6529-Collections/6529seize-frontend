@@ -35,6 +35,7 @@ import useCapacitor from "@/hooks/useCapacitor";
 import Button from "@/components/utils/button/Button";
 import { isWalletConnectSessionError } from "@/helpers/wallet-error.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { E2eeEngine, E2eeEngineStatus } from "@/lib/e2ee/types";
 import {

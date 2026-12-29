@@ -10,6 +10,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import { ActionButton } from "@/components/waves/create-wave/groups/CreateWaveInlineGroupButtons";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { CreateWaveGroupSearchResultsLayout } from "@/components/waves/create-wave/groups/CreateWaveGroupSearchResults";

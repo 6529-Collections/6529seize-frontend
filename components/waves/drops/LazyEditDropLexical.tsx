@@ -4,6 +4,7 @@ import { CancelOnEscapeWhileLoading } from "@/components/utils/lazy-load/EscapeW
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useDeviceSigningPrewarm } from "@/hooks/device-signing/useDeviceSigningPrewarm";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 import { editDropLexicalLoader } from "./editDropLexicalLoader";

@@ -3,6 +3,7 @@
 import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t, tRich } from "@/i18n/messages";
 import {
   useContext,

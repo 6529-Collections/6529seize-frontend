@@ -18,6 +18,7 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import type { SupportedLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/chain-identity";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type { useDropSignature } from "@/hooks/drops/useDropSignature";
 import {

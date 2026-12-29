@@ -591,7 +591,6 @@ export const COLLECT_MESSAGES = {
     "The transaction was sent. Its receipt is still being checked; do not create another trade.",
   "collect.trade.orderLive": "Order is live",
   "collect.trade.cancelled": "Order cancelled",
-  "collect.menuLabel": "Collect",
   "collect.review.summary": "Purchase summary",
   "collect.review.exactAmounts": "Exact amounts",
   "collect.review.exchangeContract": "Exchange contract",

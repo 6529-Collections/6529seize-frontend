@@ -11,6 +11,7 @@ import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
 import { runPhoneChevronBackTransition } from "@/helpers/waves/wave-navigation-transition";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import type { E2eeConversation } from "@/lib/e2ee/types";
 import {

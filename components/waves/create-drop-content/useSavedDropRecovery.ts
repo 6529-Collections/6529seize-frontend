@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/Auth";
 import { removeTemporaryThreadReply } from "@/components/waves/drops/reply-threads/pending-replies";
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import {
   getStructuredApiErrorCode,

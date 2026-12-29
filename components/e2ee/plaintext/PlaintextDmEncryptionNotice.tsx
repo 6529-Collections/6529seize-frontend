@@ -11,6 +11,7 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { getNewEncryptedChatRoute } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { setE2eeComposePrefill } from "../e2eeComposePrefill";
 import { E2eeBadge } from "../ui/E2eeBadge";

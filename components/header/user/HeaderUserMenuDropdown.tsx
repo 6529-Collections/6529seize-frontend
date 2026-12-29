@@ -15,7 +15,7 @@ import {
   faUser,
 } from "@fortawesome/free-solid-svg-icons";
 import FontAwesomeSvgIcon from "@/components/common/icons/FontAwesomeSvgIcon";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import { useContext, useState } from "react";
 import { AuthContext } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";

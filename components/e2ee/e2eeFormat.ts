@@ -9,6 +9,7 @@ import {
   selectPluralCategory,
 } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import {
   LOCAL_DISPLAY_TIME_ZONE,

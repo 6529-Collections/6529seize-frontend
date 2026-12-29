@@ -21,6 +21,7 @@ import {
 } from "@/components/profile-cms/site-renderer/media";
 import type { RendererContext } from "@/components/profile-cms/site-renderer/types";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/profile-cms-studio";
 import { t } from "@/i18n/messages";
 import type {
   CmsBlockV1,

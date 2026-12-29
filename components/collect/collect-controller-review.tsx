@@ -9,6 +9,7 @@ import {
 } from "./collect-offer-policy";
 import { marketExecutionError } from "./market-execution-errors";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import type { CollectTradeReview } from "./collect.types";
 import CollectAssetMedia from "./CollectAssetMedia";
