@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { useAirdropRow } from "../useAirdropReservations";
 import { getDropForgeManualAction } from "@/services/api/drop-forge-api";
 import { NETWORK_MUSEUM_AIRDROP_ACTION } from "@/constants/network-museum-airdrop";
@@ -118,11 +119,11 @@ function DropForgeAirdropSummaryActionRow({
               !!reservation || disabled || isCompleted || actionPending !== null
             }
             onClick={onClick}
-            className={`${BTN_SUBSCRIPTIONS_AIRDROP}${
-              category === NETWORK_MUSEUM_AIRDROP_ACTION
-                ? "tw-whitespace-nowrap !tw-px-2 !tw-text-sm sm:!tw-text-base lg:!tw-w-auto lg:tw-min-w-64 lg:!tw-px-5"
-                : ""
-            }`}
+            className={clsx(
+              BTN_SUBSCRIPTIONS_AIRDROP,
+              category === NETWORK_MUSEUM_AIRDROP_ACTION &&
+                "tw-whitespace-nowrap !tw-px-2 !tw-text-sm sm:!tw-text-base lg:!tw-w-auto lg:tw-min-w-64 lg:!tw-px-5"
+            )}
           >
             {buttonLabel}
           </button>
