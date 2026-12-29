@@ -527,7 +527,7 @@ loading, empty or unavailable. It covers the loading announcement, the
 
 ## Network Museum initiative
 
-The Museum entry includes Alexandria at /museum/network/alexandria and distinguishes its trial lists from on-chain collection records. A local fingerprint check does not establish ownership or verify a timestamp.
+The Museum entry includes Alexandria at /museum/network/alexandria and describes the automatically refreshed history, the pause control and the separate date for downloaded data. It distinguishes its trial lists from on-chain collection records. A local fingerprint check does not establish ownership or verify a timestamp.
 
 ## Problem Statement
 

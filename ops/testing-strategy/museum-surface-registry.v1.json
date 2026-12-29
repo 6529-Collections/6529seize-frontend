@@ -380,7 +380,15 @@
       "surface_ids": ["museum.acquisition"]
     },
     {
+      "file": "app/museum/network/alexandria/updates.json/route.ts",
+      "surface_ids": ["museum.home"]
+    },
+    {
       "file": "app/museum/network/alexandria/Introduction.tsx",
+      "surface_ids": ["museum.home"]
+    },
+    {
+      "file": "app/museum/network/alexandria/Journal.tsx",
       "surface_ids": ["museum.home"]
     },
     {

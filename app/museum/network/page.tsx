@@ -95,7 +95,6 @@ export default async function MuseumNetworkHomePage() {
         />
       )}
       <HomeArtists artists={catalogue.artists} />
-      <AlexandriaIntroduction />
       <HomeProvenance
         source={catalogue.source}
         statements={catalogue.statements}
@@ -103,6 +102,7 @@ export default async function MuseumNetworkHomePage() {
       />
       <HomeDecisions decisions={catalogue.decisions} />
       <HomeFigures catalogue={catalogue} />
+      <AlexandriaIntroduction />
       {/* Last, so the spacing between sections leaves no gap above the hero. */}
       <JsonLd data={museumJsonLd()} />
     </div>

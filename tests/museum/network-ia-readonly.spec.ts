@@ -287,12 +287,29 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     expect(page.viewportSize()).toEqual(viewport);
   });
 
-  test("finds Alexandria below the art and checks a trial fingerprint locally", async ({
+  test("finds Alexandria below Figures and checks a trial fingerprint locally", async ({
     page,
   }) => {
     await openMuseumAcceptanceRoute(page, "/museum/network");
-    await page.getByRole("link", { name: "Explore Alexandria" }).click();
+    const entry = page.getByRole("link", { name: "Explore Alexandria" });
+    const figures = page.getByRole("region", { name: "Figures", exact: true });
+    await expect(figures).toBeVisible();
+    expect(
+      await entry.evaluate((el) => el.getBoundingClientRect().top)
+    ).toBeGreaterThan(
+      await figures.evaluate((el) => el.getBoundingClientRect().bottom)
+    );
+    await expect(
+      page.getByRole("img", { name: /FILES NOT FOUND/ })
+    ).toBeVisible();
+    await entry.click();
     await expectMuseumHeading(page, "Alexandria");
+    await page.getByRole("button", { name: "Pause updates" }).click();
+    await expect(page.getByText("Updates paused.")).toBeVisible();
+    await page.getByRole("button", { name: "Resume updates" }).click();
+    await expect(
+      page.getByRole("link", { name: "Full history on GitHub" })
+    ).toBeVisible();
     await page.getByRole("button", { name: "Use a sample" }).click();
     await page.getByRole("button", { name: "Check fingerprint" }).click();
     await expect(page.getByText("Found in Lost Landscapes.")).toBeVisible();

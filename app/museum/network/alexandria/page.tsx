@@ -17,6 +17,7 @@ import {
   repo,
   trials,
 } from "./Introduction";
+import { Journal } from "./Journal";
 import { Census, Verify } from "./Tools";
 
 export const metadata = museumMetadata({
@@ -30,6 +31,7 @@ export default function AlexandriaPage() {
   return (
     <article className="tw-space-y-16 sm:tw-space-y-24">
       <AlexandriaIntroduction detail />
+      <Journal />
       <div
         id="progress"
         className={
@@ -106,24 +108,13 @@ export default function AlexandriaPage() {
         </div>
       </section>
       <div className={section + " tw-grid tw-gap-12 lg:tw-grid-cols-2"}>
-        <section id="journal" className="tw-scroll-mt-24 tw-space-y-4">
-          <h2 className={heading}>{label("journal")}</h2>
-          <time
-            className="tw-block tw-text-sm tw-text-[#efc77e]"
-            dateTime="2026-12-29"
-          >
+        <section className="tw-space-y-4">
+          <h2 className={heading}>{label("milestones")}</h2>
+          <time dateTime="2026-12-29" className="tw-text-sm tw-text-[#efc77e]">
             {label("date")}
           </time>
           <p className={body}>{label("launch")}</p>
-          <a
-            className={TEXT_LINK}
-            href={edition + "/census/research/inventories/README.md"}
-          >
-            {label("updates")}
-          </a>
-          <p className="tw-m-0 tw-pt-3 tw-text-sm tw-text-iron-400">
-            {label("trialsDate")}
-          </p>
+          <p className="tw-text-sm tw-text-iron-300">{label("trialsDate")}</p>
           <p className={body}>{label("rehearsal")}</p>
         </section>
         <section className="tw-space-y-5">

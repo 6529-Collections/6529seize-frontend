@@ -48,7 +48,7 @@ export function AlexandriaIntroduction({
         </p>
         {detail ? (
           <div className="tw-flex tw-flex-wrap tw-gap-x-6 tw-gap-y-3">
-            {(["progress", "verify", "census", "journal"] as const).map(
+            {(["journal", "progress", "verify", "census"] as const).map(
               (key) => (
                 <a className={TEXT_LINK} href={"#" + key} key={key}>
                   {label(key)}
@@ -66,16 +66,18 @@ export function AlexandriaIntroduction({
         )}
       </div>
       <figure className="tw-m-0 tw-mx-auto tw-w-full tw-max-w-[min(80vw,28rem)]">
-        <Image
-          unoptimized
-          src="/alexandria/rings.svg"
-          alt=""
-          width={560}
-          height={560}
-          className="tw-h-auto tw-w-full"
-        />
+        <Link href="/the-memes/593" className="tw-block">
+          <Image
+            unoptimized
+            src="/alexandria/593.png"
+            alt={label("art")}
+            width={983}
+            height={1000}
+            className="tw-h-auto tw-w-full"
+          />
+        </Link>
         <figcaption className="tw-mt-3 tw-text-sm tw-leading-5 tw-text-iron-400">
-          {label("diagram")}
+          {label("caption")}
         </figcaption>
       </figure>
     </section>
