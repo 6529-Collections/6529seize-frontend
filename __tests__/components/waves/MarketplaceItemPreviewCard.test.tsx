@@ -51,7 +51,7 @@ describe("MarketplaceItemPreviewCard", () => {
 
   it.each([true, false])(
     "keeps the Ethereum preview control outside marketplace links (compact %s)",
-    async (compact) => {
+    (compact) => {
       const href =
         "https://opensea.io/item/ethereum/0x" + "1".repeat(40) + "/7";
       render(
@@ -68,7 +68,7 @@ describe("MarketplaceItemPreviewCard", () => {
       const button = screen.getByRole("button", { name: "Open preview image" });
       expect(button.closest('a,[role="link"]')).toBeNull();
       fireEvent.click(button);
-      expect(await screen.findByText("Preview unavailable")).toBeVisible();
+      expect(screen.getByText("Preview unavailable")).toBeVisible();
       expect(
         screen.getByTestId("manifold-item-media").querySelector("iframe")
       ).toBeNull();
