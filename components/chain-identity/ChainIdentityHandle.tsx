@@ -104,7 +104,7 @@ function answerCopy(
     return t(locale, "chainIdentity.handle.short");
   }
   if (answer.claimable === false || claim?.eligible === false) {
-    return t(locale, "chainIdentity.handle.availableNotYet");
+    return t(locale, "chainIdentity.onboarding.notYet");
   }
   if (!nextRules && claim?.reason === "tdh_unchecked") {
     return t(locale, "chainIdentity.handle.availableTdhLater", {
@@ -124,7 +124,7 @@ export default function ChainIdentityHandle(props: HandleEditorProps) {
   const version = useChainRuleVersion();
   return (
     <HandleEditor
-      key={`${props.wallet}:${props.principalId}:${version ?? "unknown"}`}
+      key={`${props.wallet}:${props.principalId}`}
       {...props}
       version={version}
     />
@@ -277,14 +277,16 @@ function HandleEditor({
           <HandleGuidance />
         </div>
         <div className="tw-min-w-0">
-          {blocked !== null && (
-            <p
-              id="chain-identity-handle-reason"
-              className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-200"
-            >
-              {blocked}
-            </p>
-          )}
+          <div aria-live="polite" aria-atomic="true">
+            {blocked !== null && (
+              <p
+                id="chain-identity-handle-reason"
+                className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-200"
+              >
+                {blocked}
+              </p>
+            )}
+          </div>
           <label htmlFor="chain-identity-handle-input" className={LABEL}>
             {t(locale, "chainIdentity.handle.label")}
           </label>

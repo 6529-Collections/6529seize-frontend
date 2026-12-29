@@ -833,7 +833,9 @@ describe("create, then claim a handle, from rule version 8", () => {
     render(<ChainIdentityPage />);
     await type("riverboat");
     expect(
-      await screen.findByText(/Regular handles need Level 6. You can claim/)
+      (
+        await screen.findByText(/Regular handles need Level 6. You can claim/)
+      ).closest('[aria-live="polite"]')
     ).toBeInTheDocument();
     expect(claimButton()).toBeDisabled();
     expect(screen.queryByText(/Everyone will be able/)).not.toBeInTheDocument();
@@ -915,6 +917,30 @@ describe("create, then claim a handle, from rule version 8", () => {
       await screen.findByLabelText("Handle (optional)")
     ).toBeInTheDocument();
     expect(screen.queryByText(LATER)).not.toBeInTheDocument();
+  });
+
+  it("preserves the handle confirmation when a status refresh fails", async () => {
+    gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 20 });
+    withIdentity(OPEN);
+    answer({ claimable: true, handleClaim: OPEN });
+    render(<ChainIdentityPage />);
+    await type("riverboat");
+    await waitFor(() => expect(claimButton()).toBeEnabled());
+    fireEvent.click(claimButton());
+    const sign = { name: "Sign with wallet" };
+    expect(await screen.findByRole("button", sign)).toBeInTheDocument();
+    gateway["getStatus"]!.mockRejectedValue(new Error("offline"));
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() =>
+      expect(screen.queryByText(/Today you need/)).not.toBeInTheDocument()
+    );
+    act(() => focusManager.setFocused(undefined));
+    expect(screen.getByRole("button", sign)).toBeInTheDocument();
+    expect(screen.getByLabelText("New handle")).toHaveValue("riverboat");
+    expect(submitAndAwait).not.toHaveBeenCalled();
   });
 
   it("discards a handle confirmation when another wallet of the same identity takes over", async () => {
