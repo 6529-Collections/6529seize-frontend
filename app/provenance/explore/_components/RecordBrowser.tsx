@@ -322,7 +322,7 @@ function RecordRow({
   summary,
   types,
   checks,
-  defaultOpen,
+  open,
   onCheck,
   onToggleHistory,
 }: Readonly<{
@@ -331,12 +331,11 @@ function RecordRow({
   summary: SubjectSummary;
   types: ReadonlyMap<string, string>;
   checks: Checks;
-  defaultOpen: boolean;
+  open: boolean;
   onCheck: (subjectId: Hex, version: Version) => void;
   onToggleHistory: (open: boolean) => void;
 }>) {
   const locale = useBrowserLocale();
-  const [open, setOpen] = useState(defaultOpen);
   const historyId = useId();
   const { subject, latest } = summary;
   const type =
@@ -386,11 +385,7 @@ function RecordRow({
           className={BUTTON}
           aria-expanded={open}
           aria-controls={historyId}
-          onClick={() => {
-            const next = !open;
-            setOpen(next);
-            onToggleHistory(next);
-          }}
+          onClick={() => onToggleHistory(!open)}
         >
           {t(
             locale,
@@ -573,6 +568,9 @@ function RecordPages({
   const [search, setSearch] = useState<Search | null>(() =>
     subject === null ? null : { subjectId: subject, attempt: 1 }
   );
+  const [expanded, setExpanded] = useState<readonly Hex[]>(() =>
+    subject === null ? [] : [subject]
+  );
   const { checks, run } = useChecks(view);
   const types = useMemo(
     () => literalIndex(view.registrations),
@@ -603,6 +601,14 @@ function RecordPages({
   const rows = load.status === "ready" ? load.value.rows : [];
   const shown = search ? rows : filteredRows(rows, filter);
 
+  // List links point to the most recently opened visible history. An ID
+  // lookup still selects its one record when the visitor hides its versions.
+  function updateExpanded(next: readonly Hex[]) {
+    setExpanded(next);
+    const selected = search?.subjectId ?? next.at(-1) ?? null;
+    if (selected !== subject) onSubjectChange(selected);
+  }
+
   return (
     <>
       <div className="tw-grid tw-min-w-0 tw-items-start tw-gap-3 lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:tw-gap-8">
@@ -613,6 +619,7 @@ function RecordPages({
           onFind={(subjectId) => {
             setRequest({ start: page, step: 1, filter: NO_FILTER });
             setFilter(NO_FILTER);
+            setExpanded([subjectId]);
             setSearch((current) => ({
               subjectId,
               attempt: (current?.attempt ?? 0) + 1,
@@ -621,6 +628,7 @@ function RecordPages({
           }}
           onClear={() => {
             setSearch(null);
+            setExpanded([]);
             onSubjectChange(null);
           }}
         />
@@ -642,7 +650,10 @@ function RecordPages({
           busy={load.status === "loading"}
           onChange={(next) => {
             setFilter(next);
-            if (subject !== null) onSubjectChange(null);
+            const visible = new Set(
+              filteredRows(rows, next).map((row) => row.id)
+            );
+            updateExpanded(expanded.filter((id) => visible.has(id)));
           }}
         />
       ) : null}
@@ -668,18 +679,17 @@ function RecordPages({
               summary={summary}
               types={types}
               checks={checks}
-              defaultOpen={search !== null}
+              open={expanded.includes(summary.id)}
               onCheck={(subjectId, version) => {
                 void run(subjectId, version);
               }}
-              onToggleHistory={(isOpen) => {
-                if (search !== null) return;
-                if (isOpen) {
-                  onSubjectChange(summary.id);
-                } else if (subject === summary.id) {
-                  onSubjectChange(null);
-                }
-              }}
+              onToggleHistory={(isOpen) =>
+                updateExpanded(
+                  isOpen
+                    ? [...expanded, summary.id]
+                    : expanded.filter((id) => id !== summary.id)
+                )
+              }
             />
           ))}
         </ul>
@@ -695,9 +705,7 @@ function RecordPages({
               step: next > page ? 1 : -1,
               filter,
             });
-            if (subject !== null) {
-              onSubjectChange(null);
-            }
+            updateExpanded([]);
           }}
         />
       ) : null}

@@ -157,6 +157,11 @@ describe("Registry record search", () => {
     expect(window.location.search).toBe(`?subject=${SUBJECT}`);
     expect(screen.getByLabelText("Registry address")).not.toBeVisible();
 
+    // The record is still selected when only its history is hidden.
+    await user.click(screen.getByRole("button", { name: "Hide the versions" }));
+    expect(window.location.search).toBe(`?subject=${SUBJECT}`);
+    expect(readRecordById).toHaveBeenCalledTimes(1);
+
     // Clearing the subject lookup removes subject from the URL.
     await user.click(
       screen.getByRole("button", { name: "Back to all records" })
@@ -164,6 +169,49 @@ describe("Registry record search", () => {
     expect(window.location.pathname + window.location.search).toBe(
       `/provenance/explore?chain=1&registry=${MUSEUM}`
     );
+  });
+
+  it("shares the last open history without restarting the registry session", async () => {
+    const user = userEvent.setup();
+    const registry = view();
+    const other: Hex = `0x${"33".repeat(32)}`;
+    const selected = () =>
+      new URLSearchParams(window.location.search).get("subject");
+    jest.mocked(readRegistryView).mockResolvedValue({
+      status: "ok",
+      view: {
+        ...registry,
+        overview: { ...registry.overview, subjectCount: 2 },
+      },
+    });
+    jest.mocked(readRecordPage).mockResolvedValue([
+      summary,
+      { ...summary, id: other, latest: { ...latest, label: "Second record" } },
+    ]);
+    const { rerender } = render(
+      <RegistryExplorer initial={initialFromSearchParams({})} />
+    );
+    const [first, second] = await screen.findAllByRole("button", {
+      name: "Show the versions",
+    });
+    if (!first || !second) throw new Error("Expected two records");
+    await user.click(first);
+    expect(selected()).toBe(SUBJECT);
+    await user.click(second);
+    expect(selected()).toBe(other);
+    rerender(<RegistryExplorer initial={initialFromSearchParams({})} />);
+    expect(first).toHaveAttribute("aria-expanded", "true");
+    expect(second).toHaveAttribute("aria-expanded", "true");
+
+    await user.click(second);
+    expect(selected()).toBe(SUBJECT);
+    expect(first).toHaveAttribute("aria-expanded", "true");
+    await user.click(first);
+    expect(selected()).toBeNull();
+    expect(readRegistryView).toHaveBeenCalledTimes(1);
+    expect(readRecordPage).toHaveBeenCalledTimes(1);
+    expect(readHistory).toHaveBeenCalledTimes(2);
+    expect(readRecordById).not.toHaveBeenCalled();
   });
 
   it("updates the URL when looking up or selecting a record and clears it when switching registries", async () => {
