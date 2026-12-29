@@ -230,6 +230,50 @@ test.describe("Museum series pages @surface @readonly", () => {
       });
     }
 
+    for (const path of [
+      seriesPath("chromie-squiggle"),
+      MUSEUM_SUBJECTS.molnar.seriesPath,
+    ]) {
+      test(`shows the correction outline at double text size on ${path}`, async ({
+        page,
+      }, testInfo) => {
+        await withDiagnostics(page, async () => {
+          await openAtDoubleText(page, path);
+          const mobile = testInfo.project.name === MOBILE_PROJECT;
+          if (mobile) {
+            // The mobile header can shift the whole essay as it hydrates.
+            await expect(page.getByRole("banner")).toHaveAttribute(
+              "aria-busy",
+              "false"
+            );
+          }
+          const summary = page.getByText("Suggest a change", { exact: true });
+          await summary.evaluate(async (element) => {
+            await document.fonts.ready;
+            element.scrollIntoView({ block: "center", behavior: "instant" });
+          });
+          await expect(summary).toBeInViewport({ ratio: 1 });
+          if (mobile) {
+            await summary.tap();
+          } else {
+            await summary.click();
+          }
+          await expect(
+            page.getByText(`Page: https://6529.io${path}`)
+          ).toBeVisible();
+          await expect(
+            page.getByRole("button", { name: "Copy outline" })
+          ).toBeVisible();
+          await expect(
+            page.getByRole("link", { name: "the Museum Wave", exact: true })
+          ).toHaveAttribute(
+            "href",
+            "/waves/5f207393-5418-4a75-8738-e40edb44a94d"
+          );
+        });
+      });
+    }
+
     test("keeps room names and descriptions inside every card", async ({
       page,
     }) => {

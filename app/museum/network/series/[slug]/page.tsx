@@ -1,3 +1,4 @@
+import { MuseumCorrection } from "@/components/museum/catalogue/MuseumCorrection";
 import { museumText } from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -173,6 +174,12 @@ export default async function MuseumSeriesPage({ params }: SeriesRouteProps) {
         </Section>
       )}
 
+      {exhibition || series.slug === "themes-and-variations" ? (
+        <MuseumCorrection
+          path={museumRoutes.series(series.slug)}
+          subjectId={series.proof.subjectId}
+        />
+      ) : null}
       <StandardsSection
         standards={catalogue.standardsFor(series.proof.subjectId, series.href)}
       />
