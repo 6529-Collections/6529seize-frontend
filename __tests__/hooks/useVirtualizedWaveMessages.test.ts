@@ -204,6 +204,25 @@ describe("useVirtualizedWaveMessages", () => {
     expect(getSerials(result.current)).toEqual([4, 3, 2, 1]);
   });
 
+  it("keeps cached history off screen on a live prepend until the reader scrolls", () => {
+    currentWaveMessages = createWaveData("wave-1", [5, 4, 3, 2, 1]);
+    const { result, rerender } = renderHook(() =>
+      useVirtualizedWaveMessages("wave-1", null, 2)
+    );
+    expect(getSerials(result.current)).toEqual([5, 4]);
+
+    currentWaveMessages = createWaveData("wave-1", [6, 5, 4, 3, 2, 1]);
+    rerender();
+    expect(getSerials(result.current)).toEqual([6, 5, 4]);
+    expect(result.current?.hasMoreLocal).toBe(true);
+
+    act(() => result.current?.loadMoreLocally());
+    expect(getSerials(result.current)).toEqual([6, 5, 4, 3, 2]);
+    currentWaveMessages = createWaveData("wave-1", [8, 7, 6, 5, 4, 3, 2, 1]);
+    rerender();
+    expect(getSerials(result.current)).toEqual([8, 7, 6, 5, 4, 3, 2]);
+  });
+
   it("continues local expansion from the auto-grown limit", () => {
     const { result, rerender } = renderHook(() =>
       useVirtualizedWaveMessages("wave-1", null, 2)

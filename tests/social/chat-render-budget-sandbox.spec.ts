@@ -109,7 +109,7 @@ type Scenario = keyof typeof BUDGETS | "burst";
 
 async function attachNumbers(
   testInfo: TestInfo,
-  scenario: Scenario | "send",
+  scenario: Scenario | "send" | "ready",
   numbers: Record<string, unknown>
 ) {
   const body = JSON.stringify(
@@ -188,29 +188,27 @@ function expectProbeWorking(snapshot: ChatPerfSnapshot) {
   expect(snapshot.commits).toBeGreaterThan(0);
 }
 
+function openWaveLink(page: Page) {
+  return page
+    .getByRole("link", {
+      name: perfWaveName(PERF_OPEN_WAVE_INDEX),
+      exact: true,
+    })
+    .first();
+}
+
 async function openWaveList(page: Page) {
   await page.goto("/waves", { waitUntil: "domcontentloaded" });
-  await expect(
-    page
-      .getByRole("link", {
-        name: perfWaveName(PERF_OPEN_WAVE_INDEX),
-        exact: true,
-      })
-      .first()
-  ).toBeVisible({ timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS });
+  await expect(openWaveLink(page)).toBeVisible({
+    timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+  });
   await dismissNextDevTools(page);
 }
 
 async function openPerfWave(page: Page) {
   await openWaveList(page);
   // A client-side open, like a user's: the document load stays on /waves.
-  await page
-    .getByRole("link", {
-      name: perfWaveName(PERF_OPEN_WAVE_INDEX),
-      exact: true,
-    })
-    .first()
-    .click();
+  await openWaveLink(page).click();
   await expect(
     page.getByText(perfMessageText(40), { exact: true }).last()
   ).toBeVisible({ timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS });
@@ -342,6 +340,46 @@ test.describe("Chat render budget @auth @local-only", () => {
       perMessageByComponent: result.perMessageByComponent,
       ...latencies(result),
       longTasks: result.longTasks,
+    });
+  });
+
+  test("can read and compose in a newly opened wave", async ({
+    page,
+  }, testInfo) => {
+    const now = () => page.evaluate(() => Math.round(performance.now()));
+    const timeout = LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS;
+    const draft = "Ready for a reply";
+    await openWaveList(page);
+    const listReadyMs = await now();
+    const link = openWaveLink(page);
+    if (testInfo.project.use.isMobile) await link.tap();
+    else await link.click();
+    const latest = page.getByText(perfMessageText(40), { exact: true }).last();
+    await expect(latest).toBeInViewport({ timeout });
+    const readMs = await now();
+    const composer = page
+      .getByRole("textbox", { name: "Write a message" })
+      .last();
+    await expect(composer).toBeInViewport({ timeout });
+    await composer.fill(draft);
+    const post = page.getByRole("button", { name: "Post", exact: true }).last();
+    await expect(post).toBeEnabled({ timeout });
+    await expect(composer).toContainText(draft);
+    const readyMs = await now();
+
+    await fixture.waitForSockets();
+    await fixture.send(PERF_OPEN_WAVE_INDEX, 1, 0);
+    await expect(
+      page.getByText(perfMessageText(41), { exact: true }).last()
+    ).toBeInViewport({ timeout });
+    await expect(composer).toContainText(draft);
+    await expect(post).toBeEnabled();
+    await composer.fill("");
+    await attachNumbers(testInfo, "ready", {
+      listReadyMs,
+      openToReadMs: readMs - listReadyMs,
+      openToComposeMs: readyMs - listReadyMs,
+      readyMs,
     });
   });
 
