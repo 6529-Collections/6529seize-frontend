@@ -24,7 +24,7 @@ moments formerly called decisions are now called results, as in **Next result**,
 
 Open **Decisions** from an eligible wave, follow a decision link, or open
 a decision notification. The wave header and navigation stay visible. The
-collection opens from **Decisions**; open an existing draft from its card.
+collection opens from **Decisions**. Select a draft’s row to open it.
 The **Decisions** tab shows a count of active and upcoming decisions. The
 badge is hidden when there are none; drafts and completed decisions do not count.
 **Chat** returns to the wave's existing conversation. The collection offers
@@ -39,8 +39,12 @@ To create a decision, select **+ Decision** beside the collection
 filter pills. It opens setup directly and appears only in the Decisions
 view when you have creation permission. The wave tab-row **Create** menu
 contains the eligible curation and subwave actions.
-Cards show the start date and, when set, the end date. Dates in the past use
-**Started** or **Ended**; future dates use **Starts** or **Ends**.
+
+Each row shows the decision’s name, status, type and available dates.
+**Starts** and **Ends** change to **Started** and **Ended** as those dates pass.
+With the default filter selected, Rank decisions with a scheduled result show
+**Next result** and its date and time. On narrow screens, look below the
+description. Approve decisions have no scheduled result here.
 
 ## Default Decision
 

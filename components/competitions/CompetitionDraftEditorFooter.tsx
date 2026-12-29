@@ -5,7 +5,7 @@ import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 
 const MOBILE_EDITOR_ACTION =
-  "max-md:tw-h-11 max-md:tw-rounded-xl max-md:tw-px-4 max-md:tw-text-[15px]";
+  "max-md:tw-h-11 max-md:tw-rounded-xl max-md:tw-px-4 max-md:tw-text-[15px] max-[359px]:tw-px-2.5";
 
 /** Presentation for the decision editor's existing navigation and save actions. */
 export default function CompetitionDraftEditorFooter({
@@ -40,7 +40,7 @@ export default function CompetitionDraftEditorFooter({
 }) {
   return (
     <div
-      className={`tw-sticky tw-bottom-0 tw-z-20 tw-mt-auto tw-grid tw-items-center tw-justify-end tw-gap-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-bg-iron-950 tw-px-4 tw-pb-3 tw-pt-3 max-md:tw-shrink-0 md:tw-flex md:tw-flex-wrap md:tw-border-white/10 md:tw-bg-black md:tw-px-0 md:tw-py-4 md:tw-pb-[max(1rem,env(safe-area-inset-bottom))] ${index > 0 ? "tw-grid-cols-[minmax(0,1fr)_auto_auto]" : "tw-grid-cols-[minmax(0,1fr)_auto]"}`}
+      className={`tw-sticky tw-bottom-0 tw-z-20 tw-mt-auto tw-grid tw-items-center tw-justify-end tw-gap-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-bg-iron-950 tw-px-4 tw-pb-3 tw-pt-3 max-md:tw-shrink-0 sm:tw-px-6 md:tw-flex md:tw-flex-wrap md:tw-border-white/10 md:tw-py-4 md:tw-pb-[max(1rem,env(safe-area-inset-bottom))] ${index > 0 ? "tw-grid-cols-[minmax(0,1fr)_auto_auto]" : "tw-grid-cols-[minmax(0,1fr)_auto]"}`}
     >
       {validationFeedback !== false && (
         <div className="tw-col-span-full tw-text-meta tw-leading-[18px] md:tw-hidden">
@@ -50,8 +50,8 @@ export default function CompetitionDraftEditorFooter({
       <Button
         type="button"
         variant="ghost"
-        size="md"
-        className="tw-mr-auto max-md:tw-h-11 max-md:tw-rounded-xl max-md:tw-px-1"
+        size={null}
+        className="tw-mr-auto tw-h-10 tw-p-0 tw-text-sm enabled:tw-text-iron-300 max-md:tw-h-11 max-md:tw-whitespace-normal max-md:tw-rounded-xl max-md:tw-text-start"
         disabled={busy}
         onClick={() => {
           onClose();

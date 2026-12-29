@@ -9,12 +9,7 @@ import {
 } from "@/components/utils/button/compactActionButtonStyles";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import {
-  ArrowRightIcon,
-  CalendarDaysIcon,
-  ClockIcon,
-  PlusIcon,
-} from "@heroicons/react/24/outline";
+import { ArrowRightIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { TabToggleWithOverflow } from "@/components/common/TabToggleWithOverflow";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
@@ -22,12 +17,16 @@ import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useLayout } from "@/components/brain/my-stream/layout/LayoutContext";
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
+import { ApiCompetitionType } from "@/generated/models/ApiCompetitionType";
 import type { ApiWaveV3 } from "@/generated/models/ApiWaveV3";
 import {
   useCompetitionHub,
   useCompetitionList,
 } from "@/hooks/competitions/useCompetitionQueries";
-import { getCompetitionRoute } from "@/helpers/competition.helpers";
+import {
+  getCompetitionRoute,
+  getCompetitionsRoute,
+} from "@/helpers/competition.helpers";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
@@ -40,99 +39,94 @@ import CompetitionPhaseBadge from "./CompetitionPhaseBadge";
 
 import type { CompetitionCollectionFilter } from "@/services/api/competitions-api";
 
-function CompetitionCard({
+function CompetitionRow({
   competition,
+  filter,
 }: {
   readonly competition: ApiCompetition;
+  readonly filter: CompetitionCollectionFilter;
 }) {
   const locale = useBrowserLocale();
   const now = Time.currentMillis();
+  const date = (timestamp: number) =>
+    formatDate(locale, timestamp, { dateStyle: "medium", timeStyle: "short" });
+  const start = competition.participation.starts_at;
+  const end = competition.voting.ends_at;
+  const nextResult =
+    filter === "active" && competition.type === ApiCompetitionType.Rank
+      ? competition.decisions.next_decision_time
+      : null;
+
   return (
-    <li className="tw-min-w-0">
+    <li className="tw-min-w-0 tw-@container">
       <Link
         href={getCompetitionRoute(competition.wave_id, competition.id)}
-        className="tw-group tw-flex tw-h-full tw-flex-col tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.06] tw-bg-iron-950 tw-text-iron-100 tw-no-underline tw-transition-colors hover:tw-border-iron-600 hover:tw-bg-iron-900/60 hover:tw-text-iron-100 hover:tw-no-underline focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 motion-reduce:tw-transition-none"
+        className="tw-group tw-flex tw-items-start tw-gap-3 tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.06] tw-bg-iron-950 tw-p-4 tw-text-iron-100 tw-no-underline tw-transition-colors hover:tw-border-iron-600 hover:tw-bg-iron-900/60 hover:tw-text-iron-100 hover:tw-no-underline focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 @[561px]:tw-items-center @[561px]:tw-gap-5 @[561px]:tw-px-5 motion-reduce:tw-transition-none max-lg:tw-bg-iron-900 max-lg:hover:tw-bg-iron-800 [.capacitor-native_&]:tw-bg-iron-900"
       >
-        <div className="tw-flex-1 tw-px-5 tw-pb-3 tw-pt-4">
-          <div className="tw-mb-3 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
-            <span className="tw-inline-flex tw-items-center tw-rounded-full tw-px-2.5 tw-py-1 tw-text-xs tw-font-medium tw-text-iron-400 tw-ring-1 tw-ring-inset tw-ring-iron-700">
+        <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-gap-2 @[561px]:tw-flex-row @[561px]:tw-items-center @[561px]:tw-gap-5">
+          <div className="tw-min-w-0 tw-flex-1">
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+              <h2 className="tw-m-0 tw-min-w-0 tw-break-words tw-text-base tw-font-medium tw-leading-6 tw-text-iron-50">
+                {competition.title}
+              </h2>
+              <CompetitionPhaseBadge phase={competition.computed_phase} />
+            </div>
+            <p className="tw-m-0 tw-mt-1 tw-text-meta tw-tabular-nums tw-leading-5 tw-text-iron-400">
               {t(locale, `competitions.type.${competition.type}`)}
-            </span>
-            <CompetitionPhaseBadge phase={competition.computed_phase} />
-          </div>
-          <div className="tw-flex tw-items-center tw-justify-between tw-gap-4">
-            <h2 className="tw-m-0 tw-min-w-0 tw-break-words tw-text-lg tw-font-semibold tw-leading-6 tw-tracking-tight tw-text-iron-50">
-              {competition.title}
-            </h2>
-            <ArrowRightIcon
-              className="tw-size-4 tw-shrink-0 tw-text-iron-500 tw-transition group-hover:tw-translate-x-0.5 group-hover:tw-text-primary-300 group-focus-visible:tw-text-primary-300 motion-reduce:tw-transition-none"
-              aria-hidden="true"
-            />
-          </div>
-          {competition.description && (
-            <p className="tw-mb-0 tw-mt-2 tw-line-clamp-2 tw-break-words tw-text-sm tw-leading-6 tw-text-iron-400">
-              {competition.description}
-            </p>
-          )}
-        </div>
-        {(competition.participation.starts_at !== null ||
-          competition.voting.ends_at !== null) && (
-          <div className="tw-flex tw-flex-col tw-gap-1.5 tw-px-5 tw-pb-4">
-            {competition.participation.starts_at !== null && (
-              <p className="tw-m-0 tw-flex tw-items-start tw-gap-2 tw-text-xs tw-tabular-nums tw-leading-5 tw-text-iron-400">
-                <CalendarDaysIcon
-                  className="tw-mt-0.5 tw-size-4 tw-shrink-0 tw-text-iron-500"
-                  aria-hidden="true"
-                />
-                <span>
+              {start !== null && (
+                <>
+                  {" · "}
                   {t(
                     locale,
-                    competition.participation.starts_at <= now
+                    start <= now
                       ? "competitions.started"
                       : "competitions.starts",
-                    {
-                      date: formatDate(
-                        locale,
-                        competition.participation.starts_at,
-                        {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        }
-                      ),
-                    }
+                    { date: date(start) }
                   )}
-                </span>
-              </p>
-            )}
-            {competition.voting.ends_at !== null && (
-              <p className="tw-m-0 tw-flex tw-items-start tw-gap-2 tw-text-xs tw-tabular-nums tw-leading-5 tw-text-iron-300">
-                <ClockIcon
-                  className="tw-mt-0.5 tw-size-4 tw-shrink-0 tw-text-iron-500"
-                  aria-hidden="true"
-                />
-                <span>
+                </>
+              )}
+              {end !== null && (
+                <>
+                  {" · "}
                   {t(
                     locale,
-                    competition.voting.ends_at <= now
-                      ? "competitions.ended"
-                      : "competitions.ends",
-                    {
-                      date: formatDate(locale, competition.voting.ends_at, {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      }),
-                    }
+                    end <= now ? "competitions.ended" : "competitions.ends",
+                    { date: date(end) }
                   )}
-                </span>
+                </>
+              )}
+            </p>
+            {competition.description && (
+              <p className="tw-mb-0 tw-mt-2 tw-line-clamp-2 tw-break-words tw-text-sm tw-leading-6 tw-text-iron-400">
+                {competition.description}
               </p>
             )}
           </div>
-        )}
+          {nextResult !== null && (
+            <div className="tw-flex tw-flex-wrap tw-gap-x-1.5 tw-text-meta tw-leading-5 tw-text-iron-400 @[561px]:tw-max-w-[45%] @[561px]:tw-flex-col @[561px]:tw-text-end">
+              <span>{t(locale, "competitions.rulesLabel.nextDecision")}</span>
+              <span className="tw-font-medium tw-tabular-nums tw-text-iron-100">
+                {date(nextResult)}
+              </span>
+            </div>
+          )}
+        </div>
+        <ArrowRightIcon
+          className="tw-mt-1 tw-size-4 tw-shrink-0 tw-text-iron-500 tw-transition group-hover:tw-translate-x-0.5 group-hover:tw-text-primary-300 group-focus-visible:tw-text-primary-300 @[561px]:tw-mt-0 motion-reduce:tw-transition-none"
+          aria-hidden="true"
+        />
       </Link>
     </li>
   );
 }
-function CompetitionCollection({ hub }: { readonly hub: ApiWaveV3 }) {
+
+export function CompetitionCollection({
+  hub,
+  behindEditor,
+}: {
+  readonly hub: ApiWaveV3;
+  readonly behindEditor: boolean;
+}) {
   const locale = useBrowserLocale();
   const { isApp } = useDeviceInfo();
   const isPhone = useMediaQuery(PHONE_WAVES_LAYOUT_QUERY);
@@ -180,7 +174,9 @@ function CompetitionCollection({ hub }: { readonly hub: ApiWaveV3 }) {
     return () => window.cancelAnimationFrame(frame);
   }, [filter, useCompactFilters]);
 
-  const query = useCompetitionList(hub.id, filter);
+  // The wave tabs already load active decisions, including on direct editor links.
+  // Observe that request or the selected filter's cache without another read.
+  const query = useCompetitionList(hub.id, filter, !behindEditor);
   const visible = query.data?.pages.flatMap((page) => page.data) ?? [];
   let results = <CompetitionState padded={false} />;
   if (query.isError)
@@ -195,9 +191,13 @@ function CompetitionCollection({ hub }: { readonly hub: ApiWaveV3 }) {
     );
   else if (query.data)
     results = visible.length ? (
-      <ul className="tw-m-0 tw-grid tw-list-none tw-grid-cols-1 tw-gap-4 tw-p-0 md:tw-grid-cols-2">
+      <ul className="tw-m-0 tw-grid tw-list-none tw-grid-cols-1 tw-gap-3 tw-p-0">
         {visible.map((competition) => (
-          <CompetitionCard key={competition.id} competition={competition} />
+          <CompetitionRow
+            key={competition.id}
+            competition={competition}
+            filter={filter}
+          />
         ))}
       </ul>
     ) : (
@@ -249,6 +249,17 @@ function CompetitionCollection({ hub }: { readonly hub: ApiWaveV3 }) {
         {canCreateCompetition && (
           <Link
             href={getCompetitionRoute(hub.id, "new")}
+            onNavigate={(event) => {
+              if (globalThis.location.pathname !== getCompetitionsRoute(hub.id))
+                return;
+              // Let the mounted wave shell show the dialog without replacing the list.
+              event.preventDefault();
+              globalThis.history.pushState(
+                { decisionListWaveId: hub.id },
+                "",
+                getCompetitionRoute(hub.id, "new")
+              );
+            }}
             className={createClassName}
             aria-label={
               isMobileViewport ? t(locale, "competitions.new") : undefined
@@ -286,9 +297,11 @@ function CompetitionCollection({ hub }: { readonly hub: ApiWaveV3 }) {
 export default function CompetitionHub({
   waveId,
   embedded = false,
+  behindEditor = false,
 }: {
   readonly waveId: string;
   readonly embedded?: boolean;
+  readonly behindEditor?: boolean;
 }) {
   const locale = useBrowserLocale();
   const { isApp } = useDeviceInfo();
@@ -304,7 +317,10 @@ export default function CompetitionHub({
         }}
       />
     );
-  else if (hub.data) content = <CompetitionCollection hub={hub.data} />;
+  else if (hub.data)
+    content = (
+      <CompetitionCollection hub={hub.data} behindEditor={behindEditor} />
+    );
   return (
     <section
       style={embedded && isApp ? waveViewStyle : undefined}
