@@ -42,6 +42,7 @@ function DropForgeAirdropSummaryActionRow({
   isInitialized,
   disabled,
   buttonLabel,
+  buttonClassName,
   onClick,
   action,
   claimWritePending,
@@ -60,6 +61,7 @@ function DropForgeAirdropSummaryActionRow({
   isInitialized: boolean;
   disabled: boolean;
   buttonLabel: string;
+  buttonClassName?: string;
   onClick: () => void;
   action?: ApiMintingClaimAction | null;
   claimWritePending: boolean;
@@ -119,11 +121,7 @@ function DropForgeAirdropSummaryActionRow({
               !!reservation || disabled || isCompleted || actionPending !== null
             }
             onClick={onClick}
-            className={clsx(
-              BTN_SUBSCRIPTIONS_AIRDROP,
-              category === NETWORK_MUSEUM_AIRDROP_ACTION &&
-                "tw-whitespace-nowrap !tw-px-2 !tw-text-sm sm:!tw-text-base lg:!tw-w-auto lg:tw-min-w-64 lg:!tw-px-5"
-            )}
+            className={clsx(BTN_SUBSCRIPTIONS_AIRDROP, buttonClassName)}
           >
             {buttonLabel}
           </button>
@@ -306,6 +304,7 @@ export function DropForgePhase0AirdropsSection({
         <DropForgeAirdropSummaryActionRow
           title={t(locale, "dropForge.networkMuseum")}
           category="NETWORK_MUSEUM_AIRDROP"
+          buttonClassName="tw-whitespace-nowrap !tw-px-2 !tw-text-sm sm:!tw-text-base lg:!tw-w-auto lg:tw-min-w-64 lg:!tw-px-5"
           inlineStatus={museumStatus}
           loading={!!museumLoading}
           summary={{
