@@ -3303,7 +3303,7 @@
   "chainIdentity.onboarding.early": "T- handles တွေက Rule 21 နဲ့အတူ ဖွင့်ပါမယ်။ အဲဒီအချိန်ထိ သင့် identity ကို ဆက်သုံးနိုင်ပါတယ်။",
   "chainIdentity.onboarding.futureHint": "T-riverboat ကို စမ်းကြည့်ပါ၊ ဒါမှမဟုတ် Level 6 ကနေ ပုံမှန် handle တစ်ခုကို ယူပါ။",
   "chainIdentity.onboarding.invalidNext": "3 to 15 letters, digits or underscores ကို သုံးပါ၊ သို့မဟုတ် T- နောက်က 8 to 13 of these characters ကို ထည့်ပါ။",
-  "chainIdentity.onboarding.known": "သင့် wallets တွေမှာ handle အတွက် အကျုံးဝင်တဲ့ TDH {have} of the {min} ရှိပါတယ်။",
+  "chainIdentity.onboarding.known": "အသုံးပြုသူအမည်အတွက် လိုအပ်သော TDH {min} အနက် သင့်ပိုက်ဆံအိတ်များတွင် {have} ရှိပါသည်။",
   "chainIdentity.onboarding.lowLevel": "ပုံမှန် handles အတွက် Level 6 လိုပါတယ်။ T- handle ကိုတော့ ဘယ် level မှာမဆို ယူနိုင်ပါတယ်။",
   "chainIdentity.onboarding.next": "Level 0 နဲ့တောင် T- handle ကို လူတိုင်း ယူနိုင်တော့မယ်။ ပုံမှန် handles တွေအတွက်တော့ Network ပေါ်မှာ REP နဲ့ TDH စုစုပေါင်း 1,000 ရှိတဲ့ Level 6 လိုပါမယ်။ 30 days wallet စောင့်ဆိုင်းမှုလည်း မရှိတော့ဘဲ 7 days တိုင်း နာမည်ပြောင်းနိုင်မယ်။ claims တွေက $fake6529 ပဲ ကုန်ကျနေမယ်။",
   "chainIdentity.onboarding.noFee": "သင့် identity မဖန်တီးခင် ဒီ wallet အတွက် $fake6529 အခမဲ့ ရယူပါ။",

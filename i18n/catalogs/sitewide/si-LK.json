@@ -3303,7 +3303,7 @@
   "chainIdentity.onboarding.early": "Rule 21 සමඟ T- handles විවෘත වේ. එතෙක් ඔබට ඔබේ identity එක භාවිතා කරගෙන සිටිය හැකියි.",
   "chainIdentity.onboarding.futureHint": "T-riverboat උත්සාහ කරන්න, නැත්නම් Level 6 සිට සාමාන්‍ය handle එකක්.",
   "chainIdentity.onboarding.invalidNext": "අකුරු 3 සිට 15 දක්වා, අංක හෝ underscores භාවිතා කරන්න, නැත්නම් T- පසුපසින් එම අක්ෂර 8 සිට 13 දක්වා භාවිතා කරන්න.",
-  "chainIdentity.onboarding.known": "ඔබේ wallets වලට handle එකකට ගණන් වන TDH හි {have} හා {min} ඇත.",
+  "chainIdentity.onboarding.known": "පරිශීලක නාමයක් සඳහා අවශ්‍ය TDH {min} න් {have} ක් ඔබේ පසුම්බිවල ඇත.",
   "chainIdentity.onboarding.lowLevel": "සාමාන්‍ය handles සඳහා Level 6 අවශ්‍යයි. ඔබට ඕනෑම level එකකදී T- handle එකක් claim කළ හැකියි.",
   "chainIdentity.onboarding.next": "හැමෝටම T- handle එකක් claim කළ හැකි වේවි, Level 0 එකේවත්. සාමාන්‍ය handles සඳහා Level 6 අවශ්‍ය වේවි (Network එකේ එකතු කළ REP සහ TDH 1,000). දින 30ක wallet රැඳී සිටීම අවසන් වේවි, සහ ඔබට දින 7කට වරක් නම වෙනස් කළ හැකි වේවි. claims සඳහාත් $fake6529 අවශ්‍ය වේවි.",
   "chainIdentity.onboarding.noFee": "ඔබේ identity එක create කිරීමට පෙර මේ wallet එකට නොමිලේ $fake6529 ලබාගන්න.",

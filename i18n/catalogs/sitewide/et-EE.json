@@ -3303,7 +3303,7 @@
   "chainIdentity.onboarding.early": "T- handle'id avanevad koos reegliga 21. Seni võid oma identity't edasi kasutada.",
   "chainIdentity.onboarding.futureHint": "Proovi T-riverboat või, alates Level 6-st, tavalist kasutajanime.",
   "chainIdentity.onboarding.invalidNext": "Kasuta 3 kuni 15 tähte, numbrit või alakriipsu, või T- järgnevalt 8 kuni 13 neist märkidest.",
-  "chainIdentity.onboarding.known": "Sinu walletites on {have} {min} TDH-d, mis arvestuvad kasutajanime jaoks.",
+  "chainIdentity.onboarding.known": "Sinu rahakottides on kasutajanime jaoks vajalikust {min} TDH-st arvesse läinud {have}.",
   "chainIdentity.onboarding.lowLevel": "Tavalised kasutajanimed vajavad Level 6. T- kasutajanime saad registreerida igal levelil.",
   "chainIdentity.onboarding.next": "Kõik saavad registreerida T- kasutajanime, isegi Level 0 juures. Tavalised kasutajanimed vajavad Level 6 (1 000 kombineeritud REP ja TDH võrgu peal). 30-päevane walleti ooteaeg lõpeb ja nime saab muuta iga 7 päeva tagant. Nõuded maksavad endiselt $fake6529.",
   "chainIdentity.onboarding.noFee": "Enne identity loomist saa sellele walletile tasuta $fake6529.",
