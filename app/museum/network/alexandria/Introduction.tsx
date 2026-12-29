@@ -1,4 +1,6 @@
 import "@/i18n/namespaces/museum-catalogue";
+import { t } from "@/i18n/messages";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -70,7 +72,7 @@ export function AlexandriaIntroduction({
           <Image
             unoptimized
             src="/alexandria/593.png"
-            alt={label("art")}
+            alt={t(DEFAULT_LOCALE, "museum.catalogue.alexandria.art")}
             width={983}
             height={1000}
             className="tw-h-auto tw-w-full"
