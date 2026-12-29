@@ -118,7 +118,11 @@ function DropForgeAirdropSummaryActionRow({
               !!reservation || disabled || isCompleted || actionPending !== null
             }
             onClick={onClick}
-            className={BTN_SUBSCRIPTIONS_AIRDROP}
+            className={`${BTN_SUBSCRIPTIONS_AIRDROP}${
+              category === NETWORK_MUSEUM_AIRDROP_ACTION
+                ? "tw-whitespace-nowrap !tw-px-2 !tw-text-sm sm:!tw-text-base lg:!tw-w-auto lg:tw-min-w-64 lg:!tw-px-5"
+                : ""
+            }`}
           >
             {buttonLabel}
           </button>
