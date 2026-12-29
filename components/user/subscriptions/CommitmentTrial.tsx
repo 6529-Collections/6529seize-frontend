@@ -28,7 +28,7 @@ const options = [
   [16, "subscriptions.trial.sixteen"],
 ] as const;
 const control =
-  "tw-min-h-11 tw-rounded-lg tw-border tw-border-solid tw-border-iron-500 tw-bg-iron-900 tw-px-3 tw-text-base tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400";
+  "tw-min-h-11 tw-rounded-lg tw-border tw-border-solid tw-border-iron-500 tw-bg-iron-900 tw-px-3 tw-text-base tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300";
 
 function Breakdown({
   quote,
@@ -43,7 +43,11 @@ function Breakdown({
 }>) {
   const locale = useBrowserLocale();
   const money = (n: bigint) => (
-    <bdi dir="ltr">{formatDecimalString(locale, formatEther(n))} ETH</bdi>
+    <bdi dir="ltr">
+      {t(locale, "subscriptions.coverage.balanceEth", {
+        amount: formatDecimalString(locale, formatEther(n)),
+      })}
+    </bdi>
   );
   const delta = balance - BigInt(quote.total_wei);
   const date = (d: string) => formatSubscriptionCoverageDeadline(locale, d);
@@ -113,17 +117,25 @@ function Breakdown({
         ))}
       </div>
       <div className="tw-grid tw-gap-1">
-        <span>
-          {t(locale, "subscriptions.trial.wallet")}{" "}
-          <bdi dir="ltr" className="tw-break-all tw-font-mono tw-text-iron-100">
-            {wallet}
-          </bdi>
-        </span>
+        <dl className="tw-m-0 tw-flex tw-flex-wrap tw-gap-x-2">
+          <dt className="tw-font-normal">
+            {t(locale, "subscriptions.trial.wallet")}
+          </dt>
+          <dd className="tw-m-0 tw-min-w-0">
+            <bdi
+              dir="ltr"
+              className="tw-break-all tw-font-mono tw-text-iron-100"
+            >
+              {wallet}
+            </bdi>
+          </dd>
+        </dl>
         {!saved && (
           <span>
-            {t(locale, "subscriptions.trial.cutoff")} {date(quote.cutoff_at)} ·{" "}
-            {t(locale, "subscriptions.trial.quoteExpiry")}{" "}
-            {date(quote.expires_at)}
+            {t(locale, "subscriptions.trial.deadlines", {
+              cutoff: date(quote.cutoff_at),
+              expires: date(quote.expires_at),
+            })}
           </span>
         )}
       </div>
@@ -138,28 +150,40 @@ type View =
   | { kind: "saved" | "restored"; receipt: TrialReceipt }
   | { kind: "reset"; receipt: TrialReceipt };
 
-const notice = "subscriptions.trial.notice";
+const choicesHeading = "subscriptions.trial.choices";
 const headings = {
-  reset: "subscriptions.trial.reset",
-  uncertain: "subscriptions.trial.retry",
+  reset: "subscriptions.trial.resetHeading",
+  uncertain: "subscriptions.trial.unknownHeading",
   saved: "subscriptions.trial.receipt",
   restored: "subscriptions.trial.restored",
   review: "subscriptions.trial.reviewing",
-  quote: notice,
-  loading: notice,
-  failure: notice,
+  quote: choicesHeading,
+  loading: choicesHeading,
+  failure: choicesHeading,
 } as const;
 
 function useExpired(deadline: number) {
+  const container = useRef<HTMLDivElement>(null);
+  const moveFocus = useRef(false);
   const [expired, setExpired] = useState<number>();
   useEffect(() => {
     const timer = window.setTimeout(
-      () => setExpired(deadline),
+      () => {
+        moveFocus.current =
+          container.current?.contains(document.activeElement) ?? false;
+        setExpired(deadline);
+      },
       Math.max(0, deadline - Date.now())
     );
     return () => window.clearTimeout(timer);
   }, [deadline]);
-  return expired === deadline;
+  const retry = (button: HTMLButtonElement | null) => {
+    if (button && moveFocus.current) {
+      button.focus();
+      moveFocus.current = false;
+    }
+  };
+  return { container, retry, expired: expired === deadline };
 }
 
 function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
@@ -231,6 +255,10 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
     setView(next);
     heading.current?.focus();
   };
+  const refreshStatus = () => {
+    restart();
+    heading.current?.focus();
+  };
   const confirmChoice = async (choice: TrialPreview, signal: AbortSignal) => {
     if (intent.current?.preview.quote.quote_id !== choice.quote.quote_id) {
       intent.current = { preview: choice, key: crypto.randomUUID() };
@@ -257,8 +285,7 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
         intent.current = null;
         await resetTrial(view.receipt, controller.signal);
         if (!controller.signal.aborted) {
-          restart();
-          heading.current?.focus();
+          refreshStatus();
         }
       } else {
         await confirmChoice(view.preview, controller.signal);
@@ -288,14 +315,13 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
     >
       <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-5 tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-text-sm tw-leading-6 tw-text-iron-200 sm:tw-p-7">
         <h3
-          aria-live="polite"
           tabIndex={-1}
           ref={heading}
-          className="tw-m-0 tw-scroll-mt-24 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-50 focus:tw-outline-primary-400"
+          className="tw-m-0 tw-scroll-mt-24 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-50 focus:tw-outline focus:tw-outline-2 focus:tw-outline-offset-2 focus:tw-outline-primary-300"
         >
           {t(locale, headings[view.kind])}
         </h3>
-        {!edit && <p className="tw-m-0">{t(locale, notice)}</p>}
+        <p className="tw-m-0">{t(locale, "subscriptions.trial.notice")}</p>
         {edit && (
           <>
             <div className="tw-grid tw-gap-2 sm:tw-grid-cols-2 sm:tw-gap-10">
@@ -368,7 +394,7 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
                   : "subscriptions.trial.uncertain"
               )}
             </div>
-            <Button className="tw-self-start" onClick={restart}>
+            <Button className="tw-self-start" onClick={refreshStatus}>
               {t(locale, "subscriptions.trial.retry")}
             </Button>
           </>
@@ -397,7 +423,7 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
           <TrialActions
             key={preview.quote.quote_id}
             deadline={expiresAt(preview.quote)}
-            refresh={restart}
+            refresh={refreshStatus}
             busy={busy}
           >
             {view.kind === "review" ? (
@@ -446,10 +472,16 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
         {receipt && (
           <>
             <span>
-              {t(locale, "subscriptions.trial.savedAt")}{" "}
-              {formatSubscriptionCoverageDeadline(locale, receipt.confirmed_at)}{" "}
-              · {t(locale, "subscriptions.trial.receiptExpiry")}{" "}
-              {formatSubscriptionCoverageDeadline(locale, receipt.expires_at)}
+              {t(locale, "subscriptions.trial.receiptDates", {
+                confirmed: formatSubscriptionCoverageDeadline(
+                  locale,
+                  receipt.confirmed_at
+                ),
+                expires: formatSubscriptionCoverageDeadline(
+                  locale,
+                  receipt.expires_at
+                ),
+              })}
             </span>
             <p className="tw-m-0">
               {t(locale, "subscriptions.trial.retention")}
@@ -458,7 +490,7 @@ function TrialPanel({ wallet }: Readonly<{ wallet: string }>) {
               key={receipt.id}
               deadline={Date.parse(receipt.expires_at)}
               saved
-              refresh={restart}
+              refresh={refreshStatus}
               busy={busy}
             >
               {view.kind === "reset" ? (
@@ -510,7 +542,7 @@ function TrialActions({
   children: React.ReactNode;
 }>) {
   const locale = useBrowserLocale();
-  const expired = useExpired(deadline);
+  const { container, retry, expired } = useExpired(deadline);
   return expired && !busy ? (
     <>
       <span role="status">
@@ -521,12 +553,14 @@ function TrialActions({
             : "subscriptions.trial.expired"
         )}
       </span>
-      <Button className="tw-self-start" onClick={refresh}>
+      <Button ref={retry} className="tw-self-start" onClick={refresh}>
         {t(locale, "subscriptions.trial.retry")}
       </Button>
     </>
   ) : (
-    children
+    <div className="tw-contents" ref={container}>
+      {children}
+    </div>
   );
 }
 
