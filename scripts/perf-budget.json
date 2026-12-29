@@ -25,9 +25,9 @@
       "id": "wave",
       "label": "Wave",
       "route": "waves/[wave]",
-      "chunks": 125,
-      "gzip_bytes": 2597498,
-      "brotli_bytes": 2200615
+      "chunks": 123,
+      "gzip_bytes": 2528110,
+      "brotli_bytes": 2142931
     },
     {
       "id": "meme",
