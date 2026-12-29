@@ -19,7 +19,7 @@ import {
 import { handleClaim, normalizeHandle } from "@/lib/chain-identity/identityOps";
 import { draftOperation } from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
-import HandleGuidance from "./HandleGuidance";
+import HandleGuidance, { handleText } from "./HandleGuidance";
 import { useChainRuleVersion } from "./chainRuleVersion";
 import ChainActionStatus from "./ChainActionStatus";
 import IdentityFormPanel, {
@@ -283,7 +283,7 @@ function HandleEditor({
                 id="chain-identity-handle-reason"
                 className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-200"
               >
-                {blocked}
+                {handleText(locale, blocked)}
               </p>
             )}
           </div>
@@ -293,6 +293,7 @@ function HandleEditor({
           <div className="tw-flex tw-flex-col tw-gap-3 @lg/own:tw-flex-row @lg/own:tw-items-center">
             <input
               id="chain-identity-handle-input"
+              dir="ltr"
               ref={inputRef}
               className={`${INPUT} @lg/own:tw-max-w-sm`}
               value={input}
@@ -329,7 +330,7 @@ function HandleEditor({
             aria-live="polite"
             className={`${HELP} tw-mt-2`}
           >
-            {hint}
+            {handleText(locale, hint)}
           </p>
           {failed && (
             <Button

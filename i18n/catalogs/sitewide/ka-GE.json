@@ -3315,7 +3315,7 @@
   "chainIdentity.onboarding.early": "T- handles Rule 21-თან ერთად გაიხსნება. მანამდე შეგიძლია შენი identity-ის გამოყენება განაგრძო.",
   "chainIdentity.onboarding.futureHint": "სცადე T-riverboat ან, Level 6-იდან, ჩვეულებრივი handle.",
   "chainIdentity.onboarding.invalidNext": "გამოიყენე 3-დან 15-მდე ასო, ციფრი ან ქვედა ხაზი, ან T- და შემდეგ 8-დან 13-მდე ასეთი სიმბოლო.",
-  "chainIdentity.onboarding.known": "შენს wallets-ს აქვს {have} {min}-დან TDH, რომელიც handle-ში ითვლება.",
+  "chainIdentity.onboarding.known": "მომხმარებლის სახელისთვის საჭიროა {min} TDH. თქვენს საფულეებში აქედან {have} ითვლება.",
   "chainIdentity.onboarding.lowLevel": "ჩვეულებრივ handles-ს სჭირდება Level 6. T- handle-ის მოთხოვნა ნებისმიერ level-ზე შეგიძლია.",
   "chainIdentity.onboarding.next": "ყველას შეეძლება T- handle-ის მოთხოვნა, Level 0-ზეც კი. ჩვეულებრივ handles-ს დასჭირდება Level 6 (Network-ზე 1 000 საერთო REP და TDH). 30-დღიანი wallet-ის ლოდინი დასრულდება და სახელის შეცვლა ყოველ 7 დღეში შეგეძლება. მოთხოვნა მაინც $fake6529 ეღირება.",
   "chainIdentity.onboarding.noFee": "შენი identity-ის შექმნამდე ამ wallet-ისთვის უფასო $fake6529 მიიღე.",

@@ -3315,7 +3315,7 @@
   "chainIdentity.onboarding.early": "T- handles 會在 Rule 21 開放。到時候你可以繼續使用你的身份。",
   "chainIdentity.onboarding.futureHint": "可以試試 T-riverboat，或在 Level 6 時使用一般 handle。",
   "chainIdentity.onboarding.invalidNext": "請使用 3 到 15 個字母、數字或底線，或者使用 T- 後接 8 到 13 個這些字元。",
-  "chainIdentity.onboarding.known": "你的錢包有 {have} 的 {min} TDH，這些會計入 handle。",
+  "chainIdentity.onboarding.known": "註冊使用者名稱需要 {min} TDH，你的錢包中有 {have} TDH 符合條件。",
   "chainIdentity.onboarding.lowLevel": "一般 handle 需要 Level 6。你可以在任何等級認領 T- handle。",
   "chainIdentity.onboarding.next": "每個人都能認領 T- handle，甚至在 Level 0 也可以。一般 handle 需要 Level 6（Network 上合計 1,000 REP 和 TDH）。30 天的錢包等待期將取消，你也可以每 7 天更改一次名稱。領取仍需支付 $fake6529。",
   "chainIdentity.onboarding.noFee": "在建立你的身份前，先為這個錢包領取免費的 $fake6529。",

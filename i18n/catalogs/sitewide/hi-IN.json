@@ -3315,7 +3315,7 @@
   "chainIdentity.onboarding.early": "Rule 21 के साथ T- हैंडल खुलेंगे। तब तक आप अपनी पहचान का उपयोग करते रह सकते हैं।",
   "chainIdentity.onboarding.futureHint": "T-riverboat आज़माएँ या, Level 6 से, एक सामान्य हैंडल लें।",
   "chainIdentity.onboarding.invalidNext": "3 से 15 अक्षर, अंक या अंडरस्कोर इस्तेमाल करें, या T- के बाद ऐसे 8 से 13 वर्ण।",
-  "chainIdentity.onboarding.known": "आपके वॉलेट्स में {have} का {min} TDH है, जो हैंडल के लिए गिना जाता है।",
+  "chainIdentity.onboarding.known": "आपके वॉलेट में हैंडल के लिए ज़रूरी {min} TDH में से {have} हैं।",
   "chainIdentity.onboarding.lowLevel": "सामान्य हैंडलों के लिए Level 6 चाहिए। आप किसी भी Level पर T- हैंडल क्लेम कर सकते हैं।",
   "chainIdentity.onboarding.next": "अब हर कोई T- हैंडल क्लेम कर सकेगा, Level 0 पर भी। सामान्य हैंडलों के लिए Level 6 चाहिए होगा (Network पर 1,000 संयुक्त REP और TDH)। 30-दिन का वॉलेट इंतज़ार खत्म हो जाएगा और आप हर 7 दिनों में नाम बदल सकेंगे। क्लेम फिर भी $fake6529 का होगा।",
   "chainIdentity.onboarding.noFee": "अपनी पहचान बनाने से पहले इस वॉलेट के लिए मुफ्त $fake6529 लें।",
