@@ -81,6 +81,8 @@ async function readField(req: ArtworkRequest, call: ReadCall, nested: boolean) {
     params.getAll("key").length > 1
   )
     throw Error("Invalid field");
+  if (req.field === "image" && !mime.startsWith("image/") && !isJson(mime))
+    throw Error("Invalid poster");
   const data =
     req.token === undefined
       ? calldata("metadata", ["string"], [key])
@@ -138,10 +140,16 @@ async function tokenUri(req: ArtworkRequest, call: ReadCall) {
   const to = getAddress(req.contract);
   if (req.token === undefined)
     return decode(unpack(await call(to, calldata("contractURI", [], []))));
-  const args = [tokenId(req.token)];
+  const number = tokenId(req.token);
+  const args = [number];
   const read = async (method: string) =>
     decode(unpack(await call(to, calldata(method, ["uint256"], args))));
-  return read("tokenURI").catch(() => read("uri"));
+  return read("tokenURI").catch(async () =>
+    (await read("uri")).replaceAll(
+      "{id}",
+      number.toString(16).padStart(64, "0")
+    )
+  );
 }
 
 function verify(req: ArtworkRequest, bytes: Uint8Array, mime: string) {

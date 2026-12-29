@@ -96,7 +96,8 @@ it("keeps the canonical URI visible and downloads the indexed original", () => {
       nftMeta={nftMeta as ApiMemesExtendedData}
     />
   );
-  expect(screen.getByText(archived.uri)).toBeInTheDocument();
+  expect(screen.getByText(archived.uri)).toHaveAttribute("dir", "ltr");
+  expect(screen.getByText(archived.uri)).toHaveAttribute("translate", "no");
   expect(screen.getByTestId("download")).toHaveAttribute(
     "data-href",
     archived.image
@@ -104,6 +105,8 @@ it("keeps the canonical URI visible and downloads the indexed original", () => {
   expect(screen.queryByText("Arweave links")).not.toBeInTheDocument();
   fireEvent.click(screen.getByText("JSON Metadata"));
   expect(screen.getByText(/onchain:image/)).toBeVisible();
+  expect(screen.getByText(/onchain:image/)).toHaveAttribute("dir", "ltr");
+  expect(screen.getByText(/onchain:image/)).toHaveAttribute("translate", "no");
 });
 
 beforeEach(() => {

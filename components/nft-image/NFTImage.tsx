@@ -1,3 +1,4 @@
+import NFTImageBalance from "./NFTImageBalance";
 import EthereumArtwork from "./EthereumArtwork";
 import { artworkRequest } from "./utils/ethereum-source";
 import type { BaseNFT, NFTLite } from "@/entities/INFT";
@@ -47,22 +48,41 @@ export default function NFTImage(props: Readonly<Props>) {
     bgStyle: safeBgStyle,
   };
 
-  const request = artworkRequest(props.nft, props.animation);
+  const request = artworkRequest(
+    props.nft,
+    props.animation,
+    props.showOriginal
+  );
   if (request) {
     const fallback =
       props.nft.scaled || props.nft.thumbnail ? (
-        <NFTImageRenderer {...rendererProps} />
+        <NFTImageRenderer
+          {...rendererProps}
+          showBalance={false}
+          showOriginal={false}
+        />
       ) : null;
     const poster = props.animation ? (
-      <NFTImage {...props} animation={false} />
+      <NFTImage {...props} showBalance={false} animation={false} />
     ) : (
       fallback
     );
     return (
-      <div className="tw-relative tw-h-full tw-min-h-48 tw-w-full">
+      <div
+        data-artwork-image-frame={props.artworkLayout}
+        className={`tw-relative tw-h-full tw-min-h-48 tw-w-full ${safeHeightStyle} ${safeImageStyle} ${safeBgStyle}`}
+      >
+        {props.showBalance && (
+          <NFTImageBalance
+            contract={props.nft.contract}
+            tokenId={props.nft.id}
+            height={props.height}
+          />
+        )}
         <EthereumArtwork
+          lazy={props.height === 300 || props.showThumbnail}
           request={request}
-          label={props.nft.name ?? "#" + props.nft.id}
+          label={props.nft.name?.trim() ? props.nft.name : "#" + props.nft.id}
           id={props.id}
           fallback={poster}
         />

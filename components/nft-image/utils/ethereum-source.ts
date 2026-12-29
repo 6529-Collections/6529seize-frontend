@@ -4,6 +4,9 @@ import { browserMedia } from "./browser-media";
 type Candidate = {
   readonly contract: string;
   readonly id: number | string;
+  readonly s3_image_thumbnail?: string | null | undefined;
+  readonly s3_image_scaled?: string | null | undefined;
+  readonly s3_image_original?: string | null | undefined;
   readonly scaled?: string | null | undefined;
   readonly thumbnail?: string | null | undefined;
   readonly uri?: string | undefined;
@@ -33,8 +36,21 @@ export function contractReference(value: unknown) {
 
 export function artworkRequest(
   nft: Candidate,
-  animation: boolean
+  animation: boolean,
+  original = false
 ): ArtworkRequest | undefined {
+  if (
+    !animation &&
+    !original &&
+    [
+      nft.scaled,
+      nft.thumbnail,
+      nft.s3_image_scaled,
+      nft.s3_image_thumbnail,
+      nft.s3_image_original,
+    ].some(browserMedia)
+  )
+    return;
   const meta = record(nft.metadata);
   const animationField = text(meta["animation"])
     ? "animation"

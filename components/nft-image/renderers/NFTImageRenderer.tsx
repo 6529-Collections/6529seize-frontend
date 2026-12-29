@@ -18,7 +18,15 @@ function getSrc(
 ): string {
   const thumbnail = showThumbnail ? browserMedia(nft.thumbnail) : undefined;
   const scaled = showOriginal ? undefined : browserMedia(nft.scaled);
-  return thumbnail ?? scaled ?? browserMedia(nft.image) ?? "";
+  return (
+    thumbnail ??
+    scaled ??
+    browserMedia(nft.image) ??
+    browserMedia(nft.scaled) ??
+    browserMedia(nft.thumbnail) ??
+    getMetadataImage(nft) ??
+    ""
+  );
 }
 
 function getMetadataImage(nft: BaseRendererProps["nft"]): string | undefined {

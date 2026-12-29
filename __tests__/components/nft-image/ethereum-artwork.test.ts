@@ -255,3 +255,57 @@ it("retries a standard token read with the alternate provider limit and stays re
     mock.mockRestore();
   }
 });
+
+it("does not call the renderer in place of indexed grid files", () => {
+  const item = { id: 1, contract, image: "onchain:image/png" };
+  expect(
+    artworkRequest({ ...item, thumbnail: "https://example.org/art.png" }, false)
+  ).toBeUndefined();
+  expect(
+    artworkRequest(
+      { ...item, s3_image_scaled: "https://example.org/art.png" },
+      false
+    )
+  ).toBeUndefined();
+  expect(
+    artworkRequest(
+      { ...item, scaled: "https://example.org/art.png" },
+      false,
+      true
+    )?.uri
+  ).toBe(item.image);
+});
+it("does not retry optional resolver probes on another provider", async () => {
+  const mock = jest
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({ error: { code: 3 } }));
+  try {
+    await expect(
+      mainnetCalls(new AbortController().signal)(
+        contract,
+        calldata("resolveMode", [], [])
+      )
+    ).rejects.toThrow();
+    expect(mock).toHaveBeenCalledTimes(1);
+  } finally {
+    mock.mockRestore();
+  }
+});
+it("expands an ERC-1155 template before requesting the document", async () => {
+  const call = jest
+    .fn()
+    .mockRejectedValueOnce(Error("721"))
+    .mockResolvedValueOnce(pack("onchain:application/json?key={id}"))
+    .mockResolvedValueOnce(
+      pack(JSON.stringify({ image: "data:image/png;base64,YWJj" }))
+    );
+  await resolveArtwork(base, call);
+  expect(call).toHaveBeenLastCalledWith(
+    contract,
+    calldata(
+      "metadata",
+      ["uint256", "string"],
+      [token, BigInt(token).toString(16).padStart(64, "0")]
+    )
+  );
+});

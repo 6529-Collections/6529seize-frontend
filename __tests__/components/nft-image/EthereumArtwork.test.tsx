@@ -31,6 +31,7 @@ it("requires a new deliberate action for each token and never links the source",
     expect(container.querySelector("iframe")).toBeInTheDocument()
   );
   const frame = container.querySelector("iframe");
+  expect(screen.getByRole("group")).toHaveFocus();
   expect(frame).toHaveAttribute("sandbox", "allow-scripts");
   expect(frame).toHaveAttribute("referrerpolicy", "no-referrer");
   expect(frame).not.toHaveAttribute("src");
@@ -57,5 +58,8 @@ it("releases object URLs on replacement and keeps marketplace previews passive",
   rerender(<EthereumArtwork {...props} passive />);
   expect(revoke).toHaveBeenCalledWith("blob:https://example.org/123");
   expect(screen.getByText("Poster")).toBeInTheDocument();
+  expect(container.querySelector("iframe, audio")).toBeNull();
+  fireEvent.click(screen.getByRole("button"));
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
   expect(container.querySelector("iframe, button, audio")).toBeNull();
 });

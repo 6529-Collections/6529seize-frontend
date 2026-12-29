@@ -1,5 +1,6 @@
 "use client";
 
+import { useInView } from "@/hooks/useInView";
 import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import SandboxedExternalIframe from "@/components/common/SandboxedExternalIframe";
@@ -17,6 +18,7 @@ interface Props {
   readonly label: string;
   readonly fallback: ReactNode;
   readonly id?: string | undefined;
+  readonly lazy?: boolean | undefined;
   readonly passive?: boolean | undefined;
 }
 type Display = { mime: string; url: string; html?: string | undefined };
@@ -58,9 +60,13 @@ function Interactive({
   readonly media: Display;
   readonly fallback: ReactNode;
 }) {
+  const wrapper = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
   const locale = useBrowserLocale();
   const load = t(locale, "latestDrop.loadInteractiveArtwork");
+  useEffect(() => {
+    if (active) wrapper.current?.focus({ preventScroll: true });
+  }, [active]);
   if (!active)
     return (
       <InteractiveMediaLoadGate
@@ -72,24 +78,36 @@ function Interactive({
       </InteractiveMediaLoadGate>
     );
   return (
-    <SandboxedExternalIframe
-      src={media.url}
-      inlineArtwork={media.html}
-      title={t(locale, "media.interactive.frameTitle")}
-      showFullscreenControl
-      fallback={fallback}
-    />
+    <div
+      ref={wrapper}
+      role="group"
+      aria-label={t(locale, "media.interactive.frameTitle")}
+      tabIndex={-1}
+      className="tw-h-full tw-w-full"
+    >
+      <SandboxedExternalIframe
+        src={media.url}
+        inlineArtwork={media.html}
+        title={t(locale, "media.interactive.frameTitle")}
+        showFullscreenControl
+        fallback={fallback}
+      />
+    </div>
   );
 }
 
 function Reader({ request, label, id, fallback, passive }: Props) {
+  const locale = useBrowserLocale();
   const [media, setMedia] = useState<Display>();
   const [failed, setFailed] = useState(false);
   // The keyed parent remounts this reader for every new token or reference.
   const source = useRef(request);
   useEffect(() => {
     const controller = new AbortController();
-    const timeout = globalThis.setTimeout(() => controller.abort(), 30000);
+    const timeout = globalThis.setTimeout(() => {
+      controller.abort();
+      setFailed(true);
+    }, 30000);
     let temporary: string | undefined;
     async function read() {
       const [{ resolveArtwork }, { mainnetCalls }] = await Promise.all([
@@ -116,7 +134,24 @@ function Reader({ request, label, id, fallback, passive }: Props) {
       if (temporary) URL.revokeObjectURL(temporary);
     };
   }, [source]);
-  if (!media || failed) return fallback;
+  if (failed)
+    return (
+      fallback ?? (
+        <span role="status">{t(locale, "drop.media.previewUnavailable")}</span>
+      )
+    );
+  if (!media)
+    return (
+      <>
+        {passive ? null : fallback}
+        <span
+          role="status"
+          className={passive || fallback == null ? undefined : "tw-sr-only"}
+        >
+          {t(locale, "common.loading")}
+        </span>
+      </>
+    );
   const { url, mime } = media;
   const props = {
     id,
@@ -175,5 +210,39 @@ function Reader({ request, label, id, fallback, passive }: Props) {
 }
 
 export default function EthereumArtwork(props: Props) {
-  return <Reader key={JSON.stringify(props.request)} {...props} />;
+  const key = JSON.stringify(props.request);
+  if (props.passive) return <PassivePreview key={key} {...props} />;
+  if (props.lazy) return <LazyPreview key={key} {...props} />;
+  return <Reader key={key} {...props} />;
+}
+
+function LazyPreview(props: Props) {
+  const [ref, visible] = useInView<HTMLDivElement>({ rootMargin: "150px" });
+  return (
+    <div ref={ref} className="tw-h-full tw-w-full">
+      {visible ? <Reader {...props} /> : props.fallback}
+    </div>
+  );
+}
+
+function PassivePreview(props: Props) {
+  const [started, setStarted] = useState(false);
+  const locale = useBrowserLocale();
+  if (started) return <Reader {...props} />;
+  return (
+    <>
+      {props.fallback}
+      <button
+        type="button"
+        className="tw-min-h-11 tw-rounded-lg tw-border tw-border-iron-600 tw-bg-iron-900 tw-px-3 tw-text-sm tw-text-iron-100 hover:tw-bg-iron-800 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          setStarted(true);
+        }}
+      >
+        {t(locale, "drop.additionalInfo.openPreviewImage")}
+      </button>
+    </>
+  );
 }

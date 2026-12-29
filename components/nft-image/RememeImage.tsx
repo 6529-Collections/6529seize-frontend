@@ -65,6 +65,7 @@ export default function RememeImage(props: Readonly<Props>) {
     return (
       <div className="tw-relative tw-h-full tw-min-h-48 tw-w-full">
         <EthereumArtwork
+          lazy={props.height === 300}
           request={request}
           label={getImageAlt(props.nft)}
           fallback={poster}

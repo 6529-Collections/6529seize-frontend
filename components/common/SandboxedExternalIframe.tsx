@@ -100,8 +100,8 @@ const SandboxedExternalIframe: React.FC<SandboxedExternalIframeProps> = ({
     () =>
       inlineArtwork === undefined
         ? canonicalizeInteractiveMediaUrl(src)
-        : "Ethereum",
-    [src, inlineArtwork]
+        : t(locale, "drop.media.linkFallback.chain.ethereum"),
+    [src, inlineArtwork, locale]
   );
 
   const frameClassName = useMemo(() => {

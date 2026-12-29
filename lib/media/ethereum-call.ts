@@ -11,6 +11,10 @@ export type ReadCall = (address: string, data: string) => Promise<string>;
 const abi = AbiCoder.defaultAbiCoder();
 const maxResponse = 17 * 1024 * 1024;
 
+function standardTokenCall(data: string) {
+  return data.startsWith("0xc87b56dd") && data.length === 74;
+}
+
 // Fixed public endpoints. The artwork cannot choose a transport, prompt a
 // wallet, request CCIP callbacks or redirect the browser to another host.
 export function mainnetCalls(signal: AbortSignal): ReadCall {
@@ -23,8 +27,7 @@ export function mainnetCalls(signal: AbortSignal): ReadCall {
     // the standard single-argument read, never an arbitrary web3 call.
     const providerLimit =
       endpoint === "https://eth-mainnet.public.blastapi.io" &&
-      data.startsWith("0xc87b56dd") &&
-      data.length === 74;
+      standardTokenCall(data);
     const response = await fetch(endpoint, {
       method: "POST",
       signal,
@@ -78,6 +81,7 @@ export function mainnetCalls(signal: AbortSignal): ReadCall {
       return await read("https://ethereum-rpc.publicnode.com", address, data);
     } catch (error) {
       if (
+        !standardTokenCall(data) ||
         signal.aborted ||
         remaining <= 0 ||
         budget <= 0 ||
