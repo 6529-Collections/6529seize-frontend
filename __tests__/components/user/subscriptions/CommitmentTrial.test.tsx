@@ -136,6 +136,9 @@ it("keeps localized totals, dates and wallet direction for every browser locale"
       "lang",
       "en-US"
     );
+    const dates = ui.container.querySelectorAll("time");
+    expect(dates).toHaveLength(4);
+    for (const date of dates) expect(date).toHaveAttribute("lang", locale);
     expect(ui.container.textContent).not.toMatch(/\{\w+\}/u);
   }
 });
