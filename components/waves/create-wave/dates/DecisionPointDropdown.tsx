@@ -1,3 +1,7 @@
+import {
+  getTimeModeLabel,
+  TimeMode,
+} from "@/components/utils/time/common-time-select.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-creation-settings";
@@ -15,9 +19,9 @@ export default function DecisionPointDropdown({
 }: DecisionPointDropdownProps) {
   const locale = useBrowserLocale();
   const options = [
-    { value: Period.WEEKS, label: "Weeks" },
-    { value: Period.DAYS, label: "Days" },
-    { value: Period.HOURS, label: "Hours" },
+    { value: Period.WEEKS, label: getTimeModeLabel(locale, TimeMode.WEEKS) },
+    { value: Period.DAYS, label: getTimeModeLabel(locale, TimeMode.DAYS) },
+    { value: Period.HOURS, label: getTimeModeLabel(locale, TimeMode.HOURS) },
   ] as const;
 
   return (

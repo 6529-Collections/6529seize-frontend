@@ -1,7 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import type { Hex } from "viem";
 
-import { WalletCheckCard } from "@/components/transactions/SendParts";
+import {
+  FeeChangeNotice,
+  WalletCheckCard,
+} from "@/components/transactions/SendParts";
 import type { Cover } from "@/lib/chain-transactions/reads";
 import { signedCheck, walletCheck } from "@/lib/chain-transactions/send";
 
@@ -112,5 +115,19 @@ describe("signedCheck", () => {
     expect(
       signedCheck(sponsored, { ...cover, allowanceId: `0x${"11".repeat(32)}` })
     ).toBeNull();
+  });
+});
+
+describe("a fee increase before signing", () => {
+  it("labels the refreshed limit as a fee and drops it when the quote fails", () => {
+    const { container, rerender } = render(
+      <FeeChangeNotice locale="en-US" most={2n * 10n ** 18n} />
+    );
+    expect(screen.getByText("Fee limit")).toBeInTheDocument();
+    expect(screen.getByText("At most 2 $fake6529")).toBeInTheDocument();
+
+    rerender(<FeeChangeNotice locale="en-US" most={undefined} />);
+    expect(container).toHaveTextContent("didn't say what the fee is");
+    expect(container).not.toHaveTextContent("$fake6529");
   });
 });

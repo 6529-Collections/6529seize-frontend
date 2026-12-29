@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import DropListItemRateGiveClap from "@/components/drops/view/item/rate/give/clap/DropListItemRateGiveClap";
 import { DropVoteState } from "@/hooks/drops/types";
 
@@ -79,6 +80,37 @@ describe("DropListItemRateGiveClap", () => {
     expect(mockReplay).toHaveBeenCalled();
     expect(onSubmit).toHaveBeenCalled();
     expect(button.className).toContain("clapPositive");
+  });
+
+  it("keeps focus and ignores repeated activation while saving", async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    const clap = (saving: boolean) => (
+      <DropListItemRateGiveClap
+        rate={5}
+        voteState={DropVoteState.CAN_VOTE}
+        canVote
+        saving={saving}
+        onSubmit={onSubmit}
+      />
+    );
+    const { rerender } = render(clap(false));
+    const button = screen.getByRole("button", { name: /clap for drop/i });
+    button.focus();
+    await user.keyboard("{Enter}");
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    rerender(clap(true));
+    expect(button).toHaveFocus();
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    await user.keyboard("{Enter} ");
+    await user.click(button);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    rerender(clap(false));
+    expect(button).toHaveFocus();
+    expect(button).not.toHaveAttribute("aria-disabled");
+    await user.keyboard(" ");
+    expect(onSubmit).toHaveBeenCalledTimes(2);
   });
 
   it("does not submit when user cannot vote", async () => {

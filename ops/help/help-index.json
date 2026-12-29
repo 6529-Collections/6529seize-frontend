@@ -1069,6 +1069,8 @@
         "registry explorer",
         "independent registries",
         "AB5D",
+        "BD5D",
+        "BrainDrops",
         "deploy a registry",
         "deploy wizard",
         "run your own registry",
@@ -1104,7 +1106,9 @@
         "The registry stores each record's hash, date and publisher; the files live on IPFS. A correction adds a version; a deletion clears a version's file locations and label but keeps its hash, date and the deletion.",
         "Status: the 6529 Network Museum's registry runs on Ethereum mainnet, 0x03412407fB9B9c38fFBA1046712a6d8cd9D52707, and 6529's test registries run on the Sepolia test network. The contract has not been audited and no audit is planned; it moves no money and cannot be upgraded.",
         "/provenance/explore reads any registry on any EVM chain from the browser, given a chain and an address; without a chain and address it opens the 6529 Network Museum's registry on Ethereum mainnet, 0x03412407fB9B9c38fFBA1046712a6d8cd9D52707. It shows the build, owner, releases, registrations and records with version history, and checks each version's file from IPFS against its hash.",
-        "On /provenance/explore, choose AB5D beside 6529 Network Museum to read the collector-led archive of the first 500 Art Blocks projects. Who runs AB5D? opens the operator's site. Use Sepolia test registries for historical deployments or Custom registry or RPC endpoint for another address or node. Registry details shows the owner and contract. Releases and registrations shows both tables. The operator maintains the records. Listing a registry does not imply endorsement by the 6529 Network Museum.",
+        "On /provenance/explore, choose AB5D for the first 500 Art Blocks projects or BD5D for the BrainDrops archive. The link under each archive opens its operator's site. Use Sepolia test registries for historical deployments or Custom registry or RPC endpoint for another address or node. Registry details shows the owner and contract. Releases and registrations shows both tables. The operator maintains the records. Listing a registry does not imply endorsement by the 6529 Network Museum.",
+        "In the explorer, enter part of a label or choose a record type to filter the current page. Next page and Previous page each search up to eight pages, stopping at the first match. If you see no results, check the page number and continue. Clear removes both filters.",
+        "To share one record at /provenance/explore, choose Show the versions or enter its subject ID and choose Find. Copy the address from your browser. The subject parameter opens that record and its version history. Choose Back to all records to clear the lookup.",
         "Independent explorers can fetch /provenance/registries.v1.json without a wallet. The JSON directory separates Ethereum registries from Sepolia tests and includes operator links and verification steps. Use chainId and registry together to identify each contract.",
         "/provenance/deploy lists what a deployer needs (an owner, normally a Safe; a network; a wallet for the fee; optionally a publisher key; IPFS pinning), the steps from deployment to a first release, measured gas, and the second-person recompute before a network with real money.",
         "/provenance/deploy/wizard deploys a registry from the visitor's wallet through the standard CREATE2 deployer: choose a network, connect the wallet that pays, choose the owner, name the registry (which sets its address), check the contract code against release v1.0.0, deploy, and check the new registry's code and owner. It accepts a plain wallet as owner only on a test network, and asks for the second-person recompute on other networks. The page never holds a key; the wallet signs.",
@@ -1320,6 +1324,7 @@
         "Each work has a page at /stream/works/{token}/{tokenId}, where {token} is the work's contract address. It shows the work's 1/1 auction, its edition sale if it has one, and its on-chain facts.",
         "Stream opens on Sepolia r13 unless you chose another instance in this browser. If a work link offers See it on r12, use that button to switch to r12 and open the work in the developer tools. Choose Back to r13 to return.",
         "Why this many explains how an edition sale picks the count. With a zero margin, the count that raises the most ETH wins. The largest count wins a tie. With a positive margin, a larger count can win within the stated percentage of the best revenue.",
+        "Enter a whole number of editions from 1 to the limit beside the quantity field. Each bid can cover up to 10,000 editions or the sale limit, whichever is lower. If you exceed the limit, reduce the quantity to see a quote and enable Bid.",
         "In an edition sale, every winner pays the same price, the lowest winning price. Winners claim their editions and take back anything they sent above that price. Bidders who win nothing claim back their full bid. If an edition sale is called off, every bidder takes back their full bid.",
         "If someone outbids you on a 1/1, or someone claims your edition bid for you, withdraw the credit at /stream/developers/tools/me. Claiming an edition bid yourself pays the refund directly. Your edition bids shows the refund from each claim receipt. Only the balance at the top is available to withdraw. Check the withdrawal receipt to confirm payment.",
         "The date shown for each auction is when anyone can send the oldest part of the credit to the network. The network can change the date for existing credits. On r13 the wait started at 180 days and cannot fall below 30 days. You can still withdraw until someone sends the credit to the network.",
@@ -1410,6 +1415,7 @@
         "In the iOS app, the Collect step, subscription promotions/actions, and purchasing FAQs are absent; progress counts four visible steps and there is no unavailable banner.",
         "/join redirects to /join-6529 for compatibility.",
         "It is a state-aware onboarding hub that adapts to wallet connection, wallet auth, and profile setup.",
+        "To claim a handle, you need 1,000 TDH from wallets that have been part of your identity for at least 30 days. Wallets imported from 6529.io already meet the 30-day requirement.",
         "The journey covers connecting a wallet, setting up a profile, joining a Wave, participating, and collecting.",
         "For logged-in profiles, Participate completes after at least one public Wave drop in the 365-day activity window, and Collect completes when Memes, NextGen, or Gradients holdings are positive.",
         "The focus area links to The Memes Main Stage Wave, Waves, the current user's subscriptions route when available, delegation, and @help6529."
@@ -2563,7 +2569,7 @@
         "Minting settings remains inline from 1024px and opens from its compact phone row below that width. The phone sheet fits its content and uses the shared dimmed backdrop. Mode, Edition Preference and Airdrop Address retain their saved values, date, eligibility, address tooltip and owner controls. Only owners can change settings. Switches retain their original emerald styling. Subscription History remains a separate inline desktop section and compact phone sheet row. Learn more stays beside Subscription minting.",
         "Owners can update settings, including airdrop address and mode, and top up; read-only viewers can inspect visible subscription information.",
         "On your own profile, Covered opens the subscription overview. Below 1024px, select Minting settings on the Subscriptions page to open the settings sheet. The profile button opens Top up for Plan a top up, Running low or Action required. Choose drops opens Upcoming Drops. Set up, No current eligibility and an unknown coverage status open Minting settings. If coverage does not load, Coverage unavailable opens the Subscriptions page. The Home subscription row also shows your coverage status and the relevant action.",
-        "Subscription changes and top-ups must be received by 00:00 UTC on the day before a Meme Card mint. Once a card is closed, enabling Automatic mode or making a first top-up does not subscribe you to that card. Its saved subscription choice is retained; Automatic mode applies to later cards.",
+        "Subscription choices close at 00:00 UTC on mint day. Make sure your top-up arrives by 00:00 UTC the day before the mint. Later top-ups count toward the next mint. A closed card keeps its saved choice. Enabling Automatic mode or making a first top-up only affects later cards.",
         "From 768px, Upcoming Drops leads each row with its existing abbreviated UTC date including the year, or Minting Today with its tooltip. Every drop row shows its own season beside the date or Minting Today, including rows revealed by Show More. The Upcoming Drops heading has no season label. From 768px, the Meme number is smaller below the date. Upcoming Drops offers quantities from 1 through the editing limit. At a limit of zero, opt-in and quantity edits are disabled without changing the saved request. Open automatic subscriptions in Automatic / All eligible mode follow eligibility when balances refresh. After a card closes, changes to the next card’s eligibility leave the closed card’s quantity alone. Choosing a quantity saves a manual request for that card, including future cards, which automatic updates never overwrite.",
         "On the last mint day of a season, Upcoming Drops also shows the next season. Until the closing card is indexed, cards 1–3 show an estimate based on your sets so far and card 4 onward shows a dash. At the start of a season, cards 1–3 use complete sets from the previous season. Card 4 onward uses complete sets from the current season. Minting settings show both groups while one of the first three cards is next. When card 4 is next, settings show a single count. It stays an estimate while holdings for card 3 are updating. If no opening holdings are available yet, try All eligible again later. Upcoming Drops labels the projection Estimated airdrop and shows the requested quantity separately. If a saved request exceeds the estimate, the row shows how many of the requested editions the estimate covers. The estimate updates as released cards and holdings are indexed and balances refresh. A dash means the estimate is pending.",
         "If you request 7 editions and eligibility falls to 5, you and visitors see Requested 7 / 5 while the card is open. Rows with a separate eligibility badge show Requested 7. Choose 5 to save the lower request. You can also choose 1 when it is the only eligible quantity. Otherwise your request stays at 7. A higher estimate during rollover raises the edit limit and lets you subscribe for that card. Final allocation depends on eligibility and balance. Once you have a phase and position, the mint-day row shows your assigned quantity.",
@@ -2888,13 +2894,14 @@
       "facts": [
         "Open Transactions and find Wallet safety and shared wallets. The network determines which actions appear. A wallet needs its own signing rules before you can lock it.",
         "Choose Signing rules and daily limit to set who signs. Check the member addresses and when the change takes effect. The rules determine who can stop a waiting change or start a recovery.",
-        "You can create a shared wallet or carry out an approved proposal. Propose payments and approve proposals in the 6529 validator app.",
+        "A shared wallet created here requires every member to approve each payment and each rule change. Propose payments and approve proposals in the 6529 validator app. Once the rules are met, any identity's wallet can carry out the proposal.",
         "Check which wallet can act for your identity and what it can sign before granting permission. Open a permission link to accept it."
       ],
       "canonical_path": "/transactions",
       "source_refs": [
         "ops/docs/network/feature-transactions.md",
         "lib/chain-transactions/do/entries/wallet.ts",
+        "lib/chain-transactions/do/entries/wallet-shared.ts",
         "lib/chain-transactions/do/entries/wallet-permissions.ts"
       ]
     },
@@ -3104,6 +3111,7 @@
       "facts": [
         "Where Transactions is available, select a row with a form and fill in the required fields. If an item lookup fails, select Try again.",
         "Check the wallet and fee. Continue opens the review without signing. Check the values, enter any confirmation text the form requests and select Sign and send to ask your wallet to sign.",
+        "If fees rise while you send $fake6529, the new fee limit covers only the fee. Check You pay for the total. Wait for the page to read the fee before signing again.",
         "If a Ledger signature does not match the requested address when signing a 6529 Network change, stop and check that your wallet app and Ledger show the same address. This is different from declining a request.",
         "If a network update changes what you would sign, the page returns to the form for another review.",
         "A shared transaction link checks again for a minute if the node cannot find the ID. If the node saw it earlier, the page keeps checking every 15 seconds. Otherwise, check the ID or refresh later. A pending transaction is waiting for a block. If the node cannot answer, the page hides unconfirmed block details while it retries."
@@ -4081,7 +4089,7 @@
         "The Chat guidelines textbox is visible inside Optional settings for standalone Chat, or on the Guidelines step in guided creation. For decisions, Rules that require acceptance is in Drops under Submission requirements, below the simultaneous-submission limit. The section is always visible. Entering signing rules requires a wallet signature before submitting; leaving the textbox empty or clearing it removes that requirement. There is no acceptance toggle. The generated configuration summary appears in the final read-only Overview.",
         "In Description, individual @ mention suggestions follow the draft wave's Visibility group; private drafts suggest only eligible profiles.",
         "The docs for wave creation live under ops/docs/waves/create; on web, use /waves?create=wave to open create-wave mode.",
-        "Decision outcomes are optional manual reward or action descriptions. Add outcome opens the description form; Rank also asks for winning positions. New decisions have no separate Rep or NIC outcome choices and no outcome visibility control. A scheduled Rank decision without outcomes selects one winner per result; Approve uses its threshold and winner limit."
+        "Decision outcomes are optional manual reward or action descriptions. Add outcome opens the description form. For Rank, enter winning positions from 1 to 10,000, such as 1-3,5. Start each range with the lower number. Correct every invalid entry before saving. New decisions have no separate Rep or NIC outcome choices and no outcome visibility control. A scheduled Rank decision without outcomes selects one winner per result; Approve uses its threshold and winner limit."
       ],
       "canonical_path": "/waves?create=wave",
       "related_paths": ["/waves", "/waves/create"],
@@ -4186,7 +4194,7 @@
         "Create a chat wave first, then open Decisions and + Decision and choose Approve. Approve decisions select winners when configured approval and hold thresholds are met.",
         "Decision setup includes access, schedule, entry requirements, voting, outcomes, guidelines and review. Valid drafts save automatically; Publish makes the decision available.",
         "The selected decision’s Settings shows its rules. Administrators can use Edit approval thresholds after entries or votes exist. Existing original Approve decisions use the same decision views.",
-        "Decision outcomes are optional manual reward or action descriptions. Add outcome opens the description form; Rank also asks for winning positions. New decisions have no separate Rep or NIC outcome choices and no outcome visibility control. A scheduled Rank decision without outcomes selects one winner per result; Approve uses its threshold and winner limit."
+        "Decision outcomes are optional manual reward or action descriptions. Add outcome opens the description form. For Rank, enter winning positions from 1 to 10,000, such as 1-3,5. Start each range with the lower number. Correct every invalid entry before saving. New decisions have no separate Rep or NIC outcome choices and no outcome visibility control. A scheduled Rank decision without outcomes selects one winner per result; Approve uses its threshold and winner limit."
       ],
       "canonical_path": "/waves",
       "related_paths": ["/waves", "/waves/create"],
@@ -4786,7 +4794,7 @@
         "Delete is hidden on desktop and touch while signed out, using a proxy role, or loading a profile. It requires an authenticated session for your own profile and the existing author, wave-admin, or open-reply moderation permission. If the session becomes unavailable during confirmation, deletion does not start.",
         "On desktop, open the three-dot menu on a post. Select the down arrow in the lower-right corner for more actions or the up arrow in the upper-right corner for earlier actions. Each arrow appears when there are actions in that direction.",
         "Submission and winner cards both support reactions and replies: hover the card on desktop or long-press its content on touch. On desktop, hover or keyboard-focus a drop action to read its label beside the control. Moving the pointer away, scrolling, resizing, pressing Escape, clicking elsewhere, or activating the control with a pointer or keyboard dismisses action tooltips. Touch uses the drop action menu.",
-        "Posted full drops can support emoji reactions and clap rating with optimistic UI and rollback on failure.",
+        "On full drops, emoji reactions and clap ratings saved on 6529.io update immediately and revert if the request fails. For clap ratings on the 6529 Network, the clap button shows a spinner until the vote succeeds or fails. The score changes when a block includes your vote.",
         "On mobile web and in the app, tap Close in the reaction or composer emoji picker to dismiss it while the search keyboard is open. The emoji list scrolls beneath Close.",
         "Desktop and touch quick reactions show up to three available emojis ranked by local usage. Each button names its emoji in its accessible label and desktop tooltip, such as React with Thumbs up. If none can be displayed, one thumbs-up fallback appears and sends a thumbs-up reaction.",
         "Quick reactions and the emoji picker Frequently used section share local emoji history, including composer emoji selections. History stays in the current browser or app installation and does not sync between devices.",
@@ -4908,6 +4916,42 @@
         "ops/docs/waves/drop-actions/feature-validator-badge.md",
         "ops/docs/profiles/navigation/feature-header-summary.md",
         "components/waves/drops/ValidatorBadge.tsx"
+      ]
+    },
+    {
+      "id": "waves.chat-participation-reasons",
+      "kind": "business_rule",
+      "title": "Why you can read a wave but cannot post or reply",
+      "aliases": [
+        "why can't I post in this wave",
+        "why can't I reply to a drop",
+        "I can reply but can't start a drop",
+        "chat drops are not allowed"
+      ],
+      "keywords": [
+        "wave",
+        "chat",
+        "reply",
+        "access",
+        "group",
+        "permission",
+        "proxy",
+        "slow mode"
+      ],
+      "facts": [
+        "Check the message below the chat. If it asks you to sign in or create a profile, follow that prompt. If it says you are acting as a proxy, switch back to your own profile to post.",
+        "When chat is off, nobody can start a chat drop or reply. When chat is on, check Chat access in Configuration. If a group controls access, only its members can start new chat drops.",
+        "If the wave allows open replies, you can select Reply on a drop even if you are outside the chat group.",
+        "If you see a slow mode countdown, wait for it to finish before sending another message or reply."
+      ],
+      "canonical_path": "/waves",
+      "tags": ["waves", "chat", "replies", "access"],
+      "source_refs": [
+        "components/waves/PrivilegedDropCreator.tsx",
+        "hooks/useDropPriviledges.ts",
+        "components/waves/SlowModeChatNotice.tsx",
+        "ops/docs/waves/chat/feature-open-and-collapsed-replies.md",
+        "ops/docs/waves/troubleshooting-wave-navigation-and-posting.md"
       ]
     },
     {
@@ -6355,7 +6399,7 @@
         "A subscription can only mint within the phase and allowlist access the profile would otherwise have.",
         "Phase 0 subscription mints are guaranteed because Phase 0 is underallocated; Phase 1 and Phase 2 mints depend on card availability.",
         "When a phase has more subscription mints than available cards, cards are airdropped in the order subscription payments were received.",
-        "Top-ups must be received by 00:00 UTC the day before a Meme Card mint to be eligible for that mint."
+        "To skip a card, turn off minting for it before 00:00 UTC on mint day. For Monday's card, you can still opt out on Sunday UTC. Make sure your top-up arrives by 00:00 UTC the day before the mint. Later top-ups count toward the next mint."
       ],
       "canonical_path": "/about/subscriptions",
       "related_paths": ["/{user}/subscriptions"],
