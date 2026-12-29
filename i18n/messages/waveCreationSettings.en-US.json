@@ -64,6 +64,6 @@
   "waveCreationSettings.voting.averagingMaximum": "Must not exceed {maxHours} hours",
   "waves.creationSettings.winners.positionsRequired": "Please enter positions",
   "waves.creationSettings.winners.positionsInvalid": "Invalid position format",
-  "waves.creationSettings.winners.positionsBounds": "Enter positions from 1 to {max}.",
+  "waves.creationSettings.winners.positionsBounds": "Enter positions from {min} to {max}.",
   "waves.creationSettings.winners.positionsReversed": "Put the lower position first in each range."
 }

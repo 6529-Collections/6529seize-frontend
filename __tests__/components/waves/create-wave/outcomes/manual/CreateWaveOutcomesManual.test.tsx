@@ -155,6 +155,9 @@ describe("CreateWaveOutcomesManual", () => {
     ["2,1-5000000000", "Enter positions from 1 to 10,000."],
     ["1-3-5,7", "Invalid position format"],
     ["1,,3", "Invalid position format"],
+    ["1 2,3", "Invalid position format"],
+    ["1, ,3", "Invalid position format"],
+    ["   ", "Please enter positions"],
     ["1,", "Invalid position format"],
   ])("rejects the entire list for %s", (positions, error) => {
     const input = submitPositions(positions);
@@ -163,6 +166,19 @@ describe("CreateWaveOutcomesManual", () => {
     expect(input).toHaveValue(positions);
     expect(input).toHaveAccessibleDescription(error);
     expect(screen.getByRole("alert")).toHaveTextContent(error);
+  });
+
+  it("allows spaces around ranges and commas", () => {
+    submitPositions(" 1 - 3, 5 ");
+
+    expect(defaultProps.onOutcome).toHaveBeenCalledWith(
+      expect.objectContaining({
+        winnersConfig: expect.objectContaining({
+          totalAmount: 4,
+          winners: [1, 1, 1, 0, 1].map((value) => ({ value })),
+        }),
+      })
+    );
   });
 
   it("counts overlapping ranges once and preserves gaps in rank order", () => {

@@ -23,6 +23,7 @@ import {
   getCreateWaveOutcomeLabelStateClasses,
 } from "../createWaveOutcomeStyles";
 
+const MIN_WINNING_POSITION = 1;
 const MAX_WINNING_POSITION = 10_000;
 
 function parseWinningPositions(
@@ -33,14 +34,19 @@ function parseWinningPositions(
   const ends = new Map<number, number>();
   let last = 0;
   for (const segment of input.split(",")) {
-    const [from = "", to = from, extra] = segment.split("-");
+    const [left = "", right = left, extra] = segment.split("-", 3);
+    const from = left.trim();
+    const to = right.trim();
     if (extra !== undefined || !/^\d+$/.test(from) || !/^\d+$/.test(to)) {
       return "waves.creationSettings.winners.positionsInvalid";
     }
 
     const start = Number(from);
     const end = Number(to);
-    if (start < 1 || end < 1 || Math.max(start, end) > MAX_WINNING_POSITION) {
+    if (
+      Math.min(start, end) < MIN_WINNING_POSITION ||
+      Math.max(start, end) > MAX_WINNING_POSITION
+    ) {
       return "waves.creationSettings.winners.positionsBounds";
     }
     if (start > end) {
@@ -87,7 +93,7 @@ export default function CreateWaveOutcomesManual({
 
   const onPositionsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    if (/^[0-9,-]*$/.test(value)) {
+    if (/^[0-9,\s-]*$/.test(value)) {
       setPositions(value);
       setPositionsError(null);
     }
@@ -108,7 +114,7 @@ export default function CreateWaveOutcomesManual({
     }
 
     if (isRankWave) {
-      if (!positions) {
+      if (!positions.trim()) {
         setPositionsError("waves.creationSettings.winners.positionsRequired");
         return;
       }
@@ -251,6 +257,7 @@ export default function CreateWaveOutcomesManual({
                   </svg>
                   <div className="tw-text-xs tw-font-medium tw-text-error">
                     {t(locale, positionsError, {
+                      min: formatInteger(locale, MIN_WINNING_POSITION),
                       max: formatInteger(locale, MAX_WINNING_POSITION),
                     })}
                   </div>
