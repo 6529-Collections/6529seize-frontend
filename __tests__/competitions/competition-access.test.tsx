@@ -98,11 +98,13 @@ jest.mock("@/hooks/useWaveData", () => ({
 }));
 jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
   useCompetitionHub: () => mockHubRead,
+  useCompetitionList: () => ({ data: undefined }),
   useCompetitionDetail: () => mockCompetitionRead,
   useCompetitionPauseState: () => ({ isSuccess: false, isError: false }),
 }));
 jest.mock("@/components/brain/my-stream/layout/LayoutContext", () => ({
   useLayout: () => ({ waveViewStyle: {} }),
+  useLayoutViewportLock: jest.fn(),
 }));
 jest.mock("@/hooks/useDeviceInfo", () => ({
   __esModule: true,

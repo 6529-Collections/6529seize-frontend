@@ -4886,13 +4886,10 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         if (mode === "perpetual")
           await page.getByText("Perpetual Ranking", { exact: true }).click();
         const steps = mode === "perpetual" ? 7 : 8;
-        const editor = page.getByRole(
-          testInfo.project.name === "web-mobile-chromium" ? "dialog" : "region",
-          {
-            name: "New decision",
-            exact: true,
-          }
-        );
+        const editor = page.getByRole("dialog", {
+          name: "New decision",
+          exact: true,
+        });
         for (const reopened of [false, true]) {
           if (reopened) {
             await page.addStyleTag({
@@ -4922,7 +4919,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
               ).toBeVisible();
             } else {
               const currentStep = editor
-                .getByRole("list", { name: "Wave setup progress" })
+                .getByRole("list", { name: "New decision", exact: true })
                 .getByRole("listitem")
                 .nth(step);
               await expect(currentStep).toBeVisible();
@@ -5093,13 +5090,75 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     });
     await page.setViewportSize({ width: 768, height: 844 });
     await expect(
-      page.getByRole("region", { name: "Neue Entscheidung", exact: true })
+      page
+        .getByRole("dialog", { name: "Neue Entscheidung", exact: true })
+        .getByLabel("Name der Entscheidung", { exact: true })
     ).toBeVisible();
     await expect(field).toHaveValue("Testentscheidung");
     await expect(
       page.getByText("Schritt 1 von 7", { exact: true })
     ).toBeVisible();
     await expectNoHorizontalOverflow(page);
+  });
+
+  test("keeps the filtered list behind New decision and restores focus on close", async ({
+    page,
+  }, testInfo) => {
+    await installCompetitionApi(page);
+    await page.goto(ROOT);
+    await selectCompetitionFilter(page, "All");
+    const panel = page.getByRole("tabpanel", { name: "All", exact: true });
+    const opener = page.getByRole("link", {
+      name: /^(?:New decision|Decision)$/,
+    });
+    await expect(
+      panel.getByRole("link", { name: /Parallel Alpha/ })
+    ).toBeVisible();
+    const listReads: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.method() === "GET" &&
+        new URL(request.url()).pathname.endsWith(`/waves/${WAVE}/competitions`)
+      )
+        listReads.push(request.url());
+    });
+    await opener.focus();
+    await opener.press("Enter");
+    const dialog = page.getByRole("dialog", {
+      name: "New decision",
+      exact: true,
+    });
+    await expect(
+      dialog.getByLabel("Decision name", { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByText("Parallel Alpha", { exact: true })
+    ).toBeVisible();
+    await expect(page.getByRole("tabpanel")).toHaveCount(0);
+    expect(listReads).toEqual([]);
+    await page.screenshot({
+      path: testInfo.outputPath("decision-over-list.png"),
+      animations: "disabled",
+      style: "nextjs-portal { visibility: hidden; }",
+    });
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(ROOT);
+    await expect(panel).toBeVisible();
+    await expect(opener).toBeFocused();
+    await opener.click();
+    const description = dialog.getByLabel("Description", { exact: true });
+    await description.fill("Keep this local edit");
+    await page.goBack();
+    await expect(page).toHaveURL(ROOT);
+    await expect(panel).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await opener.click();
+    await expect(description).toHaveValue("Keep this local edit");
+    if (testInfo.project.name === "web-desktop-chromium") {
+      await page.mouse.click(12, 12);
+      await expect(page).toHaveURL(ROOT);
+      await expect(panel).toBeVisible();
+    }
   });
 
   test("uses the decision sheet below md and preserves drafts when its header closes", async ({
@@ -5142,10 +5201,15 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           sheet.getByRole("button", { name: "Next", exact: true })
         ).toBeInViewport({ ratio: 1 });
       } else {
-        await expect(sheet).toHaveCount(0);
+        await expect(sheet).toHaveAttribute("aria-modal", "true");
+        const panel = sheet.getByTestId("mobile-dialog-header");
+        await expect(panel).toBeVisible();
+        await expect
+          .poll(async () => (await panel.boundingBox())?.x)
+          .toBeCloseTo(24, 0);
         await expect(
-          page.getByRole("region", { name: "New decision", exact: true })
-        ).toBeVisible();
+          sheet.getByRole("button", { name: "Next", exact: true })
+        ).toBeInViewport({ ratio: 1 });
       }
       await expect(
         page.getByText("Step 1 of 8", { exact: true })
@@ -5157,7 +5221,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       });
       await page
         .getByRole("button", {
-          name: width < 768 ? "Close" : "Close editor",
+          name: "Close",
           exact: true,
         })
         .click();
@@ -14608,7 +14672,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     await expect(page.getByLabel("Decision name", { exact: true })).toHaveValue(
       "Native draft"
     );
-    // The phone editor is modal; retain the rendered background-shell checks.
+    // The modal keeps the wave tabs mounted behind the editor.
     const draftContent = page
       .getByRole("main", { includeHidden: true })
       .locator(
@@ -14641,12 +14705,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       })
     ).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
-    if ((page.viewportSize()?.width ?? 1280) < 768)
-      await expect(
-        page
-          .getByRole("dialog", { name: "New decision", exact: true })
-          .getByRole("button", { name: "Archive", exact: true })
-      ).toBeVisible();
+    await expect(
+      page
+        .getByRole("dialog", { name: "New decision", exact: true })
+        .getByRole("button", { name: "Archive", exact: true })
+    ).toBeVisible();
     await page.getByRole("button", { name: "Archive", exact: true }).click();
     const archiveDialog = page.getByRole("dialog").last();
     await expect(

@@ -38,8 +38,13 @@ jest.mock("@/hooks/useWaveData", () => ({
 }));
 jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
   useCompetitionHub: () => ({
-    data: { id: "wave", legacy_primary_competition_id: mockPrimary },
+    data: {
+      id: "wave",
+      legacy_primary_competition_id: mockPrimary,
+      permissions: { administer: true, create_competition: true },
+    },
   }),
+  useCompetitionList: () => ({ data: undefined }),
   useCompetitionDetail: () => ({ data: mockCompetition }),
   useCompetitionPauseState: () => ({ isSuccess: true, data: false }),
 }));

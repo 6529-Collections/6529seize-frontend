@@ -23,7 +23,10 @@ import {
   useCompetitionHub,
   useCompetitionList,
 } from "@/hooks/competitions/useCompetitionQueries";
-import { getCompetitionRoute } from "@/helpers/competition.helpers";
+import {
+  getCompetitionRoute,
+  getCompetitionsRoute,
+} from "@/helpers/competition.helpers";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
@@ -117,7 +120,13 @@ function CompetitionRow({
   );
 }
 
-function CompetitionCollection({ hub }: { readonly hub: ApiWaveV3 }) {
+export function CompetitionCollection({
+  hub,
+  behindEditor,
+}: {
+  readonly hub: ApiWaveV3;
+  readonly behindEditor: boolean;
+}) {
   const locale = useBrowserLocale();
   const { isApp } = useDeviceInfo();
   const isPhone = useMediaQuery(PHONE_WAVES_LAYOUT_QUERY);
@@ -165,9 +174,10 @@ function CompetitionCollection({ hub }: { readonly hub: ApiWaveV3 }) {
     return () => window.cancelAnimationFrame(frame);
   }, [filter, useCompactFilters]);
 
-  const query = useCompetitionList(hub.id, filter);
+  // Keep the selected list mounted without fetching it on a direct editor link.
+  const query = useCompetitionList(hub.id, filter, !behindEditor);
   const visible = query.data?.pages.flatMap((page) => page.data) ?? [];
-  let results = <CompetitionState padded={false} />;
+  let results = behindEditor ? null : <CompetitionState padded={false} />;
   if (query.isError)
     results = (
       <CompetitionState
@@ -238,6 +248,17 @@ function CompetitionCollection({ hub }: { readonly hub: ApiWaveV3 }) {
         {canCreateCompetition && (
           <Link
             href={getCompetitionRoute(hub.id, "new")}
+            onNavigate={(event) => {
+              if (globalThis.location.pathname !== getCompetitionsRoute(hub.id))
+                return;
+              // Let the mounted wave shell show the dialog without replacing the list.
+              event.preventDefault();
+              globalThis.history.pushState(
+                { decisionListWaveId: hub.id },
+                "",
+                getCompetitionRoute(hub.id, "new")
+              );
+            }}
             className={createClassName}
             aria-label={
               isMobileViewport ? t(locale, "competitions.new") : undefined
@@ -275,9 +296,11 @@ function CompetitionCollection({ hub }: { readonly hub: ApiWaveV3 }) {
 export default function CompetitionHub({
   waveId,
   embedded = false,
+  behindEditor = false,
 }: {
   readonly waveId: string;
   readonly embedded?: boolean;
+  readonly behindEditor?: boolean;
 }) {
   const locale = useBrowserLocale();
   const { isApp } = useDeviceInfo();
@@ -293,7 +316,10 @@ export default function CompetitionHub({
         }}
       />
     );
-  else if (hub.data) content = <CompetitionCollection hub={hub.data} />;
+  else if (hub.data)
+    content = (
+      <CompetitionCollection hub={hub.data} behindEditor={behindEditor} />
+    );
   return (
     <section
       style={embedded && isApp ? waveViewStyle : undefined}

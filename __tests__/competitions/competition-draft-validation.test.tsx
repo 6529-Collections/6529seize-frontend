@@ -419,8 +419,12 @@ it.each([
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText(status)).toBeVisible();
     expect(
-      screen.getAllByRole("button").map((button) => button.textContent)
-    ).toEqual(["Close editor", "Previous"]);
+      screen
+        .getAllByRole("button")
+        .map(
+          (button) => button.getAttribute("aria-label") ?? button.textContent
+        )
+    ).toEqual(["Close", "Close editor", "Previous"]);
   }
 );
 
@@ -900,8 +904,10 @@ it("offers Close editor, Previous and Publish on review and publishes the saved 
   for (let step = 0; step < 6; step++)
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
   expect(
-    screen.getAllByRole("button").map((button) => button.textContent)
-  ).toEqual(["Close editor", "Previous", "Publish"]);
+    screen
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label") ?? button.textContent)
+  ).toEqual(["Close", "Close editor", "Previous", "Publish"]);
   fireEvent.click(screen.getByRole("button", { name: "Publish" }));
   await waitFor(() =>
     expect(performCompetitionAction).toHaveBeenCalledWith(

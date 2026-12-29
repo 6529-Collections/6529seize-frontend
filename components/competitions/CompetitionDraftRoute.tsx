@@ -8,9 +8,7 @@ import {
 } from "@/helpers/competition.helpers";
 import { CompetitionState } from "./CompetitionState";
 import CompetitionDraftEditor from "./CompetitionDraftEditor";
-import CompetitionBackLink from "./CompetitionBackLink";
-import { useLayout } from "@/components/brain/my-stream/layout/LayoutContext";
-import useDeviceInfo from "@/hooks/useDeviceInfo";
+import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -21,8 +19,6 @@ export default function CompetitionDraftRoute({
   readonly waveId: string;
 }) {
   const router = useRouter();
-  const { isApp } = useDeviceInfo();
-  const { waveViewStyle } = useLayout();
   const locale = useBrowserLocale();
   const hub = useCompetitionHub(waveId);
   // New decisions move to the 6529 Network and open there at the
@@ -33,39 +29,34 @@ export default function CompetitionDraftRoute({
     waveId,
     onWaveNotFound: () => undefined,
   });
-  let content = <CompetitionState />;
-  const accessRejected = [hub.error, wave.error].some(isCompetitionAccessError);
-  if (
-    accessRejected ||
-    (!(hub.data && wave.data) && (hub.isError || wave.isError))
-  )
-    content = <CompetitionState error />;
-  else if (hub.data && wave.data && wavesWritesPaused)
-    content = (
-      <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
-        {t(locale, "wavesMove.paused")}
-      </p>
-    );
-  else if (hub.data && wave.data)
-    content = hub.data.permissions.create_competition ? (
-      <CompetitionDraftEditor
-        wave={wave.data}
-        onClose={() => router.push(getCompetitionsRoute(waveId))}
-      />
-    ) : (
-      <CompetitionState error />
-    );
+  const close = () => {
+    const state = globalThis.history.state as {
+      decisionListWaveId?: string;
+    } | null;
+    if (state?.decisionListWaveId === waveId) router.back();
+    else router.replace(getCompetitionsRoute(waveId));
+  };
+  const denied = [hub.error, wave.error].some(isCompetitionAccessError);
+  const ready = hub.data && wave.data && !denied;
+  if (ready && hub.data.permissions.create_competition && !wavesWritesPaused) {
+    return <CompetitionDraftEditor wave={wave.data} onClose={close} />;
+  }
   return (
-    <section
-      className="tw-h-full tw-min-h-0 tw-scroll-pb-24 tw-overflow-y-auto tw-px-4 tw-pt-4 tw-scrollbar-thin tw-scrollbar-track-transparent tw-scrollbar-thumb-white/10 hover:tw-scrollbar-thumb-white/15 sm:tw-px-6 sm:tw-pt-6 md:has-[#competition-draft-title]:tw-pb-6 lg:has-[#competition-draft-title]:tw-pr-[88px]"
-      style={isApp ? waveViewStyle : undefined}
+    <MobileWrapperDialog
+      isOpen
+      tabletModal
+      title={t(locale, "competitions.new")}
+      onClose={close}
     >
-      <div className="tw-mx-auto tw-flex tw-min-h-full tw-w-full tw-max-w-4xl tw-flex-col tw-items-start tw-gap-5 md:has-[#competition-draft-title]:tw-h-full [&:has(#competition-draft-title)>nav]:tw-hidden">
-        <nav>
-          <CompetitionBackLink waveId={waveId} />
-        </nav>
-        {content}
-      </div>
-    </section>
+      {ready && wavesWritesPaused ? (
+        <p role="status" className="tw-m-0 tw-p-4 tw-text-sm tw-text-iron-300">
+          {t(locale, "wavesMove.paused")}
+        </p>
+      ) : (
+        <CompetitionState
+          error={Boolean(ready || denied || hub.isError || wave.isError)}
+        />
+      )}
+    </MobileWrapperDialog>
   );
 }

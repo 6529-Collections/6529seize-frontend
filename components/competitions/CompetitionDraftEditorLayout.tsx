@@ -172,7 +172,7 @@ export default function CompetitionDraftEditorLayout({
     getCreateWaveStepLabel({ step, waveType, locale })
   );
   const progress = (
-    <div className="tw-w-full lg:@[44rem]/editor:tw-hidden">
+    <div className="tw-w-full">
       <div className="tw-flex tw-items-baseline tw-justify-between tw-gap-2">
         <span className="tw-text-sm tw-font-medium tw-text-iron-50">
           {labels[index]}
@@ -193,57 +193,37 @@ export default function CompetitionDraftEditorLayout({
     </output>
   );
 
-  if (isPhone) {
-    return (
-      <MobileWrapperDialog
-        isOpen
-        className="[--mobile-wrapper-dialog-viewport-reserve:env(safe-area-inset-top,0px)]"
-        title={title}
-        onClose={onClose}
-        busy={busy}
-        noPadding
-        tall
-        fixedHeight
-        scrollableContent={false}
-        headerClassName="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06] tw-py-4"
-        headerActions={
-          <div className="tw-flex tw-w-full tw-flex-col tw-gap-2">
-            {status}
-            {progress}
-          </div>
-        }
-      >
-        <section
-          ref={contentRef}
-          data-decision-editor="true"
-          aria-label={title}
-          aria-describedby={describedBy}
-          className={`tw-group/decision-editor tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-overflow-y-auto ${MOBILE_TEXT_STYLES}`}
-        >
-          <div className="tw-min-h-0 tw-flex-1 tw-scroll-py-3 tw-overflow-y-auto">
-            <div className="tw-flex tw-flex-col tw-gap-6 tw-px-4 tw-pb-6 tw-pt-5 sm:tw-px-6">
-              {actions}
-              {children}
-            </div>
-          </div>
-          {footer}
-        </section>
-      </MobileWrapperDialog>
-    );
-  }
-
   return (
-    <>
-      {actions}
-      <section
-        ref={contentRef}
-        aria-labelledby="competition-draft-title"
-        aria-describedby={describedBy}
-        className="tw-m-auto tw-flex tw-max-h-[780px] tw-min-h-0 tw-w-full tw-max-w-4xl tw-flex-1 tw-overflow-y-auto tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-@container/editor"
-      >
+    <MobileWrapperDialog
+      isOpen
+      className="max-md:[--mobile-wrapper-dialog-viewport-reserve:env(safe-area-inset-top,0px)] md:[--mobile-wrapper-dialog-resting-height:calc(100svh-3rem)] md:[--mobile-wrapper-dialog-viewport-reserve:3rem]"
+      title={title}
+      onClose={onClose}
+      busy={busy}
+      noPadding
+      tall
+      fixedHeight
+      tabletModal
+      maxWidthClass="md:tw-mt-6 md:tw-max-w-4xl"
+      surfaceClassName="tw-bg-iron-950 md:tw-max-h-[780px] md:tw-border md:tw-border-solid md:tw-border-white/10"
+      enableDragToClose={isPhone}
+      closeOnBackdropClick={!isPhone}
+      preserveFocusOnEscape
+      scrollableContent={false}
+      headerClassName="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06] tw-py-4 lg:[&>div+div]:tw-hidden"
+      titleClassName="md:tw-flex-1"
+      titleActions={isPhone ? null : status}
+      headerActions={
+        <div className="tw-flex tw-w-full tw-flex-col tw-gap-2">
+          {isPhone && status}
+          {progress}
+        </div>
+      }
+    >
+      <div className="tw-flex tw-min-h-0 tw-flex-1">
         <ol
-          aria-label={t(locale, "waves.create.progress.label")}
-          className="tw-m-0 tw-hidden tw-w-48 tw-shrink-0 tw-list-none tw-overflow-y-auto tw-border-y-0 tw-border-e tw-border-s-0 tw-border-solid tw-border-white/[0.06] tw-bg-black/30 tw-px-5 tw-py-6 lg:@[44rem]/editor:tw-block"
+          aria-label={title}
+          className="tw-m-0 tw-hidden tw-w-48 tw-shrink-0 tw-list-none tw-overflow-y-auto tw-border-y-0 tw-border-e tw-border-s-0 tw-border-solid tw-border-white/[0.06] tw-bg-black/30 tw-px-5 tw-py-6 lg:tw-block"
         >
           {steps.map((step, position) => (
             <li
@@ -258,25 +238,22 @@ export default function CompetitionDraftEditorLayout({
             </li>
           ))}
         </ol>
-        <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col">
-          <div className="tw-flex tw-shrink-0 tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06] tw-px-6 tw-py-4">
-            <h1
-              id="competition-draft-title"
-              className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-50"
-            >
-              {title}
-            </h1>
-            {status}
-            {progress}
-          </div>
-          <div className="tw-min-h-0 tw-flex-1 tw-scroll-py-3 tw-overflow-y-auto tw-scrollbar-thin tw-scrollbar-track-transparent tw-scrollbar-thumb-white/10">
-            <div className="tw-flex tw-flex-col tw-gap-5 tw-p-6">
+        <section
+          ref={contentRef}
+          data-decision-editor="true"
+          aria-label={title}
+          aria-describedby={describedBy}
+          className={`tw-group/decision-editor tw-flex tw-min-h-0 tw-min-w-0 tw-flex-1 tw-flex-col tw-overflow-y-auto ${MOBILE_TEXT_STYLES}`}
+        >
+          <div className="tw-min-h-0 tw-flex-1 tw-scroll-py-3 tw-overflow-y-auto md:tw-scrollbar-thin md:tw-scrollbar-track-transparent md:tw-scrollbar-thumb-white/10">
+            <div className="tw-flex tw-flex-col tw-gap-6 tw-px-4 tw-pb-6 tw-pt-5 sm:tw-px-6 md:tw-gap-5 md:tw-pt-6">
+              {actions}
               {children}
             </div>
           </div>
           {footer}
-        </div>
-      </section>
-    </>
+        </section>
+      </div>
+    </MobileWrapperDialog>
   );
 }
