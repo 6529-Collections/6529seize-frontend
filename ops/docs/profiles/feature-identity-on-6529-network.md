@@ -240,10 +240,10 @@ answer, choose **Try again** if the button appears. After a successful
 keyboard retry, focus moves to the summary above the transactions unless
 you moved focus elsewhere.
 
-The Activity Log stays available below. Its filters apply only to that
-log. The direction filters **All**, **Incoming** and **Outgoing** sit
-beside **All**, **REP** and **NIC** when they fit and below them on
-narrow screens.
+You can still read the Activity Log below the transactions if the network
+cannot answer. Its filters apply only to that log. The direction filters
+**All**, **Incoming** and **Outgoing** sit beside **All**, **REP** and
+**NIC** when they fit and below them on narrow screens.
 
 If a REP or NIC rating is still pending, check History before trying again. The same browser keeps checking after a reload when local storage is available. While it waits for a block, it holds off another change to the same rating. You can still give NIC alongside REP or use a different REP category.
 
