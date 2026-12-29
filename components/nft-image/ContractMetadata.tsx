@@ -8,9 +8,15 @@ export function ContractMetadata({
   readonly label: string;
 }) {
   return (
-    <div className="tw-min-w-0 tw-break-all tw-font-mono tw-text-xs tw-text-iron-300">
+    <div
+      role="group"
+      aria-label={label}
+      className="tw-min-w-0 tw-break-all tw-font-mono tw-text-xs tw-text-iron-300"
+    >
       <span dir="ltr" translate="no">
-        {uri}
+        {/^data:/i.test(uri) && uri.length > 160
+          ? uri.slice(0, 160) + "…"
+          : uri}
       </span>
       {metadata !== null && metadata !== undefined && (
         <details className="tw-mt-2">

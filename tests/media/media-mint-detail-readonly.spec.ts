@@ -1366,9 +1366,12 @@ test.describe("Media, mint, and detail read-only coverage @surface @medium @larg
       );
       const archived = await contractUri.isVisible();
       if (archived) {
-        const summary = page.getByText("JSON Metadata", { exact: true });
+        const panel = page
+          .getByRole("group", { name: "JSON Metadata", exact: true })
+          .filter({ has: contractUri });
+        const summary = panel.getByText("JSON Metadata", { exact: true });
         await summary.click();
-        await expect(page.getByText(/onchain:image\/jpeg/)).toBeVisible();
+        await expect(panel.getByText(/onchain:image\/jpeg/)).toBeVisible();
         await expectNoHorizontalOverflow(page);
         await summary.click();
       }

@@ -510,6 +510,7 @@ describe("NFTHTMLRenderer", () => {
       "file:///art",
       "ftp://example.org/file",
       "javascript:void(0)",
+      "vbscript:ignored",
       "onchain:text/html",
       "web3://example.eth/art",
     ])("keeps %s out of ordinary URL frames", (url) => {

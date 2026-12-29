@@ -309,3 +309,12 @@ it("expands an ERC-1155 template before requesting the document", async () => {
     )
   );
 });
+
+it("preserves unescaped percentages in inline JSON and SVG", async () => {
+  const svg = "<svg width='100%' height='100%'></svg>";
+  const uri =
+    "data:application/json;utf8," +
+    JSON.stringify({ image: "data:image/svg+xml," + svg });
+  const result = await resolveArtwork({ ...base, uri }, jest.fn());
+  expect(result).toEqual({ mime: "image/svg+xml", bytes: toUtf8Bytes(svg) });
+});

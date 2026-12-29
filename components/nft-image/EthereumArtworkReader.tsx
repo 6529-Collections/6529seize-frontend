@@ -51,33 +51,65 @@ function focusArtwork(element: HTMLDivElement | null) {
   element?.focus({ preventScroll: true });
 }
 
-function Interactive({
+function Poster({
   media,
   fallback,
+  passive,
 }: {
-  readonly media: Display;
+  readonly media: Display | null | undefined;
   readonly fallback: ReactNode;
+  readonly passive: boolean | undefined;
 }) {
   const [active, setActive] = useState(false);
   const locale = useBrowserLocale();
   const load = t(locale, "latestDrop.loadInteractiveArtwork");
-  if (!active)
+  const loading = media === undefined;
+  const poster = loading && passive ? null : fallback;
+  // Keep the same poster mounted from the start of the read through consent
+  // or failure. Its image may itself be a multi-call Ethereum read.
+  if (!media || !active)
     return (
-      <InteractiveMediaLoadGate
-        onLoad={() => setActive(true)}
-        ariaLabel={load}
-        buttonLabel={load}
+      <div
+        {...(media ? getNFTMediaRendererAttributes("html") : {})}
+        className={
+          media
+            ? "tw-relative tw-h-[min(70vh,650px)] tw-min-h-64 tw-w-full"
+            : "tw-h-full tw-w-full"
+        }
       >
-        {fallback}
-      </InteractiveMediaLoadGate>
+        {poster}
+        {media && (
+          <div className="tw-absolute tw-inset-0">
+            <InteractiveMediaLoadGate
+              onLoad={() => setActive(true)}
+              ariaLabel={load}
+              buttonLabel={load}
+            />
+          </div>
+        )}
+        {loading && (
+          <span
+            role="status"
+            className={poster == null ? undefined : "tw-sr-only"}
+          >
+            {t(locale, "common.loading")}
+          </span>
+        )}
+        {media === null && poster == null && (
+          <span role="status">
+            {t(locale, "drop.media.previewUnavailable")}
+          </span>
+        )}
+      </div>
     );
   return (
     <div
+      {...getNFTMediaRendererAttributes("html")}
       ref={focusArtwork}
       role="group"
       aria-label={t(locale, "media.interactive.frameTitle")}
       tabIndex={-1}
-      className="tw-h-full tw-w-full"
+      className="tw-h-[min(70vh,650px)] tw-min-h-64 tw-w-full"
     >
       <SandboxedExternalIframe
         src={media.url}
@@ -97,7 +129,6 @@ export function EthereumArtworkReader({
   fallback,
   passive,
 }: Props) {
-  const locale = useBrowserLocale();
   const [media, setMedia] = useState<Display | null>();
   // The keyed parent remounts this reader for every new token or reference.
   const source = useRef(request);
@@ -129,28 +160,19 @@ export function EthereumArtworkReader({
       if (temporary) URL.revokeObjectURL(temporary);
     };
   }, [source]);
-  if (media === null || (passive && media && !media.mime.startsWith("image/")))
+  if (
+    !media ||
+    media.mime === "text/html" ||
+    (passive && !media.mime.startsWith("image/"))
+  ) {
     return (
-      fallback ?? (
-        <span role="status">{t(locale, "drop.media.previewUnavailable")}</span>
-      )
+      <Poster
+        media={media && passive ? null : media}
+        fallback={fallback}
+        passive={passive}
+      />
     );
-  if (!media)
-    return (
-      <>
-        {passive ? null : fallback}
-        <span
-          role="status"
-          className={
-            passive || fallback === null || fallback === undefined
-              ? undefined
-              : "tw-sr-only"
-          }
-        >
-          {t(locale, "common.loading")}
-        </span>
-      </>
-    );
+  }
   const { url, mime } = media;
   const props = {
     id,
@@ -168,15 +190,6 @@ export function EthereumArtworkReader({
         src={url}
         unoptimized
       />
-    );
-  if (mime === "text/html")
-    return (
-      <div
-        {...getNFTMediaRendererAttributes("html")}
-        className="tw-h-[min(70vh,650px)] tw-min-h-64 tw-w-full"
-      >
-        <Interactive media={media} fallback={fallback} />
-      </div>
     );
   if (mime === "model/gltf-binary")
     return <ModelViewer src={url} name={label} id={id} />;
