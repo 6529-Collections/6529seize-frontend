@@ -4921,9 +4921,12 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
                 })
               ).toBeVisible();
             } else {
-              await expect(
-                editor.locator('ol > [aria-current="step"]')
-              ).toBeVisible();
+              const currentStep = editor
+                .getByRole("list", { name: "Wave setup progress" })
+                .getByRole("listitem")
+                .nth(step);
+              await expect(currentStep).toBeVisible();
+              await expect(currentStep).toHaveAttribute("aria-current", "step");
             }
             if (mode === "approve" && step === 4)
               await page
@@ -15179,7 +15182,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     await expect(second).not.toContainText("9999");
     const next = first.getByText("Next result", { exact: true });
     await expect(next).toBeVisible();
-    await expect(next.locator("..")).toContainText("2035");
+    await expect(first).toContainText(/Next result.*2035/);
     const row = (await first.boundingBox())!;
     const following = (await second.boundingBox())!;
     expect(following.x).toBeCloseTo(row.x, 0);
