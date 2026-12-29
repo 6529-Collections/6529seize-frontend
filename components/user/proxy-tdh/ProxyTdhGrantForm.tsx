@@ -61,6 +61,25 @@ const ROW =
   "tw-grid tw-grid-cols-1 tw-gap-x-12 tw-gap-y-2.5 tw-px-5 @3xl/proxy:tw-grid-cols-[minmax(0,19rem)_minmax(0,1fr)]";
 const DIVIDED_ROW = `${ROW} ${LINE} tw-py-6`;
 const TITLE = "tw-m-0 tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-100";
+const PROFILE_INPUT =
+  "tw-h-11 tw-w-full tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-500 tw-bg-black/25 tw-px-3 tw-text-base tw-text-iron-100 placeholder:tw-text-iron-500 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 @lg/proxy:tw-h-10 @lg/proxy:tw-max-w-md @lg/proxy:tw-text-sm";
+const PROFILE_GRANT = {
+  input: PROFILE_INPUT,
+  date: `${PROFILE_INPUT} [color-scheme:dark]`,
+  inputLabel: `${TITLE} @3xl/proxy:tw-pt-2.5`,
+  chip: `${CHIP} has-[:checked]:hover:tw-text-iron-950`,
+  submit:
+    "!tw-h-auto tw-min-h-11 tw-max-w-full !tw-whitespace-normal tw-py-1 [overflow-wrap:anywhere] @lg/proxy:tw-min-h-10",
+  submitSize: "md",
+} as const;
+const DEFAULT_GRANT = {
+  input: INPUT,
+  date: `${INPUT} sm:tw-max-w-xs`,
+  inputLabel: `${TITLE} @3xl/proxy:tw-pt-3`,
+  chip: CHIP,
+  submit: WRAP_BUTTON,
+  submitSize: "sm",
+} as const;
 const STOP =
   "tw-m-0 tw-px-5 tw-pb-6 tw-pt-5 tw-text-sm tw-leading-5 tw-text-iron-300";
 
@@ -71,6 +90,8 @@ const STOP =
  * the page says what the grant does before it is signed.
  */
 export default function ProxyTdhGrantForm({
+  isProfile,
+  inSheet,
   review,
   locale,
   principalId,
@@ -79,6 +100,8 @@ export default function ProxyTdhGrantForm({
   profileRecipient,
   onClose,
 }: {
+  readonly isProfile: boolean;
+  readonly inSheet: boolean;
   readonly review?: ReactNode;
   readonly profileRecipient?: ProfileRecipient | undefined;
   readonly locale: SupportedLocale;
@@ -110,7 +133,13 @@ export default function ProxyTdhGrantForm({
     ref,
     object,
   } = useGrantReads(principalId, wallet, toText, kind, objectText);
-  const panelProps = { locale, onClose, closeDisabled: write.locked, review };
+  const panelProps = {
+    inSheet,
+    locale,
+    onClose,
+    closeDisabled: write.locked,
+    review,
+  };
   if (facts.isPending) {
     return (
       <Panel {...panelProps}>
@@ -193,6 +222,7 @@ export default function ProxyTdhGrantForm({
     write.start(GRANT_TARGET, (signer) => prepareGrant(locale, signer, chosen));
   };
 
+  const styles = isProfile ? PROFILE_GRANT : DEFAULT_GRANT;
   const ids = {
     to: `${formId}-to`,
     toNote: `${formId}-to-note`,
@@ -222,14 +252,14 @@ export default function ProxyTdhGrantForm({
           className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0"
         >
           <div className={`${ROW} tw-pb-6 tw-pt-5`}>
-            <label htmlFor={ids.to} className={`${TITLE} @3xl/proxy:tw-pt-3`}>
+            <label htmlFor={ids.to} className={styles.inputLabel}>
               {t(locale, "proxyTdh.grant.to")}
             </label>
             <div className="tw-min-w-0">
               <input
                 ref={recipientInput}
                 id={ids.to}
-                className={INPUT}
+                className={styles.input}
                 value={toText}
                 readOnly={profileRecipient !== undefined}
                 placeholder={t(locale, "proxyTdh.grant.toPlaceholder")}
@@ -272,7 +302,7 @@ export default function ProxyTdhGrantForm({
                 className="tw-flex tw-flex-wrap tw-gap-2"
               >
                 {PTDH_SCOPE_KINDS.map((choice) => (
-                  <label key={choice} className={CHIP}>
+                  <label key={choice} className={styles.chip}>
                     <input
                       type="radio"
                       className="tw-sr-only"
@@ -302,7 +332,7 @@ export default function ProxyTdhGrantForm({
                   </label>
                   <input
                     id={ids.object}
-                    className={INPUT}
+                    className={styles.input}
                     value={objectText}
                     placeholder={t(
                       locale,
@@ -361,16 +391,13 @@ export default function ProxyTdhGrantForm({
           </div>
 
           <div className={DIVIDED_ROW}>
-            <label
-              htmlFor={ids.amount}
-              className={`${TITLE} @3xl/proxy:tw-pt-3`}
-            >
+            <label htmlFor={ids.amount} className={styles.inputLabel}>
               {t(locale, "proxyTdh.grant.amount")}
             </label>
             <div className="tw-min-w-0">
               <input
                 id={ids.amount}
-                className={INPUT}
+                className={styles.input}
                 value={amountText}
                 inputMode="numeric"
                 autoComplete="off"
@@ -394,7 +421,7 @@ export default function ProxyTdhGrantForm({
                 className="tw-flex tw-flex-wrap tw-gap-2"
               >
                 {QUICK_DAYS.map((days) => (
-                  <label key={days} className={CHIP}>
+                  <label key={days} className={styles.chip}>
                     <input
                       type="radio"
                       className="tw-sr-only"
@@ -405,7 +432,7 @@ export default function ProxyTdhGrantForm({
                     {t(locale, "proxyTdh.grant.days", { days })}
                   </label>
                 ))}
-                <label className={CHIP}>
+                <label className={styles.chip}>
                   <input
                     type="radio"
                     className="tw-sr-only"
@@ -429,7 +456,7 @@ export default function ProxyTdhGrantForm({
                   <input
                     id={ids.date}
                     type="date"
-                    className={`${INPUT} sm:tw-max-w-xs`}
+                    className={styles.date}
                     value={until.text}
                     min={dateOfDay(range.least)}
                     max={dateOfDay(range.most)}
@@ -464,10 +491,10 @@ export default function ProxyTdhGrantForm({
             </p>
             <div className="tw-min-w-0">
               <Button
-                className={WRAP_BUTTON}
+                className={styles.submit}
                 type="submit"
                 variant="primary"
-                size="sm"
+                size={styles.submitSize}
                 aria-describedby={formId + "-requirements"}
                 disabled={!ready}
               >
@@ -482,12 +509,14 @@ export default function ProxyTdhGrantForm({
 }
 
 function Panel({
+  inSheet,
   review,
   locale,
   onClose,
   closeDisabled = false,
   children,
 }: {
+  readonly inSheet: boolean;
   readonly locale: SupportedLocale;
   readonly onClose: () => void;
   /** While its change is on its way, the form stays open to show it. */
@@ -497,6 +526,26 @@ function Panel({
 }) {
   const headingId = useId();
   const close = t(locale, "proxyTdh.grant.close");
+  const content = (
+    <>
+      {children}
+      {Boolean(review) && (
+        <div className="tw-px-5 tw-pb-6 @3xl/proxy:tw-pl-[23.25rem]">
+          {review}
+        </div>
+      )}
+    </>
+  );
+  if (inSheet) {
+    return (
+      <div data-testid="proxy-tdh-grant-form">
+        <p className={`${HELP} tw-mt-1 tw-px-5`}>
+          {t(locale, "proxyTdh.grant.intro")}
+        </p>
+        {content}
+      </div>
+    );
+  }
   return (
     <section
       aria-labelledby={headingId}
@@ -527,12 +576,7 @@ function Panel({
           <XMarkIcon aria-hidden="true" className="tw-size-5" />
         </button>
       </div>
-      {children}
-      {Boolean(review) && (
-        <div className="tw-px-5 tw-pb-6 @3xl/proxy:tw-pl-[23.25rem]">
-          {review}
-        </div>
-      )}
+      {content}
     </section>
   );
 }
