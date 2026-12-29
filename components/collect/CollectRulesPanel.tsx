@@ -41,7 +41,7 @@ export default function CollectRulesPanel({
       </p>
       {rules.isPending && (
         <p role="status" className="tw-text-sm tw-text-iron-300">
-          {t(locale, "collect.loading")}
+          {t(locale, "common.loading")}
         </p>
       )}
       {rules.isError && (
