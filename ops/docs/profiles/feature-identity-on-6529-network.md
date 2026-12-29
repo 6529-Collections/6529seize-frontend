@@ -14,12 +14,12 @@ For each change, 6529.io requests a draft transaction from the network gateway a
 - **Validators** (`/{handle}/validators`). See the validators this identity runs, their awards and the daily records the network can show.
 - **History** (`/{handle}/history`). See transactions for the identity and its linked wallets above the Activity Log. Select **Show older transactions** to read the next page. Choose **Record** to open a transaction. If you don’t see **Record**, this version of the site cannot show the full record.
 - **Create or join** (`/network/identity`). Connect a wallet that has no identity yet. If the connected wallet belongs to the same identity on 6529.io and the 6529 Network and you have a handle, the site opens your identity page instead. Links to specific sections open their tabs. If the site cannot confirm a match, you stay on `/network/identity`. If a read fails, choose **Try again**.
-- Other visitors can see your public identity details. Only you see the tools for changing them.
-- The Delegation Center landing page (`/safe-collecting`) shows `Delegations on the 6529 Network`.
+- Open your own profile to edit it. Other visitors can see your public identity details.
+- Find **Delegations on the 6529 Network** in the Delegation Center (`/safe-collecting`).
 
 ## Before the site profile appears
 
-A new identity can appear on the Network before 6529.io has a profile for it. Open the identity by its Network ID, handle or wallet. When the Network can verify it, the read-only view shows the ID, public scores and creation block. **Transactions on the 6529 Network** opens its history by Network ID. If a handle already has a site profile but no linked Network history, use the Network ID directly. A profile and an unverified ID are never combined.
+A new identity can appear on the Network before 6529.io has a profile for it. Open the identity by its Network ID, handle or wallet. When the Network can verify it, the read-only view shows the ID, public scores and creation block. **Transactions on the 6529 Network** opens its history by Network ID. If a handle already has a site profile but no linked Network history, use the Network ID directly. The site keeps an unverified ID separate from your profile.
 
 Creation and scores can change until the Network confirms their blocks. If a block is replaced, the view checks again and removes outdated records. When a site profile appears with the same Network ID, the page refreshes automatically. If verification fails, choose **Refresh identity** to try again. The read-only view has no Activity Log, editing or wallet controls, even for the owner.
 
@@ -29,7 +29,7 @@ Creation and scores can change until the Network confirms their blocks. If a blo
 | --- | --- | --- |
 | Create your identity | Make this wallet the first wallet of a new identity. Choose a handle later if you want one. | The wallet |
 | $fake6529 for fees | Sign a free message to request $fake6529. Each wallet and each identity can receive funds once. Check your wallet balance after the next block. | No one |
-| Move to identity | Send $fake6529 from a wallet to an identity under older network rules. | The wallet |
+| Move to identity (before Rule 7 only) | Keep $fake6529 in the paying wallet under current rules. An outdated app can still offer this transfer and charge a fee even though the Network refuses it. | The wallet |
 | Handle | Replace your current handle with an available one. | See the fee rules below |
 | Profile | Save your classification, About, website, statements, picture and banner in a new profile document. | See the fee rules below |
 | REP and NIC | Check how much REP and NIC you can still give. Give each rating on a profile page. | No fee to check |
@@ -42,7 +42,7 @@ From rule version 7, a change for an identity uses its remaining balance if that
 
 Before you sign a transaction, the page shows the most it can cost. The page tracks the change until the 6529 Network makes it final. With **Save details**, the editor can close sooner, when a block includes your update. Signing the profile document and signing in to 6529.io cost nothing.
 
-### Sharing profile details
+### Edit your public profile details
 
 On your Identity tab, choose **Edit your details**, **Change your handle** or **Claim a handle**. The editor opens in a centered dialog on larger screens and slides up from the bottom on smaller screens.
 
@@ -54,11 +54,11 @@ The identity picture has its own preview. For the banner, choose **Gradient** an
 
 Check both previews and remove any unwanted statements. The editor keeps the other fields, including site builder records. It can replace a document only if it can verify the current version. You edit your 6529.io site profile separately.
 
-If the signing wallet lacks $fake6529, choose **Get $fake6529** when the editor offers it. Check the wallet address, then sign the free request. The request can fail. When a block includes the transfer, choose **Save details** again and check the fee. The network can still replace that block.
+If the signing wallet lacks $fake6529, choose **Get $fake6529** when the editor offers it. Check the wallet address, then sign the free request. If you see **Too many requests right now**, check the wallet balance before requesting again. When a block includes the transfer, choose **Save details** again and check the fee. The Network can still replace that block.
 
 Before you upload an image or pin your profile document to IPFS, sign in to 6529.io with the wallet listed under **Signs with** on your Identity tab. If you’re acting as a proxy, switch back to your own profile first.
 
-Where uploads are available, choose a PNG, JPEG, WebP or GIF up to 1 MiB. The local preview is a still WebP. **Upload picture to IPFS** or **Upload banner to IPFS** sends that preview for screening and public storage. The banner image replaces both colors. Held uploads wait for review. Uploading alone does not change the network profile. Wait 10 seconds between uploads. If storage is temporarily unavailable, choose **Save details** again in the same editor. An unchanged document can reuse the signature for that upload. A network transaction is never retried by the editor automatically.
+Where uploads are available, choose a PNG, JPEG, WebP or GIF up to 1 MiB. The local preview is a still WebP. **Upload picture to IPFS** or **Upload banner to IPFS** sends that preview for screening and public storage. The banner image replaces both colors. Held uploads wait for review. Uploading alone does not change the network profile. Wait 10 seconds between uploads. If storage is temporarily unavailable, choose **Save details** again in the same editor. An unchanged document can reuse the signature for that upload. The editor never retries a Network transaction automatically.
 
 **Save details** uses two signatures. The first signs the full public document, including contact statements. The site stores that document. You can also pin it to IPFS when available. After you review the fee and confirm, the second signature updates the network record that points to the document. A browser key with permission can sign both steps. Stored copies can remain public even if you cancel the update or replace the document.
 
@@ -104,17 +104,17 @@ If a REP or NIC rating is still pending, check History before trying again. The 
 
 - You can create an identity and chat in open Waves without a custom handle or TDH. If the wallet balance is zero, choose **Get $fake6529** before **Create identity**. Allow time for your profile to appear on 6529.io. If the Network shows your identity, do not create another one.
 - Under Rule 20, a regular handle needs 1,000 TDH. A wallet’s TDH counts after 30 days in your identity. Wallets imported with the identity count immediately. Names use 3 to 15 letters, digits or underscores. The form tells you when short names are unavailable. If the eligibility check fails, choose **Try again** before signing.
-- Rule 21 is planned to let everyone claim a **T-** name with 8 to 13 letters, digits or underscores after the prefix. Regular handles will need Level 6. Wallets will count without waiting 30 days. The same seven-day wait between changes will apply to both kinds of name. Fees will still apply. Check the Handle form for the active rules.
+- **Planned for Rule 21.** A **T-** name needs Level 0 and 8 to 13 letters, digits or underscores after the prefix. A regular handle needs Level 6 (1,000 combined REP and TDH on the Network). The plan removes the 30-day wallet wait and sets a single seven-day wait between name changes, even when switching between the two kinds of name. Both claims cost $fake6529. The Handle form shows which rules apply now.
 - Your TDH is the most REP you can give across everyone, and the most NIC. You can always lower a rating. The REP and NIC forms on profile pages show what is left, read from the 6529 Network.
-- The page lets a wallet leave its identity only by signing for itself. The page can't remove an identity's other wallets, so add only a wallet you control. A wallet that left can rejoin its identity at any time, but waits before it can join a different identity or create one. The wait is the 6529 Network's rule; when the 6529 Network gives it, the page shows its end date before you sign, and when you check a wallet to add.
+- Only the wallet leaving an identity can sign to leave. Add only wallets you control. A wallet can rejoin its previous identity immediately. Before creating or joining a different identity, check the date the Network returns for that wallet. The page shows it before you sign or when you check a wallet to add.
 - An identity can hold up to 16 wallets.
 - If the identity has no signing rules, a join takes effect immediately when more than half of its long-standing wallets sign. With half or fewer, the join waits. Before you sign a delayed join, the page shows how many long-standing wallets you have, the wait in days and the earliest day the wallet can join after 00:00 UTC. Look for **Long-standing** in the wallet list.
-- The Waiting changes list shows your identity's changes that wait, each with the day it applies, after 00:00 UTC. Any long-standing wallet of your identity can cancel one there until 23:59 UTC the day before. The fee rules above apply when you cancel. In 6529 Desktop 0.1.0-rc.6 and later, a browser wallet signs the cancel on its browser page. A change that couldn't apply on its day is listed under Changes that didn't apply, with the reason.
+- The Waiting changes list shows your identity's changes that wait, each with the day it applies, after 00:00 UTC. Any long-standing wallet of your identity can cancel one there until 23:59 UTC the day before. The fee rules above apply when you cancel. On current Desktop builds, sign with your browser wallet on the browser page. A change that couldn't apply on its day is listed under Changes that didn't apply, with the reason.
 - When a join waits, the join's line under Add a wallet, in the browser that started it, says the day it applies, after 00:00 UTC, or that the wallet wasn't added. Before the new wallet signs, the request to add it gives the earliest day. After it signs, the request shows the day, or that the wallet wasn't added, only while the page it signed on stays open. If the new wallet joins or creates another identity before then, the join doesn't apply.
 - The browser's key is kept in this browser's IndexedDB, and the browser won't let it be copied out. Code on this site, in this browser, can still sign with it while it is on. Turn it off on the **Control** tab to end it on the 6529 Network.
-- The browser's key signs a change on its own only when its fee is at most 20 times what the change costs at the 6529 Network's lowest fees. This site sets that limit, and nothing the gateway sends raises it past a fixed amount. Above it, the page says the fee and your wallet signs the change instead: a toast for REP and NIC, a line by the fee for a profile save.
+- The site limits what the browser key can sign without you. It caps the fee at 20 times the cost at the lowest Network rates, counting up to 2,048 bytes and the work limit for that operation. Above the cap, check the fee and sign with your wallet. Look for a notification for REP or NIC, or a message beside the fee when saving a profile.
 - An added wallet has 23 hours to sign. 6529.io holds the first signature until then. From one browser, a wallet starts one join at a time.
-- An identity's chain id, `0x` and 64 hex digits, also opens its profile: `/{chainId}` redirects to `/{handle}` and `/{chainId}/brain` to `/{handle}/brain`, on every profile tab, and keeps the query parameters. A parameter given more than once arrives once, its values joined by commas. An identity without a handle stays at `/{chainId}`.
+- You can open a profile by Network ID (`0x` followed by 64 hex digits). For an identity with a handle, `/{chainId}` redirects to `/{handle}` and `/{chainId}/brain` to `/{handle}/brain`. The redirect preserves the tab and query parameters. It joins repeated values with commas. Without a handle, the profile stays at `/{chainId}`.
 
 ## Which builds show the Identity page
 
@@ -131,5 +131,5 @@ The page appears when the build sets `NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY` to `tr
 - `That is more than your TDH lets you give.`: lower another rating first, or give less.
 - `This wallet is too new to start a change.`: add the wallet from one of your identity's long-standing wallets. When none of your identity's wallets is long-standing yet, the page says so in place of this message, and no wallet can start a change until one is. A wallet that is too new can't cancel a waiting change either.
 - A request to add a wallet doesn't show: sign in to 6529.io with the wallet being added, then open `/network/identity`.
-- `Your imported profile isn't in 6529's document store yet`: the profile can't be changed until the store has the imported document; try again later.
+- `Your imported profile isn't in 6529's document store yet` means the editor is waiting for the imported document. Reopen the editor after the import finishes. You do not need a second identity.
 - `Your current profile on the 6529 Network can't be read`: save the profile once at `/network/identity`, then publish the site again.
