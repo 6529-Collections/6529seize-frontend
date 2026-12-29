@@ -29,7 +29,10 @@ import {
   fireEvent,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import WaveDropsAll from "@/components/waves/drops/wave-drops-all";
+import WaveDropsAll, {
+  WaveDropsAllWithoutProvider,
+} from "@/components/waves/drops/wave-drops-all";
+import { UnreadDividerProvider } from "@/contexts/wave/UnreadDividerContext";
 import {
   useExpandedReplyThreadsStore,
   useWaveReplyThreads,
@@ -588,11 +591,18 @@ describe("WaveDropsAll", () => {
 
       try {
         setupMocks({
+          deviceInfo: { isMobileDevice: true },
           waveMessages: { drops: mockDrops },
         });
 
         const renderResult = renderComponent({ waveId: "dm-wave" });
 
+        expect(useVirtualizedWaveDropsMock).toHaveBeenLastCalledWith(
+          "dm-wave",
+          null,
+          undefined,
+          25
+        );
         expect(dropsProps.virtualScrollRootMargin).toBe("1200px 0px");
 
         renderResult.rerender(
@@ -698,6 +708,44 @@ describe("WaveDropsAll", () => {
         "test-wave-1",
         null,
         undefined,
+        14
+      );
+    });
+
+    it("keeps the larger mobile window for a linked thread reply", () => {
+      setupMocks({ deviceInfo: { isMobileDevice: true } });
+      render(
+        <UnreadDividerProvider initialSerialNo={null}>
+          <WaveDropsAllWithoutProvider
+            waveId="test-wave-1"
+            dropId={null}
+            onReply={jest.fn()}
+            activeDrop={null}
+            initialDrop={null}
+            initialThreadReply={{
+              parentDropId: "thread-root",
+              parentSerialNo: 4,
+              replySerialNo: 42,
+            }}
+            onDropContentClick={jest.fn()}
+          />
+        </UnreadDividerProvider>
+      );
+      expect(useVirtualizedWaveDropsMock).toHaveBeenLastCalledWith(
+        "test-wave-1",
+        null,
+        undefined,
+        25
+      );
+    });
+
+    it("keeps the larger mobile window when jumping to a specific message", () => {
+      setupMocks({ deviceInfo: { isMobileDevice: true } });
+      renderComponent({ initialDrop: 12 });
+      expect(useVirtualizedWaveDropsMock).toHaveBeenLastCalledWith(
+        "test-wave-1",
+        null,
+        undefined,
         25
       );
     });
@@ -744,7 +792,7 @@ describe("WaveDropsAll", () => {
         "test-wave-1",
         null,
         undefined,
-        25
+        14
       );
 
       require("@/hooks/useDeviceInfo").default.mockReturnValue({
@@ -760,7 +808,7 @@ describe("WaveDropsAll", () => {
         "test-wave-1",
         null,
         undefined,
-        25
+        14
       );
     });
 
@@ -776,7 +824,7 @@ describe("WaveDropsAll", () => {
         "test-wave-1",
         null,
         undefined,
-        25
+        14
       );
 
       renderResult.rerender(<WaveDropsAll {...props} dropId="target-drop" />);
@@ -1353,7 +1401,7 @@ describe("WaveDropsAll", () => {
       setupMocks({
         deviceInfo: { isMobileDevice: true },
         waveMessages: {
-          drops: Array.from({ length: 25 }, (_, i) =>
+          drops: Array.from({ length: 14 }, (_, i) =>
             createMockDrop({ id: `drop-${i}` })
           ),
           hasNextPage: true,
