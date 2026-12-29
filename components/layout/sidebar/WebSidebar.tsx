@@ -267,9 +267,10 @@ function WebSidebar({
                     ref={navRef}
                     isCollapsed={shouldShowCollapsed}
                   />
-                  {hasValidWalletAuth && !isMobile && !isConstrainedNetwork && (
-                    <WavesWarmup />
-                  )}
+                  {hasHydrated &&
+                    hasValidWalletAuth &&
+                    !isMobile &&
+                    !isConstrainedNetwork && <WavesWarmup />}
                 </div>
 
                 <div
