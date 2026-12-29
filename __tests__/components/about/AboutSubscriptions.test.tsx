@@ -78,7 +78,9 @@ describe("AboutSubscriptions", () => {
     const { container } = render(<AboutSubscriptions />);
 
     expect(
-      screen.getByText("Top up early and check your balance.")
+      screen.getByText(
+        "Make sure your top-up arrives by 00:00 UTC the day before the mint. Later top-ups count toward the next mint."
+      )
     ).toBeInTheDocument();
     expect(
       screen.getByText(

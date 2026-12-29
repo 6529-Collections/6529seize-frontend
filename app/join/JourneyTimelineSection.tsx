@@ -8,6 +8,7 @@ import {
 import Link from "next/link";
 
 import WavesIcon from "@/components/common/icons/WavesIcon";
+import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 
 import {
@@ -29,6 +30,9 @@ import {
   TERTIARY_ACTION_CLASS,
   TERTIARY_ACTION_LABEL_CLASS,
 } from "./page.utils";
+
+const HANDLE_MIN_TDH = 1_000;
+const HANDLE_MIN_WALLET_DAYS = 30;
 
 const STATUS_LABEL_KEYS = {
   complete: "join6529.progress.done",
@@ -255,7 +259,12 @@ function TimelineRow({
           {showStatusBadge && <StatusBadge locale={locale} status={status} />}
         </div>
         <p className="tw-mt-1.5 tw-text-pretty tw-text-[15px] tw-font-normal tw-leading-6 tw-text-iron-400">
-          {m(locale, item.bodyKey)}
+          {item.id === "profile"
+            ? m(locale, item.bodyKey, {
+                tdh: formatInteger(locale, HANDLE_MIN_TDH),
+                days: formatInteger(locale, HANDLE_MIN_WALLET_DAYS),
+              })
+            : m(locale, item.bodyKey)}
         </p>
         {actionHref && actionLabel && (
           <Link
