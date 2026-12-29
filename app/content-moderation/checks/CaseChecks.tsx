@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ApiModerationCheckReviewStatusEnum } from "@/generated/models/ApiModerationCheck";
 import { formatDate } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/moderation-checks";
 import { t } from "@/i18n/messages";
 import { fetchModerationChecks } from "@/services/api/moderation-checks-api";
 import { MODERATION_CHECKS_QUERY_KEY } from "@/services/content-moderation/content-moderation-query";

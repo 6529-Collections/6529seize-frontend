@@ -10,6 +10,7 @@ import { getButtonClasses } from "@/components/utils/button/buttonStyles";
 import ContentDisplay from "@/components/waves/drops/ContentDisplay";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import {
   DiscoverActivityClock,
   DiscoverActivityRow,

@@ -1,5 +1,6 @@
 import type { ApiCompetitionComputedPhase } from "@/generated/models/ApiCompetitionComputedPhase";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 
 const INACTIVE_PHASE_STYLE = "tw-bg-iron-800 tw-text-iron-300";

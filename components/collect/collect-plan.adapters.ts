@@ -3,6 +3,7 @@ import type { ApiCollectAcquisitionPlan } from "@/generated/models/ApiCollectAcq
 import type { ApiCollectPlanLeg } from "@/generated/models/ApiCollectPlanLeg";
 import { ApiCollectPlanStateEnum } from "@/generated/models/ApiCollectPlan";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { collectAnalysisView } from "./collect.adapters";
 import type {

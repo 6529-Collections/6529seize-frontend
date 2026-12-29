@@ -4,6 +4,7 @@ import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import type { KeyboardEvent, ReactNode } from "react";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 import { getRatingTotalColor } from "./ratingContributorStyles";
 

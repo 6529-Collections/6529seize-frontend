@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-thread";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { buildDropClipboardText } from "@/helpers/waves/drop-clipboard.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";

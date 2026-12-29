@@ -1,5 +1,6 @@
 "use client";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import { COMPETITION_BUTTON } from "./CompetitionState";
 export function CompetitionLoadMore({

@@ -9,6 +9,7 @@ import { useE2eeBackup } from "@/hooks/e2ee/useE2eeBackup";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { formatNumber } from "@/i18n/format";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/devices-security";
 import "@/i18n/namespaces/e2ee-backup-setup";

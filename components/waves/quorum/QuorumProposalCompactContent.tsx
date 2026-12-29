@@ -4,6 +4,7 @@ import DropPartMarkdownWithPropLogger from "@/components/drops/view/part/DropPar
 import type { DropPartMarkdownProps } from "@/components/drops/view/part/DropPartMarkdown";
 import ProposalCardContextLabel from "@/components/waves/drops/proposal/ProposalCardContextLabel";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { ChevronRightIcon } from "@heroicons/react/20/solid";
 import { useId, useState, type KeyboardEvent } from "react";

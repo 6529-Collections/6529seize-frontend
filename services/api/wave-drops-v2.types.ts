@@ -1,3 +1,4 @@
+import type { ApiWaveDropsFeedV2 } from "@/generated/models/ApiWaveDropsFeedV2";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiDropPoll } from "@/generated/models/ApiDropPoll";
 import type { ApiDropPollsPage } from "@/generated/models/ApiDropPollsPage";
@@ -11,6 +12,8 @@ import type { ApiWavePoll } from "@/generated/models/ApiWavePoll";
 import type { ApiWaveSearchAuthor } from "@/generated/models/ApiWaveSearchAuthor";
 
 export interface FetchWaveDropsV2Props {
+  /** A page that was already requested for this wave and limit. */
+  readonly page?: Promise<ApiWaveDropsFeedV2> | undefined;
   readonly waveId: string;
   readonly limit: number;
   readonly serialNoLimit?: number | null | undefined;

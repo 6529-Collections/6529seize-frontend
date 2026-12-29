@@ -3,6 +3,7 @@ import clsx from "clsx";
 import type { VoteControlVariant } from "@/components/voting/VoteControl.styles";
 import type { ApiCompetitionCreditBudget } from "@/generated/models/ApiCompetitionCreditBudget";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { formatInteger } from "@/i18n/format";
 import { t, tRich } from "@/i18n/messages";
 

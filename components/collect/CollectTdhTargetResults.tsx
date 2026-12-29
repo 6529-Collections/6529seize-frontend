@@ -11,6 +11,7 @@ import {
 } from "@/generated/models/ApiCollectTdhTargetPlan";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatDecimalString, formatNumber } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import Link from "next/link";
 import { formatEther } from "viem";

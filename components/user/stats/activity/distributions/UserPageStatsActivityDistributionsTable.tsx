@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/user-collected-stats";
 import CircleLoader from "@/components/distribution-plan-tool/common/CircleLoader";
 import {
   GRADIENT_CONTRACT,

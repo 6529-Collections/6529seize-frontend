@@ -19,6 +19,7 @@ import {
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 type VoteDetailsTab = "voters" | "logs";

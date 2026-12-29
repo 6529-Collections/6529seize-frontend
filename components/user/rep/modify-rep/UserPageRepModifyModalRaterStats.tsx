@@ -4,6 +4,7 @@ import { useContext } from "react";
 import { formatNumber } from "@/i18n/format";
 import { AuthContext } from "@/components/auth/Auth";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-rep";
 import { t, tRich } from "@/i18n/messages";
 import Link from "next/link";
 

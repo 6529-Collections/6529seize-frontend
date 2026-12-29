@@ -31,6 +31,7 @@ import { rehypeDropPreview } from "@/components/drops/view/part/dropPartMarkdown
 import { ImageScale } from "@/helpers/image.helpers";
 import { getInternalPageLinkPath } from "@/helpers/internalLink";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import {
   isDropNotificationImage,

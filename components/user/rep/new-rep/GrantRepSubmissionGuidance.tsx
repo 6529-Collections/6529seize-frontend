@@ -6,6 +6,7 @@ import {
   MEMES_NOMINEE_REQUIRED_REP,
 } from "@/helpers/waves/memes-nomination";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 
 function getSubmissionGuidanceContent(

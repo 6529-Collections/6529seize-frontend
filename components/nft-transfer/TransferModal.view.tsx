@@ -10,6 +10,7 @@ import ButtonLink from "@/components/utils/button/ButtonLink";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/transfer";
 import { t as translate } from "@/i18n/messages";
 import {
   faAnglesDown,

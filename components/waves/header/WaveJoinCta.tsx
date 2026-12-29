@@ -25,6 +25,7 @@ import {
   getWaveJoinCtaState,
   JOIN_CONFIRMATION_MS,
 } from "@/helpers/waves/wave-join.helpers";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 type WaveJoinCtaVariant = "header" | "app-header";

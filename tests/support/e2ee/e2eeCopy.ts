@@ -1,4 +1,5 @@
-import { E2EE_MESSAGES as E2EE_ROOT_MESSAGES } from "../../../i18n/messages/e2ee";
+import { E2EE_MESSAGES as E2EE_PAGE_MESSAGES } from "../../../i18n/messages/e2ee";
+import { E2EE_SHARED_MESSAGES } from "../../../i18n/messages/e2ee-shared";
 import { E2EE_BACKUP_SETUP_MESSAGES } from "../../../i18n/messages/e2ee-backup-setup";
 
 /**
@@ -6,9 +7,10 @@ import { E2EE_BACKUP_SETUP_MESSAGES } from "../../../i18n/messages/e2ee-backup-s
  * the en-US source dictionary so a copy change updates both at once.
  */
 
-// Backup setup copy lives in its own namespace, out of the root dictionary.
+// Only the shared copy is in the root dictionary; pages register the rest.
 const E2EE_MESSAGES = {
-  ...E2EE_ROOT_MESSAGES,
+  ...E2EE_SHARED_MESSAGES,
+  ...E2EE_PAGE_MESSAGES,
   ...E2EE_BACKUP_SETUP_MESSAGES,
 } as const;
 

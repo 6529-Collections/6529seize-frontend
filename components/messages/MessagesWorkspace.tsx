@@ -10,6 +10,7 @@ import {
 } from "react";
 import { isEditableElement } from "@/hooks/nativeKeyboardFocus";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { E2eeConversationListPage } from "@/components/e2ee/list/E2eeConversationListPage";
 import { returnToMessagesInbox } from "@/helpers/messages-chat-history";

@@ -6,6 +6,7 @@ import {
 } from "@/hooks/useDropPriviledges";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t, tRich } from "@/i18n/messages";
 import Link from "next/link";
 import type { ReactNode } from "react";

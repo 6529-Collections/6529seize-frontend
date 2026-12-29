@@ -1,6 +1,7 @@
 import "@/i18n/namespaces/entry-edit";
 import { formatInteger, selectPluralCategory } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/memes-submission";
 import { t } from "@/i18n/messages";
 import type { SubmissionPhase } from "../ui/SubmissionProgress";
 import type { SubmissionEditCopy } from "../ui/SubmissionActionButton";

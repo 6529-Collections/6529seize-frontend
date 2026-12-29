@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/waves-right-panel";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useWaveFollowersCount } from "@/hooks/useWaveFollowersCount";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";

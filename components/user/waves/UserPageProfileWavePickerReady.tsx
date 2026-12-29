@@ -7,6 +7,7 @@ import ButtonLink from "@/components/utils/button/ButtonLink";
 import { Spinner } from "@/components/dotLoader/DotLoader";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-curation";
 import { t } from "@/i18n/messages";
 import { formatInteger } from "@/i18n/format";
 import type { MessageLocale } from "@/i18n/locales";

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { DROP_UPLOAD_ACCEPT } from "@/services/uploads/mediaUploadMimeType";

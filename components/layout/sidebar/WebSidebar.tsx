@@ -5,6 +5,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { trapTabFocus } from "@/components/utils/modal/focusTrap";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import {
   useEffect,
@@ -23,6 +24,7 @@ import LazyHeaderSearchModal, {
 } from "@/components/header/header-search/LazyHeaderSearchModal";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
+import useIsConstrainedNetwork from "@/hooks/useIsConstrainedNetwork";
 import useIsTouchDevice from "@/hooks/useIsTouchDevice";
 import { useAuth } from "../../auth/Auth";
 import { useSeizeConnectContext } from "../../auth/SeizeConnectContext";
@@ -35,6 +37,8 @@ import { useAdaptiveSidebarRows } from "./useAdaptiveSidebarRows";
 import WebSidebarUser from "./WebSidebarUser";
 import WebSidebarVersionUpdate from "./WebSidebarVersionUpdate";
 import DesktopNotifications from "@/components/notifications/inbox/DesktopNotifications";
+
+const WavesWarmup = dynamic(() => import("./WavesWarmup"), { ssr: false });
 
 interface WebSidebarProps {
   readonly isCollapsed: boolean;
@@ -69,6 +73,7 @@ function WebSidebar({
     }
   );
   const isTouchScreen = useIsTouchDevice();
+  const isConstrainedNetwork = useIsConstrainedNetwork();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   const showDesktopSearch = !isMobile;
@@ -262,6 +267,9 @@ function WebSidebar({
                     ref={navRef}
                     isCollapsed={shouldShowCollapsed}
                   />
+                  {hasValidWalletAuth && !isMobile && !isConstrainedNetwork && (
+                    <WavesWarmup />
+                  )}
                 </div>
 
                 <div

@@ -5,9 +5,7 @@ import CreateDropFull from "@/components/drops/create/full/CreateDropFull";
 import { CreateDropScreenType } from "@/components/drops/create/utils/CreateDropWrapper";
 import { CreateDropType } from "@/components/drops/create/types";
 
-jest.mock("react-use", () => ({
-  createBreakpoint: () => () => "LG",
-}));
+jest.mock("@/hooks/useMinWidth", () => ({ useMinWidth: () => true }));
 
 const desktopClearMock = jest.fn();
 const mobileClearMock = jest.fn();

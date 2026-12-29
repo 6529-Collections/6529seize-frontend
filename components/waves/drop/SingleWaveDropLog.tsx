@@ -4,6 +4,7 @@ import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileToo
 import type { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import type { ApiWaveLog } from "@/generated/models/ApiWaveLog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type { ApiDropVoteEditLog } from "@/generated/models/ApiDropVoteEditLog";
 import {

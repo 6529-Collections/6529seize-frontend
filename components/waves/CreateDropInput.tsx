@@ -62,6 +62,7 @@ import {
   $selectEndOfRootBlock,
 } from "@/components/drops/create/lexical/utils/rootContent";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { COMPOSER_INPUT_CLASS_NAME } from "./composerPresentation";
 import { MAX_DROP_PART_UTF16_UNITS } from "@/helpers/waves/drop-content-limits";

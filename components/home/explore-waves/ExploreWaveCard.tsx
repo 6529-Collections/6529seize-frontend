@@ -16,6 +16,7 @@ import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { markdownToPlainText } from "@/helpers/waves/waveDescriptionPreview";
 import type { SidebarWave } from "@/types/waves.types";
 import { formatInteger, formatNumber } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t, tRich } from "@/i18n/messages";
 import {
   ArrowRightIcon,

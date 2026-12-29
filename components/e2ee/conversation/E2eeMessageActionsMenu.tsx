@@ -18,6 +18,7 @@ import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { getPreferencesHref } from "@/helpers/preferences-navigation";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import type { E2eeMessage } from "@/lib/e2ee/types";
 import { E2eeEmojiPicker } from "./E2eeEmojiPicker";

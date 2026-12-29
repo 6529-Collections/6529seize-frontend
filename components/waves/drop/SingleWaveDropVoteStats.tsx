@@ -2,6 +2,7 @@ import type { FC } from "react";
 import type { ApiWaveCreditScope } from "@/generated/models/ApiWaveCreditScope";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatNumber } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { getWaveVoteScopeMaxLabel } from "@/helpers/waves/waves.constants";
 

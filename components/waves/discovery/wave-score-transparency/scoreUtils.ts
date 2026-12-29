@@ -21,6 +21,8 @@ import {
   formatPercent,
 } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
+import "@/i18n/namespaces/profile-rep";
 import { t, type MessageKey } from "@/i18n/messages";
 import {
   ChartBarIcon,

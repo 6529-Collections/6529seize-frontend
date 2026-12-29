@@ -10,6 +10,7 @@ import {
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
 import {
   CREATE_WAVE_OUTCOME_FLOATING_LABEL_CLASSES,

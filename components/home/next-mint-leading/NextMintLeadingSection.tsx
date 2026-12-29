@@ -11,7 +11,7 @@ import { shouldShowNextWinnerInComingUp } from "@/helpers/mint-visibility.helper
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import { ComingUpNextDecision } from "./ComingUpNextDecision";
 import { LeadingCard } from "./LeadingCard";
 import { NextMintCard } from "./NextMintCard";

@@ -8,6 +8,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useIsTouchDevice from "@/hooks/useIsTouchDevice";
 import { useWaveRankReward } from "@/hooks/waves/useWaveRankReward";
 import { formatList, formatNumber } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { getMessageLocale, t } from "@/i18n/messages";
 
 interface WaveSmallLeaderboardItemOutcomesProps {

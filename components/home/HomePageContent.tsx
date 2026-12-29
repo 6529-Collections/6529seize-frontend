@@ -39,10 +39,13 @@ function HomePageSections({ initialDrop }: HomePageContentProps) {
   const { connectionState, hasValidWalletAuth } = useSeizeConnectContext();
   const mintStatus = useNowMintingStatus();
   const { rootRef, onClickCapture } = useHomepageTracking(hasValidWalletAuth);
-  const showNewcomerIntro =
-    connectionState !== "initializing" &&
-    connectionState !== "connecting" &&
-    !hasValidWalletAuth;
+  // The server renders the newcomer content for everyone. While sign-in is
+  // still being checked, memberStartup hides it from browsers with a stored
+  // session, so members never see it.
+  const newcomerContentState =
+    connectionState === "initializing" || connectionState === "connecting"
+      ? "pending"
+      : "ready";
 
   useEffect(() => {
     if (isDesktopApp() && rootRef.current) {
@@ -58,9 +61,19 @@ function HomePageSections({ initialDrop }: HomePageContentProps) {
       onAuxClickCapture={onClickCapture}
       className="tw-overflow-x-hidden tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800"
     >
-      <HeroHeader>{showNewcomerIntro && <HomeNewcomerIntro />}</HeroHeader>
+      <HeroHeader>
+        {!hasValidWalletAuth && (
+          <div data-newcomer-content={newcomerContentState}>
+            <HomeNewcomerIntro />
+          </div>
+        )}
+      </HeroHeader>
       <LatestDropSection initialDrop={initialDrop} mintStatus={mintStatus} />
-      {showNewcomerIntro && <HomeHowToStart />}
+      {!hasValidWalletAuth && (
+        <div data-newcomer-content={newcomerContentState}>
+          <HomeHowToStart />
+        </div>
+      )}
       <HomePageTextSection />
       <NextMintLeadingSection />
       <ErrorBoundary fallback={null}>

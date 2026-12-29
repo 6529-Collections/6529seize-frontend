@@ -3,6 +3,7 @@
 import { ChatBubbleLeftIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useId, type ReactNode } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type { VoteControlVariant } from "./VoteControl.styles";
 

@@ -3,6 +3,7 @@
 import PrimaryButton from "@/components/utils/button/PrimaryButton";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/memes-submission";
 import { t } from "@/i18n/messages";
 import type { MemesSubmissionIdentity } from "../hooks/useMemesSubmissionIdentity";
 import type { SubmissionPhase } from "./SubmissionProgress";

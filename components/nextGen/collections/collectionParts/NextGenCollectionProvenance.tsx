@@ -4,6 +4,7 @@ import "@/i18n/namespaces/controls-feedback";
 import type { MessageLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/nextgen-gallery";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collection-delegation";
 import { getMessageLocale, t } from "@/i18n/messages";
 import { formatActivityTime } from "@/components/latest-activity/formatActivityTime";
 import LatestActivityRow, {

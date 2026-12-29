@@ -149,6 +149,13 @@ test.describe("Initial homepage HTML", () => {
 
     const main = page.getByRole("main").first();
     await expect(main).toBeAttached();
+    const intro = main.getByRole("region", { name: "New to 6529" });
+    await expect(
+      intro.getByRole("button", { name: "Connect wallet" })
+    ).toBeVisible();
+    await expect(
+      intro.getByRole("link", { name: "Start here" })
+    ).toHaveAttribute("href", "/join-6529");
     const labelledCards = page
       .getByRole("main")
       .first()

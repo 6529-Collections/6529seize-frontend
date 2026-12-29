@@ -1,4 +1,5 @@
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t, type MessageKey } from "@/i18n/messages";
 import {
   getStructuredApiErrorCode,

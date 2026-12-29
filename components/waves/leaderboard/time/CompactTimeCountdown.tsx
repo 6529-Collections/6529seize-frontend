@@ -2,6 +2,7 @@ import React from "react";
 import type { TimeLeft } from "@/helpers/waves/time.utils";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-results-panel";
 import { TimeUnitDisplay } from "./TimeUnitDisplay";

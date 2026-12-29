@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/user-collected-stats";
 import {
   getDropdownTriggerClasses,
   DROPDOWN_CHEVRON_CLASSES,

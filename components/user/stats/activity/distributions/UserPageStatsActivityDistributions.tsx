@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/user-collected-stats";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { Distribution } from "@/entities/IDistribution";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";

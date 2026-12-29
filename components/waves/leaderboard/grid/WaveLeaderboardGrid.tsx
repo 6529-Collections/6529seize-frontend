@@ -24,6 +24,7 @@ import { WaveLeaderboardGridItem } from "./WaveLeaderboardGridItem";
 import ContentModerationDropGate from "@/components/content-moderation/ContentModerationDropGate";
 import WaveLeaderboardError from "../WaveLeaderboardError";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/submission-discovery";
 import { t } from "@/i18n/messages";
 
 export type WaveLeaderboardGridMode = "compact" | "content_only";

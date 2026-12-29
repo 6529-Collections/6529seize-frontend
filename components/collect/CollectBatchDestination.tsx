@@ -3,6 +3,7 @@
 import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { useId } from "react";
 import { getAddress, isAddress, zeroAddress } from "viem";

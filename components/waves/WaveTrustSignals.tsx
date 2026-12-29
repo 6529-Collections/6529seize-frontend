@@ -4,6 +4,7 @@ import {
   ScaleIcon,
   ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type { ReactNode } from "react";
 import {

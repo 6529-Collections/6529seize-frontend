@@ -9,6 +9,7 @@ import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatNumber } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { useEffect, useId, useRef, useState } from "react";

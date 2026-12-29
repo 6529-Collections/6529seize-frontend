@@ -12,6 +12,7 @@ import {
   useChainRatingWriter,
 } from "@/components/chain-identity/useChainRatingWriter";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {

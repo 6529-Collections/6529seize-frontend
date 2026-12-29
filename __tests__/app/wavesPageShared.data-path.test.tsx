@@ -1,6 +1,7 @@
 jest.mock("@/app/waves/public-wave-drop.server", () => ({
   fetchPublicWaveDrop: jest.fn().mockResolvedValue(null),
 }));
+import { readPublicWaveFeed } from "@/app/waves/public-wave-feed.server";
 import { QueryClient } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 
@@ -28,6 +29,7 @@ jest.mock("@/app/waves/wave-feed-seed.server", () => ({
     mockFetchServerWaveFeedSeed(...args),
 }));
 jest.mock("@/app/waves/public-wave-feed.server", () => ({
+  readPublicWaveFeed: jest.fn().mockResolvedValue({ drops: [] }),
   fetchPublicWaveFeed: (...args: unknown[]) => mockFetchPublicWaveFeed(...args),
 }));
 jest.mock("@/components/waves/WaveServerFeedSeed", () => ({
@@ -121,6 +123,29 @@ describe("renderWavesPageContent data paths", () => {
     );
   });
 
+  it("sends reaction counts to the browser without the reactors", async () => {
+    const reactors = Array.from({ length: 73 }, (_, id) => ({ id: `${id}` }));
+    jest.mocked(commonApiFetch).mockResolvedValue({
+      ...wave,
+      description_drop: {
+        id: "description",
+        reactions: [{ reaction: ":+1:", profiles: reactors }],
+      },
+    });
+
+    await renderWavesPageContent({ waveId: wave.id, searchParams: {} });
+
+    expect(setQueryData).toHaveBeenCalledWith(
+      getWaveQueryKey(wave.id),
+      expect.objectContaining({
+        description_drop: {
+          id: "description",
+          reactions: [{ reaction: ":+1:", count: 73, profiles: [] }],
+        },
+      })
+    );
+  });
+
   it("hydrates only the mounted wave metadata query for /waves/{waveId}", async () => {
     (commonApiFetch as jest.Mock).mockResolvedValue(wave);
 
@@ -182,11 +207,40 @@ describe("renderWavesPageContent data paths", () => {
     expect(setQueryData).toHaveBeenCalledWith(getWaveQueryKey(wave.id), wave);
     expect(mockFetchServerWaveFeedSeed).toHaveBeenCalledWith({
       headers: {},
+      page: expect.any(Promise),
       routeFamily: "/waves/[wave]",
       waveId: wave.id,
     });
     expect(prefetchQuery).not.toHaveBeenCalled();
     expect(prefetchInfiniteQuery).not.toHaveBeenCalled();
+  });
+
+  it("reads the feed once for a signed-out reader", async () => {
+    (getAppCommonHeaders as jest.Mock).mockResolvedValue({});
+    (commonApiFetch as jest.Mock).mockResolvedValue(wave);
+
+    await renderWavesPageContent({ waveId: wave.id, searchParams: {} });
+
+    expect(readPublicWaveFeed).toHaveBeenCalledTimes(1);
+    expect(readPublicWaveFeed).toHaveBeenCalledWith(wave.id, 51);
+    const seedPage = mockFetchServerWaveFeedSeed.mock.calls[0]?.[0].page;
+    expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith(wave.id, seedPage);
+    await expect(seedPage).resolves.toEqual({ drops: [] });
+  });
+
+  it("never builds the public preview from a signed-in reader's feed", async () => {
+    (commonApiFetch as jest.Mock).mockResolvedValue(wave);
+
+    await renderWavesPageContent({ waveId: wave.id, searchParams: {} });
+
+    expect(readPublicWaveFeed).not.toHaveBeenCalled();
+    expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith(wave.id, undefined);
+    expect(mockFetchServerWaveFeedSeed).toHaveBeenCalledWith({
+      headers: { Authorization: "Bearer token" },
+      routeFamily: "/waves/[wave]",
+      waveId: wave.id,
+    });
+    expect(commonApiFetch).toHaveBeenCalledTimes(1);
   });
 
   it("uses the messages route family for an accessible DM feed", async () => {

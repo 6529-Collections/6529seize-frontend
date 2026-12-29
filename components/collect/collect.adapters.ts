@@ -6,6 +6,7 @@ import { ApiCollectFamily } from "@/generated/models/ApiCollectFamily";
 import type { ApiCollectCatalog } from "@/generated/models/ApiCollectCatalog";
 import { ApiCollectKind } from "@/generated/models/ApiCollectKind";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { formatDecimalString, formatNumber } from "@/i18n/format";
 import {

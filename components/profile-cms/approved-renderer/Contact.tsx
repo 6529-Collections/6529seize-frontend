@@ -3,6 +3,7 @@
 import { Suspense, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 
+import "@/i18n/namespaces/profile-cms-studio";
 import { t } from "@/i18n/messages";
 import type { CmsBlockV1 } from "@/lib/profile-cms/protocol/v1";
 import { getString } from "../site-renderer/data";

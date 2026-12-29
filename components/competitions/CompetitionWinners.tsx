@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { ApiCompetitionCapability } from "@/generated/models/ApiCompetitionCapability";
 import { useWaveProposalCardPresentation } from "@/hooks/waves/useWaveProposalCardPresentation";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import { ApiCompetitionType } from "@/generated/models/ApiCompetitionType";
 

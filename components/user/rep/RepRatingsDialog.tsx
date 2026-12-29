@@ -14,6 +14,7 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiRatingWithProfileInfoAndLevel } from "@/generated/models/ApiRatingWithProfileInfoAndLevel";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-rep";
 import { t } from "@/i18n/messages";
 import { getIdentityQueryOptions } from "@/services/api/identity-query";
 import { commonApiFetch } from "@/services/api/common-api";

@@ -10,6 +10,7 @@ import VotingSettingBox, {
   getVotingSettingInputClasses,
 } from "../VotingSettingBox";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 
 interface AveragingIntervalInputProps {

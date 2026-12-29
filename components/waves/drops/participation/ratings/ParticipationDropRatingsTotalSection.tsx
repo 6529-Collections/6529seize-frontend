@@ -7,6 +7,7 @@ import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressi
 import ApprovalDropVoteSummary from "@/components/waves/drops/ApprovalDropVoteSummary";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 interface ParticipationDropRatingsTotalSectionProps extends RatingsSectionProps {

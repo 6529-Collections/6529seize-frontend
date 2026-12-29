@@ -6,6 +6,7 @@ import ModerationDeletedBadge from "@/components/content-moderation/ModerationDe
 import ModerationOriginalPostLink from "@/components/content-moderation/ModerationOriginalPostLink";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/moderation-checks";
 import { t } from "@/i18n/messages";
 import { fetchModerationReviewCases } from "@/services/api/moderation-checks-api";
 import { MODERATION_CHECKS_QUERY_KEY } from "@/services/content-moderation/content-moderation-query";

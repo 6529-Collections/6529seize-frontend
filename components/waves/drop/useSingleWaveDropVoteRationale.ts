@@ -11,6 +11,7 @@ import { ApiDropType } from "@/generated/models/ApiDropType";
 import { getVoteRationaleReplyMarkdown } from "@/helpers/waves/vote-rationale.helpers";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { postDrop } from "@/services/api/signed-drop-writes";
 

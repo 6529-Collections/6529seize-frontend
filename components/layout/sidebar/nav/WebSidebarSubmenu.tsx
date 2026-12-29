@@ -1,7 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 import {
   useCallback,
   useEffect,
