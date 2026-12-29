@@ -50,6 +50,16 @@ const rowsOf = (groups: Groups) =>
   groups.flatMap((g) => g.rows.map((r) => ({ ...r, group: g })));
 
 describe("the rows the chain runs", () => {
+  it("explains shared wallet approvals and execution in the same words as the forms", () => {
+    const rows = rowsOf(
+      offeredGroups(new Set(["SHARED_CREATE", "PROPOSAL_EXECUTE"]), true)
+    );
+    expect(rows.map(({ id, line }) => [id, line])).toEqual([
+      ["shared", "transactions.do.shared.lede"],
+      ["execute", "transactions.do.execute.lede"],
+    ]);
+  });
+
   it("gives every operation in the validator's schema a row of its own", () => {
     const groups = offeredGroups(SCHEMA, true);
     expect(SCHEMA.size).toBe(

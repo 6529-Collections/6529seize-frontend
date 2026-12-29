@@ -70,7 +70,6 @@ function Choice({
       </button>
       {independent && (
         <p className="tw-m-0 tw-mt-1 tw-text-xs tw-leading-6 tw-text-iron-400">
-          {t(locale, "provenance.explorer.independent.intro")}{" "}
           <a
             href={known.operatorUrl}
             rel="noreferrer"
@@ -103,9 +102,14 @@ export default function KnownRegistries(props: Selection) {
         className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0"
         aria-label={t(locale, "provenance.explorer.independent.heading")}
       >
-        {INDEPENDENT_REGISTRIES.map((known) => (
-          <Choice key={known.registry} known={known} {...props} />
-        ))}
+        <div className="tw-grid tw-gap-3">
+          {INDEPENDENT_REGISTRIES.map((known) => (
+            <Choice key={known.registry} known={known} {...props} />
+          ))}
+        </div>
+        <p className="tw-m-0 tw-mt-1 tw-text-xs tw-leading-6 tw-text-iron-400">
+          {t(locale, "provenance.explorer.independent.intro")}
+        </p>
       </fieldset>
     </div>
   );

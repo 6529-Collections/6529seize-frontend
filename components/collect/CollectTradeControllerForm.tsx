@@ -289,7 +289,7 @@ function OfferOrdersLoading({ locale }: { readonly locale: SupportedLocale }) {
   return (
     <div role="status" className="tw-space-y-4">
       <p className="tw-m-0 tw-text-sm tw-text-iron-400">
-        {t(locale, "collect.loading")}
+        {t(locale, "collect.orders.loading")}
       </p>
       <div
         aria-hidden="true"

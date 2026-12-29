@@ -1,8 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { Address, PublicClient } from "viem";
+import type { Address, Hex, PublicClient } from "viem";
 import "@/i18n/namespaces/provenance-explorer";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -405,10 +404,14 @@ function RegistryForm({
 
 function RegistryDetails({
   state,
+  subject,
   onOpenSuccessor,
+  onSubjectChange,
 }: Readonly<{
   state: ReadState;
+  subject: Hex | null;
   onOpenSuccessor: (successor: Address) => void;
+  onSubjectChange: (subject: Hex | null) => void;
 }>) {
   const locale = useBrowserLocale();
   if (state.status !== "done" || state.read.status !== "ok") return null;
@@ -440,6 +443,8 @@ function RegistryDetails({
         key={`${view.chainId}:${view.registry}:${view.block.number}`}
         client={state.client}
         view={view}
+        subject={subject}
+        onSubjectChange={onSubjectChange}
       />
     </>
   );
@@ -505,16 +510,28 @@ function LinkEndpointOffer({
 export default function RegistryExplorer({
   initial,
 }: Readonly<{ initial: ExplorerInitial }>) {
+  return <RegistrySession key={JSON.stringify(initial)} initial={initial} />;
+}
+
+// Keep navigation within this read local. A fresh link starts a new session,
+// including when only the subject in the incoming URL changes.
+function shareTarget(target: Target, subject: Hex | null) {
+  const query = explorerQuery({ ...target, subject });
+  window.history.replaceState(null, "", `/provenance/explore${query}`);
+}
+
+function RegistrySession({ initial }: Readonly<{ initial: ExplorerInitial }>) {
   const locale = useBrowserLocale();
-  const router = useRouter();
   const endpointDetails = useRef<HTMLDetailsElement>(null);
   const custom =
     !listedRegistry(initial.chainId, initial.registry) ||
     initial.rpcUrl === null ||
-    initial.invalid.length > 0;
+    initial.invalid.some((param) => param !== "subject");
   const [request, setRequest] = useState<Request | null>(() =>
     initialRequest(initial)
   );
+  const [subject, setSubject] = useState<Hex | null>(initial.subject);
+  const [showWarning, setShowWarning] = useState(initial.invalid.length > 0);
   const [form, setForm] = useState(() => ({
     fields: fieldsFor(
       initial.chainId,
@@ -523,8 +540,8 @@ export default function RegistryExplorer({
     ),
     version: 0,
   }));
-  const [offerLinkRpc, setOfferLinkRpc] = useState(
-    initial.rpcUrl !== null && initial.linkRpcUrl !== null
+  const [offeredLinkRpc, setOfferedLinkRpc] = useState<string | null>(() =>
+    initial.rpcUrl !== null ? initial.linkRpcUrl : null
   );
   // Reveal errors without closing the visitor's form when the next read starts.
   const revealEndpoint = useCallback(() => {
@@ -541,13 +558,29 @@ export default function RegistryExplorer({
   // The address bar follows each registry the visitor opens, so the page can be shared. The read
   // made on arrival keeps the link the visitor came with.
   const open = (target: Target) => {
+    const previous = request?.target ?? {
+      chainId: initial.chainId,
+      registry: initial.registry,
+    };
+    const sameRegistry =
+      target.chainId === previous.chainId &&
+      target.registry.toLowerCase() === previous.registry.toLowerCase();
+    const nextSubject = sameRegistry ? subject : null;
+    setSubject(nextSubject);
+    setOfferedLinkRpc(null);
+    setShowWarning(false);
     setRequest((current) => ({
       target,
       attempt: (current?.attempt ?? 0) + 1,
     }));
-    router.replace(`/provenance/explore${explorerQuery(target)}`, {
-      scroll: false,
-    });
+    shareTarget(target, nextSubject);
+  };
+
+  const handleSubjectChange = (nextSubject: Hex | null) => {
+    if (!request) return;
+    setSubject(nextSubject);
+    setShowWarning(false);
+    shareTarget(request.target, nextSubject);
   };
 
   // Opening a registry from outside the form puts its values in the form.
@@ -578,18 +611,17 @@ export default function RegistryExplorer({
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-4">
       <KnownRegistries current={selected} onOpen={openKnown} />
-      {initial.invalid.length > 0 ? (
+      {showWarning ? (
         <p className={CAUTION}>
           {t(locale, "provenance.explorer.form.linkInvalid")}
         </p>
       ) : null}
       {request === null ? <EndpointNeeded initial={initial} /> : null}
-      {offerLinkRpc && initial.linkRpcUrl !== null ? (
+      {offeredLinkRpc !== null ? (
         <LinkEndpointOffer
           chainId={initial.chainId}
-          linkRpcUrl={initial.linkRpcUrl}
+          linkRpcUrl={offeredLinkRpc}
           onUse={(rpcUrl) => {
-            setOfferLinkRpc(false);
             openFromOutside({
               chainId: initial.chainId,
               rpcUrl,
@@ -623,10 +655,12 @@ export default function RegistryExplorer({
 
       <RegistryDetails
         state={state}
+        subject={subject}
         onOpenSuccessor={(successor) => {
           if (state.status === "idle") return;
           openFromOutside({ ...state.target, registry: successor });
         }}
+        onSubjectChange={handleSubjectChange}
       />
     </div>
   );

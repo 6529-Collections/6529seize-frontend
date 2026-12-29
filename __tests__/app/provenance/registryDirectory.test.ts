@@ -57,11 +57,11 @@ describe("GET /provenance/registries.v1.json", () => {
     expect(await response.text()).toBe(await GET().text());
   });
 
-  it("limits production discovery to the two approved Ethereum contracts with separate operators", async () => {
+  it("limits production discovery to the three approved Ethereum contracts with separate operators", async () => {
     const feed = await directory();
     expect(feed.schemaVersion).toBe(1);
     expect(feed.contract).toBe("ProvenanceRegistry");
-    expect(feed.registries).toHaveLength(2);
+    expect(feed.registries).toHaveLength(3);
     expect(feed.registries).toMatchObject([
       {
         chainId: 1,
@@ -85,13 +85,26 @@ describe("GET /provenance/registries.v1.json", () => {
           url: "https://ab5d.xyz/about/who/",
         },
       },
+      {
+        chainId: 1,
+        network: "Ethereum",
+        testnet: false,
+        name: "BD5D · BrainDrops archive",
+        registry: "0x924cc72E06A8C7F445E76e10ea2FB59A42012Cf6",
+        operator: {
+          kind: "independent",
+          name: "BD5D",
+          url: "https://bd5d.xyz/about/who/",
+        },
+      },
     ]);
-    expect(INDEPENDENT_REGISTRIES).toContainEqual(
-      expect.objectContaining({
-        chainId: feed.registries[1]!.chainId,
-        registry: feed.registries[1]!.registry,
-        operatorUrl: feed.registries[1]!.operator.url,
-      })
+    expect(INDEPENDENT_REGISTRIES).toMatchObject(
+      feed.registries.slice(1).map(({ chainId, registry, operator }) => ({
+        chainId,
+        registry,
+        operatorName: operator.name,
+        operatorUrl: operator.url,
+      }))
     );
     expect(feed.notice).toContain("does not imply endorsement");
   });

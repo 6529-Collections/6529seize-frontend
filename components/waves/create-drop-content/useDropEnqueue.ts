@@ -20,6 +20,7 @@ export function useDropEnqueue({
   sendChainEntry,
   queueDrop,
   onDropAddedToQueue,
+  onReplyQueuedWithDraft,
   markChatSubmitted,
   unreadDividerContext,
 }: {
@@ -29,6 +30,7 @@ export function useDropEnqueue({
     | null;
   readonly queueDrop: (dropRequest: DropMutationBody) => boolean;
   readonly onDropAddedToQueue: () => void;
+  readonly onReplyQueuedWithDraft?: (() => void) | undefined;
   readonly markChatSubmitted: () => void;
   readonly unreadDividerContext: ReturnType<typeof useUnreadDividerOptional>;
 }) {
@@ -38,7 +40,11 @@ export function useDropEnqueue({
   const onDropEnqueued = useCallback(
     (dropRequest: DropMutationBody) => {
       unreadDividerContext?.setUnreadDividerSerialNo(null);
-      onDropAddedToQueue();
+      if (dropRequest.hasUnsentReplyText?.()) {
+        onReplyQueuedWithDraft?.();
+      } else {
+        onDropAddedToQueue();
+      }
       if (dropRequest.drop.drop_type === ApiDropType.Chat) {
         markChatSubmitted();
       } else if (document.activeElement instanceof HTMLElement) {
@@ -46,7 +52,12 @@ export function useDropEnqueue({
         document.activeElement.blur();
       }
     },
-    [markChatSubmitted, onDropAddedToQueue, unreadDividerContext]
+    [
+      markChatSubmitted,
+      onDropAddedToQueue,
+      onReplyQueuedWithDraft,
+      unreadDividerContext,
+    ]
   );
 
   const enqueueDrop = useCallback(

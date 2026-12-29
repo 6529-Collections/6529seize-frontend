@@ -65,12 +65,13 @@ const row = (
   group: string,
   id: string,
   op: string,
-  where: RowWhere
+  where: RowWhere,
+  line: MessageKey = `transactions.rows.${group}.${id}.line` as MessageKey
 ): TxRow => ({
   id,
   op,
   name: `transactions.rows.${group}.${id}.name` as MessageKey,
-  line: `transactions.rows.${group}.${id}.line` as MessageKey,
+  line,
   where,
 });
 
@@ -202,7 +203,8 @@ const TX_GROUPS: readonly TxGroup[] = [
       "wallet",
       "shared",
       "SHARED_CREATE",
-      screen("/transactions/do/create-shared-wallet")
+      screen("/transactions/do/create-shared-wallet"),
+      "transactions.do.shared.lede"
     ),
     row("wallet", "propose", "PROPOSAL_CREATE", APP),
     row("wallet", "approve", "PROPOSAL_APPROVE", APP),
@@ -210,7 +212,8 @@ const TX_GROUPS: readonly TxGroup[] = [
       "wallet",
       "execute",
       "PROPOSAL_EXECUTE",
-      screen("/transactions/do/carry-out-proposal")
+      screen("/transactions/do/carry-out-proposal"),
+      "transactions.do.execute.lede"
     ),
     row(
       "wallet",
