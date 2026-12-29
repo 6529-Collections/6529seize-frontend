@@ -335,13 +335,14 @@ describe("encrypted conversation list", () => {
       expect(prompt()).toBeNull();
       const detail = screen.getByRole("region", { name: "Encrypted messages" });
       expect(detail).toHaveAttribute("inert");
-      expect(detail).not.toHaveAttribute("tabindex");
+      expect(detail).toHaveAttribute("tabindex", "-1");
       const devices = screen.getByRole("link", { name: "Devices & security" });
       expect(devices).toHaveAttribute("title", "Devices & security");
-      expect(devices).not.toHaveTextContent(/\S/);
+      expect(devices).toHaveTextContent("Devices & security");
       const list = screen.getByRole("list", { name: "Encrypted chats" });
       const row = within(list).getByRole("link", { name: /Collectors/ });
-      expect(within(row).getByRole("time")).toBeVisible();
+      expect(within(row).queryByRole("time")).toBeNull();
+      expect(within(list).getAllByRole("time")[0]).toBeVisible();
       expect(within(row).getByText("3 unread messages")).toBeInTheDocument();
       expect(within(row).getByText("1 mention")).toBeInTheDocument();
       expect(within(row).queryByRole("button")).toBeNull();
@@ -361,12 +362,13 @@ describe("encrypted conversation list", () => {
       expect(screen.queryByText("Select a Conversation")).toBeNull();
     });
 
-    it("describes the selected row's return action and restores focus on close", () => {
+    it("keeps the timestamp description and restores focus on close", () => {
       const value = contextFor(createFakeE2eeEngine({ conversations }));
       const view = render(inbox(value));
       const row = screen.getByRole("link", { name: /Collectors/ });
       row.focus();
-      expect(row).not.toHaveAttribute("aria-describedby");
+      const timestamp = row.getAttribute("aria-describedby");
+      expect(timestamp).toBeTruthy();
       view.rerender(
         <E2eeTestProvider value={value}>
           <MessagesWorkspace activeGroup={GROUP_G} composing={false}>
@@ -375,11 +377,11 @@ describe("encrypted conversation list", () => {
         </E2eeTestProvider>
       );
       expect(row).toHaveFocus();
-      expect(row).toHaveAccessibleDescription("Back to messages");
+      expect(row).toHaveAttribute("aria-describedby", timestamp);
       screen.getByRole("button", { name: "Chat action" }).focus();
       view.rerender(inbox(value));
       expect(row).toHaveFocus();
-      expect(row).not.toHaveAttribute("aria-describedby");
+      expect(row).toHaveAttribute("aria-describedby", timestamp);
     });
 
     it.each(["pending", "waiting", "failed"] as const)(
