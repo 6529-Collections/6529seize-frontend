@@ -268,7 +268,8 @@ export default function DropListItemRateGiveSubmit({
         rate={rate}
         onSubmit={onRateSubmit}
         voteState={voteState}
-        canVote={canVote && !savingChainVote}
+        canVote={canVote}
+        saving={savingChainVote}
         isMobile={isMobile}
       />
       {chainWriters && (

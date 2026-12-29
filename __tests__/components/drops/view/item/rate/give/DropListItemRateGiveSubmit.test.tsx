@@ -30,7 +30,8 @@ jest.mock(
   () => (props: any) => (
     <button
       data-testid="clap"
-      onClick={props.onSubmit}
+      onClick={props.saving ? undefined : props.onSubmit}
+      aria-disabled={props.saving || undefined}
       disabled={!props.canVote}
     >
       clap
@@ -213,14 +214,18 @@ describe("DropListItemRateGiveSubmit", () => {
         />,
         { wrapper }
       );
-      fireEvent.click(screen.getByTestId("clap"));
+      const clap = screen.getByTestId("clap");
+      clap.focus();
+      fireEvent.click(clap);
       await act(async () => {
         jest.advanceTimersByTime(400);
       });
       expect(mockChainVote).toHaveBeenCalledWith({ dropId: "1", amount: 2 });
       expect(auth.requestAuth).not.toHaveBeenCalled();
       expect(screen.getByRole("status")).toHaveTextContent(/saving/i);
-      expect(screen.getByTestId("clap")).toBeDisabled();
+      expect(clap).toHaveFocus();
+      expect(clap).toBeEnabled();
+      expect(clap).toHaveAttribute("aria-disabled", "true");
       expect(updateStream).not.toHaveBeenCalled();
       fireEvent.click(screen.getByTestId("clap"));
       await act(async () => {
@@ -246,7 +251,9 @@ describe("DropListItemRateGiveSubmit", () => {
       update(draft);
       expect(draft.rating).toBe(7);
       expect(screen.getByRole("status")).toBeEmptyDOMElement();
-      expect(screen.getByTestId("clap")).toBeEnabled();
+      expect(clap).toHaveFocus();
+      expect(clap).toBeEnabled();
+      expect(clap).not.toHaveAttribute("aria-disabled");
       expect(invalidateQueries).not.toHaveBeenCalledWith({
         queryKey: [QueryKey.DROP_VOTERS, { dropId: "1" }],
       });
@@ -270,7 +277,8 @@ describe("DropListItemRateGiveSubmit", () => {
 
   it("leaves scores alone and restores the clap button on refusal", async () => {
     mockChainActive = true;
-    mockChainVote.mockRejectedValueOnce(new Error("Vote refused"));
+    const vote = Promise.withResolvers<void>();
+    mockChainVote.mockReturnValueOnce(vote.promise);
     useMutationMock.mockImplementation((config) => ({
       mutateAsync: async (variables: unknown) => {
         try {
@@ -294,8 +302,15 @@ describe("DropListItemRateGiveSubmit", () => {
         />,
         { wrapper }
       );
-      fireEvent.click(screen.getByTestId("clap"));
+      const clap = screen.getByTestId("clap");
+      clap.focus();
+      fireEvent.click(clap);
       await act(async () => jest.advanceTimersByTime(400));
+      expect(clap).toHaveFocus();
+      expect(clap).toHaveAttribute("aria-disabled", "true");
+      await act(async () => {
+        vote.reject(new Error("Vote refused"));
+      });
       expect(mockChainVote).toHaveBeenCalledTimes(1);
       expect(onSuccess).not.toHaveBeenCalled();
       expect(updateStream).not.toHaveBeenCalled();
@@ -303,7 +318,9 @@ describe("DropListItemRateGiveSubmit", () => {
         expect.objectContaining({ type: "error" })
       );
       expect(screen.getByRole("status")).toBeEmptyDOMElement();
-      expect(screen.getByTestId("clap")).toBeEnabled();
+      expect(clap).toHaveFocus();
+      expect(clap).toBeEnabled();
+      expect(clap).not.toHaveAttribute("aria-disabled");
     } finally {
       mockChainActive = false;
     }

@@ -22,12 +22,14 @@ export default function DropListItemRateGiveClap({
   rate,
   voteState,
   canVote,
+  saving = false,
   onSubmit,
   isMobile = false,
 }: {
   readonly rate: number;
   readonly voteState: DropVoteState;
   readonly canVote: boolean;
+  readonly saving?: boolean | undefined;
   readonly onSubmit: () => void;
   readonly isMobile?: boolean | undefined;
 }) {
@@ -129,7 +131,7 @@ export default function DropListItemRateGiveClap({
   };
 
   const handleClick = () => {
-    if (!canVote) return;
+    if (!canVote || saving) return;
     const status = getRateStatus();
     if (status === RateStatus.NEUTRAL) return;
     animationTimeline.replay();
@@ -249,10 +251,11 @@ export default function DropListItemRateGiveClap({
       <div className="tailwind-scope">
         <button
           disabled={!rate || !canVote}
+          aria-disabled={saving || undefined}
           id={`clap-${randomID}`}
           aria-label={t(locale, "dropMedia.clap.forDrop")}
           aria-describedby={description ? descriptionId : undefined}
-          className={`${clapClasses} tw-relative tw-z-10 tw-flex tw-flex-shrink-0 tw-items-center tw-justify-center tw-border-none tw-bg-current tw-outline-1 tw-outline-transparent tw-transition tw-duration-300 tw-ease-out ${styles["clap"]}`}
+          className={`${clapClasses} tw-relative tw-z-10 tw-flex tw-flex-shrink-0 tw-items-center tw-justify-center tw-border-none tw-bg-current tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 ${styles["clap"]}`}
           onClick={(e) => {
             e.stopPropagation();
             handleClick();
