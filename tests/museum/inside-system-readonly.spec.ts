@@ -236,10 +236,27 @@ test.describe("Museum series pages @surface @readonly", () => {
     ]) {
       test(`shows the correction outline at double text size on ${path}`, async ({
         page,
-      }) => {
+      }, testInfo) => {
         await withDiagnostics(page, async () => {
           await openAtDoubleText(page, path);
-          await page.getByText("Suggest a change", { exact: true }).click();
+          const mobile = testInfo.project.name === MOBILE_PROJECT;
+          if (mobile) {
+            // The mobile header can shift the whole essay as it hydrates.
+            await expect(
+              page.locator("[data-web-small-header] > header")
+            ).toHaveAttribute("aria-busy", "false");
+          }
+          const summary = page.getByText("Suggest a change", { exact: true });
+          await summary.evaluate(async (element) => {
+            await document.fonts.ready;
+            element.scrollIntoView({ block: "center", behavior: "instant" });
+          });
+          await expect(summary).toBeInViewport({ ratio: 1 });
+          if (mobile) {
+            await summary.tap();
+          } else {
+            await summary.click();
+          }
           await expect(
             page.getByText(`Page: https://6529.io${path}`)
           ).toBeVisible();
