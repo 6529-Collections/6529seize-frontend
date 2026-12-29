@@ -174,7 +174,7 @@ A failed subscription-group move rolls back that group's changes, preventing a p
 
 ## Edge Cases
 
-- Subscription changes and top-ups must be received by 00:00 UTC on the day before a Meme Card mint. Once a card is closed, enabling Automatic mode or making a first top-up applies to later cards; the closed card's saved subscription choice is retained. Switching Automatic mode off also leaves the closed card unchanged.
+- Subscription choices close at 00:00 UTC on mint day. You can still opt out on Sunday UTC for Monday's card. Make sure your top-up arrives by 00:00 UTC the day before the mint. Later top-ups count toward the next mint. A closed card keeps its saved choice. Changing Automatic mode or making a first top-up affects only later cards.
 - On minting day, first-row upcoming controls are locked and show `Minting Today`.
 - `Choose a top-up amount` stays disabled until a valid option is selected.
 - `Other` input uses integer parsing:

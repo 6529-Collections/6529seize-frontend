@@ -12,6 +12,7 @@ import type { PublishedMemesStatus } from "@/hooks/usePublishedMemes";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-discovery-score";
 import Link from "next/link";
 import {
   memo,
@@ -369,13 +370,11 @@ function MemeCalendarOverviewNextMintContent({
   }
 
   let countdownTitle = t(locale, "memeCalendar.overview.countdown.mintingIn");
-  let countdownSuffix: string | null = null;
   let countdownParts: ReturnType<typeof msToParts>;
   if (isUpcoming) {
     countdownParts = msToParts(startMs - nowMs);
   } else if (isPast) {
     countdownTitle = t(locale, "memeCalendar.overview.countdown.minted");
-    countdownSuffix = t(locale, "memeCalendar.overview.countdown.ago");
     countdownParts = msToParts(nowMs - startMs);
   } else {
     countdownTitle = t(locale, "memeCalendar.overview.countdown.mintEndsIn");
@@ -383,16 +382,9 @@ function MemeCalendarOverviewNextMintContent({
   }
 
   const countdownText = formatDurationParts(countdownParts, locale);
-  const finalCountdown = countdownSuffix ? (
-    <>
-      {countdownText}{" "}
-      <span className="tw-text-sm tw-font-normal tw-leading-5">
-        {countdownSuffix}
-      </span>
-    </>
-  ) : (
-    countdownText
-  );
+  const finalCountdown = isPast
+    ? t(locale, "waves.explore.card.elapsed", { timeAgo: countdownText })
+    : countdownText;
   const handleScreenshot = useCallback(async () => {
     try {
       setIsCapturing(true);

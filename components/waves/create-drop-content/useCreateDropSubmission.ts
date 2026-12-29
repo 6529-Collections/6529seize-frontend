@@ -389,12 +389,14 @@ export const useCreateDropSubmission = ({
     };
   }, []);
 
-  const isComposerStillEmptyForRestore = (): boolean => {
+  const canRestoreDraft = (preservedText: string | null): boolean => {
     const latestDraftState = latestDraftStateRef.current;
     return (
       latestDraftState.drop === null &&
       latestDraftState.files.length === 0 &&
-      (latestDraftState.getMarkdown?.trim().length ?? 0) === 0 &&
+      (preservedText === null
+        ? !latestDraftState.getMarkdown?.trim()
+        : latestDraftState.getMarkdown === preservedText) &&
       !hasMetadataContent(latestDraftState.metadata) &&
       latestDraftState.pollDraft === null
     );
@@ -415,9 +417,10 @@ export const useCreateDropSubmission = ({
 
   const restoreFailedDropDraft = (
     failedDropRequest: CreateDropConfig,
-    submittedDraftState: DraftStateSnapshot
+    submittedDraftState: DraftStateSnapshot,
+    preservedText: string | null
   ): boolean => {
-    if (!mountedRef.current || !isComposerStillEmptyForRestore()) {
+    if (!mountedRef.current || !canRestoreDraft(preservedText)) {
       return false;
     }
 
@@ -439,13 +442,17 @@ export const useCreateDropSubmission = ({
         ? { scopeKey: wave.id, value: submittedDraftState.pollDraft }
         : null
     );
+    setFiles(lastPart ? [...lastPart.media] : []);
+    setUploadingFiles([]);
+
+    // Saved parts carry their own references. Keep the live editor and
+    // its mentions intact instead of replacing the text with the GIF URL.
+    if (preservedText !== null) return true;
     restoreMentionedEntities({
       mentionedUsers: failedDropRequest.mentioned_users,
       mentionedWaves: failedDropRequest.mentioned_waves ?? [],
       referencedNfts: failedDropRequest.referenced_nfts,
     });
-    setFiles(lastPart ? [...lastPart.media] : []);
-    setUploadingFiles([]);
 
     if (lastPart?.content) {
       createDropInputRef.current?.clearEditorState();
@@ -559,6 +566,8 @@ export const useCreateDropSubmission = ({
         isDropMode,
       });
 
+      const preservedText =
+        preserveEditor && getMarkdown?.trim() ? getMarkdown : null;
       const handleReplyTargetUnavailableError = (
         error: unknown,
         report?: DropErrorReport
@@ -574,7 +583,8 @@ export const useCreateDropSubmission = ({
         onReplyTargetUnavailable?.();
         const wasDraftRestored = restoreFailedDropDraft(
           dropWithoutReply,
-          submittedDraftState
+          submittedDraftState,
+          preservedText
         );
         if (wasDraftRestored) {
           report?.draftRestored();
@@ -623,6 +633,12 @@ export const useCreateDropSubmission = ({
         drop: updatedDropRequest,
         dropId: optimisticDrop?.id ?? null,
         keepsDraftWhenRefused: true,
+        ...(preserveEditor && updatedDropRequest.reply_to
+          ? {
+              hasUnsentReplyText: () =>
+                Boolean(latestDraftStateRef.current.getMarkdown?.trim()),
+            }
+          : {}),
         onSuccess: dropModeSubmitCallbacks.onSuccess,
         onError: (error, report) => {
           if (handleReplyTargetUnavailableError(error, report)) {

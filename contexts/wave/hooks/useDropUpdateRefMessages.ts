@@ -175,8 +175,10 @@ const useRetryWaiters = (): {
 
 export const useDropUpdateRefMessages = ({
   processIncomingDrop,
+  onRetriesExhausted,
 }: {
   readonly processIncomingDrop: ProcessIncomingDropFn;
+  readonly onRetriesExhausted?: () => void;
 }): ((messageData: unknown, createdSince?: number) => void) => {
   const statesRef = useRef<Record<string, CompactRefSyncState>>({});
   const { isActive, waitBeforeRetry } = useRetryWaiters();
@@ -194,6 +196,7 @@ export const useDropUpdateRefMessages = ({
         });
         if (result.status === "cancelled") return;
         if (result.status === "failed" && !state.needsRerun) {
+          onRetriesExhausted?.();
           reportBackgroundTaskError(
             `Failed to resolve compact drop ${state.dropId} after retries:`,
             result.error
@@ -204,7 +207,7 @@ export const useDropUpdateRefMessages = ({
         state.needsRerun = false;
       }
     },
-    [isActive, processIncomingDrop, waitBeforeRetry]
+    [isActive, onRetriesExhausted, processIncomingDrop, waitBeforeRetry]
   );
 
   const startSync = useCallback(

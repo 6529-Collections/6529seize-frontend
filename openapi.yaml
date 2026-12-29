@@ -38064,7 +38064,6 @@ components:
       type: object
       required:
         - amount
-        - category
       properties:
         amount:
           type: number

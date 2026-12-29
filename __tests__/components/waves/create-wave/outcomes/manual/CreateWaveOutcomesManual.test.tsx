@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CreateWaveOutcomesManual from "@/components/waves/create-wave/outcomes/manual/CreateWaveOutcomesManual";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
@@ -133,6 +133,77 @@ describe("CreateWaveOutcomesManual", () => {
     ).toHaveAccessibleDescription("Invalid position format");
   });
 
+  function submitPositions(positions: string) {
+    render(
+      <CreateWaveOutcomesManual {...defaultProps} waveType={ApiWaveType.Rank} />
+    );
+    fireEvent.change(screen.getByLabelText("Manual action"), {
+      target: { value: "Rank action" },
+    });
+    const input = screen.getByLabelText(/Winning Positions/i);
+    fireEvent.change(input, { target: { value: positions } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    return input;
+  }
+
+  it.each([
+    ["1,0-2", "Enter positions from 1 to 10,000."],
+    ["0,3", "Enter positions from 1 to 10,000."],
+    ["1,3-2", "Put the lower position first in each range."],
+    ["1-2,10001", "Enter positions from 1 to 10,000."],
+    ["5000000000", "Enter positions from 1 to 10,000."],
+    ["2,1-5000000000", "Enter positions from 1 to 10,000."],
+    ["1-3-5,7", "Invalid position format"],
+    ["1,,3", "Invalid position format"],
+    ["1 2,3", "Invalid position format"],
+    ["1, ,3", "Invalid position format"],
+    ["   ", "Please enter positions"],
+    ["1,", "Invalid position format"],
+  ])("rejects the entire list for %s", (positions, error) => {
+    const input = submitPositions(positions);
+
+    expect(defaultProps.onOutcome).not.toHaveBeenCalled();
+    expect(input).toHaveValue(positions);
+    expect(input).toHaveAccessibleDescription(error);
+    expect(screen.getByRole("alert")).toHaveTextContent(error);
+  });
+
+  it("allows spaces around ranges and commas", () => {
+    submitPositions(" 1 - 3, 5 ");
+
+    expect(defaultProps.onOutcome).toHaveBeenCalledWith(
+      expect.objectContaining({
+        winnersConfig: expect.objectContaining({
+          totalAmount: 4,
+          winners: [1, 1, 1, 0, 1].map((value) => ({ value })),
+        }),
+      })
+    );
+  });
+
+  it("counts overlapping ranges once and preserves gaps in rank order", () => {
+    submitPositions("6,2-4,1-3,2-2,6");
+
+    expect(defaultProps.onOutcome).toHaveBeenCalledWith(
+      expect.objectContaining({
+        winnersConfig: expect.objectContaining({
+          totalAmount: 5,
+          winners: [1, 1, 1, 1, 0, 1].map((value) => ({ value })),
+        }),
+      })
+    );
+  });
+
+  it("accepts repeated ranges through the last valid position", () => {
+    submitPositions("1-10000,1-10000,10000");
+
+    expect(defaultProps.onOutcome).toHaveBeenCalledWith(
+      expect.objectContaining({
+        winnersConfig: expect.objectContaining({ totalAmount: 10000 }),
+      })
+    );
+  });
+
   it("calls onCancel when cancel button is clicked", async () => {
     const mockOnCancel = jest.fn();
     render(
@@ -257,13 +328,11 @@ describe("CreateWaveOutcomesManual", () => {
       return mockOnOutcome;
     };
 
-    it("rejects a reversed range and names the offending segment", async () => {
+    it("rejects a reversed range with the lower-position instruction", async () => {
       const mockOnOutcome = await submitPositions("3-1");
 
       expect(
-        screen.getByText(
-          "Range 3-1 is backwards — put the lower position first"
-        )
+        screen.getByText("Put the lower position first in each range.")
       ).toBeInTheDocument();
       expect(mockOnOutcome).not.toHaveBeenCalled();
     });
@@ -271,7 +340,9 @@ describe("CreateWaveOutcomesManual", () => {
     it("rejects a range starting below the first position", async () => {
       const mockOnOutcome = await submitPositions("0-2");
 
-      expect(screen.getByText("Positions start at 1")).toBeInTheDocument();
+      expect(
+        screen.getByText("Enter positions from 1 to 10,000.")
+      ).toBeInTheDocument();
       expect(mockOnOutcome).not.toHaveBeenCalled();
     });
 
@@ -281,7 +352,7 @@ describe("CreateWaveOutcomesManual", () => {
       const mockOnOutcome = await submitPositions("5000000000");
 
       expect(
-        screen.getByText("Positions can't go above 10,000")
+        screen.getByText("Enter positions from 1 to 10,000.")
       ).toBeInTheDocument();
       expect(mockOnOutcome).not.toHaveBeenCalled();
     });
@@ -290,7 +361,7 @@ describe("CreateWaveOutcomesManual", () => {
       const mockOnOutcome = await submitPositions("1-5000000000");
 
       expect(
-        screen.getByText("Positions can't go above 10,000")
+        screen.getByText("Enter positions from 1 to 10,000.")
       ).toBeInTheDocument();
       expect(mockOnOutcome).not.toHaveBeenCalled();
     });
@@ -305,7 +376,7 @@ describe("CreateWaveOutcomesManual", () => {
       const mockOnOutcome = await submitPositions("10001");
 
       expect(
-        screen.getByText("Positions can't go above 10,000")
+        screen.getByText("Enter positions from 1 to 10,000.")
       ).toBeInTheDocument();
       expect(mockOnOutcome).not.toHaveBeenCalled();
     });
@@ -339,7 +410,9 @@ describe("CreateWaveOutcomesManual", () => {
     it("rejects the whole list when a segment starts below the first position", async () => {
       const mockOnOutcome = await submitPositions("1,0-2");
 
-      expect(screen.getByText("Positions start at 1")).toBeInTheDocument();
+      expect(
+        screen.getByText("Enter positions from 1 to 10,000.")
+      ).toBeInTheDocument();
       expect(mockOnOutcome).not.toHaveBeenCalled();
     });
 
@@ -347,7 +420,7 @@ describe("CreateWaveOutcomesManual", () => {
       const mockOnOutcome = await submitPositions("1,1-5000000000");
 
       expect(
-        screen.getByText("Positions can't go above 10,000")
+        screen.getByText("Enter positions from 1 to 10,000.")
       ).toBeInTheDocument();
       expect(mockOnOutcome).not.toHaveBeenCalled();
     });
@@ -356,22 +429,25 @@ describe("CreateWaveOutcomesManual", () => {
       const mockOnOutcome = await submitPositions("1-3,9-5");
 
       expect(
-        screen.getByText(
-          "Range 9-5 is backwards — put the lower position first"
-        )
+        screen.getByText("Put the lower position first in each range.")
       ).toBeInTheDocument();
       expect(mockOnOutcome).not.toHaveBeenCalled();
     });
 
-    it("reports the first offending segment when several are invalid", async () => {
-      const mockOnOutcome = await submitPositions("0-2,99999");
+    it.each(["0-2,99999", "0-2,9-5"])(
+      "reports the first invalid segment in %s",
+      async (input) => {
+        const mockOnOutcome = await submitPositions(input);
 
-      expect(screen.getByText("Positions start at 1")).toBeInTheDocument();
-      expect(
-        screen.queryByText("Positions can't go above 10,000")
-      ).not.toBeInTheDocument();
-      expect(mockOnOutcome).not.toHaveBeenCalled();
-    });
+        expect(
+          screen.getByText("Enter positions from 1 to 10,000.")
+        ).toBeInTheDocument();
+        expect(
+          screen.queryByText("Put the lower position first in each range.")
+        ).not.toBeInTheDocument();
+        expect(mockOnOutcome).not.toHaveBeenCalled();
+      }
+    );
 
     it("still accepts a list where every segment is valid, deduped and sorted", async () => {
       const mockOnOutcome = await submitPositions("3,1-2,2");

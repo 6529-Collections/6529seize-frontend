@@ -1,6 +1,7 @@
 import { t } from "@/i18n/messages";
 import MemeCalendarOverview from "@/components/meme-calendar/MemeCalendarOverview";
 import {
+  getMintTimelineDetails,
   getRangeDatesByZoom,
   getSeasonIndexForDate,
   nextMintDateOnOrAfter,
@@ -245,6 +246,19 @@ describe("MemeCalendarOverview upcoming mints card", () => {
         name: t("de-DE", "memeCalendar.overview.controls.screenshot"),
       })
     ).toHaveClass("focus-visible:tw-outline");
+  });
+
+  it("puts the French past marker before the full elapsed time", () => {
+    const start = getMintTimelineDetails(551).instantUtc.getTime();
+    jest.useFakeTimers().setSystemTime(start + 76 * 3_600_000);
+    render(<MemeCalendarOverview displayTz="utc" locale="fr-FR" />);
+    fireEvent.change(screen.getByLabelText("Meme #"), {
+      target: { value: "551" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Afficher le calendrier des frappes" })
+    );
+    expect(screen.getByText("il y a 3j : 4h : 0m : 0s")).toBeInTheDocument();
   });
 
   it("links a selected published Meme and describes an unpublished selection", () => {

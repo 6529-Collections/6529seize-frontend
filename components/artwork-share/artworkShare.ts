@@ -8,6 +8,7 @@ import {
   MEMES_CONTRACT,
   NEXTGEN_CONTRACT,
 } from "@/constants/constants";
+import { textDirection } from "@/i18n/direction";
 import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
@@ -49,6 +50,10 @@ export function getArtworkCaption(
   locale: MessageLocale
 ): string {
   const artist = artwork.artist?.trim();
+  // Keep Latin names on opposite sides of the separator in RTL plain text.
+  const isolateNames = !!artist && textDirection(locale) === "rtl";
+  const name = (value: string) =>
+    isolateNames ? `\u2068${value}\u2069` : value;
   return t(
     locale,
     artist
@@ -56,8 +61,8 @@ export function getArtworkCaption(
       : "artworkShare.captionWithoutArtist",
     {
       title: artwork.title,
-      artist: artist ?? "",
-      collection: artwork.collection,
+      artist: name(artist ?? ""),
+      collection: name(artwork.collection),
       url: getArtworkShareUrl(artwork),
     }
   );

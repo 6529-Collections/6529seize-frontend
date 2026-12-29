@@ -47,6 +47,7 @@ import {
 
 import {
   ConfirmBox,
+  FeeChangeNotice,
   HoldNote,
   RequestSection,
   SendFee,
@@ -398,7 +399,8 @@ function SendForm({
     now,
     setAside,
   });
-  const shown = fee.data ?? null;
+  // A failed refetch can still carry the previous fee limit.
+  const shown = fee.isError ? null : (fee.data ?? null);
   const amount = checkAmount({ typed: typed.amount, balance, quote: shown });
   const hold = holdFor({
     to,
@@ -446,7 +448,9 @@ function SendForm({
       locale,
       setPhase,
       go: (href) => router.push(href),
-      feeAgain: async () => (await fee.refetch()).data?.most ?? null,
+      feeAgain: async () => {
+        await fee.refetch();
+      },
       setAsideCover: (id) => setSetAside((prev) => new Set([...prev, id])),
     });
 
@@ -539,9 +543,12 @@ function SendForm({
         {phase.kind === "signing" && (
           <WalletCheckCard locale={locale} check={phase.check} />
         )}
-        {plan !== null && (phase.kind === "idle" || phase.kind === "error") && (
-          <WalletCheckCard locale={locale} check={planCheck(plan)} />
-        )}
+        {plan !== null &&
+          (phase.kind === "idle" ||
+            phase.kind === "error" ||
+            phase.kind === "feeChanged") && (
+            <WalletCheckCard locale={locale} check={planCheck(plan)} />
+          )}
         <SayLine locale={locale} say={earlier} />
         {phase.kind === "confirm" && plan !== null ? (
           <ConfirmBox
@@ -555,13 +562,17 @@ function SendForm({
           <SignButton locale={locale} phase={phase} ready={plan !== null} />
         )}
         <SayLine locale={locale} say={why} />
-        {phase.kind === "error" && (
+        {(phase.kind === "error" || phase.kind === "feeChanged") && (
           <p
             role="alert"
             className="tw-m-0 tw-text-sm tw-leading-6 tw-text-rose-300"
             data-error=""
           >
-            {phase.text}
+            {phase.kind === "feeChanged" ? (
+              <FeeChangeNotice locale={locale} most={shown?.most} />
+            ) : (
+              phase.text
+            )}
           </p>
         )}
       </form>

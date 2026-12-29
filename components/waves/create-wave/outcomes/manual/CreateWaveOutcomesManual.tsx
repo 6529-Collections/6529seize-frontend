@@ -2,13 +2,17 @@
 
 import "@/i18n/namespaces/wave-creation-settings";
 import { useEffect, useState } from "react";
-import type { CreateWaveOutcomeConfig } from "@/types/waves.types";
+import type {
+  CreateWaveOutcomeConfig,
+  CreateWaveOutcomeConfigWinnersConfig,
+} from "@/types/waves.types";
 import {
   CreateWaveOutcomeType,
   CreateWaveOutcomeConfigWinnersCreditValueType,
 } from "@/types/waves.types";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import Button from "@/components/utils/button/Button";
+import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-create";
 import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
@@ -19,96 +23,55 @@ import {
   getCreateWaveOutcomeLabelStateClasses,
 } from "../createWaveOutcomeStyles";
 
-// Winning positions drive a `new Array(maxPosition)` allocation at submit, so an
-// out-of-range value (e.g. a 10-digit rank, or a very wide range) would throw
-// "RangeError: Invalid array length" and crash the form.
+const MIN_WINNING_POSITION = 1;
 const MAX_WINNING_POSITION = 10_000;
 
-type RankError = string | { readonly key: MessageKey };
-
-const POSITIONS_FORMAT_ERROR = {
-  key: "waves.creationSettings.winners.positionsInvalid",
-} as const;
-const POSITIONS_MIN_ERROR = "Positions start at 1";
-const POSITIONS_MAX_ERROR = `Positions can't go above ${MAX_WINNING_POSITION.toLocaleString(
-  "en-US"
-)}`;
-const backwardsRangeError = (segment: string): string =>
-  `Range ${segment} is backwards — put the lower position first`;
-
-// Shape gates, applied per comma-separated segment. Two flat patterns rather
-// than one combined `(\d+(-\d+)?)(,\d+(-\d+)?)*`: nesting quantifiers inside
-// optional/repeated groups is what makes a pattern a backtracking risk, and both
-// of these keep their quantifiers as siblings.
-const SINGLE_POSITION = /^\d+$/;
-const POSITION_RANGE = /^\d+-\d+$/;
-
-type PositionsParseResult =
-  | { readonly ok: true; readonly positions: readonly number[] }
-  | { readonly ok: false; readonly error: RankError };
-
-const rejected = (error: RankError): PositionsParseResult => ({
-  ok: false,
-  error,
-});
-
-// The segment shape is validated before this runs, so every parseInt below is
-// guaranteed to see digits and cannot produce NaN.
-const parseSegment = (segment: string): PositionsParseResult => {
-  if (SINGLE_POSITION.test(segment)) {
-    const position = Number.parseInt(segment, 10);
-    if (position < 1) return rejected(POSITIONS_MIN_ERROR);
-    if (position > MAX_WINNING_POSITION) return rejected(POSITIONS_MAX_ERROR);
-    return { ok: true, positions: [position] };
-  }
-
-  if (!POSITION_RANGE.test(segment)) {
-    return rejected(POSITIONS_FORMAT_ERROR);
-  }
-
-  const [startText = "", endText = ""] = segment.split("-");
-  const start = Number.parseInt(startText, 10);
-  const end = Number.parseInt(endText, 10);
-  if (start < 1) return rejected(POSITIONS_MIN_ERROR);
-  if (end < start) return rejected(backwardsRangeError(segment));
-  if (end > MAX_WINNING_POSITION) return rejected(POSITIONS_MAX_ERROR);
-  return {
-    ok: true,
-    positions: Array.from({ length: end - start + 1 }, (_, i) => start + i),
-  };
-};
-
-/**
- * Parses the winning-positions field.
- *
- * Any invalid segment rejects the WHOLE input. Previously an out-of-range
- * segment was filtered out while shape errors failed the whole string, so
- * "1,0-2" quietly saved position 1 alone and the user was never told that the
- * rest of what they typed had been dropped — and a wave's winner structure is
- * fixed at creation.
- */
-const parseWinningPositions = (input: string): PositionsParseResult => {
-  const cleanInput = input.replace(/\s/g, "");
-  if (!cleanInput) {
-    return rejected(POSITIONS_FORMAT_ERROR);
-  }
-
-  const collected: number[] = [];
-  for (const segment of cleanInput.split(",")) {
-    const parsed = parseSegment(segment);
-    if (!parsed.ok) {
-      return parsed;
+function parseWinningPositions(
+  input: string
+): CreateWaveOutcomeConfigWinnersConfig | MessageKey {
+  // Keep only the furthest end at each start. Even overlapping ranges
+  // need just one pass through the positions, regardless of repetition.
+  const ends = new Map<number, number>();
+  let last = 0;
+  for (const segment of input.split(",")) {
+    const [left = "", right = left, extra] = segment.split("-", 3);
+    const from = left.trim();
+    const to = right.trim();
+    if (extra !== undefined || !/^\d+$/.test(from) || !/^\d+$/.test(to)) {
+      return "waves.creationSettings.winners.positionsInvalid";
     }
-    collected.push(...parsed.positions);
+
+    const start = Number(from);
+    const end = Number(to);
+    if (
+      Math.min(start, end) < MIN_WINNING_POSITION ||
+      Math.max(start, end) > MAX_WINNING_POSITION
+    ) {
+      return "waves.creationSettings.winners.positionsBounds";
+    }
+    if (start > end) {
+      return "waves.creationSettings.winners.positionsReversed";
+    }
+
+    ends.set(start, Math.max(end, ends.get(start) ?? 0));
+    last = Math.max(last, end);
   }
 
-  // Every segment is bounded by MAX_WINNING_POSITION, so the allocation in
-  // onSubmit stays small and nothing here can throw.
+  const winners: CreateWaveOutcomeConfigWinnersConfig["winners"] = [];
+  let through = 0;
+  let totalAmount = 0;
+  for (let position = 1; position <= last; position++) {
+    through = Math.max(through, ends.get(position) ?? 0);
+    const value = position <= through ? 1 : 0;
+    totalAmount += value;
+    winners.push({ value });
+  }
   return {
-    ok: true,
-    positions: [...new Set(collected)].sort((a, b) => a - b),
+    creditValueType: CreateWaveOutcomeConfigWinnersCreditValueType.ABSOLUTE_VALUE,
+    winners,
+    totalAmount,
   };
-};
+}
 
 export default function CreateWaveOutcomesManual({
   waveType,
@@ -122,7 +85,7 @@ export default function CreateWaveOutcomesManual({
   const locale = useBrowserLocale();
   const [value, setValue] = useState<string>("");
   const [positions, setPositions] = useState<string>("");
-  const [positionsError, setPositionsError] = useState<RankError | null>(null);
+  const [positionsError, setPositionsError] = useState<MessageKey | null>(null);
 
   const onValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setValue(e.target.value);
@@ -130,7 +93,7 @@ export default function CreateWaveOutcomesManual({
 
   const onPositionsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    if (/^[0-9,-]*$/.test(value)) {
+    if (/^[0-9,\s-]*$/.test(value)) {
       setPositions(value);
       setPositionsError(null);
     }
@@ -151,38 +114,23 @@ export default function CreateWaveOutcomesManual({
     }
 
     if (isRankWave) {
-      if (!positions) {
-        setPositionsError({
-          key: "waves.creationSettings.winners.positionsRequired",
-        });
+      if (!positions.trim()) {
+        setPositionsError("waves.creationSettings.winners.positionsRequired");
         return;
       }
 
       const parsed = parseWinningPositions(positions);
-      if (!parsed.ok) {
-        setPositionsError(parsed.error);
+      if (typeof parsed === "string") {
+        setPositionsError(parsed);
         return;
       }
-
-      const parsedPositions = parsed.positions;
-
-      const maxPosition = Math.max(...parsedPositions);
-      const winners: number[] = new Array(maxPosition).fill(0);
-      parsedPositions.forEach((pos) => {
-        winners[pos - 1] = 1;
-      });
 
       onOutcome({
         title: value,
         type: CreateWaveOutcomeType.MANUAL,
         credit: null,
         category: null,
-        winnersConfig: {
-          creditValueType:
-            CreateWaveOutcomeConfigWinnersCreditValueType.ABSOLUTE_VALUE,
-          totalAmount: winners.reduce((acc, curr) => acc + curr, 0),
-          winners: winners.map((winner) => ({ value: winner })),
-        },
+        winnersConfig: parsed,
       });
     } else {
       onOutcome({
@@ -288,11 +236,7 @@ export default function CreateWaveOutcomesManual({
               {positionsError && (
                 <div
                   id={positionsErrorId}
-                  lang={
-                    typeof positionsError === "string"
-                      ? "en-US"
-                      : getMessageLocale(locale, positionsError.key)
-                  }
+                  lang={getMessageLocale(locale, positionsError)}
                   role="alert"
                   className="tw-flex tw-items-center tw-gap-x-2 tw-pt-1.5"
                 >
@@ -312,9 +256,10 @@ export default function CreateWaveOutcomesManual({
                     />
                   </svg>
                   <div className="tw-text-xs tw-font-medium tw-text-error">
-                    {typeof positionsError === "string"
-                      ? positionsError
-                      : t(locale, positionsError.key)}
+                    {t(locale, positionsError, {
+                      min: formatInteger(locale, MIN_WINNING_POSITION),
+                      max: formatInteger(locale, MAX_WINNING_POSITION),
+                    })}
                   </div>
                 </div>
               )}

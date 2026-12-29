@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -19,6 +19,7 @@ import { CARD, LABEL } from "./OneOfOnePanel";
 import { TxAction } from "./TxAction";
 import { useStreamWallet, WalletGate } from "./WalletGate";
 
+const MAX_BID_QUANTITY = 10_000;
 const STEPPER =
   "tw-flex tw-h-12 tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08] tw-bg-black/25";
 const STEPPER_BUTTON =
@@ -39,6 +40,14 @@ function quoteLine(won: number, quantity: number, locale: SupportedLocale): stri
   return t(locale, "streamSepolia.ed.quoteOut");
 }
 
+function bidQuantity(quantityText: string, maxCount: number) {
+  const maxQuantity = maxCount > 0 ? Math.min(maxCount, MAX_BID_QUANTITY) : MAX_BID_QUANTITY;
+  const entered = /^\d+$/.test(quantityText) ? Number(quantityText) : 0;
+  // Keep an invalid draft visible without quoting or submitting a different amount.
+  const quantity = entered > 0 && entered <= maxQuantity ? entered : 0;
+  return { entered, maxQuantity, quantity };
+}
+
 export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
   const locale = useBrowserLocale();
   const wallet = useStreamWallet();
@@ -48,14 +57,27 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
   // Typed text shows until it is committed to a ladder step; then the step's price shows.
   const [typedPrice, setTypedPrice] = useState<string | null>(null);
   const priceText = typedPrice ?? formatEth(prices[step] ?? 0n, "en-US").replaceAll(",", "");
-  const [quantity, setQuantity] = useState(1);
+  const [quantityText, setQuantityText] = useState("1");
+  const quantityInput = useRef<HTMLInputElement>(null);
+  const { entered, maxQuantity, quantity } = bidQuantity(quantityText, detail.sale.maxCount);
+  const stepQuantity = (button: HTMLButtonElement, delta: -1 | 1) => {
+    const next = entered + delta;
+    const boundary = delta === 1 ? maxQuantity : 1;
+    if (next === boundary && button.matches(":focus")) {
+      quantityInput.current?.focus();
+    }
+    setQuantityText(String(next));
+  };
+  const quantityHint = entered === 0
+    ? t(locale, "streamSepolia.tx.error.quantity")
+    : t(locale, "streamSepolia.preview.editionsCap", { cap: formatCount(maxQuantity, locale) });
   const quote = useQuery({
     queryKey: [QueryKey.STREAM_SEPOLIA, "quote", detail.saleId.toString(), detail.sale.bidCount, step, quantity],
     queryFn: () => quoteEditionBid(detail.auctionAddress, detail.saleId, step, quantity),
     enabled: quantity > 0,
   });
   const cost = (prices[step] ?? 0n) * BigInt(quantity);
-  const won = quote.data ? Number(quote.data.unitsWon) : null;
+  const won = quantity > 0 && quote.data ? Number(quote.data.unitsWon) : null;
   const priceId = `stream-ed-price-${detail.saleId.toString().slice(0, 6)}`;
   const qtyId = `stream-ed-qty-${detail.saleId.toString().slice(0, 6)}`;
   // A typed price sets the step as it is typed, never rounding up: the step and "You send" below
@@ -79,7 +101,7 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
     setStep(next);
     setPriceNote(prices[next] === wei ? null : "step");
   };
-  const blocked = priceNote === "minimum" || priceNote === "invalid";
+  const blocked = quantity === 0 || priceNote === "minimum" || priceNote === "invalid";
   let noteText: string | null = null;
   if (priceNote === "step") noteText = t(locale, "streamSepolia.ed.stepPrice", { price: formatEth(prices[step] ?? 0n, locale) });
   else if (priceNote === "minimum") noteText = t(locale, "streamSepolia.ed.belowMinimum", { price: formatEth(prices[0] ?? 0n, locale) });
@@ -127,20 +149,26 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
               {t(locale, "streamSepolia.ed.editions")}
             </label>
             <div className={STEPPER}>
-              <button type="button" className={STEPPER_BUTTON} disabled={quantity <= 1} aria-label={t(locale, "streamSepolia.ed.fewer")} onClick={() => setQuantity((q) => Math.max(1, q - 1))}><span aria-hidden="true">−</span></button>
+              <button type="button" className={STEPPER_BUTTON} disabled={entered <= 1 || !Number.isSafeInteger(entered)} aria-label={t(locale, "streamSepolia.ed.fewer")} onClick={(event) => stepQuantity(event.currentTarget, -1)}><span aria-hidden="true">−</span></button>
               <input
                 id={qtyId}
+                ref={quantityInput}
                 className={STEPPER_INPUT}
                 inputMode="numeric"
                 autoComplete="off"
-                value={quantity}
-                onChange={(event) => {
-                  const next = Number.parseInt(event.target.value, 10);
-                  setQuantity(Number.isFinite(next) && next > 0 ? Math.min(next, 10_000) : 1);
-                }}
+                aria-describedby={`${qtyId}-hint`}
+                aria-invalid={quantity === 0}
+                value={quantityText}
+                onChange={(event) => setQuantityText(event.target.value)}
               />
-              <button type="button" className={STEPPER_BUTTON} aria-label={t(locale, "streamSepolia.ed.more")} onClick={() => setQuantity((q) => q + 1)}><span aria-hidden="true">+</span></button>
+              <button type="button" className={STEPPER_BUTTON} disabled={entered >= maxQuantity} aria-label={t(locale, "streamSepolia.ed.more")} onClick={(event) => stepQuantity(event.currentTarget, 1)}><span aria-hidden="true">+</span></button>
             </div>
+            <p id={`${qtyId}-hint`} className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-300">
+              {quantity > 0 ? quantityHint : null}
+              <strong aria-live="polite" className="tw-text-amber-200">
+                {quantity === 0 ? quantityHint : null}
+              </strong>
+            </p>
           </div>
           <div aria-live="polite" className="tw-rounded-lg tw-bg-white/[0.04] tw-p-3 tw-text-sm tw-text-iron-300">
             {noteText ? <p className="tw-m-0 tw-mb-1 tw-text-amber-200">{noteText}</p> : null}
@@ -164,7 +192,7 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
               price: formatEth(prices[step] ?? 0n, locale),
             })}
             request={() =>
-              wallet.address
+              wallet.address && !blocked
                 ? streamTx({
                     address: detail.auctionAddress,
                     abi: editionAuctionAbi,
