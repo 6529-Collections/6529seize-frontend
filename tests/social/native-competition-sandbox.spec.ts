@@ -4380,6 +4380,77 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     expect(sandbox.requests).toEqual([]);
   });
 
+  test("fills the interactive submission preview below its host banner", async ({
+    page,
+  }) => {
+    const hash = "A".repeat(43);
+    const url = `https://arweave.net/${hash}`;
+    const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+    sandbox.onlyCompetition("alpha");
+    await sandbox.legacyPrimary("alpha");
+    await page.route("**/api/interactive-preview", (route) =>
+      route.fulfill({
+        json: { ok: true, finalUrl: url, contentType: "text/html" },
+      })
+    );
+    await page.route(url, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: "<!doctype html><title>Preview</title><main>Artwork</main>",
+      })
+    );
+    await page.goto(`/waves/${MEMES_WAVE}?tab=leaderboard`, {
+      waitUntil: "domcontentloaded",
+      timeout: 60000,
+    });
+    await expect(page).toHaveURL(
+      new RegExp(`/waves/${MEMES_WAVE}/decisions/alpha\\?tab=leaderboard`),
+      { timeout: 30000 }
+    );
+    await dismissNextDevTools(page);
+    await openSubmissionAction(page);
+    const modal = page.getByRole("dialog", {
+      name: "Submit Work to The Memes",
+      exact: true,
+    });
+    await termsAgreement(modal, false).click();
+    await modal
+      .getByRole("button", { name: "I Agree & Continue", exact: true })
+      .click();
+    await modal
+      .getByRole("tab", { name: "Interactive HTML", exact: true })
+      .click();
+    await modal.getByRole("tab", { name: "Arweave", exact: true }).click();
+    await modal
+      .getByRole("textbox", { name: "Content Hash or Path" })
+      .fill(hash);
+    // The preview mounts the frame only when its container enters the viewport.
+    await modal
+      .getByText("Untrusted interactive content")
+      .scrollIntoViewIfNeeded();
+    const frame = modal.getByTitle(/^Interactive artwork preview:/);
+    await expect(frame).toBeVisible();
+    await expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+    await expect(frame).toHaveAttribute("allow", "fullscreen");
+    await expect
+      .poll(() =>
+        frame.evaluate((element) => {
+          const bounds = element.getBoundingClientRect();
+          const slot = element.parentElement!.getBoundingClientRect();
+          return Math.max(
+            Math.abs(bounds.x - slot.x),
+            Math.abs(bounds.y - slot.y),
+            Math.abs(bounds.width - slot.width),
+            Math.abs(bounds.height - slot.height)
+          );
+        })
+      )
+      .toBeLessThanOrEqual(1);
+    expect((await frame.boundingBox())?.height).toBeGreaterThan(150);
+    await expectNoHorizontalOverflow(page);
+    expect(sandbox.requests).toEqual([]);
+  });
+
   test("preserves Additional Action through the actual submission flow", async ({
     page,
   }, testInfo) => {
