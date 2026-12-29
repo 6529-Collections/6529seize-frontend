@@ -68,6 +68,7 @@ const withFullWave = (drop: ExtendedDrop, wave: WaveMin): ExtendedDrop => {
 };
 const DEFAULT_VIRTUALIZED_DROPS_PAGE_SIZE = 50;
 const MOBILE_ALL_DROPS_VIRTUALIZED_PAGE_SIZE = 25;
+const MOBILE_CHAT_PAGE_SIZE = 14;
 const DIRECT_MESSAGE_VIRTUAL_SCROLL_ROOT_MARGIN = "1200px 0px";
 
 const getLatestSerialNo = (drops: readonly Drop[]): number | null => {
@@ -142,11 +143,20 @@ const WaveDropsAllInner: React.FC<WaveDropsAllInnerProps> = ({
   const { connectedProfile } = useAuth();
   const { isAppleMobile, isMobileDevice, isApp } = useDeviceInfo();
   const containerRef = useRef<HTMLDivElement | null>(null);
-  // Render-window reduction applies to all mobile webviews; isAppleMobile below
-  // only gates the iOS-specific newest-drop deferral behavior.
-  const [virtualizedDropsPageSize] = useState(() =>
-    getVirtualizedDropsPageSize(isMobileDevice && dropId === null)
-  );
+  // Size the render window once per chat. Older rows remain in the store
+  // for the top sentinel. Preserve the larger window for targeted entries.
+  const [virtualizedDropsPageSize] = useState(() => {
+    const mobileChat = isMobileDevice && dropId === null;
+    if (
+      mobileChat &&
+      initialDrop === null &&
+      !initialThreadReply &&
+      !isWaveDirectMessage(waveId, wave)
+    ) {
+      return MOBILE_CHAT_PAGE_SIZE;
+    }
+    return getVirtualizedDropsPageSize(mobileChat);
+  });
 
   const { waveMessages, fetchNextPage, waitAndRevealDrop } =
     useVirtualizedWaveDrops(waveId, dropId, wave, virtualizedDropsPageSize);
