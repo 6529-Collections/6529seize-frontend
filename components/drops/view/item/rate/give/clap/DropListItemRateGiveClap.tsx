@@ -255,7 +255,7 @@ export default function DropListItemRateGiveClap({
           id={`clap-${randomID}`}
           aria-label={t(locale, "dropMedia.clap.forDrop")}
           aria-describedby={description ? descriptionId : undefined}
-          className={`${clapClasses} tw-relative tw-z-10 tw-flex tw-flex-shrink-0 tw-items-center tw-justify-center tw-border-none tw-bg-current tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 ${styles["clap"]}`}
+          className={`${clapClasses} tw-relative tw-z-10 tw-flex tw-flex-shrink-0 tw-items-center tw-justify-center tw-border-none tw-bg-current tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 ${styles["clap"] ?? ""}`}
           onClick={(e) => {
             e.stopPropagation();
             handleClick();
