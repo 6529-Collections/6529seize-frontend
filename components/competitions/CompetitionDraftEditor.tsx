@@ -20,6 +20,8 @@ import { useWaveConfig } from "@/components/waves/create-wave/hooks/useWaveConfi
 import useKeyboardFocusScroll from "@/components/waves/create-wave/hooks/useKeyboardFocusScroll";
 import { useCompetitionDraftSave } from "@/hooks/competitions/useCompetitionDraftSave";
 import { readCompetitionEditorDraft } from "@/helpers/competition-editor-draft.helpers";
+import { DEFAULT_PROPOSAL_CARD_RECIPE } from "@/helpers/waves/proposal-card.helpers";
+import { getWaveProposalCardMetadataRequest } from "@/helpers/waves/wave-metadata.helpers";
 import CreateWaveStepContent from "@/components/waves/create-wave/CreateWaveStepContent";
 import CreateWaveToggle from "@/components/waves/create-wave/utils/CreateWaveToggle";
 import { CreateWaveStep } from "@/types/waves.types";
@@ -84,6 +86,26 @@ const STEPS = [
   CreateWaveStep.RULES,
   CreateWaveStep.REVIEW,
 ];
+
+const defaultCard = getWaveProposalCardMetadataRequest({
+  ...DEFAULT_PROPOSAL_CARD_RECIPE,
+  mode: "custom",
+});
+
+// The app can restore an untouched local copy. Its generated dates vary, so
+// check the settings available before a name is required to leave Setup.
+function hasSetupEdits(draft: ApiCompetitionDraftInput | undefined) {
+  if (!draft) return false;
+  const [card] = draft.presentation;
+  return (
+    Boolean(draft.title || draft.description) ||
+    draft.participation.anonymous_submissions === true ||
+    draft.rules.decisions_strategy === null ||
+    draft.presentation.length !== 1 ||
+    card?.data_key !== defaultCard.data_key ||
+    card.data_value !== defaultCard.data_value
+  );
+}
 
 /** Describe whether a competition draft is saving, server-saved, or retained locally. */
 function getSaveStatus(
@@ -500,11 +522,9 @@ function DraftForm({
         onInlineGroupCreate={onInlineGroupCreate}
       />
     );
-  // The app can restore an empty local copy before the first edit.
   const showSaveStatus =
     Boolean(competition ?? restored?.competition) ||
-    Boolean(seed?.title) ||
-    Boolean(seed?.description) ||
+    hasSetupEdits(seed) ||
     fingerprint !== openingFingerprint;
   const saveStatus = showSaveStatus ? getSaveStatus(locale, persistence) : "";
   const validationFeedback = getDecisionValidationFeedback(

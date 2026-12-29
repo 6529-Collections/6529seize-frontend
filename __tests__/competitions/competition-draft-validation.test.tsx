@@ -93,10 +93,6 @@ jest.mock(
   () => () => null
 );
 jest.mock(
-  "@/components/waves/create-wave/overview/type/RankScheduleModeSelector",
-  () => () => null
-);
-jest.mock(
   "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog",
   () => () => null
 );
@@ -224,6 +220,26 @@ it("shows the local save message after an edit and when the draft reopens", () =
   expect(screen.getByText("Saved on this device")).toBeVisible();
   expect(createCompetition).not.toHaveBeenCalled();
 });
+
+it.each(["Anonymous submissions", "Perpetual Ranking", "Approve"])(
+  "shows the local save message after reopening a draft with only %s selected",
+  (setting) => {
+    const view = render(
+      <CompetitionDraftEditor wave={wave} onClose={jest.fn()} />
+    );
+    if (setting === "Approve") {
+      fireEvent.click(screen.getByRole("combobox", { name: "Decision type" }));
+      fireEvent.click(screen.getByRole("option", { name: setting }));
+    } else {
+      fireEvent.click(screen.getByLabelText(setting));
+    }
+    expect(screen.getByText("Saved on this device")).toBeVisible();
+    view.unmount();
+    render(<CompetitionDraftEditor wave={wave} onClose={jest.fn()} />);
+    expect(screen.getByText("Saved on this device")).toBeVisible();
+    expect(createCompetition).not.toHaveBeenCalled();
+  }
+);
 
 it.each([
   {
