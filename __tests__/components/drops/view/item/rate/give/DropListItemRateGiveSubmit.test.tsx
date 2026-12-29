@@ -10,6 +10,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import { DropVoteState } from "@/hooks/drops/types";
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
+import { DropSize } from "@/helpers/waves/drop.helpers";
 
 jest.useFakeTimers();
 
@@ -27,7 +28,11 @@ jest.mock("next/dynamic", () => {
 jest.mock(
   "@/components/drops/view/item/rate/give/clap/DropListItemRateGiveClap",
   () => (props: any) => (
-    <button data-testid="clap" onClick={props.onSubmit}>
+    <button
+      data-testid="clap"
+      onClick={props.onSubmit}
+      disabled={!props.canVote}
+    >
       clap
     </button>
   )
@@ -63,8 +68,9 @@ const setQueriesData = jest.fn();
 (useDropInteractionRules as jest.Mock).mockReturnValue({
   voteState: DropVoteState.CAN_VOTE,
 });
+const updateStream = jest.fn();
 (useMyStreamActions as jest.Mock).mockReturnValue({
-  applyOptimisticDropUpdate: jest.fn(() => ({ rollback: jest.fn() })),
+  applyOptimisticDropUpdate: updateStream,
 });
 
 const auth = {
@@ -126,6 +132,7 @@ describe("DropListItemRateGiveSubmit", () => {
       jest.advanceTimersByTime(400);
     });
 
+    expect(updateStream).toHaveBeenCalledTimes(1);
     expect(auth.requestAuth).toHaveBeenCalled();
     expect(mutateAsync).toHaveBeenCalledWith({ rate: 2, category: "Rep" });
     expect(invalidateQueries).toHaveBeenCalledWith({
@@ -186,7 +193,8 @@ describe("DropListItemRateGiveSubmit", () => {
 
   it("votes on the 6529 Network, without a 6529.io sign-in, and refetches only once the index has the block", async () => {
     mockChainActive = true;
-    mockChainVote.mockResolvedValue(undefined);
+    const included = Promise.withResolvers<void>();
+    mockChainVote.mockReturnValueOnce(included.promise);
     useMutationMock.mockImplementation((config: any) => ({
       mutateAsync: async (variables: any) => {
         const updated = await config.mutationFn(variables);
@@ -211,6 +219,34 @@ describe("DropListItemRateGiveSubmit", () => {
       });
       expect(mockChainVote).toHaveBeenCalledWith({ dropId: "1", amount: 2 });
       expect(auth.requestAuth).not.toHaveBeenCalled();
+      expect(screen.getByRole("status")).toHaveTextContent(/saving/i);
+      expect(screen.getByTestId("clap")).toBeDisabled();
+      expect(updateStream).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByTestId("clap"));
+      await act(async () => {
+        included.resolve();
+      });
+      expect(mockChainVote).toHaveBeenCalledTimes(1);
+      expect(updateStream).toHaveBeenCalledTimes(1);
+      const draft = {
+        ...drop,
+        type: DropSize.FULL,
+        rating: 5,
+        realtime_rating: 5,
+        raters_count: 1,
+      };
+      const { update } = updateStream.mock.calls[0]?.[0];
+      update(draft);
+      expect(draft).toMatchObject({
+        rating: 7,
+        realtime_rating: 7,
+        raters_count: 2,
+        context_profile_context: { rating: 2 },
+      });
+      update(draft);
+      expect(draft.rating).toBe(7);
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+      expect(screen.getByTestId("clap")).toBeEnabled();
       expect(invalidateQueries).not.toHaveBeenCalledWith({
         queryKey: [QueryKey.DROP_VOTERS, { dropId: "1" }],
       });
@@ -227,6 +263,47 @@ describe("DropListItemRateGiveSubmit", () => {
       expect(invalidateQueries).toHaveBeenCalledWith({
         queryKey: [QueryKey.DROP_VOTERS, { dropId: "1" }],
       });
+    } finally {
+      mockChainActive = false;
+    }
+  });
+
+  it("leaves scores alone and restores the clap button on refusal", async () => {
+    mockChainActive = true;
+    mockChainVote.mockRejectedValueOnce(new Error("Vote refused"));
+    useMutationMock.mockImplementation((config) => ({
+      mutateAsync: async (variables: unknown) => {
+        try {
+          await config.mutationFn(variables);
+        } catch (error) {
+          config.onError(error);
+          throw error;
+        } finally {
+          config.onSettled();
+        }
+      },
+    }));
+    const onSuccess = jest.fn();
+    try {
+      render(
+        <DropListItemRateGiveSubmit
+          rate={2}
+          drop={drop}
+          canVote
+          onSuccessfulRateChange={onSuccess}
+        />,
+        { wrapper }
+      );
+      fireEvent.click(screen.getByTestId("clap"));
+      await act(async () => jest.advanceTimersByTime(400));
+      expect(mockChainVote).toHaveBeenCalledTimes(1);
+      expect(onSuccess).not.toHaveBeenCalled();
+      expect(updateStream).not.toHaveBeenCalled();
+      expect(auth.setToast).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "error" })
+      );
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+      expect(screen.getByTestId("clap")).toBeEnabled();
     } finally {
       mockChainActive = false;
     }
