@@ -4,39 +4,26 @@
 
 const MAX_FORMATTERS_PER_KIND = 200;
 
-/**
- * Changes when the device moves to a zone with other clock rules, so an open
- * page never keeps showing the old local time. Zones with the same offsets
- * this year, such as Paris and Berlin, share a formatter until a reload.
- */
-const getDeviceZoneSignature = (): string => {
-  const year = new Date().getFullYear();
-  return `${new Date(year, 0, 1).getTimezoneOffset()}/${new Date(year, 6, 1).getTimezoneOffset()}`;
-};
-
 function createFormatterCache<TOptions extends object, TFormatter>(
   getConstructor: () => new (
     locale?: Intl.LocalesArgument,
     options?: TOptions
   ) => TFormatter,
-  getExtraKey: (options: TOptions | undefined) => string = () => ""
+  canCache: (options: TOptions | undefined) => boolean = () => true
 ) {
   const formatters = new Map<string, TFormatter>();
   let cachedConstructor: unknown;
 
   return (locale?: Intl.LocalesArgument, options?: TOptions): TFormatter => {
     const Formatter = getConstructor();
+    if (!canCache(options)) return new Formatter(locale, options);
     // A polyfill or a test can replace the constructor.
     if (cachedConstructor !== Formatter) {
       formatters.clear();
       cachedConstructor = Formatter;
     }
 
-    const key = JSON.stringify([
-      String(locale ?? ""),
-      options ?? null,
-      getExtraKey(options),
-    ]);
+    const key = JSON.stringify([String(locale ?? ""), options ?? null]);
     const cached = formatters.get(key);
     if (cached !== undefined) return cached;
 
@@ -57,7 +44,8 @@ export const getDateTimeFormatter = createFormatterCache<
   Intl.DateTimeFormat
 >(
   () => Intl.DateTimeFormat,
-  (options) => (options?.timeZone === undefined ? getDeviceZoneSignature() : "")
+  // Equal offsets do not imply the same device zone or historical rules.
+  (options) => options?.timeZone !== undefined
 );
 
 export const getRelativeTimeFormatter = createFormatterCache<

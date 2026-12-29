@@ -99,11 +99,13 @@ const toPublicWaveFeedItem = (
   };
 };
 
-async function readPublicWaveFeed(
-  waveId: string
-): Promise<ApiWaveDropsFeedV2 | null> {
+export async function readPublicWaveFeed(
+  waveId: string,
+  limit = PUBLIC_WAVE_FEED_REQUEST_LIMIT
+): Promise<ApiWaveDropsFeedV2> {
   const query = new URLSearchParams({
-    limit: `${PUBLIC_WAVE_FEED_REQUEST_LIMIT}`,
+    limit: String(limit),
+    respect_drop_reply_collapse: "true",
   });
   const response = await anonymousSsrFetch(
     apiUrl(
@@ -113,7 +115,8 @@ async function readPublicWaveFeed(
       cache: "no-store",
     }
   );
-  return response.ok ? ((await response.json()) as ApiWaveDropsFeedV2) : null;
+  if (!response.ok) throw new Error("Public wave feed unavailable");
+  return (await response.json()) as ApiWaveDropsFeedV2;
 }
 
 /**
@@ -131,9 +134,6 @@ export async function fetchPublicWaveFeed(
 
   try {
     const feed = await (signedOutPage ?? readPublicWaveFeed(normalizedWaveId));
-    if (!feed) {
-      return { ok: false, waveId: normalizedWaveId };
-    }
 
     const responseWaveId = feed.wave.id.trim();
     const waveName = feed.wave.name.trim();
@@ -148,6 +148,7 @@ export async function fetchPublicWaveFeed(
     }
 
     const items = feed.drops
+      .slice(0, PUBLIC_WAVE_FEED_REQUEST_LIMIT)
       .map((drop) => toPublicWaveFeedItem(drop, normalizedWaveId))
       .filter((item): item is PublicWaveFeedItem => item !== null)
       .slice(0, PUBLIC_WAVE_FEED_LIMIT);

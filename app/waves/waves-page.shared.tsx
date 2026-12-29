@@ -13,7 +13,10 @@ import {
 } from "@/components/providers/metadata";
 import { toMetadataExcerpt } from "@/helpers/metadataText";
 import WavesPageClient, { type WavesPublicPreview } from "./page.client";
-import { fetchPublicWaveFeed } from "./public-wave-feed.server";
+import {
+  fetchPublicWaveFeed,
+  readPublicWaveFeed,
+} from "./public-wave-feed.server";
 import { fetchPublicWaveDrop } from "./public-wave-drop.server";
 import { fetchServerWaveFeedSeed } from "./wave-feed-seed.server";
 import WaveServerFeedSeed, {
@@ -21,7 +24,6 @@ import WaveServerFeedSeed, {
 } from "@/components/waves/WaveServerFeedSeed";
 import { getAppCommonHeaders } from "@/helpers/server.app.helpers";
 import { commonApiFetch } from "@/services/api/common-api";
-import { fetchWaveDropsPageV2 } from "@/services/api/wave-drops-page-v2-api";
 import { getWaveQueryKey } from "@/services/api/wave-query";
 import { SERVER_WAVE_FEED_SEED_REQUEST_LIMIT } from "@/contexts/wave/server-wave-feed-seed";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -292,19 +294,14 @@ export async function renderWavesPageContent({
   const needsFeedSeed =
     includeServerFeedSeed && context.waveId !== null && context.wave !== null;
   const needsPublicFeed = canPreviewPublicWave && !selectedDrop;
-  // Signed out, the chat's first page and the public preview are the same
-  // messages, so read them once. A signed-in reader's page can hold messages
-  // that are not public, so the preview keeps its own anonymous read.
+  // Start with an explicitly anonymous request. Never pass a viewer's chat
+  // response to the public preview, even if the wave itself is public.
   const signedOutPage =
     needsFeedSeed &&
     needsPublicFeed &&
     context.waveId &&
-    getServerRouteAuthCohort(context.headers) === "anonymous"
-      ? fetchWaveDropsPageV2({
-          waveId: context.waveId,
-          limit: SERVER_WAVE_FEED_SEED_REQUEST_LIMIT,
-          headers: context.headers,
-        })
+    !new Headers(context.headers).has("authorization")
+      ? readPublicWaveFeed(context.waveId, SERVER_WAVE_FEED_SEED_REQUEST_LIMIT)
       : undefined;
   const initialFeedPromise =
     needsFeedSeed && context.waveId

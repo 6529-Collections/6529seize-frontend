@@ -6,6 +6,7 @@ import { AUTH_STORAGE_KEYS } from "@/services/auth/auth.utils";
 // The legacy pair is what auth.utils migrates into the accounts list.
 export const MEMBER_STARTUP_SCRIPT = `(() => {
   try {
+    if (globalThis.location.pathname !== "/") return;
     const read = key => globalThis.localStorage.getItem(key);
     const accounts = JSON.parse(read(${JSON.stringify(AUTH_STORAGE_KEYS.accounts)}) ?? "null");
     const hasAccount = Array.isArray(accounts)

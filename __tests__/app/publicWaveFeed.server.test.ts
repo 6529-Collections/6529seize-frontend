@@ -8,6 +8,7 @@ jest.mock("@/lib/fetch/ssrFetch", () => ({
 
 import {
   fetchPublicWaveFeed,
+  readPublicWaveFeed,
   PUBLIC_WAVE_FEED_LIMIT,
   PUBLIC_WAVE_FEED_REQUEST_LIMIT,
 } from "@/app/waves/public-wave-feed.server";
@@ -105,6 +106,17 @@ describe("fetchPublicWaveFeed", () => {
     expect(serialized).not.toContain("upstream-trace");
     expect(serialized).not.toContain("context_profile_context");
     expect(serialized).not.toContain("viewer_context");
+  });
+
+  it("shares only an anonymous first page with the same collapse rules as chat", async () => {
+    resolveFeed(makeFeed());
+    await readPublicWaveFeed("wave-1", 51);
+    expect(mockAnonymousSsrFetch).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "/wave-1/drops?limit=51&respect_drop_reply_collapse=true"
+      ),
+      { cache: "no-store" }
+    );
   });
 
   it("applies the same limits and privacy checks to a page it is given", async () => {

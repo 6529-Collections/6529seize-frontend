@@ -1,6 +1,7 @@
 jest.mock("@/app/waves/public-wave-drop.server", () => ({
   fetchPublicWaveDrop: jest.fn().mockResolvedValue(null),
 }));
+import { readPublicWaveFeed } from "@/app/waves/public-wave-feed.server";
 import { QueryClient } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 
@@ -28,6 +29,7 @@ jest.mock("@/app/waves/wave-feed-seed.server", () => ({
     mockFetchServerWaveFeedSeed(...args),
 }));
 jest.mock("@/app/waves/public-wave-feed.server", () => ({
+  readPublicWaveFeed: jest.fn().mockResolvedValue({ drops: [] }),
   fetchPublicWaveFeed: (...args: unknown[]) => mockFetchPublicWaveFeed(...args),
 }));
 jest.mock("@/components/waves/WaveServerFeedSeed", () => ({
@@ -215,22 +217,15 @@ describe("renderWavesPageContent data paths", () => {
 
   it("reads the feed once for a signed-out reader", async () => {
     (getAppCommonHeaders as jest.Mock).mockResolvedValue({});
-    const page = { wave: { id: wave.id }, drops: [] };
-    (commonApiFetch as jest.Mock).mockImplementation(
-      async ({ endpoint }: { endpoint: string }) =>
-        endpoint.endsWith("/drops") ? page : wave
-    );
+    (commonApiFetch as jest.Mock).mockResolvedValue(wave);
 
     await renderWavesPageContent({ waveId: wave.id, searchParams: {} });
 
-    const feedReads = (commonApiFetch as jest.Mock).mock.calls.filter(
-      ([request]) => request.endpoint === `v2/waves/${wave.id}/drops`
-    );
-    expect(feedReads).toHaveLength(1);
-    expect(feedReads[0]?.[0]).toMatchObject({ headers: {} });
+    expect(readPublicWaveFeed).toHaveBeenCalledTimes(1);
+    expect(readPublicWaveFeed).toHaveBeenCalledWith(wave.id, 51);
     const seedPage = mockFetchServerWaveFeedSeed.mock.calls[0]?.[0].page;
     expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith(wave.id, seedPage);
-    await expect(seedPage).resolves.toBe(page);
+    await expect(seedPage).resolves.toEqual({ drops: [] });
   });
 
   it("never builds the public preview from a signed-in reader's feed", async () => {
@@ -238,6 +233,7 @@ describe("renderWavesPageContent data paths", () => {
 
     await renderWavesPageContent({ waveId: wave.id, searchParams: {} });
 
+    expect(readPublicWaveFeed).not.toHaveBeenCalled();
     expect(mockFetchPublicWaveFeed).toHaveBeenCalledWith(wave.id, undefined);
     expect(mockFetchServerWaveFeedSeed).toHaveBeenCalledWith({
       headers: { Authorization: "Bearer token" },

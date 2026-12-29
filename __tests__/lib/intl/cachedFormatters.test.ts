@@ -53,14 +53,12 @@ it("does not reuse a device-zone formatter after the zone changes", () => {
   expect(inEachZone).toEqual([...expected, ...expected]);
 });
 
-it("makes a new device-zone formatter when the clock offset changes", () => {
+it("only caches dates with an explicit zone", () => {
   const before = getDateTimeFormatter("en-US", { hour: "numeric" });
   const utc = getDateTimeFormatter("en-US", {
     hour: "numeric",
     timeZone: "UTC",
   });
-
-  jest.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(-780);
 
   expect(getDateTimeFormatter("en-US", { hour: "numeric" })).not.toBe(before);
   expect(

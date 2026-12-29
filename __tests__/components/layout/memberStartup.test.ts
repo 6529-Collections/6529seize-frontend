@@ -9,9 +9,10 @@ const ACCOUNTS = "6529-wallet-accounts";
 const LEGACY_ADDRESS = "6529-wallet-address";
 const LEGACY_TOKEN = "6529-wallet-refresh-token";
 
-const runWith = (stored: Record<string, string>) => {
+const runWith = (stored: Record<string, string>, pathname = "/") => {
   const setAttribute = jest.fn();
   runInNewContext(MEMBER_STARTUP_SCRIPT, {
+    location: { pathname },
     localStorage: { getItem: (key: string) => stored[key] ?? null },
     document: { documentElement: { setAttribute } },
   });
@@ -44,11 +45,21 @@ it.each([
   }
 });
 
+it("does not examine accounts on other routes", () => {
+  const getItem = jest.fn();
+  runInNewContext(MEMBER_STARTUP_SCRIPT, {
+    localStorage: { getItem },
+    location: { pathname: "/waves" },
+  });
+  expect(getItem).not.toHaveBeenCalled();
+});
+
 it("leaves the page alone when storage access is blocked", () => {
   const setAttribute = jest.fn();
 
   expect(() =>
     runInNewContext(MEMBER_STARTUP_SCRIPT, {
+      location: { pathname: "/" },
       get localStorage() {
         throw new Error("Storage blocked");
       },
