@@ -24,11 +24,11 @@ export class ApiCommittedSubscriptionQuote {
     */
     'max_cards'?: number;
     /**
-    * Season of the first eligible card.
+    * Calendar season at preview time, or season 18 before launch.
     */
     'current_season'?: number;
     /**
-    * Number of eligible cards remaining in that season.
+    * Cards left in current_season. After its last cutoff this is zero. Choose the next season explicitly for a named range.
     */
     'remaining_cards'?: number;
     'cards'?: number;
