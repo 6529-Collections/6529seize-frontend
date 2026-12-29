@@ -30,9 +30,9 @@ import { txKey } from "./useTxBase";
 const ADDRESS = /^0x[0-9a-f]{40}$/;
 
 /** The identity behind an account: an identity's id, or a wallet's. */
-function useIdentityOf(account: Hex, open: boolean) {
+export function useRecordAccount(account: Hex, open: boolean) {
   const wallet = ADDRESS.test(account);
-  return useQuery({
+  const { data } = useQuery({
     queryKey: txKey(wallet ? "by-wallet" : "by-id", account),
     queryFn: ({ signal }) =>
       wallet
@@ -41,6 +41,7 @@ function useIdentityOf(account: Hex, open: boolean) {
     enabled: open,
     staleTime: 60_000,
   });
+  return { wallet, handle: data?.handle ?? null };
 }
 
 /**
@@ -63,12 +64,18 @@ function Account({
   readonly links?: boolean;
   readonly compact?: boolean;
 }) {
-  const identity = useIdentityOf(account, open);
-  const handle = identity.data?.handle ?? null;
-  const wallet = ADDRESS.test(account);
+  const { wallet, handle } = useRecordAccount(account, open);
   if (!wallet && handle !== null) {
     return links ? (
-      <Link href={`/${encodeURIComponent(handle)}`} className={TX_LINK}>
+      <Link
+        href={`/${encodeURIComponent(handle)}`}
+        className={
+          compact
+            ? "tw-font-semibold tw-text-iron-100 tw-no-underline tw-underline-offset-4 hover:tw-underline focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+            : TX_LINK
+        }
+        dir={compact ? "auto" : undefined}
+      >
         @{handle}
       </Link>
     ) : (
@@ -79,9 +86,10 @@ function Account({
     <span
       className={
         compact
-          ? "tw-font-medium tw-tabular-nums tw-text-iron-100"
+          ? "tw-font-normal tw-tabular-nums tw-text-iron-300"
           : "tw-font-mono"
       }
+      dir={compact ? "ltr" : undefined}
       title={account}
     >
       {shortHex(account)}
@@ -102,6 +110,35 @@ function Account({
   );
 }
 
+function compactText(name: string, value: string, negativeRating: boolean) {
+  switch (name) {
+    case "value":
+    case "amount":
+    case "count":
+      return (
+        <span
+          dir="ltr"
+          className={`tw-font-medium tw-tabular-nums ${name === "value" && negativeRating ? "tw-text-rose-400" : "tw-text-iron-100"}`}
+        >
+          {value}
+        </span>
+      );
+    case "handle":
+    case "was":
+      return (
+        <span dir="auto" className="tw-font-medium tw-text-iron-100">
+          {value}
+        </span>
+      );
+    case "time":
+    case "day":
+    case "category":
+      return <span className="tw-text-iron-300">{value}</span>;
+    default:
+      return value;
+  }
+}
+
 /**
  * One part of a sentence or detail, in words. `links` false names
  * identities without links, for a part shown inside a link of its own.
@@ -110,12 +147,14 @@ export function Part({
   locale,
   part,
   open,
+  negativeRating = false,
   long = false,
   links = true,
   compact = false,
 }: {
   readonly locale: SupportedLocale;
   readonly part: RecordPart;
+  readonly negativeRating?: boolean;
   readonly open: boolean;
   readonly long?: boolean;
   readonly links?: boolean;
@@ -145,14 +184,18 @@ export function Part({
         Object.fromEntries(
           Object.entries(values).map(([name, value]) => [
             name,
-            <Part
-              key={name}
-              locale={locale}
-              part={value}
-              open={open}
-              links={links}
-              compact={compact}
-            />,
+            compact && typeof value === "string" ? (
+              compactText(name, value, negativeRating)
+            ) : (
+              <Part
+                key={name}
+                locale={locale}
+                part={value}
+                open={open}
+                links={links}
+                compact={compact}
+              />
+            ),
           ])
         )
       ).map((p, i) => (
@@ -174,11 +217,13 @@ export function RecordSentence({
   model,
   open,
   compact = false,
+  negativeRating = false,
 }: {
   readonly locale: SupportedLocale;
   readonly model: RecordModel;
   readonly open: boolean;
   readonly compact?: boolean;
+  readonly negativeRating?: boolean;
 }) {
   const nobody = model.byValidators
     ? "transactions.records.sentence.validator"
@@ -193,6 +238,7 @@ export function RecordSentence({
     <Part
       locale={locale}
       part={{ words: model.what.key, values: model.what.values }}
+      negativeRating={negativeRating}
       open={open}
       compact={compact}
     />
@@ -201,7 +247,7 @@ export function RecordSentence({
     <p
       className={
         compact
-          ? "tw-m-0 tw-break-words tw-text-sm tw-leading-6 tw-text-iron-300"
+          ? "tw-col-span-3 tw-m-0 tw-text-pretty tw-break-words tw-text-sm tw-leading-5 tw-text-iron-400 @3xl/history:tw-col-span-1 @3xl/history:tw-col-start-2 @3xl/history:tw-row-start-2"
           : "tw-m-0 tw-break-words tw-text-base tw-leading-7 tw-text-iron-100"
       }
       data-sentence={model.outcome}
