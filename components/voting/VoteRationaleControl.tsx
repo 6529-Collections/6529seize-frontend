@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatBubbleLeftIcon } from "@heroicons/react/24/outline";
+import { ChatBubbleLeftIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useId, type ReactNode } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-thread";
@@ -10,7 +10,7 @@ import type { VoteControlVariant } from "./VoteControl.styles";
 const VARIANT_STYLES = {
   default: {
     layout: "tw-flex tw-flex-col",
-    label: "tw-min-h-9 touch-only:tw-min-h-11 max-sm:tw-text-sm",
+    label: "tw-min-h-9 tw-text-[13px] touch-only:tw-min-h-11 max-sm:tw-text-sm",
     panel: "",
     spacing: "tw-pt-1.5",
     field: "tw-scroll-mb-24 tw-text-sm tw-leading-5",
@@ -21,11 +21,10 @@ const VARIANT_STYLES = {
     action: "tw-mt-4",
   },
   compact: {
-    layout:
-      "tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-center tw-gap-x-3",
+    layout: "-tw-mb-3 tw-flex tw-flex-wrap tw-items-center tw-gap-x-3",
     label:
-      "tw-col-start-1 tw-row-start-2 tw-min-h-8 touch-only:before:tw-absolute touch-only:before:tw-inset-x-0 touch-only:before:tw-top-1/2 touch-only:before:tw-h-11 touch-only:before:-tw-translate-y-1/2 touch-only:before:tw-content-['']",
-    panel: "tw-col-span-2 tw-col-start-1 tw-row-start-1",
+      "tw-mb-3 tw-min-h-8 tw-text-xs touch-only:before:tw-absolute touch-only:before:tw-inset-x-0 touch-only:before:tw-top-1/2 touch-only:before:tw-h-11 touch-only:before:-tw-translate-y-1/2 touch-only:before:tw-content-['']",
+    panel: "tw-order-first tw-w-full",
     spacing: "tw-pb-3",
     field: "tw-text-xs tw-leading-[18px]",
     placeholder:
@@ -33,7 +32,7 @@ const VARIANT_STYLES = {
     description: "tw-leading-4",
     rows: 3,
     height: "tw-h-[72px]",
-    action: "tw-col-start-2 tw-row-start-2",
+    action: "tw-mb-3 tw-ms-auto tw-max-w-full",
   },
 } as const;
 
@@ -65,6 +64,7 @@ export function VoteRationaleControl({
 }: VoteRationaleControlProps) {
   const locale = useBrowserLocale();
   const styles = VARIANT_STYLES[variant];
+  const Icon = checked ? XMarkIcon : ChatBubbleLeftIcon;
   const id = useId();
   const switchId = `${id}-switch`;
   const fieldId = `${id}-field`;
@@ -84,7 +84,7 @@ export function VoteRationaleControl({
     <div className={`tw-w-full tw-min-w-0 ${styles.layout}`}>
       <label
         htmlFor={switchId}
-        className={`tw-relative tw-flex tw-w-fit tw-min-w-0 tw-max-w-full tw-cursor-pointer tw-items-center tw-gap-1.5 tw-rounded-md tw-text-[13px] tw-font-medium tw-text-iron-400 tw-transition-colors tw-duration-150 has-[:checked]:tw-text-iron-100 has-[:focus-visible]:tw-ring-2 has-[:focus-visible]:tw-ring-primary-400 desktop-hover:hover:tw-text-iron-100 motion-reduce:tw-transition-none ${styles.label}`}
+        className={`tw-relative tw-flex tw-w-fit tw-min-w-0 tw-max-w-full tw-cursor-pointer tw-items-center tw-gap-1.5 tw-rounded-md tw-font-medium tw-text-iron-400 tw-transition-colors tw-duration-150 has-[:checked]:tw-text-iron-100 has-[:focus-visible]:tw-ring-2 has-[:focus-visible]:tw-ring-primary-400 desktop-hover:hover:tw-text-iron-100 motion-reduce:tw-transition-none ${styles.label}`}
       >
         <input
           id={switchId}
@@ -94,12 +94,9 @@ export function VoteRationaleControl({
           onChange={(event) => onCheckedChange(event.target.checked)}
           aria-controls={panelId}
           aria-describedby={describedBy}
-          className="tw-peer tw-absolute tw-inset-0 tw-m-0 tw-h-full tw-w-full tw-cursor-pointer tw-opacity-0"
+          className="tw-absolute tw-inset-0 tw-m-0 tw-h-full tw-w-full tw-cursor-pointer tw-opacity-0"
         />
-        <ChatBubbleLeftIcon
-          aria-hidden="true"
-          className="tw-size-4 tw-flex-shrink-0 peer-checked:tw-fill-current"
-        />
+        <Icon aria-hidden="true" className="tw-size-4 tw-flex-shrink-0" />
         <span className="tw-min-w-0 tw-break-words">
           {t(locale, "waves.voteRationale.switchLabel")}
         </span>
