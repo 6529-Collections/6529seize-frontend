@@ -1,4 +1,4 @@
-import type { Address } from "viem";
+import type { Address, Hex } from "viem";
 import { parseAddress, parseChainId, parseRpcUrl, presetFor } from "./networks";
 
 /**
@@ -10,13 +10,15 @@ export const DEFAULT_EXPLORER_REGISTRY: Address =
   "0x03412407fB9B9c38fFBA1046712a6d8cd9D52707";
 
 /** The query parameters a link to the explorer can carry, such as the deploy wizard's. */
-export type ExplorerParam = "chain" | "registry" | "rpc";
+export type ExplorerParam = "chain" | "registry" | "rpc" | "subject";
 
 interface ExplorerTarget {
   readonly chainId: number;
   /** The endpoint reads go through. */
   readonly rpcUrl: string;
   readonly registry: Address;
+  /** The subject ID to focus on, when linking to one record. */
+  readonly subject?: Hex | null;
 }
 
 export interface ExplorerInitial {
@@ -33,8 +35,18 @@ export interface ExplorerInitial {
    * preset, the value the endpoint field starts with.
    */
   readonly linkRpcUrl: string | null;
+  /** The subject ID the link names, or null when absent or unreadable. */
+  readonly subject: Hex | null;
   /** Parameters the link carried that the page could not read; the defaults replace them. */
   readonly invalid: readonly ExplorerParam[];
+}
+
+/** A 32-byte subject ID typed by a visitor or carried in a link, or null. */
+export function parseSubjectId(text: string): Hex | null {
+  const trimmed = text.trim();
+  return /^0x[0-9a-fA-F]{64}$/u.test(trimmed)
+    ? (trimmed.toLowerCase() as Hex)
+    : null;
 }
 
 type SearchParams = Readonly<Record<string, string | string[] | undefined>>;
@@ -44,9 +56,9 @@ function single(value: string | string[] | undefined): string | undefined {
 }
 
 /**
- * Reads `?chain=<id>&registry=<address>&rpc=<url>`. A missing parameter takes its default: Ethereum
- * mainnet and the Museum's registry. A parameter that does not parse takes the default too, and is named in
- * `invalid`.
+ * Reads `?chain=<id>&registry=<address>&rpc=<url>&subject=<bytes32>`. A missing parameter takes its
+ * default: Ethereum mainnet and the Museum's registry, with no subject selected. A parameter that
+ * does not parse takes the default too, and is named in `invalid`.
  *
  * A link's endpoint is never read through without the visitor's click, since every value the page
  * shows, and every "Matches", comes from the endpoint, and a read sends the visitor's address to
@@ -59,6 +71,7 @@ export function initialFromSearchParams(params: SearchParams): ExplorerInitial {
   const chainText = single(params["chain"]);
   const registryText = single(params["registry"]);
   const rpcText = single(params["rpc"]);
+  const subjectText = single(params["subject"]);
 
   let chainId = DEFAULT_EXPLORER_CHAIN_ID;
   if (chainText !== undefined) {
@@ -80,6 +93,13 @@ export function initialFromSearchParams(params: SearchParams): ExplorerInitial {
     if (linkRpcUrl === null) invalid.push("rpc");
   }
 
+  let subject: Hex | null = null;
+  if (subjectText !== undefined) {
+    const parsed = parseSubjectId(subjectText);
+    if (parsed === null) invalid.push("subject");
+    else subject = parsed;
+  }
+
   const presetUrl = presetFor(chainId)?.rpcUrl ?? null;
   if (
     presetUrl !== null &&
@@ -88,7 +108,7 @@ export function initialFromSearchParams(params: SearchParams): ExplorerInitial {
   ) {
     linkRpcUrl = null;
   }
-  return { chainId, registry, rpcUrl: presetUrl, linkRpcUrl, invalid };
+  return { chainId, registry, rpcUrl: presetUrl, linkRpcUrl, subject, invalid };
 }
 
 /**
@@ -101,8 +121,11 @@ export function explorerQuery(target: ExplorerTarget): string {
     chain: String(target.chainId),
     registry: target.registry,
   });
-  if (presetFor(target.chainId) === undefined) {
+  if (presetFor(target.chainId) === undefined && target.rpcUrl) {
     query.set("rpc", target.rpcUrl);
+  }
+  if (target.subject !== undefined && target.subject !== null) {
+    query.set("subject", target.subject);
   }
   return `?${query.toString()}`;
 }
