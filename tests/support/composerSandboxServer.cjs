@@ -2632,14 +2632,16 @@ function loggedRequestBody(pathname, body) {
   return undefined;
 }
 
-function recordRequest(method, url, body) {
+function recordRequest(method, url, body, headers) {
   const pathname = normalizedPath(url);
-  // The anonymous HTML preview asks for 10 + 1 drops; the streamed feed seed
-  // separately asks for 50 + 1 and must keep loading during client navigation.
+  // Count standalone previews and anonymous server reads shared with the
+  // chat seed. Browser pagination and signed-in chat reads are separate.
+  const limit = url.searchParams.get("limit");
   if (
     method === "GET" &&
     pathname === `/api/v2/waves/${SANDBOX_WAVE_ID}/drops` &&
-    url.searchParams.get("limit") === "11"
+    (limit === "11" ||
+      (limit === "51" && !headers.authorization && !headers["sec-fetch-dest"]))
   ) {
     publicWavePreviewReads += 1;
   }
@@ -3774,13 +3776,13 @@ async function handleRequest(req, res) {
   try {
     requestBody = await parseRequestBody(method, req);
   } catch {
-    recordRequest(method, url, { __body_read_error: true });
+    recordRequest(method, url, { __body_read_error: true }, req.headers);
     writeJson(res, 413, {
       error: "Sandbox request body exceeded the local size limit.",
     });
     return;
   }
-  const requestKind = recordRequest(method, url, requestBody);
+  const requestKind = recordRequest(method, url, requestBody, req.headers);
 
   if (handleMockApi(method, pathname, url, requestBody, res, requestKind)) {
     return;
