@@ -8,7 +8,7 @@ The profile header appears on profile routes under `/{user}` and shows:
 - profile actions (edit, follow, direct message, artwork alerts)
 - a **Website** link when a published profile website is available
 - the level, TDH, Rep, NIC and follower count
-- a `Following` count beside `Followers` on your own signed-in profile
+- a `Following` count on your own signed-in profile
 - artist activity entry when available
 
 ## Where to find the header
@@ -40,8 +40,7 @@ The profile header appears on profile routes under `/{user}` and shows:
    - display name, CIC icon and any artist and validator badges
    - classification and the month the identity joined 6529.io, when available
    - About text and a personal website link, when available. The website sits
-     with the wallet and validator counts, above the bio in the app and on
-     narrow screens, and below it on desktop. A social icon identifies the
+     with the wallet and validator counts below the bio. A social icon identifies the
      website’s platform. Other websites show a globe.
      Neither the icon nor a signed profile proves who owns a linked account.
    - wallet and validator counts. Select a count to open **Wallets** or
@@ -51,42 +50,45 @@ The profile header appears on profile routes under `/{user}` and shows:
      earlier on the site than on a node that only sees currently named keys.
    - TDH, Rep and NIC appear together below the profile details. The latest gain sits under
      TDH, with its date when available. Rep and NIC each show how many people
-     rated the identity. Followers and your own Following count appear
-     below the scores or beside them when the header has one wide column.
-     On desktop, the level and chart appear beside the profile details
-     from 1100 pixels wide. In narrower windows they appear below the figures.
-   - the assigned level and TDH + REP. The colored bar shows each
-     share of the score. A negative Rep reduces it, so that case shows
-     amounts without percentages. **Per level** shows the points needed
-     for each step. **Total** shows the current score at the highlighted
+     rated the identity. On narrow phones, TDH and Rep sit above NIC and
+     Followers. Wider phones can fit all five figures in one row.
+     From 768 to 1099 pixels wide, TDH, Rep, NIC and Followers share a row.
+     On your profile, Following sits under Followers. The level and chart
+     appear in a panel below the figures. From 1100 pixels wide, the level
+     and chart sit beside the profile details.
+   - the assigned level and TDH + Rep. Below the colored bar, each amount
+     appears beside its share of the score. Negative Rep reduces the score.
+     In that case, the header shows no bar or percentages for the split.
+     **Per level** shows the points needed for each step.
+     **Total** shows the current score at the highlighted
      level and thresholds for other levels. Both views use the same whole
-     score shares when available. **Reset chart** restores the next step
-     in **Per level**. Progress always refers to the next level.
-     In the app and on screens narrower than 1024 pixels, the level card
-     shows the percentage complete and the points you need for the next
-     level. The total TDH + Rep score sits above the colored bar.
-     Swipe sideways to **Points per level** to see the cost of each step.
-     Tap the chart or the level number to open the full chart and see how
-     many people gave Rep. Drag across the bars in the sheet to select a
-     level. If you have an xTDH record, its download stays below both cards.
-     In the sheet or on desktop, tap, hover over or focus the percentage
-     to see the points earned
-     and the full cost of the step. The information icon explains the
-     selected chart view.
-     Select a bar or use the arrows to see the exact cost and threshold.
-     The white dot marks the selected level. On desktop, **Compare levels**
-     sits beside the level and total score. You can also open it above the
-     chart preview or below the chart in the sheet. In the app and on smaller
-     screens, **Back** returns to the chart and **Close** returns to the
-     profile. Choose a level with the slider, the plus and minus buttons
-     or a row in the comparison. Each row in **Points per level** shows the
-     TDH + REP needed for one step. **Level thresholds** shows the score
-     required for the selected level, the increase from the previous level
-     and how far the profile's score is above or below the threshold. Mint marks
-     the step from the current level. A grey background marks the selection.
+     score shares when available. Progress always refers to the next level.
+     On screens narrower than 768 pixels, the card shows the level and
+     total TDH + Rep score above the bar. Below the TDH and Rep amounts,
+     a separate row shows the points you need for the next level and the
+     percentage complete. Tap, hover over or focus the underlined percentage
+     to see the points earned and the full cost of the step.
+     If you have an xTDH record, its download stays below the card.
+     Below 768 pixels, the chart is in **Compare levels**. Tap that button
+     or the level number to open the sheet. The sheet starts with the step
+     from the current level to the next. Drag across the chart or use the
+     slider, plus and minus buttons or a nearby row to select a different
+     step. The white dot, figures and highlighted row follow your selection.
+     When you change the selection or switch to **Total**, **Back to Level**
+     returns to the next step in **Per level**. **Close** returns to the profile.
+     At 768 pixels and wider, the chart appears in the header. **Reset chart**
+     restores the next step in **Per level**. Select **Compare levels** above
+     the chart to open the comparison. Choose a level with the slider, the
+     plus and minus buttons or a row. The information icon explains the
+     chart view.
+     The comparison shows the score required for the selected level,
+     the increase from the previous level and how far the profile's score
+     is above or below the threshold. Each row in **Points per level**
+     shows the TDH + REP needed for one step. A mint bar marks the step
+     from the current level. A grey background marks the selection.
      Tap, hover over or focus a row to see how its cost compares with a nearby
-     step when available. On smaller screens, an underline marks these rows.
-     The threshold rules appear below the slider. Open **How levels work**
+     step when available.
+     The threshold rules appear below the comparison. Open **How levels work**
      to learn how the two chart views differ.
      Press Escape to return to the summary. The ruler is hidden
      if the figures disagree or cannot be calculated exactly. The assigned
@@ -183,8 +185,8 @@ also offers a direct shortcut to add or edit an optional About statement.
   Share page, and the usual Back or account-menu control. There is no separate
   profile Back overlay.
 - On the web and Android, your **Subscriptions** button shows your status
-  or next action below the title on smaller screens. On desktop they sit
-  side by side when space allows. The iOS app hides the button and the
+  or next action beside the title when space allows. It wraps under the title
+  on narrower screens. The iOS app hides the button and the
   Subscriptions tab.
   **Covered** means your subscription is funded. Select
   anywhere on the button, including the checkmark, to go to the subscription

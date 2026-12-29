@@ -8,40 +8,34 @@ import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { levelCost, threshold } from "./profileLevelRange";
 import { count, firstLevel, lastExactLevel } from "./profileChartModel";
+import type { LevelChart } from "./ProfileLevelScale";
+import { ProfileLevelComparison } from "./ProfileLevelExplorer";
 import { ProfileLevelPlot } from "./ProfileLevelPlot";
 import ProfileLevelTooltip from "./ProfileLevelTooltip";
 import { levelPoints } from "./user-page-header.messages";
-import styles from "./ProfileHeaderDetails.module.css";
 
 const control =
   "tw-min-h-9 tw-rounded-md tw-border-0 tw-bg-transparent tw-px-2 tw-text-xs tw-font-semibold tw-text-iron-100 hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-primary-300 disabled:tw-opacity-50";
 
-export default function ProfileAscent({
-  level,
-  score,
-  share,
-  gap,
-  progress,
-  onOpen,
-  expanded,
-  panel,
-  preview = false,
-  inSheet = false,
-}: {
-  readonly preview?: boolean;
-  readonly inSheet?: boolean;
-  readonly level: number;
-  readonly score: number;
-  readonly share: number | null;
-  readonly gap: ReactNode;
-  readonly progress: ReactNode;
-  readonly onOpen: (source: HTMLButtonElement, pick: number) => void;
-  readonly expanded: boolean;
-  readonly panel: string;
-}) {
+type AscentProps = LevelChart & { readonly panel: string } & (
+    | { readonly inSheet: true }
+    | {
+        readonly inSheet?: false;
+        readonly comparisonToggle: ReactNode;
+        readonly onOpen: (source: HTMLButtonElement, pick: number) => void;
+        readonly expanded: boolean;
+      }
+  );
+
+export default function ProfileAscent(props: AscentProps) {
+  const { level, score, share, gap, panel, inSheet } = props;
   const locale = useBrowserLocale();
-  const initial = { first: firstLevel(level), pick: level + 1 };
-  const [{ first, pick }, setTarget] = useState(initial);
+  const initial = {
+    first: firstLevel(level),
+    pick: level + 1,
+    center: level + 1,
+  };
+  const [{ first, pick, center }, setTarget] = useState(initial);
   const viewControls = useRef<HTMLDivElement>(null);
   const [total, setTotal] = useState(false);
   const viewLabel = t(locale, "identityPage.scale.view");
@@ -61,10 +55,26 @@ export default function ProfileAscent({
     },
   ];
   const activeView = views.find((view) => view.value === total);
-  function choose(next: number) {
+  function choose(next: number, keepRows = false) {
     if (!Number.isInteger(next) || next < 1 || next > lastExactLevel) return;
     const inside = next >= first && next < first + count;
-    setTarget({ pick: next, first: inside ? first : firstLevel(next) });
+    setTarget({
+      pick: next,
+      first: inside ? first : firstLevel(next),
+      center: keepRows ? center : next,
+    });
+  }
+  const canReset =
+    total ||
+    pick !== initial.pick ||
+    first !== initial.first ||
+    center !== initial.center;
+  function reset() {
+    setTarget(initial);
+    setTotal(false);
+    viewControls.current
+      ?.querySelector("button")
+      ?.focus({ preventScroll: true });
   }
   const fmt = (n: number) => formatInteger(locale, n);
   const inView = level >= first && level < first + count;
@@ -103,7 +113,6 @@ export default function ProfileAscent({
   });
   const plot = (
     <ProfileLevelPlot
-      preview={preview}
       help={help}
       current={level}
       score={score}
@@ -115,14 +124,13 @@ export default function ProfileAscent({
       valueText={interval}
     />
   );
-  if (preview) return plot;
   const move = (forward: boolean) => (
     <button
       type="button"
       className={clsx(
         control,
-        "tw-shrink-0",
-        inSheet ? "tw-min-w-9" : "tw-w-6 tw-min-w-0 !tw-px-0"
+        "tw-w-6 tw-min-w-0 tw-shrink-0 !tw-px-0",
+        forward ? "-tw-me-[9px]" : "-tw-ms-[9px]"
       )}
       aria-label={t(
         locale,
@@ -150,82 +158,83 @@ export default function ProfileAscent({
       />
     </ProfileLevelTooltip>
   );
+  const tabs = (
+    <div ref={viewControls} className="tw-min-w-0">
+      <CommonTabs
+        variant="sub-view"
+        fill={false}
+        filterLabel={viewLabel}
+        items={views}
+        activeItem={total}
+        setSelected={setTotal}
+      />
+    </div>
+  );
+  const graph = (
+    <div
+      id={panelId}
+      className={clsx("-tw-mx-[10px]", !inSheet && "tw-mt-2")}
+      role="tabpanel"
+      aria-label={activeView?.label}
+    >
+      {plot}
+    </div>
+  );
+  const resetLabel = t(locale, "identityPage.scale.home", {
+    level: fmt(level),
+  });
+  if (props.inSheet) {
+    return (
+      <>
+        <div className="tw-flex tw-items-center tw-gap-2 tw-pb-1">
+          {tabs}
+          <div className="tw-ms-auto tw-flex tw-shrink-0 tw-items-center">
+            {info}
+          </div>
+        </div>
+        {graph}
+        <ProfileLevelComparison
+          level={level}
+          score={score}
+          pick={pick}
+          center={center}
+          gap={gap}
+          onChoose={choose}
+          onReset={canReset ? reset : undefined}
+          onPickRow={(to) => choose(to, true)}
+        />
+      </>
+    );
+  }
+  const { expanded, onOpen } = props;
   return (
     <>
-      <div
-        className={`tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-y-1 tw-font-semibold ${inSheet ? "tw-mt-6 tw-gap-x-1 tw-pb-1 tw-text-sm @[24rem]:tw-gap-2" : "tw-mt-[21px] tw-gap-x-[13px] tw-text-sm"}`}
-      >
-        <div
-          className={clsx(
-            "tw-contents tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-y-0.5 @[24rem]:tw-flex",
-            inSheet ? "tw-gap-x-3" : [styles["row"], styles["progress"]]
-          )}
-        >
-          <span className="tw-w-full tw-font-normal tw-text-iron-400 @[24rem]:tw-w-auto">
-            {gap}
-          </span>
-          {progress}
+      <div className="tw-mt-[21px] tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-[13px] tw-gap-y-1">
+        <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-1">
+          {tabs}
+          {info}
         </div>
-        <div
-          className={clsx(
-            "tw-ms-auto tw-flex tw-min-w-0 tw-items-center tw-gap-1",
-            inSheet && "@[24rem]:tw-gap-2"
-          )}
-        >
-          {inSheet && info}
-          <div ref={viewControls} className={styles["chartTabs"]}>
-            <CommonTabs
-              variant="sub-view"
-              fill={false}
-              filterLabel={viewLabel}
-              items={views}
-              activeItem={total}
-              setSelected={setTotal}
-            />
-          </div>
-          {!inSheet && info}
-        </div>
+        {props.comparisonToggle}
       </div>
-      <div
-        id={panelId}
-        className={inSheet ? undefined : "-tw-mx-[10px] tw-mt-2"}
-        role="tabpanel"
-        aria-label={activeView?.label}
-      >
-        {plot}
-      </div>
-      <div
-        className={`tw-flex tw-items-center tw-gap-x-1 ${inSheet ? "tw-border-x-0 tw-border-y tw-border-solid tw-border-iron-800 tw-py-1" : "tw-mt-[5px]"}`}
-      >
+      {graph}
+      <div className="tw-mt-[5px] tw-flex tw-items-center tw-justify-between tw-gap-x-1">
         {move(false)}
         <button
           type="button"
-          className={
-            control +
-            " tw-min-w-0 tw-px-0" +
-            (inSheet ? " tw-flex-1" : " !tw-text-sm !tw-text-iron-50")
-          }
+          className="tw-min-h-9 tw-min-w-0 tw-flex-1 tw-rounded-md tw-border-0 tw-bg-transparent tw-px-2 tw-text-[13px] tw-font-medium tw-text-iron-300 hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-primary-300"
           aria-controls={expanded ? panel : undefined}
           aria-expanded={expanded}
           aria-describedby={`${panel}-interval`}
           onClick={(event) => onOpen(event.currentTarget, pick)}
         >
-          <span
-            className={`tw-flex tw-flex-wrap tw-items-baseline ${inSheet ? "tw-justify-between tw-gap-x-1" : "tw-gap-x-[13px]"}`}
-          >
+          <span className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-[13px]">
             <bdi>
               {t(locale, "identityPage.scale.transition", {
                 start: fmt(pick - 1),
                 end: fmt(pick),
               })}
             </bdi>
-            <span
-              className={
-                inSheet
-                  ? "tw-font-medium tw-text-iron-300"
-                  : "tw-font-normal tw-text-iron-400"
-              }
-            >
+            <span className="tw-ms-auto tw-text-end tw-font-normal tw-text-iron-400">
               {tRich(locale, "identityPage.scale.stepSummary", {
                 cost: (
                   <bdi key="cost">
@@ -242,19 +251,13 @@ export default function ProfileAscent({
         </span>
         {move(true)}
       </div>
-      {(total || pick !== level + 1 || first !== initial.first) && (
+      {canReset && (
         <button
           type="button"
           className={`${control} tw-ms-auto tw-mt-1 tw-block tw-font-medium tw-text-iron-300`}
-          onClick={() => {
-            setTarget(initial);
-            setTotal(false);
-            viewControls.current
-              ?.querySelector("button")
-              ?.focus({ preventScroll: true });
-          }}
+          onClick={reset}
         >
-          {t(locale, "identityPage.scale.home", { level: fmt(level) })}
+          {resetLabel}
         </button>
       )}
     </>

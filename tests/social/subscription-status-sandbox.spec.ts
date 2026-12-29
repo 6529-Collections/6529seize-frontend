@@ -364,7 +364,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       name: "Preferences",
       exact: true,
     });
-    for (const width of [320, 639, 640, 768]) {
+    for (const width of [320, 390, 639, 640, 768]) {
       await page.setViewportSize({ width, height: 850 });
       await expect(preferences).toBeVisible();
       await expect(
@@ -394,10 +394,15 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
           1
         );
         expect(action.height).toBeCloseTo(title.height, 1);
-        expect(action.y).toBeGreaterThanOrEqual(title.y + title.height - 2);
-        expect(action.x).toBeCloseTo(title.x, 0);
-        expect(button.height).toBeGreaterThanOrEqual(44);
-        if (width >= 639) expect(button.height).toBeCloseTo(44, 0);
+        if (width >= 639) {
+          expect(action.y).toBeCloseTo(title.y, 1);
+          expect(action.x).toBeGreaterThan(title.x + title.width);
+        } else {
+          expect(action.y).toBeGreaterThanOrEqual(title.y + title.height - 2);
+          expect(action.x).toBeCloseTo(title.x, 0);
+        }
+        expect(button.height).toBeCloseTo(36, 0);
+        expect(settings.height).toBeCloseTo(36, 0);
         expect(button.x + button.width).toBeLessThanOrEqual(width - 3);
         const besidePhoto = button.y < picture.y + picture.height;
         if (width >= 639) expect(besidePhoto).toBe(true);
@@ -407,7 +412,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
           );
         else
           expect(button.y).toBeGreaterThanOrEqual(picture.y + picture.height);
-        const available = await shortcut.evaluate(
+        const available = await preferences.evaluate(
           (node) => node.parentElement!.clientWidth
         );
         if (button.width + 8 + settings.width > available + 1) {
@@ -502,7 +507,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
         () => matchMedia("(any-pointer: coarse)").matches
       );
       expect(button.height).toBeGreaterThanOrEqual(
-        width < 640 || coarsePointer ? 44 : 36
+        width >= 1024 && coarsePointer ? 44 : 36
       );
       expect(button.height).toBeCloseTo(reservedHeight, 1);
       if (width >= 640) {

@@ -1,40 +1,50 @@
+.distance {
+  @apply tw-flow-root tw-w-full first-letter:tw-uppercase;
+}
+
+/* Keep the translated sentence in reading order and align its value with the costs. */
+.distance > :is(bdi, strong) {
+  @apply tw-ms-2 tw-font-semibold tw-text-iron-50;
+  float: inline-end;
+}
+
 .table {
-  @apply tw-mt-2 tw-grid tw-gap-x-3 tw-gap-y-0.5;
+  @apply -tw-mx-2 tw-mt-2 tw-grid tw-gap-x-3 tw-gap-y-0.5;
   grid-template-columns: max-content minmax(0, 1fr) max-content;
 }
 
 .row {
-  @apply tw-col-span-full tw-grid tw-min-w-0 tw-items-center tw-px-2;
+  @apply tw-col-span-full tw-grid tw-min-h-9 tw-min-w-0 tw-items-center tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-2 tw-py-1 tw-text-start tw-text-sm tw-font-normal tw-tabular-nums tw-text-iron-400 focus-visible:tw-z-10 focus-visible:tw-outline focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-bg-white/[0.04] touch-only:tw-min-h-11;
   grid-template-columns: subgrid;
-  @apply tw-min-h-10 tw-rounded-lg tw-border-0 tw-bg-transparent tw-py-1 tw-text-start tw-text-[13px] tw-tabular-nums tw-text-iron-200 focus-visible:tw-z-10 focus-visible:tw-outline focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-bg-white/[0.04] touch-only:tw-min-h-11;
 }
 
 .row[aria-pressed="true"] {
-  @apply tw-bg-white/[0.08] tw-font-semibold tw-text-iron-50;
+  @apply tw-bg-white/[0.06] tw-font-semibold tw-text-iron-50;
 }
 
 .row[aria-current="step"] {
-  @apply tw-font-semibold tw-text-emerald-400;
+  @apply tw-text-iron-50;
 }
 
-.pair {
-  @apply tw-flex tw-items-center tw-gap-1.5 tw-whitespace-nowrap;
+.bar {
+  @apply tw-h-[3px] tw-rounded-full tw-bg-iron-600;
+}
+
+.row[aria-pressed="true"] .bar {
+  @apply tw-bg-iron-200;
+}
+
+.row[aria-current="step"] .bar {
+  @apply tw-bg-emerald-400;
 }
 
 .cost {
   @apply tw-text-right;
 }
 
-.row[data-tooltip-id] .cost bdi {
-  @apply tw-underline tw-decoration-iron-500 tw-decoration-dotted tw-underline-offset-4;
-}
-
 @container (max-width: 26rem) {
   .table {
     @apply tw-gap-x-2;
-  }
-  .row {
-    @apply tw-px-1 tw-text-xs;
   }
 }
 
@@ -57,53 +67,14 @@
   }
 }
 
-.desktop details {
-  @apply tw-text-[13px] tw-leading-5 tw-text-iron-400;
-}
-
-.desktop summary {
-  @apply tw-font-normal;
-}
-
-.desktop .table {
-  @apply -tw-mx-2;
-}
-
-.desktop .row {
-  @apply tw-min-h-9 tw-px-2 tw-text-sm tw-font-normal tw-text-iron-400;
-}
-
-.desktop .row[aria-pressed="true"] {
-  @apply tw-bg-white/[0.06] tw-font-semibold tw-text-iron-50;
-}
-
-.desktop .row[aria-current="step"] {
-  @apply tw-text-iron-50;
-}
-
-.desktop .row[data-tooltip-id] .cost bdi {
-  @apply tw-no-underline;
-}
-
-.desktop .pair > span {
-  @apply tw-hidden;
-}
-
-.desktop .row > [aria-hidden] {
-  @apply tw-h-[3px] tw-rounded-full tw-bg-iron-600;
-}
-
-.desktop .row[aria-pressed="true"] > [aria-hidden] {
-  @apply tw-bg-iron-200;
-}
-
-.desktop .row[aria-current="step"] > [aria-hidden] {
-  @apply tw-bg-emerald-400;
+.slider {
+  @apply tw-m-0 tw-h-9 tw-w-full tw-min-w-0 tw-cursor-pointer tw-scroll-my-4 tw-accent-primary-300 focus-visible:tw-outline focus-visible:tw-outline-primary-300 touch-only:tw-h-11;
 }
 
 @media (forced-colors: none) {
-  .desktop input[type="range"] {
+  .slider {
     @apply tw-appearance-none tw-bg-transparent;
+    --track-height: 6px;
     --direction: to right;
     --track: linear-gradient(
       var(--direction),
@@ -112,26 +83,28 @@
     );
   }
 
-  .desktop input[type="range"]:dir(rtl) {
+  .slider:dir(rtl) {
     --direction: to left;
   }
 
-  .desktop input::-webkit-slider-runnable-track {
-    @apply tw-h-[3px] tw-rounded-full;
+  .slider::-webkit-slider-runnable-track {
+    @apply tw-rounded-full;
+    height: var(--track-height);
     background: var(--track);
   }
 
-  .desktop input::-moz-range-track {
-    @apply tw-h-[3px] tw-rounded-full;
+  .slider::-moz-range-track {
+    @apply tw-rounded-full;
+    height: var(--track-height);
     background: var(--track);
   }
 
-  .desktop input::-webkit-slider-thumb {
+  .slider::-webkit-slider-thumb {
     @apply tw-size-4 tw-appearance-none tw-rounded-full tw-border-0 tw-bg-iron-50;
-    margin-top: -6.5px;
+    margin-top: calc((var(--track-height) - 1rem) / 2);
   }
 
-  .desktop input::-moz-range-thumb {
+  .slider::-moz-range-thumb {
     @apply tw-size-4 tw-rounded-full tw-border-0 tw-bg-iron-50;
   }
 }

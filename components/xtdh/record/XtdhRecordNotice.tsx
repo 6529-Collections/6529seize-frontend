@@ -4,14 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useAuth } from "@/components/auth/authContext";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
+import IdentityMoveCallout from "@/components/identity-move/IdentityMoveCallout";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiXTdhGrantsPage } from "@/generated/models/ApiXTdhGrantsPage";
 import type { ApiXTdhStats } from "@/generated/models/ApiXTdhStats";
 import { amIUser } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import useCapacitor from "@/hooks/useCapacitor";
-import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/xtdh-record";
@@ -51,8 +50,6 @@ export default function XtdhRecordNotice({
   readonly className?: string;
 }) {
   const locale = useBrowserLocale();
-  const { isCapacitor } = useCapacitor();
-  const mobileViewport = useIsMobileLayoutViewport();
   const hasHydrated = useHasHydrated();
   const { address } = useSeizeConnectContext();
   const { connectedProfile, activeProfileProxy } = useAuth();
@@ -87,35 +84,15 @@ export default function XtdhRecordNotice({
     return null;
   }
 
-  const compact = isCapacitor || mobileViewport;
-  const title = (
-    <span className="tw-font-medium tw-text-iron-50">
-      {t(locale, "xtdh.record.text")}
-    </span>
-  );
-  const download = (
-    <XtdhRecordDownload
-      identity={identity}
-      primaryAddress={primaryAddress}
-      compact={compact}
-    />
-  );
   return (
-    <section
-      aria-label={t(locale, "xtdh.record.label")}
-      data-testid="xtdh-record-notice"
-      className={`tailwind-scope tw-rounded-xl tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-text-iron-400 [overflow-wrap:anywhere] ${compact ? "tw-p-[13px] tw-text-[13px] tw-leading-[21px]" : "tw-grid tw-grid-cols-[fit-content(24%)_minmax(0,1fr)_fit-content(32%)] tw-items-center tw-gap-5 tw-px-4 tw-py-1 tw-text-sm tw-leading-5"} ${className}`}
+    <IdentityMoveCallout
+      label={t(locale, "xtdh.record.label")}
+      text={t(locale, "xtdh.record.text")}
+      detail={t(locale, "xtdh.record.detail")}
+      testId="xtdh-record-notice"
+      className={className}
     >
-      {compact ? (
-        <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3 tw-font-medium tw-text-iron-50">
-          {title}
-          {download}
-        </div>
-      ) : (
-        title
-      )}
-      <p className="tw-m-0">{t(locale, "xtdh.record.detail")}</p>
-      {!compact && download}
-    </section>
+      <XtdhRecordDownload identity={identity} primaryAddress={primaryAddress} />
+    </IdentityMoveCallout>
   );
 }

@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type MouseEvent } from "react";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import { buildTooltipId } from "@/helpers/tooltip.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -47,18 +47,14 @@ function stepInsight(locale: MessageLocale, level: number) {
   return { middle, steps, message: insight() };
 }
 
-function barColor(to: number, level: number, pick: number) {
-  if (to === level + 1) return "tw-bg-emerald-400";
-  if (to === pick) return "tw-bg-iron-200";
-  return to <= level ? "tw-bg-primary-300" : "tw-bg-iron-400";
-}
-
 export default function ProfileLevelSteps({
+  inSheet = false,
   level,
   center,
   pick,
   onPick,
 }: {
+  readonly inSheet?: boolean;
   readonly level: number;
   readonly center: number;
   readonly pick: number;
@@ -72,10 +68,15 @@ export default function ProfileLevelSteps({
   const nearby = Array.from({ length: 5 }, (_, i) => first + i);
   const describesStep = (to: number) =>
     tip !== null && (to === tip.middle || to === tip.middle + 1);
-  const showHeadingTip = tip !== null && !nearby.some(describesStep);
+  const showHeadingTip =
+    tip !== null && (inSheet || !nearby.some(describesStep));
   const tipProps = {
     "aria-describedby": `${tipId}-description`,
     "data-tooltip-id": tipId,
+    onClickCapture: (event: MouseEvent<HTMLButtonElement>) => {
+      // WebKit needs focus to dismiss a sheet tooltip on the next tap.
+      if (inSheet) event.currentTarget.focus({ preventScroll: true });
+    },
   };
   const max = Math.max(...nearby.map(levelCost));
   const longCost =
@@ -84,7 +85,7 @@ export default function ProfileLevelSteps({
   return (
     <div className="tw-min-w-0 tw-@container">
       <div className="tw-flex tw-min-h-8 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3">
-        <strong className="tw-inline-flex tw-items-center tw-gap-1 tw-text-[15px] tw-font-semibold lg:tw-text-sm lg:tw-leading-5">
+        <strong className="tw-inline-flex tw-items-center tw-gap-1 tw-text-sm tw-font-semibold tw-leading-5">
           {t(locale, "identityPage.scale.steps")}
           {showHeadingTip && (
             <button
@@ -97,7 +98,7 @@ export default function ProfileLevelSteps({
             </button>
           )}
         </strong>
-        <span className="tw-text-xs tw-text-iron-400 lg:tw-text-sm">
+        <span className="tw-text-sm tw-text-iron-400">
           {t(locale, "identityPage.scale.units")}
         </span>
       </div>
@@ -126,19 +127,13 @@ export default function ProfileLevelSteps({
               onClick={() => onPick(to)}
               className={styles["row"]}
             >
-              <span className={styles["pair"]} dir="ltr">
+              <span className="tw-whitespace-nowrap" dir="ltr">
                 {t(locale, "identityPage.scale.pair", pair)}
-                {current && (
-                  <span className="tw-size-1.5 tw-shrink-0 tw-rounded-full tw-bg-emerald-400" />
-                )}
               </span>
               <span
                 aria-hidden="true"
                 style={{ width: (count * 100) / max + "%" }}
-                className={
-                  "tw-block tw-h-[7px] tw-rounded-sm " +
-                  barColor(to, level, pick)
-                }
+                className={styles["bar"]}
               />
               <span className={styles["cost"]}>
                 <bdi>

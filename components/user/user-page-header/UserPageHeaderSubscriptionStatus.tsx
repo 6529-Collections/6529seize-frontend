@@ -49,6 +49,7 @@ import {
 import ProfileHeaderTooltipContent from "./ProfileHeaderTooltipContent";
 import {
   PROFILE_HEADER_ROW_ACTION_CLASS,
+  PROFILE_MOBILE_OWNER_ACTION_CLASS,
   USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
   USER_PAGE_HEADER_SURFACE_CLASS,
 } from "./user-page-header-surface";
@@ -82,6 +83,12 @@ type SubscriptionStatusLayout = "card" | "button" | "compact";
 
 const BUTTON_SIZE = `${PROFILE_HEADER_ROW_ACTION_CLASS} tw-min-w-0 tw-max-w-full tw-rounded-lg tw-px-2 tw-py-1 tw-text-xs tw-col-start-1 tw-row-start-1 max-sm:tw-min-h-11 sm:tw-py-px sm:tw-leading-[15px] lg:tw-px-3`;
 const BUTTON_SPACE_CLASS = `${BUTTON_SIZE} tw-w-[12.5rem] tw-border tw-border-solid tw-border-transparent`;
+const COMPACT_SIZE =
+  "tw-col-start-1 tw-row-start-1 tw-min-h-9 tw-min-w-0 tw-max-w-full tw-gap-2 tw-px-2 tw-py-px tw-text-[13px] tw-font-medium tw-leading-4 sm:tw-px-3";
+const COMPACT_TEXT_SPACE =
+  "tw-pe-[9px] tw-ps-[33px] tw-text-[13px] tw-font-medium tw-leading-4 sm:tw-pe-[13px] sm:tw-ps-[37px]";
+const STACKED_LABEL =
+  "tw-invisible [overflow-wrap:anywhere] before:tw-static before:tw-block before:tw-content-[attr(data-title)] after:tw-static after:tw-content-[attr(data-label)]";
 
 // Wrap the status as a unit. The divider sits in the column gap, outside the
 // visible area when the status starts its own line.
@@ -108,8 +115,8 @@ function buttonLabel(
   return action === "top_up" ? `${label}\u00a0· ${next}` : next;
 }
 
-// Measure all labels in the same grid cell. Only the height is shared with
-// the link, so a short status stays beside its title as coverage loads.
+// Measure the status independently so the link can shrink to its wider line.
+// Desktop reserves height for every status while coverage loads.
 function SubscriptionButtonSlot({
   children,
   locale,
@@ -120,21 +127,30 @@ function SubscriptionButtonSlot({
   measure?: {
     status: ApiSubscriptionCoverageStatus;
     ref: RefCallback<HTMLSpanElement>;
+    compact: boolean;
   };
 }>) {
   const title = t(locale, SUBSCRIPTIONS_TITLE_KEY);
-  return (
-    <div className="tw-grid tw-min-w-0 tw-grid-cols-1 tw-justify-items-start max-sm:tw-col-span-full max-sm:tw-row-start-3 sm:tw-justify-items-end">
+  const states = measure?.compact ? [measure.status] : COVERAGE_STATES;
+  const slot = (
+    <div
+      className={clsx(
+        "tw-grid tw-min-w-0 tw-grid-cols-1",
+        measure?.compact
+          ? "tw-justify-items-end [contain:inline-size]"
+          : "tw-justify-items-start max-sm:tw-col-span-full max-sm:tw-row-start-3 sm:tw-justify-items-end"
+      )}
+    >
       <div
         aria-hidden="true"
         className={clsx(
-          BUTTON_SIZE,
-          "tw-invisible tw-flex tw-gap-x-1.5 tw-border tw-border-solid tw-border-transparent"
+          measure?.compact ? COMPACT_SIZE : `${BUTTON_SIZE} tw-gap-x-1.5`,
+          "tw-invisible tw-flex tw-border tw-border-solid tw-border-transparent"
         )}
       >
         <span className="tw-size-4 tw-shrink-0" />
         <span className="tw-grid tw-min-w-0 tw-grid-cols-1">
-          {COVERAGE_STATES.map((state) => (
+          {states.map((state) => (
             <span
               key={state}
               ref={measure?.status === state ? measure.ref : undefined}
@@ -149,6 +165,25 @@ function SubscriptionButtonSlot({
         </span>
       </div>
       {children}
+    </div>
+  );
+  if (!measure?.compact) return slot;
+
+  // Keep the controls beside the avatar whenever the two-line button fits.
+  // Give the link any spare width before deciding whether to wrap.
+  return (
+    <div className="tw-grid tw-min-w-0 tw-grow tw-grid-cols-1">
+      <span
+        aria-hidden="true"
+        data-title={title}
+        data-label={buttonLabel(locale, measure.status)}
+        className={clsx(
+          COMPACT_TEXT_SPACE,
+          STACKED_LABEL,
+          "tw-h-0 tw-overflow-hidden"
+        )}
+      />
+      {slot}
     </div>
   );
 }
@@ -184,7 +219,10 @@ function SubscriptionLoading({
       <div
         role="status"
         aria-label={label}
-        className="tw-grid tw-min-h-11 tw-min-w-0 tw-grid-cols-1 tw-rounded-lg tw-bg-iron-900 tw-py-[5px] tw-pe-[13px] tw-ps-[37px] tw-text-[13px] tw-font-medium tw-leading-4 motion-safe:tw-animate-pulse max-[340px]:tw-pe-[9px] max-[340px]:tw-ps-[33px]"
+        className={clsx(
+          COMPACT_TEXT_SPACE,
+          "tw-grid tw-min-h-9 tw-min-w-0 tw-grid-cols-1 tw-rounded-lg tw-bg-iron-900 tw-py-0.5 motion-safe:tw-animate-pulse"
+        )}
       >
         {COVERAGE_STATES.map((state) => (
           <span
@@ -192,7 +230,7 @@ function SubscriptionLoading({
             aria-hidden="true"
             data-title={t(locale, SUBSCRIPTIONS_TITLE_KEY)}
             data-label={buttonLabel(locale, state)}
-            className="tw-invisible tw-col-start-1 tw-row-start-1 [overflow-wrap:anywhere] before:tw-static before:tw-block before:tw-content-[attr(data-title)] after:tw-static after:tw-content-[attr(data-label)]"
+            className={clsx(STACKED_LABEL, "tw-col-start-1 tw-row-start-1")}
           />
         ))}
       </div>
@@ -237,7 +275,7 @@ function SubscriptionSpace({
       data-testid="subscription-status-space"
       className={clsx(
         layout === "button" && BUTTON_SPACE_CLASS,
-        layout === "compact" && "tw-h-11 tw-w-28",
+        layout === "compact" && "tw-h-9 tw-w-28",
         layout === "card" && "tw-min-h-14 tw-w-full sm:tw-w-[22rem]",
         "!tw-border-transparent"
       )}
@@ -415,6 +453,21 @@ function SubscriptionButton({
       aria-hidden="true"
     />
   );
+  const text = (
+    <span
+      className={clsx(BUTTON_TEXT, stacked && "tw-flex-col !tw-items-start")}
+    >
+      <span>{title}</span>
+      <span
+        className={clsx(
+          BUTTON_TONE[tone],
+          "tw-relative before:tw-absolute before:tw-inset-y-0.5 before:-tw-start-1.5 before:tw-w-px before:tw-bg-iron-600 before:tw-content-['']"
+        )}
+      >
+        {label}
+      </span>
+    </span>
+  );
   const linkProps = {
     href,
     onNavigate: (event: { preventDefault: () => void }) => {
@@ -429,26 +482,25 @@ function SubscriptionButton({
   };
   return (
     <>
-      {compact ? (
-        <Link
-          {...linkProps}
-          className={clsx(
-            USER_PAGE_HEADER_SURFACE_CLASS,
-            USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
-            "tw-flex tw-min-h-11 tw-min-w-0 tw-max-w-full tw-items-center tw-gap-2 tw-rounded-lg tw-px-3 tw-py-1 tw-text-start tw-text-[13px] tw-font-medium tw-leading-4 tw-text-iron-50 tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-primary-300 max-[340px]:tw-px-2"
-          )}
-        >
-          {icon}
-          <span className="tw-min-w-0 tw-whitespace-normal tw-text-start [overflow-wrap:anywhere]">
-            <span className="tw-block">{title}</span>
-            <span className={BUTTON_TONE[tone]}>{label}</span>
-          </span>
-        </Link>
-      ) : (
-        <SubscriptionButtonSlot
-          locale={locale}
-          measure={{ status, ref: measure }}
-        >
+      <SubscriptionButtonSlot
+        locale={locale}
+        measure={{ status, ref: measure, compact }}
+      >
+        {compact ? (
+          <Link
+            {...linkProps}
+            className={clsx(
+              USER_PAGE_HEADER_SURFACE_CLASS,
+              USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
+              PROFILE_MOBILE_OWNER_ACTION_CLASS,
+              COMPACT_SIZE,
+              "tw-flex tw-w-max tw-items-center tw-text-start tw-text-iron-50 tw-no-underline"
+            )}
+          >
+            {icon}
+            {text}
+          </Link>
+        ) : (
           <ButtonLink
             {...linkProps}
             variant="tertiary"
@@ -461,25 +513,10 @@ function SubscriptionButton({
             )}
           >
             {icon}
-            <span
-              className={clsx(
-                BUTTON_TEXT,
-                stacked && "tw-flex-col !tw-items-start"
-              )}
-            >
-              <span>{title}</span>
-              <span
-                className={clsx(
-                  BUTTON_TONE[tone],
-                  "tw-relative before:tw-absolute before:tw-inset-y-0.5 before:-tw-start-1.5 before:tw-w-px before:tw-bg-iron-600 before:tw-content-['']"
-                )}
-              >
-                {label}
-              </span>
-            </span>
+            {text}
           </ButtonLink>
-        </SubscriptionButtonSlot>
-      )}
+        )}
+      </SubscriptionButtonSlot>
       {!touch && (
         <ProfileHeaderTooltipContent
           key={tooltipKey}

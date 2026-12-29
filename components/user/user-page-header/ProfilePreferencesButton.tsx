@@ -10,6 +10,7 @@ import {
   USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
   USER_PAGE_HEADER_SURFACE_CLASS,
   PROFILE_HEADER_ROW_ACTION_CLASS,
+  PROFILE_MOBILE_OWNER_ACTION_CLASS,
 } from "./user-page-header-surface";
 
 const PROFILE_PREFERENCES_BUTTON_KEY = "profilePreferences.button";
@@ -27,7 +28,7 @@ export default function ProfilePreferencesButton({
         href={PROFILE_PREFERENCES_HREF}
         aria-label={label}
         title={label}
-        className={`${USER_PAGE_HEADER_SURFACE_CLASS} ${USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS} tw-inline-flex tw-size-11 tw-shrink-0 tw-items-center tw-justify-center !tw-rounded-lg !tw-p-0 tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300`}
+        className={`${USER_PAGE_HEADER_SURFACE_CLASS} ${USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS} ${PROFILE_MOBILE_OWNER_ACTION_CLASS} tw-inline-flex tw-size-9 tw-shrink-0 tw-items-center tw-justify-center !tw-p-0 tw-text-iron-100`}
       >
         <Cog6ToothIcon className="tw-size-[1.125rem]" aria-hidden="true" />
       </Link>

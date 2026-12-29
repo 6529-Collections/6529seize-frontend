@@ -48,7 +48,8 @@
   @apply tw-text-emerald-500;
 }
 
-.compact .rate {
+.compact .rate,
+.summary .rate {
   @apply tw-font-medium;
 }
 
@@ -61,6 +62,7 @@
   grid-template-columns: repeat(3, minmax(max-content, 1fr));
 }
 
+.header .social > button,
 .header > * {
   @apply tw-min-w-0 tw-text-start tw-no-underline;
   overflow-wrap: anywhere;
@@ -71,6 +73,7 @@
   @apply tw-font-semibold tw-text-iron-50;
 }
 
+.header [data-tdh-day] > .action,
 .header .value {
   @apply tw-text-base tw-leading-6;
 }
@@ -103,28 +106,15 @@
   }
 }
 
-@media (width < 1100px) {
-  .header {
-    @apply tw-flex tw-max-w-none tw-flex-wrap tw-gap-x-[55px];
-  }
-}
-
 .summary {
   @apply tw-grid tw-items-baseline tw-justify-between tw-gap-x-2 tw-gap-y-[5px];
   grid-template-columns: repeat(3, minmax(0, max-content));
   grid-auto-columns: minmax(0, max-content);
 }
 
-/* A narrow browser pane can leave less room than a phone beside the sidebar. */
-@container (width < 16rem) {
-  .summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 /* The fifth item is the owner's private Following count. */
 @container (min-width: 30rem) {
-  .summary:not(:has(> :nth-child(5))) {
+  .summary:not(:has(.social > :nth-child(2))) {
     grid-auto-flow: column;
   }
 }
@@ -135,13 +125,18 @@
   }
 }
 
+.social {
+  @apply tw-contents;
+}
+
+.summary .social > button,
 .summary > * {
   @apply tw-min-w-0 tw-text-start tw-text-sm tw-leading-[21px] tw-no-underline;
   overflow-wrap: anywhere;
 }
 
 .summary .action,
-.summary > button {
+.summary .social > button {
   @apply tw-no-underline desktop-hover:hover:tw-underline;
 }
 
@@ -158,6 +153,61 @@
   @apply tw-text-sm tw-leading-[21px];
 }
 
-.summary > button {
+.summary .social > button {
   @apply -tw-my-0.5 tw-min-h-[25px];
+}
+
+@container (width < 30rem) {
+  .summary {
+    @apply tw-grid-cols-2 tw-gap-y-[13px];
+  }
+
+  .summary .action,
+  .summary .social > button {
+    @apply tw-text-base tw-leading-6;
+  }
+
+  .summary .social {
+    @apply tw-flex tw-flex-col;
+  }
+
+  .summary .social > button {
+    @apply tw-my-0 tw-min-h-6;
+  }
+}
+
+/* Allow a long TDH date a little more room on small phones. */
+@container (width < 21rem) {
+  .summary {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+
+  .summary [data-tdh-day-change],
+  .summary [data-tdh-day-room],
+  .summary .social > button {
+    @apply tw-tracking-tight;
+  }
+}
+
+@media (768px <= width < 1100px) {
+  .header,
+  .summary {
+    @apply tw-max-w-none tw-gap-x-[13px];
+    grid-template-columns: minmax(max-content, 1fr) repeat(3, minmax(0, 1fr));
+  }
+
+  .header .social,
+  .summary .social {
+    @apply tw-flex tw-flex-col;
+  }
+
+  .summary .action,
+  .summary .social > button {
+    @apply tw-my-0 tw-min-h-6 tw-text-base tw-leading-6;
+  }
+
+  .summary [data-raters],
+  .summary [data-tdh-day] {
+    @apply tw-leading-6;
+  }
 }

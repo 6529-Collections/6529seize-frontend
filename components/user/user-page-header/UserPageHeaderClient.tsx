@@ -59,6 +59,7 @@ import HeaderWebsite from "./HeaderWebsite";
 import details from "./ProfileHeaderDetails.module.css";
 import { getUserProfileHeaderDisplayName } from "./user-page-header.messages";
 import {
+  PROFILE_COMPACT_AVATAR_OFFSET,
   PROFILE_HEADER_ROW_ACTION_CLASS,
   PROFILE_MOBILE_ACTION_CLASS,
 } from "./user-page-header-surface";
@@ -133,11 +134,14 @@ function ProfileHeaderActionColumn({
   const desktopAlignment = canManageProfilePreferences
     ? "tw-w-full tw-justify-end"
     : "tw-flex-wrap tw-items-center tw-justify-end";
+  const compactAlignment = canManageProfilePreferences
+    ? "tw-grow tw-gap-y-2"
+    : "tw-gap-y-1";
   return (
     <div
       className={
         compact
-          ? "tw-ms-auto tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-justify-end tw-gap-x-2 tw-gap-y-1"
+          ? `tw-ms-auto tw-flex tw-max-w-full tw-flex-wrap tw-items-end tw-justify-end tw-gap-x-2 tw-pt-1 ${compactAlignment}`
           : `tw-col-start-2 tw-row-start-1 tw-flex tw-min-w-0 tw-gap-2 tw-place-self-end ${desktopAlignment}`
       }
     >
@@ -209,8 +213,16 @@ function ProfileHeaderContent({
   websiteAction,
 }: ProfileHeaderContentProps) {
   const { showAbout, website } = documentContent;
+  const avatarPosition = compact
+    ? `tw-flex tw-self-start ${PROFILE_COMPACT_AVATAR_OFFSET}`
+    : "-tw-mt-14 sm:-tw-mt-[4.5rem] lg:tw-justify-self-start";
   const about = showAbout && (
-    <div key="about" className={compact ? "tw-pt-[13px]" : "tw-py-[13px]"}>
+    <div
+      key="about"
+      className={
+        compact ? "tw-pt-[13px]" : "tw-pt-[13px] min-[1100px]:tw-pb-[13px]"
+      }
+    >
       <UserPageHeaderAbout
         statement={aboutStatement}
         documentText={documentContent.about}
@@ -220,19 +232,19 @@ function ProfileHeaderContent({
   return (
     <div className="tw-relative tw-z-20 tw-bg-black">
       <div
-        className={`tw-relative tw-z-10 tw-px-4 sm:tw-px-6 md:tw-px-8 ${compact ? "tw-pt-2" : (details["desktop"] ?? "")}`}
+        className={`tw-relative tw-z-10 tw-px-4 sm:tw-px-6 md:tw-px-8 ${compact ? "" : (details["desktop"] ?? "")}`}
       >
         <div className="tw-contents">
           <div
             className={
               compact
-                ? "tw-flex tw-min-h-[47px] tw-flex-wrap tw-items-start tw-gap-x-3 tw-gap-y-2 sm:tw-min-h-[70px]"
+                ? "tw-flex tw-flex-wrap tw-items-end tw-gap-x-3 tw-gap-y-2 tw-pb-[21px] sm:tw-pb-6"
                 : "tw-col-span-full tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-items-start tw-gap-x-6"
             }
           >
             <div
               data-profile-avatar
-              className={`tw-relative tw-flex-shrink-0 ${compact ? "-tw-mt-[63px] tw-flex sm:-tw-mt-[66px]" : "-tw-mt-14 sm:-tw-mt-[4.5rem] lg:tw-justify-self-start"}`}
+              className={`tw-relative tw-flex-shrink-0 ${avatarPosition}`}
             >
               <UserPageHeaderPfpWrapper
                 profile={profile}
@@ -289,7 +301,7 @@ function ProfileHeaderContent({
                 }
               />
             </div>
-            {!compact && about}
+            {about}
             <div
               className={`${details["row"] ?? ""} ${details["network"] ?? ""} tw-flex tw-flex-wrap tw-items-baseline`}
               data-header-details=""
@@ -308,7 +320,6 @@ function ProfileHeaderContent({
                 <ChainSinceLine profile={profile} />
               </ProfileNetworkHistory>
             </div>
-            {compact && about}
           </div>
         </div>
 

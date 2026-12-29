@@ -339,12 +339,24 @@ export default function UserStatsRow({
     </Link>
   );
 
+  const social = (
+    <>
+      {followers}
+      {followingStat}
+    </>
+  );
+  const socialStats =
+    profileHeader || summary ? (
+      <div className={styles["social"]}>{social}</div>
+    ) : (
+      social
+    );
+
   if (summary) {
     return (
       <div className={styles["summary"]}>
         {statItems}
-        {followers}
-        {followingStat}
+        {socialStats}
       </div>
     );
   }
@@ -359,8 +371,7 @@ export default function UserStatsRow({
         style={raters ? { alignItems: "baseline" } : undefined}
       >
         {statItems}
-        {followers}
-        {followingStat}
+        {socialStats}
       </div>
     </div>
   );

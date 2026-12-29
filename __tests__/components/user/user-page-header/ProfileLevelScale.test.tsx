@@ -5,12 +5,15 @@ import {
   firstLevel,
   pointAt,
 } from "@/components/user/user-page-header/profileChartModel";
+import { useMinWidth } from "@/hooks/useMinWidth";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import ProfileLevelScale from "@/components/user/user-page-header/ProfileLevelScale";
 import {
   levelWindow,
   threshold,
 } from "@/components/user/user-page-header/profileLevelRange";
+
+jest.mock("@/hooks/useMinWidth", () => ({ useMinWidth: jest.fn() }));
 
 function expectLevelGap(text: string) {
   expect(
@@ -135,8 +138,8 @@ describe("Profile level scale", () => {
     );
     expect(container.querySelectorAll("[data-score-split]")).toHaveLength(1);
     expect(container).toHaveTextContent("36,934 TDH + Rep");
-    expect(container).toHaveTextContent("98.9% TDH");
-    expect(container).toHaveTextContent("1.1% Rep");
+    expect(container).toHaveTextContent("36,512 TDH 98.9%");
+    expect(container).toHaveTextContent("422 Rep 1.1%");
     expect(container).not.toHaveTextContent(/rank/i);
     const perLevel = screen.getByRole("tab", { name: "Per level" });
     const total = screen.getByRole("tab", { name: "Total" });
@@ -558,13 +561,38 @@ describe("TDH and Rep composition", () => {
 });
 
 describe("Single-column profile level", () => {
+  beforeEach(() => {
+    jest.mocked(useMinWidth).mockReturnValue(false);
+  });
   const summary = {
     handle: "northlight",
-    gain: "+40 on Mon 28 Dec",
-    raters: 19,
   };
 
-  it("keeps the level and shares together and the chart on the next card", () => {
+  it("shows the chart inline on tablets and keeps both score links", () => {
+    jest.mocked(useMinWidth).mockReturnValue(true);
+    render(
+      <ProfileLevelScale
+        summary={summary}
+        profile={{ level: 50, tdh: 36792, rep: 527183 }}
+      />
+    );
+    expect(
+      screen.getByRole("slider", { name: "Select a level on the chart" })
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "36,792 TDH 6.5%" })
+    ).toHaveAttribute("href", "/northlight/collected");
+    expect(
+      screen.getByRole("link", { name: "527,183 Rep 93.5%" })
+    ).toHaveAttribute("href", "/northlight");
+    fireEvent.click(screen.getByRole("button", { name: "Compare levels" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      screen.getByRole("slider", { name: "Choose a level" })
+    ).toBeVisible();
+  });
+
+  it("keeps the level, progress and shares on one card with the chart in the sheet", () => {
     const { container } = render(
       <ProfileLevelScale
         summary={summary}
@@ -576,35 +604,76 @@ describe("Single-column profile level", () => {
     expect(container).toHaveTextContent("93.5%");
     expect(container).toHaveTextContent("27.95% complete");
     expect(container).toHaveTextContent("36,025 points to Level 51");
-    expect(container).not.toHaveTextContent("+40 on Mon 28 Dec");
-    expect(container).not.toHaveTextContent(/raters|36,792|527,183/);
-    const [level, chart] = container.querySelectorAll(
-      "[data-profile-level] > div"
-    );
+    expect(container.querySelector("[data-tdh-day-change]")).toBeNull();
+    expect(container).not.toHaveTextContent(/raters/);
+    const level = container.querySelector("[data-profile-level]");
     expect(level).toHaveTextContent("563,975 TDH + Rep");
-    expect(level).toHaveTextContent("36,025 points to Level 51");
-    expect(level).not.toHaveTextContent("Compare levels");
-    expect(chart).toHaveTextContent("Points per level");
-    expect(chart).toHaveTextContent("Compare levels");
+    expect(level).toHaveTextContent("Compare levels");
+    expect(level).not.toHaveTextContent("Points per level");
+    expect(container.querySelector("[data-level-ruler]")).toBeNull();
     expect(screen.getByRole("button", { name: "Level 50" })).toHaveAttribute(
       "aria-haspopup",
       "dialog"
     );
     expect(
-      screen.getByRole("button", { name: "Select a level on the chart" })
-    ).toHaveAttribute("aria-haspopup", "dialog");
-    expect(
       screen.getByRole("button", { name: "Compare levels" })
     ).toHaveAttribute("aria-haspopup", "dialog");
     expect(screen.queryByRole("tablist")).toBeNull();
-    expect(screen.getByRole("link", { name: /6.5% TDH/ })).toHaveAttribute(
-      "href",
-      "/northlight/collected"
+    expect(
+      screen.getByRole("link", { name: "36,792 TDH 6.5%" })
+    ).toHaveAttribute("href", "/northlight/collected");
+    expect(
+      screen.getByRole("link", { name: "527,183 Rep 93.5%" })
+    ).toHaveAttribute("href", "/northlight");
+  });
+
+  it("opens one comparison and keeps both controls and the selected row together", async () => {
+    render(
+      <ProfileLevelScale
+        summary={summary}
+        profile={{ level: 50, tdh: 36792, rep: 527183 }}
+      />
     );
-    expect(screen.getByRole("link", { name: /Rep/ })).toHaveAttribute(
-      "href",
-      "/northlight"
+    fireEvent.click(screen.getByRole("button", { name: "Compare levels" }));
+    const sheet = within(
+      await screen.findByRole("dialog", { name: "Compare levels" })
     );
+    expect(sheet.queryByRole("button", { name: "Compare levels" })).toBeNull();
+    expect(sheet.queryByText("6.5%")).toBeNull();
+    const chart = sheet.getByRole("slider", {
+      name: "Select a level on the chart",
+    });
+    const picker = sheet.getByRole("slider", { name: "Choose a level" });
+    expect(picker).toHaveValue("51");
+    expect(chart).toHaveValue("51");
+    const reset = () =>
+      sheet.queryByRole("button", { name: "Back to Level 50" });
+    expect(sheet.getByText("Level 50 → 51")).toBeVisible();
+    expect(reset()).toBeNull();
+    fireEvent.click(sheet.getByRole("tab", { name: "Total" }));
+    expect(
+      sheet.queryByRole("button", { name: "Reset chart for Level 50" })
+    ).toBeNull();
+    fireEvent.click(sheet.getByRole("button", { name: "Back to Level 50" }));
+    expect(sheet.getByRole("tab", { name: "Per level" })).toHaveFocus();
+    expect(reset()).toBeNull();
+    expect(picker).toHaveValue("51");
+    fireEvent.change(chart, { target: { value: "61" } });
+    expect(picker).toHaveValue("61");
+    const adjacent = sheet.getByRole("button", { name: /Level 61 to 62/ });
+    fireEvent.click(adjacent);
+    expect(chart).toHaveValue("62");
+    expect(picker).toHaveValue("62");
+    expect(adjacent).toHaveAttribute("aria-pressed", "true");
+    fireEvent.change(picker, { target: { value: "1" } });
+    expect(chart).toHaveValue("1");
+    expect(
+      sheet.getByRole("button", { name: "Previous level" })
+    ).toBeDisabled();
+    fireEvent.click(sheet.getByRole("button", { name: "Back to Level 50" }));
+    expect(picker).toHaveValue("51");
+    expect(chart).toHaveValue("51");
+    expect(reset()).toBeNull();
   });
 
   it("keeps the assigned level without presenting a stale chart or total", () => {
@@ -618,7 +687,7 @@ describe("Single-column profile level", () => {
     expect(container.querySelector("[data-profile-level]")?.textContent).toBe(
       "Level 50"
     );
-    expect(container).not.toHaveTextContent("+40 on Mon 28 Dec");
+    expect(container.querySelector("[data-tdh-day-change]")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
   });
 

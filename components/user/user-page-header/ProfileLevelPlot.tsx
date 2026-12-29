@@ -75,7 +75,6 @@ function annotations(
 }
 
 export function ProfileLevelPlot({
-  preview = false,
   help,
   current,
   score,
@@ -86,7 +85,6 @@ export function ProfileLevelPlot({
   valueText,
   onPick,
 }: {
-  readonly preview?: boolean;
   readonly help: string;
   readonly current: number;
   readonly score: number;
@@ -116,7 +114,7 @@ export function ProfileLevelPlot({
     observer.observe(host);
     return () => observer.disconnect();
   }, []);
-  const bars = chartData(width, first, current, total, score, preview);
+  const bars = chartData(width, first, current, total, score);
   const selected = bars[pick - first]!;
   const ticks = axisTicks(bars, width, current, pick);
   function scrub(event: PointerEvent<HTMLDivElement>) {

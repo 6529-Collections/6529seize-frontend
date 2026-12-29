@@ -14,7 +14,6 @@ import {
 } from "@/services/api/profile-page-queries";
 import UserStatsRow, {
   type StatRaters,
-  TdhDayChange,
   UserStatsRowSize,
 } from "../../utils/stats/UserStatsRow";
 import UserPageFollowersModal from "../../followers/UserPageFollowersModal";
@@ -134,22 +133,7 @@ export default function UserPageHeaderStats({
       profile={profile}
       observed={ready && readsIdentity ? (identity.data ?? null) : null}
       outlet={outlet}
-      summary={
-        compact
-          ? {
-              handle: routeHandle,
-              gain: profile.tdh_rate > 0 && (
-                <TdhDayChange
-                  rate={profile.tdh_rate}
-                  day={tdhDay}
-                  names={tdhDayNames}
-                  locale={locale}
-                />
-              ),
-              raters: raters.rep,
-            }
-          : undefined
-      }
+      summary={compact ? { handle: routeHandle } : undefined}
     />
   );
   if (!routeHandle) return level;

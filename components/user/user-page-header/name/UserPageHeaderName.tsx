@@ -1,3 +1,4 @@
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { profileClassificationLabel } from "@/components/user/utils/profile/profileClassificationLabel";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import ProfileNameWithAiMarker from "@/components/common/profile/ProfileNameWithAiMarker";
@@ -66,11 +67,15 @@ export function ProfileNetworkHistory({
       : formatUserProfileHeaderValidatorSince(locale, validatorSince);
 
   return (
-    <details className={`tw-hidden has-[p]:tw-block ${className}`}>
+    <details className={`tw-group tw-hidden has-[p]:tw-block ${className}`}>
       <summary
-        className={`tw-w-fit tw-cursor-pointer tw-rounded tw-text-[13px] tw-font-medium tw-text-iron-300 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300 ${compact ? "tw-leading-[21px]" : "tw-leading-6"}`}
+        className={`tw-inline-flex tw-w-fit tw-cursor-pointer tw-list-none tw-items-center tw-gap-1.5 tw-rounded tw-text-[13px] tw-font-normal tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-text-iron-200 [&::-webkit-details-marker]:tw-hidden ${compact ? "tw-leading-[21px]" : "tw-leading-6"}`}
       >
         {t(locale, "identityPage.header.history")}
+        <ChevronDownIcon
+          aria-hidden="true"
+          className="tw-size-3.5 tw-shrink-0 tw-stroke-2 group-open:tw-rotate-180"
+        />
       </summary>
       <div className="tw-grid tw-gap-1.5 tw-pt-1">
         {children}
