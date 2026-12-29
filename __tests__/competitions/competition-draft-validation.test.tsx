@@ -205,6 +205,26 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
+it("shows the local save message after an edit and when the draft reopens", () => {
+  const view = render(
+    <CompetitionDraftEditor wave={wave} onClose={jest.fn()} />
+  );
+  expect(screen.queryByText("Saved on this device")).toBeNull();
+  view.unmount();
+  const reopened = render(
+    <CompetitionDraftEditor wave={wave} onClose={jest.fn()} />
+  );
+  expect(screen.queryByText("Saved on this device")).toBeNull();
+  fireEvent.change(screen.getByRole("textbox", { name: "Description" }), {
+    target: { value: "A draft without a name" },
+  });
+  expect(screen.getByText("Saved on this device")).toBeVisible();
+  reopened.unmount();
+  render(<CompetitionDraftEditor wave={wave} onClose={jest.fn()} />);
+  expect(screen.getByText("Saved on this device")).toBeVisible();
+  expect(createCompetition).not.toHaveBeenCalled();
+});
+
 it.each([
   {
     enabled: true,

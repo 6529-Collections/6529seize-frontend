@@ -45,8 +45,11 @@ The **Decisions** tab follows the selected decision's **Settings** tab and prece
    In the app, the setup editor keeps the focused name or description field
    above the keyboard and action bar. Closing the keyboard restores the editor's
    full height.
-   On phones, a segmented progress line follows the steps available for this
-   decision, and the navigation actions stay at the bottom while you scroll.
+   A wide editor lists the steps on the left and marks the current step.
+   On phones and in narrower windows, the step name and count appear above
+   the progress bar. The steps reflect the rules you can edit. For example,
+   **Perpetual Ranking** skips **Outcomes**.
+   The navigation buttons stay at the bottom while you scroll.
    Decision on/off settings use matching switches on phones and larger screens.
    The desktop editor uses **Close editor** without a duplicate **All decisions**
    link. If **Next** finds incomplete required settings,

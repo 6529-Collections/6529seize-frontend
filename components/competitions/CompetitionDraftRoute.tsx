@@ -57,10 +57,10 @@ export default function CompetitionDraftRoute({
     );
   return (
     <section
-      className="tw-h-full tw-min-h-0 tw-scroll-pb-24 tw-overflow-y-auto tw-px-4 tw-pt-4 tw-scrollbar-thin tw-scrollbar-track-transparent tw-scrollbar-thumb-white/10 hover:tw-scrollbar-thumb-white/15 sm:tw-px-6 sm:tw-pt-6"
+      className="tw-h-full tw-min-h-0 tw-scroll-pb-24 tw-overflow-y-auto tw-px-4 tw-pt-4 tw-scrollbar-thin tw-scrollbar-track-transparent tw-scrollbar-thumb-white/10 hover:tw-scrollbar-thumb-white/15 sm:tw-px-6 sm:tw-pt-6 md:has-[#competition-draft-title]:tw-pb-6 lg:has-[#competition-draft-title]:tw-pr-[88px]"
       style={isApp ? waveViewStyle : undefined}
     >
-      <div className="tw-mx-auto tw-flex tw-min-h-full tw-w-full tw-max-w-[680px] tw-flex-col tw-items-start tw-gap-5 [&:has(#competition-draft-title)>nav]:tw-hidden">
+      <div className="tw-mx-auto tw-flex tw-min-h-full tw-w-full tw-max-w-4xl tw-flex-col tw-items-start tw-gap-5 md:has-[#competition-draft-title]:tw-h-full [&:has(#competition-draft-title)>nav]:tw-hidden">
         <nav>
           <CompetitionBackLink waveId={waveId} />
         </nav>

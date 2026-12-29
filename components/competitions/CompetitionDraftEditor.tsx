@@ -256,14 +256,14 @@ function DraftForm({
     onChain,
   ]);
   const fingerprint = JSON.stringify(input);
-  const [initialFingerprint] = useState(initial ? fingerprint : "");
+  const [openingFingerprint] = useState(fingerprint);
   const persistence = useCompetitionDraftSave({
     waveId: wave.id,
     storageKey,
     input,
     competition,
     restored,
-    initialFingerprint,
+    initialFingerprint: initial ? openingFingerprint : "",
     // 6529.io's API doesn't take decisions in a wave that moved: the draft
     // stays in this browser until it's published on the 6529 Network.
     canSave: !onChain && !votingInvalid && Boolean(input.title.trim()),
@@ -500,7 +500,14 @@ function DraftForm({
         onInlineGroupCreate={onInlineGroupCreate}
       />
     );
-  const saveStatus = getSaveStatus(locale, persistence);
+  // The app can restore an empty local copy before the first edit.
+  const showSaveStatus =
+    competition ||
+    restored?.competition ||
+    seed?.title ||
+    seed?.description ||
+    fingerprint !== openingFingerprint;
+  const saveStatus = showSaveStatus ? getSaveStatus(locale, persistence) : "";
   const validationFeedback = getDecisionValidationFeedback(
     locale,
     visibleErrors,
@@ -537,6 +544,7 @@ function DraftForm({
       contentRef={formRef}
       title={t(locale, published ? "competitions.edit" : "competitions.new")}
       saveStatus={saveStatus}
+      waveType={config.overview.type}
       steps={steps}
       index={index}
       busy={busy}
@@ -556,10 +564,8 @@ function DraftForm({
       )}
       <RulesLockedNote locale={locale} show={lockedRules} />
       <fieldset
-        disabled={
-          busy || displayedError === "conflict" || chain?.done === true
-        }
-        className="tw-min-w-0 tw-border-0 tw-p-0"
+        disabled={busy || displayedError === "conflict" || chain?.done === true}
+        className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0"
       >
         {content}
         {step === CreateWaveStep.VOTING && (
