@@ -78,7 +78,6 @@ The Museum's sitemap is `/museum/network/sitemap.xml`, built from the registry a
 ## Flows
 
 - On the Chromie Squiggle and Themes and Variations series pages, open **Suggest a change**. **Copy outline** gives you the page address, record ID and space for the passage, your change and its source. Fill it in and post it in the Museum Wave or open a Correction issue in the Museum’s GitHub repository. Both routes are public.
-
 - From the home page, every work, artist, acquisition, decision and essay is reachable in two clicks: through the menu to an index, then to the item.
 - A work page links to its artist, series, acquisition and decision. When the acquisition's page tells how the works came, the work page links that section too. An acquisition page links back to its works and the decisions that authorized it.
 

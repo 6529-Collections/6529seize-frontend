@@ -230,7 +230,7 @@ test.describe("Museum series pages @surface @readonly", () => {
       });
     }
 
-    test("keeps room names and descriptions inside every card", async ({
+    test("shows the correction outline at double text size", async ({
       page,
     }) => {
       await withDiagnostics(page, async () => {
@@ -244,6 +244,14 @@ test.describe("Museum series pages @surface @readonly", () => {
         await expect(
           page.getByRole("button", { name: "Copy outline" })
         ).toBeVisible();
+      });
+    });
+
+    test("keeps room names and descriptions inside every card", async ({
+      page,
+    }) => {
+      await withDiagnostics(page, async () => {
+        await openAtDoubleText(page, seriesPath("chromie-squiggle"));
         const cards = page
           .getByRole("region", { name: "Rooms", exact: true })
           .getByRole("link");
