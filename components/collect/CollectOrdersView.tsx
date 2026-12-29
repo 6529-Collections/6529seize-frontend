@@ -220,7 +220,7 @@ export default function CollectOrdersView(props: CollectOrdersViewProps) {
                   loading={props.loadingMore === true}
                   onClick={props.onLoadMore}
                 >
-                  {t(locale, "collect.loadMore")}
+                  {t(locale, "marketDepth.orders.loadMore")}
                 </Button>
               </div>
             )}

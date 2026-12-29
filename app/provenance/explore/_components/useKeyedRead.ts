@@ -15,24 +15,30 @@ const LOADING = { status: "loading" } as const;
  * `read` with the inputs it uses, and put anything that should force a new read, such as a retry
  * count, in `key`.
  */
-export function useKeyedRead<T>(key: string, read: () => Promise<T>): Load<T> {
+export function useKeyedRead<T>(
+  key: string,
+  read: (signal: AbortSignal) => Promise<T>
+): Load<T> {
   const [settled, setSettled] = useState<{
     readonly key: string;
     readonly load: Load<T>;
   }>();
 
   useEffect(() => {
-    const live = { current: true };
-    read()
+    const controller = new AbortController();
+    read(controller.signal)
       .then((value) => {
-        if (live.current) setSettled({ key, load: { status: "ready", value } });
+        if (!controller.signal.aborted) {
+          setSettled({ key, load: { status: "ready", value } });
+        }
       })
       .catch((reason: unknown) => {
-        if (live.current)
+        if (!controller.signal.aborted) {
           setSettled({ key, load: { status: "error", error: reason } });
+        }
       });
     return () => {
-      live.current = false;
+      controller.abort();
     };
   }, [key, read]);
 

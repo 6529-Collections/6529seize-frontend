@@ -21,24 +21,12 @@ import {
 import {
   checkVersion,
   pageCount,
-  parseSubjectId,
   readHistory,
   readRecordById,
-  readRecordPage,
   type CheckOutcome,
   type RegistryView,
 } from "@/lib/provenance-site/explorer";
-import {
-  BUTTON,
-  ERROR_TEXT,
-  H2,
-  H3,
-  HINT,
-  INPUT,
-  LABEL,
-  MONO,
-  SMALL,
-} from "../../_components/ui";
+import { BUTTON, ERROR_TEXT, H2, H3, HINT, MONO, SMALL } from "../../_components/ui";
 import { CheckBadge, CheckDetail, type CheckState } from "./CheckResult";
 import {
   algorithmName,
@@ -47,6 +35,14 @@ import {
   shortHex,
   utcTime,
 } from "./explorerText";
+import { FindRecord, Pagination, RecordFilters } from "./RecordControls";
+import {
+  filteredRows,
+  NO_FILTER,
+  readMatchingPage,
+  type PageRequest,
+  type RecordPage,
+} from "./recordPages";
 import { useKeyedRead, type Load } from "./useKeyedRead";
 
 /** Checks run at once when a visitor checks a whole page. */
@@ -326,17 +322,20 @@ function RecordRow({
   summary,
   types,
   checks,
+  open,
   onCheck,
+  onToggleHistory,
 }: Readonly<{
   client: PublicClient;
   view: RegistryView;
   summary: SubjectSummary;
   types: ReadonlyMap<string, string>;
   checks: Checks;
+  open: boolean;
   onCheck: (subjectId: Hex, version: Version) => void;
+  onToggleHistory: (open: boolean) => void;
 }>) {
   const locale = useBrowserLocale();
-  const [open, setOpen] = useState(false);
   const historyId = useId();
   const { subject, latest } = summary;
   const type =
@@ -386,7 +385,7 @@ function RecordRow({
           className={BUTTON}
           aria-expanded={open}
           aria-controls={historyId}
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => onToggleHistory(!open)}
         >
           {t(
             locale,
@@ -414,77 +413,6 @@ function RecordRow({
         ) : null}
       </div>
     </li>
-  );
-}
-
-function FindRecord({
-  searching,
-  finding,
-  onFind,
-  onClear,
-}: Readonly<{
-  searching: boolean;
-  finding: boolean;
-  onFind: (subjectId: Hex) => void;
-  onClear: () => void;
-}>) {
-  const locale = useBrowserLocale();
-  const id = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState("");
-  const [invalid, setInvalid] = useState(false);
-  return (
-    <form
-      className="tw-flex tw-flex-col tw-gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const subjectId = parseSubjectId(text);
-        setInvalid(subjectId === null);
-        if (subjectId !== null) onFind(subjectId);
-      }}
-    >
-      <label htmlFor={id} className={LABEL}>
-        {t(locale, "provenance.explorer.records.find")}
-      </label>
-      <div className="tw-flex tw-flex-wrap tw-gap-2">
-        <input
-          ref={inputRef}
-          id={id}
-          className={`${INPUT} tw-min-w-0 tw-font-mono sm:tw-flex-1`}
-          value={text}
-          spellCheck={false}
-          autoComplete="off"
-          aria-invalid={invalid}
-          aria-describedby={`${id}-hint`}
-          onChange={(event) => setText(event.target.value)}
-        />
-        <button type="submit" className={BUTTON} disabled={finding}>
-          {t(locale, "provenance.explorer.records.findButton")}
-        </button>
-        {searching && (
-          <button
-            type="button"
-            className={BUTTON}
-            onClick={() => {
-              setText("");
-              setInvalid(false);
-              inputRef.current?.focus();
-              onClear();
-            }}
-          >
-            {t(locale, "provenance.explorer.records.findBack")}
-          </button>
-        )}
-      </div>
-      <p id={`${id}-hint`} className={invalid ? ERROR_TEXT : HINT}>
-        {t(
-          locale,
-          invalid
-            ? "provenance.explorer.records.findInvalid"
-            : "provenance.explorer.records.findHint"
-        )}
-      </p>
-    </form>
   );
 }
 
@@ -574,49 +502,6 @@ function PageCheck({
   );
 }
 
-function Pagination({
-  page,
-  pages,
-  busy,
-  onPage,
-}: Readonly<{
-  page: number;
-  pages: number;
-  busy: boolean;
-  onPage: (page: number) => void;
-}>) {
-  const locale = useBrowserLocale();
-  return (
-    <nav
-      aria-label={t(locale, "provenance.explorer.records.pagination")}
-      className="tw-flex tw-flex-wrap tw-items-center tw-gap-3"
-    >
-      <button
-        type="button"
-        className={BUTTON}
-        disabled={page === 0 || busy}
-        onClick={() => onPage(page - 1)}
-      >
-        {t(locale, "provenance.explorer.records.previous")}
-      </button>
-      <span className={SMALL} aria-live="polite">
-        {t(locale, "provenance.explorer.records.page", {
-          page: integer(locale, page + 1),
-          pages: integer(locale, pages),
-        })}
-      </span>
-      <button
-        type="button"
-        className={BUTTON}
-        disabled={page >= pages - 1 || busy}
-        onClick={() => onPage(page + 1)}
-      >
-        {t(locale, "provenance.explorer.records.next")}
-      </button>
-    </nav>
-  );
-}
-
 interface Search {
   readonly subjectId: Hex;
   readonly attempt: number;
@@ -628,7 +513,7 @@ function ListStatus({
   searching,
   onRetry,
 }: Readonly<{
-  load: Load<readonly SubjectSummary[]>;
+  load: Load<RecordPage>;
   searching: boolean;
   onRetry: () => void;
 }>) {
@@ -648,7 +533,7 @@ function ListStatus({
       />
     );
   }
-  if (searching && load.value.length === 0) {
+  if (searching && load.value.rows.length === 0) {
     return (
       <output className={SMALL}>
         {t(locale, "provenance.explorer.records.findNone")}
@@ -661,61 +546,120 @@ function ListStatus({
 function RecordPages({
   client,
   view,
-}: Readonly<{ client: PublicClient; view: RegistryView }>) {
+  subject,
+  onSubjectChange,
+}: Readonly<{
+  client: PublicClient;
+  view: RegistryView;
+  subject: Hex | null;
+  onSubjectChange: (subject: Hex | null) => void;
+}>) {
   const locale = useBrowserLocale();
   const total = view.overview.subjectCount;
   const pages = pageCount(total);
   const block = view.block.number;
-  const [page, setPage] = useState(0);
+  const [filter, setFilter] = useState(NO_FILTER);
+  const [request, setRequest] = useState<PageRequest>({
+    start: 0,
+    step: 1,
+    filter: NO_FILTER,
+  });
   const [attempt, setAttempt] = useState(0);
-  const [search, setSearch] = useState<Search | null>(null);
+  const [search, setSearch] = useState<Search | null>(() =>
+    subject === null ? null : { subjectId: subject, attempt: 1 }
+  );
+  const [expanded, setExpanded] = useState<readonly Hex[]>(() =>
+    subject === null ? [] : [subject]
+  );
   const { checks, run } = useChecks(view);
   const types = useMemo(
     () => literalIndex(view.registrations),
     [view.registrations]
   );
 
-  // One read serves the list: a page of records, or the one record a search names.
-  const read = useCallback(async (): Promise<readonly SubjectSummary[]> => {
-    if (search === null) {
-      return readRecordPage(client, view.registry, page, total, block);
-    }
-    const found = await readRecordById(
-      client,
-      view.registry,
-      search.subjectId,
-      block
-    );
-    return found === null ? [] : [found];
-  }, [client, view.registry, page, total, block, search]);
+  const read = useCallback(
+    async (signal: AbortSignal): Promise<RecordPage> => {
+      if (search === null) {
+        return readMatchingPage(client, view, request, signal);
+      }
+      const found = await readRecordById(
+        client,
+        view.registry,
+        search.subjectId,
+        block
+      );
+      return { page: request.start, rows: found === null ? [] : [found] };
+    },
+    [client, view, block, request, search]
+  );
   const listKey =
     search === null
-      ? `page:${page}`
+      ? JSON.stringify(request)
       : `find:${search.subjectId}:${search.attempt}`;
   const load = useKeyedRead(`${listKey}:${attempt}`, read);
-  const shown = load.status === "ready" ? load.value : [];
+  const page = load.status === "ready" ? load.value.page : request.start;
+  const rows = load.status === "ready" ? load.value.rows : [];
+  const shown = search ? rows : filteredRows(rows, filter);
+
+  // List links point to the most recently opened visible history. An ID
+  // lookup still selects its one record when the visitor hides its versions.
+  function updateExpanded(next: readonly Hex[]) {
+    setExpanded(next);
+    const selected = search?.subjectId ?? next.at(-1) ?? null;
+    if (selected !== subject) onSubjectChange(selected);
+  }
 
   return (
     <>
       <div className="tw-grid tw-min-w-0 tw-items-start tw-gap-3 lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:tw-gap-8">
         <FindRecord
+          initialText={search?.subjectId ?? ""}
           searching={search !== null}
           finding={search !== null && load.status === "loading"}
-          onFind={(subjectId) =>
+          onFind={(subjectId) => {
+            setRequest({ start: page, step: 1, filter: NO_FILTER });
+            setFilter(NO_FILTER);
+            setExpanded([subjectId]);
             setSearch((current) => ({
               subjectId,
               attempt: (current?.attempt ?? 0) + 1,
-            }))
-          }
-          onClear={() => setSearch(null)}
+            }));
+            onSubjectChange(subjectId);
+          }}
+          onClear={() => {
+            setSearch(null);
+            setExpanded([]);
+            onSubjectChange(null);
+          }}
         />
         <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-items-center lg:tw-flex-col lg:tw-items-start lg:tw-pt-7">
-          <PageCheck key={listKey} summaries={shown} run={run} />
+          <PageCheck
+            key={JSON.stringify([listKey, filter])}
+            summaries={shown}
+            run={run}
+          />
           <p className={`${HINT} tw-max-w-xl`}>
             {t(locale, "provenance.explorer.records.checkLimit")}
           </p>
         </div>
       </div>
+      {search === null ? (
+        <RecordFilters
+          view={view}
+          value={filter}
+          busy={load.status === "loading"}
+          onChange={(next) => {
+            setFilter(next);
+            const visible = new Set(
+              filteredRows(rows, next).map((row) => row.id)
+            );
+            updateExpanded(expanded.filter((id) => visible.has(id)));
+          }}
+        />
+      ) : null}
+      {load.status === "ready" && search === null && shown.length === 0 ? (
+        <output className={SMALL}>{t(locale, "common.noResults")}</output>
+      ) : null}
       <ListStatus
         load={load}
         searching={search !== null}
@@ -725,15 +669,27 @@ function RecordPages({
         <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-p-0">
           {shown.map((summary) => (
             <RecordRow
-              key={summary.id}
+              key={
+                search === null
+                  ? summary.id
+                  : `find:${summary.id}:${search.attempt}`
+              }
               client={client}
               view={view}
               summary={summary}
               types={types}
               checks={checks}
+              open={expanded.includes(summary.id)}
               onCheck={(subjectId, version) => {
                 void run(subjectId, version);
               }}
+              onToggleHistory={(isOpen) =>
+                updateExpanded(
+                  isOpen
+                    ? [...expanded, summary.id]
+                    : expanded.filter((id) => id !== summary.id)
+                )
+              }
             />
           ))}
         </ul>
@@ -743,7 +699,14 @@ function RecordPages({
           page={page}
           pages={pages}
           busy={load.status === "loading"}
-          onPage={(next) => setPage(Math.min(pages - 1, Math.max(0, next)))}
+          onPage={(next) => {
+            setRequest({
+              start: Math.min(pages - 1, Math.max(0, next)),
+              step: next > page ? 1 : -1,
+              filter,
+            });
+            updateExpanded([]);
+          }}
         />
       ) : null}
     </>
@@ -754,7 +717,14 @@ function RecordPages({
 export default function RecordBrowser({
   client,
   view,
-}: Readonly<{ client: PublicClient; view: RegistryView }>) {
+  subject,
+  onSubjectChange,
+}: Readonly<{
+  client: PublicClient;
+  view: RegistryView;
+  subject: Hex | null;
+  onSubjectChange: (subject: Hex | null) => void;
+}>) {
   const locale = useBrowserLocale();
   const total = view.overview.subjectCount;
   return (
@@ -778,7 +748,12 @@ export default function RecordBrowser({
           {t(locale, "provenance.explorer.records.empty")}
         </p>
       ) : (
-        <RecordPages client={client} view={view} />
+        <RecordPages
+          client={client}
+          view={view}
+          subject={subject}
+          onSubjectChange={onSubjectChange}
+        />
       )}
     </section>
   );

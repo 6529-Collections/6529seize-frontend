@@ -30,6 +30,7 @@ let mockComposerMarkdown: string | null = null;
 let mockLatestEditableChatDropTarget: {
   readonly id: string;
   readonly serialNo: number;
+  readonly editUntil: number | null;
 } | null = null;
 
 jest.mock("next/dynamic", () => () => () => null);
@@ -292,7 +293,11 @@ describe("CreateDropContent edit last drop shortcut", () => {
     jest.mocked(validateDropImageSignature).mockResolvedValue(undefined);
     mockEditingDropId = null;
     mockComposerMarkdown = null;
-    mockLatestEditableChatDropTarget = { id: "drop-latest", serialNo: 42 };
+    mockLatestEditableChatDropTarget = {
+      id: "drop-latest",
+      serialNo: 42,
+      editUntil: Date.now() + 300_000,
+    };
     (global as any).ResizeObserver = jest.fn().mockImplementation(() => ({
       observe: jest.fn(),
       unobserve: jest.fn(),
@@ -310,6 +315,21 @@ describe("CreateDropContent edit last drop shortcut", () => {
       waveId: "wave-1",
       serialNo: 42,
     });
+  });
+
+  it("checks expiry when the user presses Arrow Up", async () => {
+    const now = Date.now();
+    const clock = jest.spyOn(Date, "now").mockReturnValue(now);
+    try {
+      renderSubject();
+      clock.mockReturnValue(now + 300_001);
+      await userEvent.click(screen.getByTestId("request-edit-last-drop"));
+
+      expect(mockSetEditingDropId).not.toHaveBeenCalled();
+      expect(mockRequestScrollToSerialNo).not.toHaveBeenCalled();
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("does not open edit from a non-empty composer", async () => {

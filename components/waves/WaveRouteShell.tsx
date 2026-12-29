@@ -55,13 +55,17 @@ export default function WaveRouteShell({
       />
     );
   } else if (isCompetitionPathname(pathname)) {
-    competitionContent = pathname.endsWith("/new") ? (
-      <CompetitionDraftRoute
-        key={`${waveId}:${viewer ?? "anonymous"}`}
-        waveId={waveId}
-      />
-    ) : (
-      <CompetitionHub waveId={waveId} embedded />
+    const creating = pathname.endsWith("/new");
+    competitionContent = (
+      <>
+        <CompetitionHub waveId={waveId} embedded behindEditor={creating} />
+        {creating && (
+          <CompetitionDraftRoute
+            key={`${waveId}:${viewer ?? "anonymous"}`}
+            waveId={waveId}
+          />
+        )}
+      </>
     );
   }
   return (

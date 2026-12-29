@@ -1,4 +1,5 @@
 import {
+  getArtworkCaption,
   getArtworkExportUrl,
   type ArtworkShareDetails,
 } from "@/components/artwork-share/artworkShare";
@@ -17,6 +18,26 @@ const artwork = (
   artist: "Artist",
   collection: "The Memes",
   ...overrides,
+});
+
+describe("getArtworkCaption", () => {
+  it.each(["ar", "fa-IR", "he-IL", "ur-PK"] as const)(
+    "isolates artist and collection separately in %s",
+    (locale) => {
+      const caption = getArtworkCaption(artwork({ artist: "6529er" }), locale);
+      expect(caption).toContain("\u20686529er\u2069 · \u2068The Memes\u2069");
+      expect(caption.split("\n")[2]).toBe("https://6529.io/the-memes/7");
+      expect(getArtworkCaption(artwork({ artist: " " }), locale)).not.toContain(
+        "\u2068"
+      );
+    }
+  );
+
+  it("leaves the English caption unchanged", () => {
+    expect(getArtworkCaption(artwork({}), "en-US")).toContain(
+      "by Artist · The Memes"
+    );
+  });
 });
 
 describe("getArtworkExportUrl", () => {

@@ -5,9 +5,7 @@ import { useSyncExternalStore } from "react";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 
-import { formatFake6529 } from "@/components/chain-identity/chainAmount";
 import type { SupportedLocale } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { readWalletBalance } from "@/lib/chain-identity/state";
@@ -60,6 +58,7 @@ export type SendPhase =
   /** The wallet is open; `check` is what to compare in its request. */
   | { readonly kind: "signing"; readonly check: WalletCheck }
   | { readonly kind: "sending" }
+  | { readonly kind: "feeChanged" }
   | { readonly kind: "error"; readonly text: string };
 
 export const SEND_IDLE: SendPhase = { kind: "idle" };
@@ -238,8 +237,8 @@ interface SendDeps {
   readonly locale: SupportedLocale;
   readonly setPhase: (phase: SendPhase) => void;
   readonly go: (href: string) => void;
-  /** Reads the fee again; the new limit, if the read answers. */
-  readonly feeAgain: () => Promise<bigint | null>;
+  /** Refresh the quote used by both the warning and the total. */
+  readonly feeAgain: () => Promise<void>;
   /** Sets a refused sponsorship aside. */
   readonly setAsideCover: (allowanceId: string) => void;
 }
@@ -256,13 +255,8 @@ async function afterRefusal(
     error instanceof ChainOperationError &&
     error.values["problems"]?.includes("higher than this page showed") === true
   ) {
-    const most = (await deps.feeAgain()) ?? plan.shown.most;
-    setPhase({
-      kind: "error",
-      text: t(locale, "transactions.send.feesRose", {
-        most: formatFake6529(locale, most, true),
-      }),
-    });
+    await deps.feeAgain();
+    setPhase({ kind: "feeChanged" });
     return;
   }
   // A sponsorship the node refused is set aside; the wallet's own fee shows.

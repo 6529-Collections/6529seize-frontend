@@ -653,7 +653,7 @@ describe("useNewDropCounter", () => {
     expect(refetch).not.toHaveBeenCalled();
   });
 
-  describe("list refreshes for drops in unknown waves", () => {
+  describe("coalesced activity list refreshes", () => {
     const advance = async (ms: number) => {
       await act(async () => {
         await jest.advanceTimersByTimeAsync(ms);
@@ -696,6 +696,40 @@ describe("useNewDropCounter", () => {
     afterEach(() => {
       randomUnit.mockRestore();
       jest.useRealTimers();
+    });
+
+    it("recovers unread counts from the list after compact lookups fail", async () => {
+      const refetch = jest.fn();
+      const { result } = renderHook(
+        () => useTestNewDropCounter(null, waves, refetch),
+        { wrapper }
+      );
+      const error = jest.spyOn(console, "error").mockImplementation(() => {});
+      fetchDropByIdBatched.mockRejectedValue(new Error("offline"));
+      try {
+        for (const serialNo of [23, 24]) {
+          emitDropUpdateRef(
+            {
+              drop_id: `large-${serialNo}`,
+              wave_id: "wave2",
+              serial_no: serialNo,
+              update_type: WsMessageType.DROP_UPDATE,
+            },
+            2344
+          );
+        }
+        await advance(5_500);
+        expect(fetchDropByIdBatched).toHaveBeenCalledTimes(10);
+        expect(refetch).not.toHaveBeenCalled();
+        await advance(MAX_REFRESH_DELAY_MS);
+        expect(refetch).toHaveBeenCalledTimes(1);
+        expect(
+          result.current.unreadStore.getNewDropsCounts()["wave2"]
+        ).toBeUndefined();
+      } finally {
+        error.mockRestore();
+        fetchDropByIdBatched.mockReset();
+      }
     });
 
     it("turns ten drops in ten seconds into one jittered refresh", async () => {
