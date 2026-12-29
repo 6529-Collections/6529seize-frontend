@@ -15,6 +15,7 @@ import {
   useLocalSandboxMutationGuard,
 } from "../support/localSandbox";
 import { RESPONSE_TIMEOUT_MS } from "../support/routeReadiness";
+import { routeIdentityPageGateway } from "../support/identityPageGateway";
 import {
   installSubscriptionFixtures,
   subscriptionCoverageFixture,
@@ -307,6 +308,224 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     "PLAYWRIGHT_AUTH_SANDBOX",
     "Requires the local subscription sandbox."
   );
+  test.beforeEach(async ({ page }) => {
+    await routeIdentityPageGateway(page, []);
+  });
+
+  test("keeps the owner subscription shortcut clear of the picture and opens Top up", async ({
+    page,
+    context,
+  }, testInfo) => {
+    await hideNextDevOverlay(context);
+    await setSubscriptionViewer(page, true);
+    await installSubscriptionFixtures(page);
+    let coverageRequested = false;
+    page.on("request", (request) => {
+      if (request.url().includes("/subscriptions/consolidation/coverage/")) {
+        coverageRequested = true;
+      }
+    });
+    await page.setViewportSize({ width: 320, height: 850 });
+    await page.goto("/playwright/subscriptions", {
+      waitUntil: "domcontentloaded",
+    });
+    const header = page
+      .getByRole("main")
+      .locator('section[aria-labelledby="profile-heading"]');
+    const shortcut = header.getByRole("link", { name: /^Subscriptions/ });
+    if (testInfo.project.name === "capacitor-ios-sim") {
+      await expect(page).toHaveURL(/\/playwright$/, {
+        timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+      });
+      await expect(header).toBeVisible();
+      await expect(shortcut).toHaveCount(0);
+      expect(coverageRequested).toBe(false);
+      await expect(
+        page
+          .getByRole("navigation", { name: "Identity sections" })
+          .getByRole("link", { name: "Subscriptions" })
+      ).toHaveCount(0);
+      return;
+    }
+    await expect(shortcut).toHaveAccessibleName(
+      "Subscriptions Running low · Top up",
+      { timeout: RESPONSE_TIMEOUT_MS }
+    );
+    expect(coverageRequested).toBe(true);
+    await expect(shortcut).toHaveAttribute(
+      "href",
+      "/playwright/subscriptions#profile-subscriptions-top-up"
+    );
+    const avatar = page.getByRole("main").locator("[data-profile-avatar]");
+    const statusIcon = header
+      .getByRole("link", { name: /^Subscriptions/ })
+      .locator("svg");
+    const preferences = header.getByRole("link", {
+      name: "Preferences",
+      exact: true,
+    });
+    const coarsePointer = await page.evaluate(
+      () => matchMedia("(any-pointer: coarse)").matches
+    );
+    for (const width of [320, 639, 640, 768]) {
+      await page.setViewportSize({ width, height: 850 });
+      await expect(preferences).toBeVisible();
+      await expect(
+        page.getByRole("main").locator("[data-profile-edit-trigger]")
+      ).toHaveCount(0);
+      await expect(async () => {
+        const [picture, button, settings, icon, title, action] =
+          await Promise.all([
+            avatar.boundingBox(),
+            shortcut.boundingBox(),
+            preferences.boundingBox(),
+            statusIcon.boundingBox(),
+            shortcut.getByText("Subscriptions", { exact: true }).boundingBox(),
+            shortcut
+              .getByText("Running low · Top up", { exact: true })
+              .boundingBox(),
+          ]);
+        if (!picture || !button || !settings || !icon || !title || !action) {
+          throw new Error("Missing owner header controls");
+        }
+        const textEnd = Math.max(
+          title.x + title.width,
+          action.x + action.width
+        );
+        expect(button.x + button.width - textEnd).toBeCloseTo(
+          icon.x - button.x,
+          1
+        );
+        // The desktop sidebar leaves room for the action only below the title.
+        expect(action.height).toBeCloseTo(title.height, 1);
+        if (width === 320 && !coarsePointer) {
+          expect(action.x).toBeCloseTo(title.x, 1);
+          expect(action.y).toBeCloseTo(title.y + title.height, 1);
+        } else {
+          expect(action.y).toBeCloseTo(title.y, 1);
+          expect(action.x - title.x - title.width).toBeCloseTo(12, 1);
+        }
+        // Allow fractional pixels above the compact target, never below the minimum.
+        const targetHeight = width < 640 || coarsePointer ? 44 : 36;
+        expect(button.height).toBeGreaterThanOrEqual(targetHeight);
+        expect(button.height).toBeCloseTo(targetHeight, 0);
+        expect(button.x + button.width).toBeLessThanOrEqual(width - 16);
+        if (width < 640) {
+          expect(settings.y + settings.height).toBeLessThan(picture.y);
+          expect(button.x).toBeCloseTo(picture.x, 1);
+          expect(button.y - picture.y - picture.height).toBeGreaterThanOrEqual(
+            12
+          );
+        } else {
+          expect(button.x - picture.x - picture.width).toBeGreaterThanOrEqual(
+            12
+          );
+          expect(settings.x - button.x - button.width).toBeCloseTo(8, 1);
+          expect(button.height).toBeCloseTo(settings.height, 1);
+          expect(button.y).toBeCloseTo(settings.y, 1);
+        }
+      }).toPass({ timeout: 5000 });
+    }
+    if (testInfo.project.use.hasTouch) {
+      await statusIcon.tap();
+    } else {
+      await shortcut.press("Enter");
+    }
+    const heading = page
+      .getByRole("dialog", { name: "Top up", exact: true })
+      .getByRole("heading", { name: "Top up", exact: true });
+    await expect(heading).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(heading).toBeFocused();
+  });
+
+  for (const width of [320, 640, 1024]) {
+    test(`reserves space for the Armenian warning at ${width} px`, async ({
+      page,
+      context,
+    }, testInfo) => {
+      testInfo.skip(
+        !testInfo.project.name.startsWith("web-"),
+        "This checks phone and desktop web layouts with a published Website."
+      );
+      await hideNextDevOverlay(context);
+      await setSubscriptionViewer(page, true);
+      await installSubscriptionFixtures(page);
+      await page.addInitScript(() => {
+        localStorage.setItem("6529-language-preference", "hy-AM");
+      });
+      const coverage = Promise.withResolvers<void>();
+      await page.route(
+        "**/subscriptions/consolidation/coverage/**",
+        async (route) => {
+          await coverage.promise;
+          await route.fulfill({ json: subscriptionCoverageFixture() });
+        }
+      );
+      await page.setViewportSize({ width, height: 850 });
+      const header = page
+        .getByRole("main")
+        .locator('section[aria-labelledby="profile-heading"]');
+      const loading = header.getByRole("status", {
+        name: "Բաժանորդագրության ծածկույթը բեռնվում է",
+      });
+      const website = header.getByRole("link", {
+        name: "Բացել playwright կայքը",
+      });
+      let reservedHeight: number;
+      let siteTop: number | undefined;
+      try {
+        await page.goto("/playwright", {
+          waitUntil: "domcontentloaded",
+          timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+        });
+        await expect(loading).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        reservedHeight = await loading.evaluate(
+          (el) => el.getBoundingClientRect().height
+        );
+        if (width >= 1024) {
+          await expect(website).toBeVisible();
+          siteTop = await website.evaluate(
+            (el) => el.getBoundingClientRect().top
+          );
+        }
+      } finally {
+        coverage.resolve();
+      }
+      const shortcut = header.getByRole("link", {
+        name: "Բաժանորդագրություններ Պահանջվում է գործողություն · Համալրել",
+      });
+      await expect(shortcut).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+      const button = await shortcut.boundingBox();
+      if (!button)
+        throw new Error("Missing Subscriptions after coverage loaded");
+      const coarsePointer = await page.evaluate(
+        () => matchMedia("(any-pointer: coarse)").matches
+      );
+      expect(button.height).toBeGreaterThanOrEqual(
+        width < 640 || coarsePointer ? 44 : 36
+      );
+      expect(button.height).toBeCloseTo(reservedHeight, 1);
+      if (width >= 640) {
+        const settings = await header
+          .getByRole("link", { name: "Նախընտրություններ", exact: true })
+          .boundingBox();
+        if (!settings)
+          throw new Error("Missing Preferences beside Subscriptions");
+        expect(button.height).toBeCloseTo(settings.height, 1);
+        expect(button.y).toBeCloseTo(settings.y, 1);
+      }
+      if (siteTop !== undefined) {
+        const site = await website.boundingBox();
+        if (!site) throw new Error("Missing Website after coverage loaded");
+        expect(site.y).toBeCloseTo(siteTop, 1);
+        expect(site.height).toBeCloseTo(button.height, 1);
+        expect(site.y).toBeCloseTo(button.y, 1);
+      }
+      await expectNoHorizontalOverflow(page);
+    });
+  }
+
   test("keeps the active Subscriptions tab and top-up options in French after reloading", async ({
     page,
     context,
@@ -340,6 +559,9 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     await expect(
       tabs.getByRole("link", { name: "Abonnements", exact: true })
     ).toHaveAttribute("aria-current", "page", { timeout: RESPONSE_TIMEOUT_MS });
+    await expect(
+      page.getByRole("main").locator("[data-profile-edit-trigger]")
+    ).toHaveCount(0);
     for (const label of ["Identité", "Validateurs", "Historique"]) {
       await expect(
         tabs.getByRole("link", { name: label, exact: true })
