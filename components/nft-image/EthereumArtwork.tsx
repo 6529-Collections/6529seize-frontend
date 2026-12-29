@@ -7,7 +7,9 @@ import { t } from "@/i18n/messages";
 import type { ArtworkRequest } from "@/lib/media/ethereum-artwork";
 
 const ArtworkReader = lazy(() =>
-  import("./EthereumArtworkReader").catch(() => ({ default: Unavailable }))
+  import("./EthereumArtworkReader")
+    .then((viewer) => ({ default: viewer.EthereumArtworkReader }))
+    .catch(() => ({ default: Unavailable }))
 );
 
 export interface EthereumArtworkProps {

@@ -3,11 +3,26 @@ import EthereumArtwork from "./EthereumArtwork";
 import { artworkRequest } from "./utils/ethereum-source";
 import type { BaseNFT, NFTLite } from "@/entities/INFT";
 import styles from "@/components/nft-image/NFTImage.module.css";
-import NFTHTMLRenderer from "@/components/nft-image/renderers/NFTHTMLRenderer";
+import { lazy, Suspense, type ComponentType } from "react";
+import type { BaseRendererProps } from "./types/renderer-props";
 import NFTImageRenderer from "@/components/nft-image/renderers/NFTImageRenderer";
-import NFTModelRenderer from "@/components/nft-image/renderers/NFTModelRenderer";
 import NFTVideoRenderer from "@/components/nft-image/renderers/NFTVideoRenderer";
 import { getMediaType } from "@/components/nft-image/utils/media-type";
+
+// Keep the common image path lightweight and retain a poster if an optional viewer
+// is unavailable after a deployment or on an intermittent connection.
+function optionalViewer(
+  load: () => Promise<{ default: ComponentType<BaseRendererProps> }>
+) {
+  return lazy(() => load().catch(() => ({ default: NFTImageRenderer })));
+}
+
+const NFTHTMLRenderer = optionalViewer(
+  () => import("./renderers/NFTHTMLRenderer")
+);
+const NFTModelRenderer = optionalViewer(
+  () => import("./renderers/NFTModelRenderer")
+);
 
 interface Props {
   nft: BaseNFT | NFTLite;
@@ -91,9 +106,14 @@ export default function NFTImage(props: Readonly<Props>) {
   }
   switch (mediaType) {
     case "html":
-      return <NFTHTMLRenderer {...rendererProps} />;
-    case "glb":
-      return <NFTModelRenderer {...rendererProps} />;
+    case "glb": {
+      const Viewer = mediaType === "html" ? NFTHTMLRenderer : NFTModelRenderer;
+      return (
+        <Suspense fallback={<NFTImageRenderer {...rendererProps} />}>
+          <Viewer {...rendererProps} />
+        </Suspense>
+      );
+    }
     case "video":
       return <NFTVideoRenderer {...rendererProps} />;
     case "image":

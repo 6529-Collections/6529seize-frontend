@@ -90,7 +90,7 @@ function Interactive({
   );
 }
 
-export default function EthereumArtworkReader({
+export function EthereumArtworkReader({
   request,
   label,
   id,
