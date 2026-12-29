@@ -27106,7 +27106,10 @@ paths:
             maximum: 999
       responses:
         "200":
-          description: Simulated subscription quote and any active trial receipt
+          description: >-
+            Only committed previews include an active trial receipt. Flexible
+            previews skip the ledger and show the simulated starting amount in
+            available_wei.
           content:
             application/json:
               schema:
@@ -40725,10 +40728,12 @@ components:
           description: Number of eligible cards in 16 rolling seasons.
         current_season:
           type: integer
-          description: Season of the first eligible card.
+          description: Calendar season at preview time, or season 18 before launch.
         remaining_cards:
           type: integer
-          description: Number of eligible cards remaining in that season.
+          description: >-
+            Cards left in current_season. After its last cutoff this is zero.
+            Choose the next season explicitly for a named range.
         cards:
           type: integer
           minimum: 1
