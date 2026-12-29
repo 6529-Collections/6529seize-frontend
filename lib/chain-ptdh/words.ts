@@ -1,7 +1,7 @@
 import type { Hex } from "viem";
 import { formatDecimalString, formatUtcDate } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
-import { t, tRich } from "@/i18n/messages";
+import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/proxy-tdh";
 import type { PtdhGrant, PtdhParty, PtdhScope } from "./gateway";
 
@@ -18,22 +18,14 @@ const DAY_MS = 86_400_000;
 
 const lower = (value: string): string => value.toLowerCase();
 
-/** Keep both names with the grant, even when a translation introduces them in a second sentence. */
 export function profileGrantText(
   locale: SupportedLocale,
   sender: string,
   recipient: string
 ) {
-  const parts = tRich<string>(locale, "proxyTdh.grant.fromProfile", {
-    sender,
-    recipient,
-  });
-  const tail = parts.pop() ?? "";
-  // Thai starts the revoke instructions after a space with no punctuation.
-  const split = tail.search(/\p{Sentence_Terminal}/u) + 1;
   return {
-    grant: parts.join("") + tail.slice(0, split),
-    revoke: tail.slice(split).trimStart(),
+    grant: t(locale, "proxyTdh.grant.fromProfileGrant", { sender, recipient }),
+    revoke: t(locale, "proxyTdh.grant.fromProfileRevoke"),
   };
 }
 

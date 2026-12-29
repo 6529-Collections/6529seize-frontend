@@ -1,6 +1,5 @@
 import type { Hex } from "viem";
 import { MESSAGE_LOCALES } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/proxy-tdh";
 import type { PtdhGrant, PtdhScope } from "@/lib/chain-ptdh/gateway";
 import {
@@ -59,21 +58,24 @@ const grantOf = (
 
 describe("profileGrantText", () => {
   it.each(MESSAGE_LOCALES)(
-    "keeps both names and all the original text in %s",
+    "keeps both names in the grant instruction in %s",
     (locale) => {
       const sender = "alice";
       const recipient = "bob";
       const { grant, revoke } = profileGrantText(locale, sender, recipient);
-      const original = t(locale, "proxyTdh.grant.fromProfile", {
-        sender,
-        recipient,
-      });
       expect(grant).toContain(sender);
       expect(grant).toContain(recipient);
       expect(revoke).not.toBe("");
-      expect([grant + revoke, `${grant} ${revoke}`]).toContain(original);
+      expect(revoke).not.toMatch(/alice|bob|proxyTdh\.grant\./);
     }
   );
+  it("keeps the Thai revoke instruction separate without a full stop", () => {
+    expect(profileGrantText("th-TH", "alice", "bob")).toEqual({
+      grant: "มอบ proxy TDH ของคุณจาก alice ถึง bob",
+      revoke:
+        "หากต้องการเพิกถอนการมอบสิทธิ์ ให้เลือก “สิ้นสุด proxy” ในแท็บ Proxy ของคุณเอง",
+    });
+  });
 });
 
 describe("tdhText", () => {
