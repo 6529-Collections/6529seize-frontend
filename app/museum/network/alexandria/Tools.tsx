@@ -9,9 +9,12 @@ import { label, line, trials } from "./Introduction";
 const field =
   FOCUS_RING +
   " tw-block tw-w-full tw-rounded-md tw-border tw-border-solid tw-border-iron-600 tw-bg-iron-950 tw-px-3 tw-py-3 tw-text-base tw-text-iron-50";
-const button =
+const buttonBase =
   FOCUS_RING +
-  " tw-min-h-11 tw-rounded-md tw-border tw-border-solid tw-border-iron-600 tw-bg-black tw-px-4 tw-py-2 tw-text-sm tw-font-medium tw-text-iron-100 hover:tw-bg-iron-800 disabled:tw-opacity-50";
+  " tw-min-h-11 tw-rounded-md tw-border tw-border-solid tw-px-4 tw-py-2 tw-text-sm tw-font-medium disabled:tw-opacity-50";
+const button =
+  buttonBase +
+  " tw-border-iron-600 tw-bg-black tw-text-iron-100 hover:tw-bg-iron-800";
 const controls = "tw-flex tw-flex-wrap tw-items-center tw-gap-3";
 const sums = {
   "census.tsv":
@@ -111,7 +114,7 @@ export function Verify() {
         <button
           disabled={state === "busy"}
           className={
-            button +
+            buttonBase +
             " tw-border-iron-100 tw-bg-iron-100 tw-text-black hover:tw-bg-white"
           }
           type="submit"
@@ -204,7 +207,7 @@ export function Census() {
           type="button"
           onClick={() => {
             setRows(null);
-            setRetry(retry + 1);
+            setRetry((value) => value + 1);
           }}
         >
           {label("retry")}
@@ -276,7 +279,7 @@ export function Census() {
             type="button"
             disabled={!page}
             className={button}
-            onClick={() => setPage(page - 1)}
+            onClick={() => setPage((value) => value - 1)}
           >
             {label("prev")}
           </button>
@@ -284,7 +287,7 @@ export function Census() {
             type="button"
             disabled={page + 1 === total}
             className={button}
-            onClick={() => setPage(page + 1)}
+            onClick={() => setPage((value) => value + 1)}
           >
             {label("next")}
           </button>
