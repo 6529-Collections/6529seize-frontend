@@ -502,10 +502,9 @@ function DraftForm({
     );
   // The app can restore an empty local copy before the first edit.
   const showSaveStatus =
-    competition ||
-    restored?.competition ||
-    seed?.title ||
-    seed?.description ||
+    Boolean(competition ?? restored?.competition) ||
+    Boolean(seed?.title) ||
+    Boolean(seed?.description) ||
     fingerprint !== openingFingerprint;
   const saveStatus = showSaveStatus ? getSaveStatus(locale, persistence) : "";
   const validationFeedback = getDecisionValidationFeedback(
