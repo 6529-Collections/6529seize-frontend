@@ -27091,16 +27091,36 @@ paths:
                 $ref: "#/components/schemas/ApiCommittedSubscriptionPreview"
         "400":
           description: Invalid trial request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "401":
           description: Sign in to use the trial
         "403":
           description: Trial requires a direct wallet session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Simulation disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "409":
           description: Trial state changed or quote unavailable. Refresh the preview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "503":
           description: Trial store unavailable. Read the preview before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /subscriptions/committed/confirm:
     post:
       tags:
@@ -27132,16 +27152,36 @@ paths:
                 $ref: "#/components/schemas/ApiCommittedSubscriptionReceipt"
         "400":
           description: Invalid trial request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "401":
           description: Sign in to use the trial
         "403":
           description: Trial requires a direct wallet session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Simulation disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "409":
           description: Trial state changed or quote unavailable. Refresh the preview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "503":
           description: Trial store unavailable. Read the preview before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /subscriptions/committed/reset:
     post:
       tags:
@@ -27173,16 +27213,36 @@ paths:
                 $ref: "#/components/schemas/ApiCommittedSubscriptionResetResult"
         "400":
           description: Invalid trial request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "401":
           description: Sign in to use the trial
         "403":
           description: Trial requires a direct wallet session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Simulation disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "409":
           description: Trial state changed or quote unavailable. Refresh the preview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "503":
           description: Trial store unavailable. Read the preview before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /subscriptions/consolidation/coverage/{consolidation_key}:
     get:
       tags:
@@ -40581,6 +40641,8 @@ components:
           format: uuid
         accept_terms:
           type: boolean
+          enum:
+            - true
     ApiCommittedSubscriptionPreview:
       type: object
       additionalProperties: false
