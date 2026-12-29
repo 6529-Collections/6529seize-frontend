@@ -14,11 +14,17 @@ From 1024px, Subscription minting occupies the wider left column and Minting set
 
 ## Committed subscription trial on staging
 
-On the staging website, sign in directly with your wallet and open your own profile with a handle. Look for **Committed subscription** above Upcoming Drops. The simulation uses 50 ETH of test credit per wallet. It sends no ETH, delivers no cards and leaves your flexible subscription unchanged. The regular **Top up** button still uses real ETH. It cannot fund the trial.
+On the staging website, sign in directly with your wallet and open your own profile with a handle. **Committed** and **Flexible** appear side by side. On narrow screens, use the **Flexible** link to jump to your current subscription. You can still change or skip eligible cards before the cutoff. **Top up** transfers real ETH and cannot fund the trial.
 
-Choose 3, 12 or 48 months and 1 to 999 editions per drop. The term starts with the first eligible mint, no earlier than 1 January 2027 at 15:40 UTC. Check the wallet, first and last mints, cutoff, quote expiry, edition count, total cost and remaining test balance. If the test balance falls short, reduce the quantity or choose a shorter term.
+**Committed** appears first with a **Recommended** label. The simulation starts with one copy per card for three months. These defaults do not enroll you. You have 50 ETH of test credit per wallet. The trial sends no ETH, delivers no cards and leaves your existing settings unchanged.
 
-Select **Review commitment**. The proposed subscription prepays every drop for the term. You cannot skip a drop or cancel, and the term ends without renewal. A commitment replaces the same number of flexible requests per drop. For example, if you select three editions and commit to two, one stays flexible.
+Under **Copies per card**, type a whole number from 1 to 999 or use the minus and plus buttons. Choose 3, 12 or 48 months from the first eligible mint, no earlier than 1 January 2027 at 15:40 UTC. The quote shows the total number of copies and the cost. For example, three copies of each of 39 cards cost 7.63893 test ETH at 0.06529 ETH per copy. If the test balance falls short, reduce the quantity or choose a shorter term.
+
+Select **Review commitment**. Check the wallet, first and last mints, cutoff, quote expiry, total cost and remaining test balance. Under the proposal, you would prepay for every card. The term would end without renewal. You cannot skip or cancel. If you request three copies and commit to two, one request stays under **Flexible**.
+
+Priority depends on how many distinct cards the term covers when you confirm. A commitment covering at least 39 cards would give each copy priority by the start of Phase 1. Two copies of each of 38 cards still cover only 38 cards. That commitment would carry no extra priority, even within your phase.
+
+The trial simulates pricing and explains the proposed rule. It does not allocate cards. The separate offline allocation helper still gives every commitment priority.
 
 Check the acknowledgement and select **Confirm trial**. If the quote expires, review a fresh quote. If you lose the response, choose **Check trial status** before trying again. The receipt lasts up to 24 hours and can disappear sooner. To start over, choose **Reset trial**, then **Clear test receipt**. This clears only the simulation.
 
@@ -183,7 +189,7 @@ A failed subscription-group move rolls back that group's changes, preventing a p
 
 - Route or component: `/{user}/subscriptions`, `components/user/subscriptions/*`, and the shared `components/common/OnchainTransactionModal.tsx` status surface.
 - The coverage summary and some subscription controls use your browser language. The summary formats dates and numbers for that language. Missing translations appear in US English.
-- On the staging website, `/{user}/subscriptions` shows the `CommitmentTrial` panel in US English for all browser locales. The `subscriptions.trial.*` messages cover pricing labels, terms, consent, errors and recovery. Readers need English to review the proposal. Dates, counts and ETH amounts follow the browser locale. The frontend subscriptions team owns registration in 6529 Translate and review of all supported languages before any public release.
+- On the staging website, `/{user}/subscriptions` shows the `SubscriptionOptions` comparison and `CommitmentTrial` panel in US English for all browser locales. The `subscriptions.trial.*` messages cover pricing labels, terms, consent, errors and recovery. Readers need English to review the proposal. Dates, counts and ETH amounts follow the browser locale. The frontend subscriptions team owns registration in 6529 Translate and review of all supported languages before any public release.
 - Some controls and transaction messages appear in English, including accessible names in the shared transaction dialog.
 - Owner or follow-up issue: frontend i18n backlog.
 - Expected remediation path: move the complete subscriptions and on-chain transaction message families into the shared i18n dictionaries together so visible copy, empty/loading states, and accessible names stay aligned across supported locales.

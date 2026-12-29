@@ -219,6 +219,149 @@ it("requires the staging build, browser and API together", () => {
   }
 });
 
+it("counts distinct cards at acceptance, including when the wallet later loads its receipt", async () => {
+  const shortQuote = {
+    ...quote,
+    quote_id: "b".repeat(64),
+    quantity: 2,
+    card_count: 38,
+    total_wei: "4962040000000000000",
+    cutoff_at: "2027-02-02T00:00:00.000Z",
+    first_mint_at: "2027-02-03T15:40:00.000Z",
+    last_mint_at: "2027-04-30T15:40:00.000Z",
+    mint_dates: Array.from(
+      { length: 89 },
+      (_, n) => new Date(Date.UTC(2027, 1, 3 + n, 15, 40))
+    )
+      .filter((d) => [1, 3, 5].includes(d.getUTCDay()))
+      .map((d) => d.toISOString()),
+  };
+  const shortReceipt = {
+    ...receipt,
+    quote: shortQuote,
+    remaining_wei: "45037960000000000000",
+  };
+  get
+    .mockResolvedValueOnce(preview)
+    .mockResolvedValueOnce({ ...preview, quote: shortQuote });
+  post.mockResolvedValueOnce(shortReceipt);
+  const ui = render(<CommitmentTrial />);
+  expect(screen.queryByText(/priority by the start/u)).toBeNull();
+  await screen.findByText("2.54631 ETH");
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "1 × 39 cards = 39 copies"
+  );
+  expect(
+    screen.getByText(/priority by the start of Phase 1/u)
+  ).toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Add one copy per card" })
+  );
+  expect(screen.queryByText(/priority by the start/u)).toBeNull();
+  await screen.findByText("4.96204 ETH");
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "2 × 38 cards = 76 copies"
+  );
+  const noPriority = () =>
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "no added priority, even within your phase"
+    );
+  noPriority();
+  await review();
+  noPriority();
+  agree();
+  fireEvent.click(submit());
+  await screen.findByText("Test commitment saved");
+  noPriority();
+  ui.unmount();
+  get.mockResolvedValueOnce({
+    ...active,
+    commitment: shortReceipt,
+    available_wei: shortReceipt.remaining_wei,
+  });
+  render(<CommitmentTrial />);
+  await screen.findByText("Current test receipt for this wallet");
+  noPriority();
+});
+
+it("replaces a pending quote with the selected quantity and confirms the full order once", async () => {
+  const multiple = {
+    ...quote,
+    quote_id: "a".repeat(64),
+    quantity: 3,
+    total_wei: "7638930000000000000",
+  };
+  const order = {
+    ...receipt,
+    quote: multiple,
+    remaining_wei: "42361070000000000000",
+  };
+  get
+    .mockResolvedValueOnce(preview)
+    .mockResolvedValueOnce({ ...preview, quote: multiple });
+  post.mockResolvedValueOnce(order);
+  render(<CommitmentTrial />);
+  await screen.findByText("2.54631 ETH");
+  expect(screen.getByRole("link", { name: "Flexible" })).toHaveAttribute(
+    "href",
+    "#profile-subscriptions"
+  );
+  expect(screen.getByText("Recommended")).toBeInTheDocument();
+  expect(screen.getByText(/Simulation only/u)).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "3 months", pressed: true })
+  ).toBeInTheDocument();
+  expect(post).not.toHaveBeenCalled();
+  const plus = screen.getByRole("button", { name: "Add one copy per card" });
+  fireEvent.click(plus);
+  fireEvent.click(plus);
+  expect(screen.queryByText("2.54631 ETH")).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Review commitment" })
+  ).toBeNull();
+  await screen.findByText("7.63893 ETH");
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "3 × 39 cards = 117 copies"
+  );
+  expect(get).toHaveBeenLastCalledWith(
+    expect.objectContaining({ params: { seasons: "1", quantity: "3" } })
+  );
+  await review();
+  expect(screen.getByText("42.36107 ETH")).toBeInTheDocument();
+  expect(submit()).toBeDisabled();
+  agree();
+  fireEvent.click(submit());
+  await screen.findByText("Test commitment saved");
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(post.mock.calls[0]?.[0].body).toMatchObject({
+    quote_id: multiple.quote_id,
+    quantity: 3,
+    seasons: 1,
+  });
+  expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+it("keeps quantities between 1 and 999 and lets the stepper repair invalid edits", async () => {
+  render(<CommitmentTrial />);
+  await screen.findByText("2.54631 ETH");
+  const field = screen.getByLabelText("Copies per card");
+  const minus = screen.getByRole("button", {
+    name: "Remove one copy per card",
+  });
+  const plus = screen.getByRole("button", { name: "Add one copy per card" });
+  expect(minus).toBeDisabled();
+  fireEvent.change(field, { target: { value: "999" } });
+  expect(plus).toBeDisabled();
+  fireEvent.click(minus);
+  expect(field).toHaveValue("998");
+  fireEvent.change(field, { target: { value: "" } });
+  expect(field).toHaveAttribute("aria-invalid", "true");
+  fireEvent.click(plus);
+  expect(field).toHaveValue("1");
+  await screen.findByText("2.54631 ETH");
+  expect(post).not.toHaveBeenCalled();
+});
+
 it("reviews the exact UTC window and test balance before saving one trial, then requires reset consent", async () => {
   render(<CommitmentTrial />);
   await screen.findByText("2.54631 ETH");
@@ -264,7 +407,7 @@ it("rejects malformed inputs, clears consent on edits and never sends a charge f
   await review();
   agree();
   fireEvent.click(screen.getByRole("button", { name: "Edit choices" }));
-  const field = screen.getByLabelText("Editions per drop");
+  const field = screen.getByLabelText("Copies per card");
   for (const value of [
     "",
     "0",
