@@ -2,6 +2,10 @@
 
 import { ContractMetadata } from "@/components/nft-image/ContractMetadata";
 import "@/i18n/namespaces/art-browse";
+import {
+  artworkRequest,
+  contractReference,
+} from "@/components/nft-image/utils/ethereum-source";
 import { browserMedia } from "@/components/nft-image/utils/browser-media";
 import {
   AdditionalDetailsSection,
@@ -91,7 +95,7 @@ export function MemePageArt(props: {
   });
   const downloadLabels = getArtworkDownloadLabels(locale);
   const animationHref = getResolvedAnimationSrc(nft);
-  const hasAnimation = Boolean(animationHref);
+  const hasAnimation = Boolean(animationHref || artworkRequest(nft, true));
   const rawMetadata: unknown = nft.metadata;
   const mediaMetadata = getMediaMetadata(rawMetadata);
   const metadata = getMetadataObject(rawMetadata);
@@ -103,7 +107,7 @@ export function MemePageArt(props: {
     locale
   );
   const metadataHref = nft.uri.trim();
-  const onChain = /^web3:\/\//i.test(metadataHref);
+  const onChain = contractReference(metadataHref);
   const attributes = Array.isArray(metadata?.attributes)
     ? metadata.attributes.filter(isAttribute)
     : [];

@@ -1,3 +1,5 @@
+import EthereumArtwork from "./EthereumArtwork";
+import { artworkRequest } from "./utils/ethereum-source";
 import type { BaseNFT, NFTLite } from "@/entities/INFT";
 import styles from "@/components/nft-image/NFTImage.module.css";
 import NFTHTMLRenderer from "@/components/nft-image/renderers/NFTHTMLRenderer";
@@ -45,6 +47,24 @@ export default function NFTImage(props: Readonly<Props>) {
     bgStyle: safeBgStyle,
   };
 
+  const request = artworkRequest(props.nft, props.animation);
+  if (request) {
+    const poster = props.animation ? (
+      <NFTImage {...props} animation={false} />
+    ) : props.nft.scaled || props.nft.thumbnail ? (
+      <NFTImageRenderer {...rendererProps} />
+    ) : null;
+    return (
+      <div className="tw-relative tw-h-full tw-min-h-48 tw-w-full">
+        <EthereumArtwork
+          request={request}
+          label={props.nft.name || "#" + props.nft.id}
+          id={props.id}
+          fallback={poster}
+        />
+      </div>
+    );
+  }
   switch (mediaType) {
     case "html":
       return <NFTHTMLRenderer {...rendererProps} />;

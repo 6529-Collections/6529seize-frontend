@@ -94,7 +94,7 @@ function getMemeLabArweaveRows(
   const metadataLinks = getMemeLabMetadataLinks(nft.metadata);
   const imageFormat = getImageFileTypeFromMetadata(mediaMetadata);
   const animationFormat = getAnimationFileTypeFromMetadata(mediaMetadata);
-  const metadataHref = trimToEmpty(nft.uri);
+  const metadataHref = browserMedia(nft.uri);
   const metadataImageHref = trimToEmpty(metadataLinks.image);
   const nftImageHref = trimToEmpty(nft.image);
   const metadataAnimationUrlHref = trimToEmpty(metadataLinks.animation_url);

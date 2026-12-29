@@ -20,7 +20,8 @@ import { getNftHtmlIframeSandbox } from "@/lib/media/nft-html-sandbox";
 const IFRAME_FALLBACK_TIMEOUT_MS = 8000;
 
 function getSrc(nft: BaseRendererProps["nft"]): string | undefined {
-  return getResolvedAnimationSrc(nft);
+  const src = getResolvedAnimationSrc(nft);
+  return src && /^(?:https|ipfs|ipns|ar):\/\//i.test(src) ? src : undefined;
 }
 
 export default function NFTHTMLRenderer(props: Readonly<BaseRendererProps>) {

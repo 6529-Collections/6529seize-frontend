@@ -505,59 +505,22 @@ describe("NFTHTMLRenderer", () => {
       );
     });
 
-    it("handles potentially malicious URLs but some crash in test environment", () => {
-      const safeUrls = [
-        'data:text/html,<script>alert("xss")</script>',
-        "file:///etc/passwd",
-        "ftp://malicious.com/file",
-      ];
-      const crashingUrls = [
-        'javascript:alert("xss")', // JSDOM crashes on javascript: URLs
-      ];
-
-      // Test safe URLs that don't crash JSDOM
-      safeUrls.forEach((url, index) => {
-        const nft = createMockNFT({
-          animation: "",
-          metadata: {
-            animation: url,
-          },
-        });
-        const props = createDefaultProps({
-          nft,
-          id: `test-iframe-safe-${index}`,
-        });
-
-        expect(() => {
-          render(<NFTHTMLRenderer {...props} />);
-        }).not.toThrow();
-
-        const iframe = screen.getByTitle(`test-iframe-safe-${index}`);
-        expect(iframe).toHaveAttribute("src", url);
-      });
-
-      // Document that javascript: URLs cause issues in test environment
-      // React itself doesn't block these at render time, but JSDOM throws an error
-      // when the iframe tries to load the javascript: URL
+    it.each([
+      "data:text/html,<button>Play</button>",
+      "file:///art",
+      "ftp://example.org/file",
+      "javascript:void(0)",
+      "onchain:text/html",
+      "web3://example.eth/art",
+    ])("keeps %s out of ordinary URL frames", (url) => {
       const nft = createMockNFT({
         animation: "",
-        metadata: {
-          animation: 'javascript:alert("xss")',
-        },
+        metadata: { animation: url },
       });
-      const props = createDefaultProps({ nft, id: "test-iframe-js" });
-
-      // The component renders successfully but the iframe src causes JSDOM to error
-      expect(() => {
-        render(<NFTHTMLRenderer {...props} />);
-      }).not.toThrow();
-
-      // React actually transforms javascript: URLs to throw an error instead
-      const iframe = screen.getByTitle("test-iframe-js");
-      expect(iframe).toHaveAttribute(
-        "src",
-        "javascript:throw new Error('React has blocked a javascript: URL as a security precaution.')"
+      const { container } = render(
+        <NFTHTMLRenderer {...createDefaultProps({ nft })} />
       );
+      expect(container.querySelector("iframe")).toBeNull();
     });
 
     it("handles empty string URLs correctly", () => {

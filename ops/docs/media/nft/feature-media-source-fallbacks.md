@@ -45,7 +45,11 @@
 
 If a Meme Card has a `web3://` address, open **The Art** and select **JSON Metadata**. On a Gradient with that address, select **View** under **Metadata**. The address identifies the Ethereum source. The panel shows the JSON that 6529 indexed. You can read it without a wallet or browser extension.
 
-The website, desktop and mobile apps use the indexed media files for playback and downloads. A value such as `onchain:image/jpeg` tells a compatible reader how to fetch the image from Ethereum. The apps skip those references when choosing a browser URL. If the indexer has no usable copy, the preview can remain unavailable.
+The website, desktop and mobile apps use indexed images and videos when available. The shared NFT viewer can read Ethereum mainnet media directly when it receives a contract reference. It can follow a `web3://` call, a JSON data URI or an `onchain:` key such as `onchain:image/jpeg`. For a direct read, the viewer sends the public contract address and call data to PublicNode. It never asks for a signature.
+
+Select **Load interactive artwork** to start self-contained HTML. The untrusted content banner stays above the sandbox. The artwork can run its own scripts. It cannot access the parent page or its storage. Files that depend on external scripts, network requests or embedded frames may appear incomplete. Marketplace link previews stay passive.
+
+Direct reads have a 30-second timeout, a maximum of 20 calls and a limit of 8 MiB per file. Providers may impose lower limits. If a read fails or a format is unsupported, the viewer keeps the poster when one is available. A contract reference alone does not create a download link.
 
 ## Fallback Order
 

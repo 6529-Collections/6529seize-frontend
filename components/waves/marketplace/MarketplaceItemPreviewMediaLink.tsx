@@ -1,6 +1,11 @@
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-link-previews";
+import EthereumArtwork from "@/components/nft-image/EthereumArtwork";
+import {
+  contractReference,
+  marketplaceRequest,
+} from "@/components/nft-image/utils/ethereum-source";
 import Image from "next/image";
 import type { ReactNode } from "react";
 
@@ -47,7 +52,17 @@ export default function MarketplaceItemPreviewMediaLink({
     : MARKETPLACE_MEDIA_FRAME_CLASS;
   let mediaContent: ReactNode;
 
-  if (useDirectImageRendering) {
+  if (contractReference(mediaUrl)) {
+    const request = marketplaceRequest(href, mediaUrl, mediaMimeType);
+    mediaContent = request ? (
+      <EthereumArtwork
+        passive
+        request={request}
+        label={t(locale, "waveLinkPreviews.marketplaceItemMedia")}
+        fallback={null}
+      />
+    ) : null;
+  } else if (useDirectImageRendering) {
     // Gamma media can resolve through several hosts, so this direct preview skips optimization.
     mediaContent = (
       <Image
