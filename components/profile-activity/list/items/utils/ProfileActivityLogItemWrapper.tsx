@@ -54,13 +54,14 @@ export default function ProfileActivityLogItemWrapper({
     !avatarSrc ||
     isGifImageUrl(avatarSrc) ||
     failedAvatarSrc === avatarSrc;
-  const avatarIndent = isArchived ? "" : "tw-pl-9";
+  const avatarPadding = compact ? "tw-ps-9" : "tw-pl-9";
+  const avatarIndent = isArchived ? "" : avatarPadding;
 
   return (
     <div
       className={
         compact
-          ? "tw-group tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06] tw-px-4 tw-py-4 last:tw-border-b-0 md:tw-px-5"
+          ? "tw-group tw-mx-4 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06] tw-py-4 last:tw-border-b-0 md:tw-mx-5"
           : "tw-group tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08] tw-bg-iron-900/60 tw-p-4 tw-shadow-sm tw-shadow-black/20 tw-transition-colors tw-duration-200 hover:tw-border-white/[0.12] hover:tw-bg-iron-900/80"
       }
     >
@@ -73,7 +74,7 @@ export default function ProfileActivityLogItemWrapper({
           >
             {!isArchived && (
               <span
-                className={`-tw-ml-9 tw-inline-flex tw-items-center tw-gap-x-3 ${compact ? "tw-min-w-0" : "tw-shrink-0"}`}
+                className={`tw-inline-flex tw-items-center tw-gap-x-3 ${compact ? "-tw-ms-9 tw-min-w-0" : "-tw-ml-9 tw-shrink-0"}`}
               >
                 {avatarSrc ? (
                   <Image
@@ -110,7 +111,7 @@ export default function ProfileActivityLogItemWrapper({
         <div
           className={
             compact
-              ? `${avatarIndent} @2xl:tw-shrink-0 @2xl:tw-pl-0`
+              ? `${avatarIndent} @2xl:tw-shrink-0 @2xl:tw-ps-0`
               : "tw-flex-shrink-0 tw-pl-3"
           }
         >

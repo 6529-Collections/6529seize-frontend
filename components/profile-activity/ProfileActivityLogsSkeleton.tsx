@@ -18,7 +18,7 @@ export default function ProfileActivityLogsSkeleton() {
         <div
           key={row}
           aria-hidden="true"
-          className={`tw-flex tw-items-start tw-gap-3 tw-p-4 motion-safe:tw-animate-pulse ${compact ? "tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800/70 last:tw-border-b-0" : "tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.06]"}`}
+          className={`tw-flex tw-items-start tw-gap-3 motion-safe:tw-animate-pulse ${compact ? "tw-mx-4 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06] tw-py-4 last:tw-border-b-0 md:tw-mx-5" : "tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.06] tw-p-4"}`}
         >
           <div
             className={`tw-h-6 tw-w-6 tw-shrink-0 tw-bg-iron-800 ${compact ? "tw-rounded-full" : "tw-rounded-md"}`}

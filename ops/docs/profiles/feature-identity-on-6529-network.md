@@ -216,8 +216,11 @@ as missed. If a read fails, choose **Try again** when available.
 
 ## Read the History tab
 
-The History tab lists network transactions from newest to oldest. Each
-successful rating shows the value set at that time. For example, changing
+The History tab lists network transactions from newest to oldest. The first
+circle shows the sender. A second circle appears when the sentence names
+another account. Select a handle to open that profile.
+
+Each successful rating shows the value set at that time. For example, changing
 40,000 REP to 50,000 REP leaves two transactions. The current rating is
 50,000 REP. On the Identity tab, use **REP**, then **Received** or
 **Given**, for current ratings.

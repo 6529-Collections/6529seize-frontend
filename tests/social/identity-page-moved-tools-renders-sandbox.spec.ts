@@ -2107,6 +2107,34 @@ for (const width of WIDTHS) {
       await expect(history.getByText("Given", { exact: true })).toBeVisible();
       await expect(history).toContainText("Photography");
       await expect(history).toContainText("50,000");
+      const first = history.getByRole("listitem").first();
+      const sides = first.locator('div[aria-hidden="true"]');
+      await expect(sides).toHaveCSS("width", "80px");
+      await expect(sides).toHaveCSS("height", "24px");
+      const layout = await first.evaluate((row) => {
+        const bounds = row.getBoundingClientRect();
+        const sentence = row
+          .querySelector("[data-sentence]")
+          ?.getBoundingClientRect();
+        const time = row.querySelector("time")?.getBoundingClientRect();
+        const record = row
+          .querySelector('a[href^="/transactions/"]')
+          ?.getBoundingClientRect();
+        if (!sentence || !time || !record) throw new Error("Missing record");
+        return {
+          fits: [sentence, time, record].every(
+            (box) => box.left >= bounds.left && box.right <= bounds.right
+          ),
+          timeAboveSentence: time.bottom <= sentence.top,
+          recordBesideTime:
+            time.top === record.top && time.right <= record.left,
+        };
+      });
+      expect(layout).toEqual({
+        fits: true,
+        timeAboveSentence: !width.mobile,
+        recordBesideTime: width.mobile,
+      });
       await history
         .getByRole("button", { name: "Show older transactions" })
         .press("Enter");
