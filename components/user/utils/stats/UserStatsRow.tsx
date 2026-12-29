@@ -236,9 +236,10 @@ export default function UserStatsRow({
     { id: "rep", path: "", amount: rep, rate: 0 },
   ] as const;
   const [tdhStat, , nicStat, repStat] = stats;
-  const shownStats = summary
-    ? [tdhStat, repStat, nicStat]
-    : stats.filter(({ id }) => id !== "xtdh" || xtdh !== undefined);
+  const shownStats =
+    summary || (profileHeader && xtdh === undefined)
+      ? [tdhStat, repStat, nicStat]
+      : stats.filter(({ id }) => id !== "xtdh" || xtdh !== undefined);
 
   const statItems = shownStats.map((stat) => {
     const { id, amount, rate } = stat;
@@ -304,11 +305,7 @@ export default function UserStatsRow({
     return (
       <span key={id} className="tw-inline-flex tw-flex-col" data-raters={id}>
         {link}
-        <span
-          className={
-            summary ? "tw-text-iron-400" : "tw-text-xs tw-text-iron-500"
-          }
-        >
+        <span className={`tw-text-iron-400 ${summary ? "" : "tw-text-xs"}`}>
           {formatRaters(raterCount, locale)}
         </span>
       </span>
@@ -361,20 +358,8 @@ export default function UserStatsRow({
         className={profileHeader ? styles["header"] : standardStyle}
         style={raters ? { alignItems: "baseline" } : undefined}
       >
-        {profileHeader && xtdh === undefined ? (
-          <>
-            <div className={styles["pair"]}>{statItems.slice(0, 2)}</div>
-            <div className={styles["pair"]}>
-              {statItems.slice(2)}
-              {followers}
-            </div>
-          </>
-        ) : (
-          <>
-            {statItems}
-            {followers}
-          </>
-        )}
+        {statItems}
+        {followers}
         {followingStat}
       </div>
     </div>

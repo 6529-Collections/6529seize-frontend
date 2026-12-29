@@ -84,7 +84,7 @@ export default function ProfileLevelSteps({
   return (
     <div className="tw-min-w-0 tw-@container">
       <div className="tw-flex tw-min-h-8 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3">
-        <strong className="tw-inline-flex tw-items-center tw-gap-1 tw-text-[15px] tw-font-semibold">
+        <strong className="tw-inline-flex tw-items-center tw-gap-1 tw-text-[15px] tw-font-semibold lg:tw-text-sm lg:tw-leading-5">
           {t(locale, "identityPage.scale.steps")}
           {showHeadingTip && (
             <button
@@ -97,7 +97,7 @@ export default function ProfileLevelSteps({
             </button>
           )}
         </strong>
-        <span className="tw-text-xs tw-text-iron-400">
+        <span className="tw-text-xs tw-text-iron-400 lg:tw-text-sm">
           {t(locale, "identityPage.scale.units")}
         </span>
       </div>

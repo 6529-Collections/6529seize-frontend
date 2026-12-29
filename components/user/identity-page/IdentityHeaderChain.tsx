@@ -125,10 +125,10 @@ export function IdentityNetworkLinks({
   const loadingValidators =
     readsChain() && (!ready || identity.isLoading || validators.isLoading);
   const reserveSpace =
-    wallets.length > 0 && (loadingValidators || validatorCount > 0);
+    compact && wallets.length > 0 && (loadingValidators || validatorCount > 0);
   const linkStyle = compact
     ? "tw-text-iron-300 tw-no-underline hover:tw-text-iron-50 hover:tw-underline"
-    : "tw-text-primary-300 tw-no-underline hover:tw-underline";
+    : "tw-text-iron-400 tw-no-underline desktop-hover:hover:tw-text-iron-200 hover:tw-underline";
   const walletsLabel = t(
     locale,
     selectCountKey(locale, wallets.length, {
@@ -159,13 +159,21 @@ export function IdentityNetworkLinks({
   return (
     <div
       data-network-links=""
-      className={`tw-flex tw-flex-wrap tw-gap-x-4 tw-text-[13px] tw-font-medium ${compact ? "tw-leading-[21px]" : "tw-mt-1 tw-leading-6"} ${reserveSpace ? "tw-min-w-[min(11rem,100%)]" : "tw-min-w-0"}`}
+      className={`tw-flex tw-flex-wrap tw-gap-x-4 ${compact ? "tw-text-[13px] tw-font-medium tw-leading-[21px]" : "tw-text-sm tw-font-normal tw-tabular-nums tw-leading-6"} ${reserveSpace ? "tw-min-w-[min(11rem,100%)]" : "tw-min-w-0"}`}
     >
       {wallets.length > 0 && (
         <Link className={linkStyle} href={`/${segment}/wallets`}>
           {walletsLabel}
           <span aria-hidden="true"> ›</span>
         </Link>
+      )}
+      {/* Measure the localized label while loading without announcing a count. */}
+      {!compact && loadingValidators && validatorCount === 0 && (
+        <span
+          aria-hidden="true"
+          className="tw-invisible [&::before]:tw-static [&::before]:[content:attr(data-word)]"
+          data-word={`${validatorsLabel} ›`}
+        />
       )}
       {validatorCount > 0 && (
         <Link

@@ -39,22 +39,22 @@ The profile header appears on profile routes under `/{user}` and shows:
      portrait pictures do not leave an empty square-sized gap
    - display name, CIC icon and any artist and validator badges
    - classification and the month the identity joined 6529.io, when available
-   - About text and a personal website link, when available. In the app and
-     on narrow screens, both appear above the level chart. A social icon
-     identifies the website’s platform. Other websites show a globe.
+   - About text and a personal website link, when available. The website sits
+     with the wallet and validator counts, above the bio in the app and on
+     narrow screens, and below it on desktop. A social icon identifies the
+     website’s platform. Other websites show a globe.
      Neither the icon nor a signed profile proves who owns a linked account.
    - wallet and validator counts. Select a count to open **Wallets** or
-     **Validators**. On smaller screens the counts sit beside **Network
-     history**. The Validators tab identifies which wallet runs the validators.
+     **Validators**. Both counts sit beside **Network history**. The Validators tab identifies which wallet runs the validators.
    - **Network history** opens the available onchain identity creation date and
      the date shown under **Validator on record since**. The latter can be
      earlier on the site than on a node that only sees currently named keys.
-   - On screens narrower than 1024 pixels and in the app, TDH, Rep and NIC
-     appear together below the profile details. The latest gain sits under
+   - TDH, Rep and NIC appear together below the profile details. The latest gain sits under
      TDH, with its date when available. Rep and NIC each show how many people
-     rated the identity. Followers and your own Following count share that
-     row when there is room. On narrow screens they sit below it.
-     On desktop, the figures appear below the chart.
+     rated the identity. Followers and your own Following count appear
+     below the scores or beside them when the header has one wide column.
+     On desktop, the level and chart appear beside the profile details
+     from 1100 pixels wide. In narrower windows they appear below the figures.
    - the assigned level and TDH + REP. The colored bar shows each
      share of the score. A negative Rep reduces it, so that case shows
      amounts without percentages. **Per level** shows the points needed
@@ -74,8 +74,9 @@ The profile header appears on profile routes under `/{user}` and shows:
      and the full cost of the step. The information icon explains the
      selected chart view.
      Select a bar or use the arrows to see the exact cost and threshold.
-     The white dot marks the selected level. Open **Compare levels** above
-     the chart preview or below the interactive chart. In the app and on smaller
+     The white dot marks the selected level. On desktop, **Compare levels**
+     sits beside the level and total score. You can also open it above the
+     chart preview or below the chart in the sheet. In the app and on smaller
      screens, **Back** returns to the chart and **Close** returns to the
      profile. Choose a level with the slider, the plus and minus buttons
      or a row in the comparison. Each row in **Points per level** shows the
@@ -83,9 +84,10 @@ The profile header appears on profile routes under `/{user}` and shows:
      required for the selected level, the increase from the previous level
      and how far the profile's score is above or below the threshold. Mint marks
      the step from the current level. A grey background marks the selection.
-     Tap, hover over or focus a row with an underlined cost to compare two
-     steps. The threshold rules appear below the slider. Open **How levels
-     work** to learn how the two chart views differ.
+     Tap, hover over or focus a row to see how its cost compares with a nearby
+     step when available. On smaller screens, an underline marks these rows.
+     The threshold rules appear below the slider. Open **How levels work**
+     to learn how the two chart views differ.
      Press Escape to return to the summary. The ruler is hidden
      if the figures disagree or cannot be calculated exactly. The assigned
      level stays visible. The level does not show voting power, a rating
@@ -110,8 +112,7 @@ The profile header appears on profile routes under `/{user}` and shows:
      handle. Select **Edit** beside **Preferences** on desktop or **Edit profile**
      next to the profile picture on smaller screens.
    - To change your handle from any profile tab, select the pencil after
-     your name and badges on smaller screens or **Change your handle** on
-     desktop. If you have no handle, select **Claim a handle**.
+     your name and badges. If you have no handle, select **Claim a handle**.
    - Look for **Subscriptions** and the **Preferences** gear beside your
      picture. A long subscription status can move to the next line.
      **Preferences** opens privacy, direct message and notification settings.

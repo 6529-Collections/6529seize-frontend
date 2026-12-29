@@ -782,7 +782,7 @@ describe("UserPageHeader", () => {
     await waitFor(() => expect(block).toHaveBeenCalledTimes(1));
   });
 
-  it("keeps the owner's handle links directly after the network details", () => {
+  it("keeps the owner's handle controls beside the name", () => {
     render(
       <AuthContext.Provider value={ownProfileAuth}>
         <UserPageHeaderClient
@@ -800,11 +800,7 @@ describe("UserPageHeader", () => {
     );
     const name = screen.getByTestId("name");
     const links = screen.getByTestId("handle-links");
-    const details = links.previousElementSibling;
-    expect(details).toHaveAttribute("data-header-details");
-    expect(
-      name.compareDocumentPosition(links) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+    expect(name).toContainElement(links);
     expect(links).toHaveAttribute("data-handle", "bob");
   });
 

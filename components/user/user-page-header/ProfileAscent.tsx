@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
+import clsx from "clsx";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import CommonTabs from "@/components/utils/select/tabs/CommonTabs";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -10,6 +11,7 @@ import { count, firstLevel, lastExactLevel } from "./profileChartModel";
 import { ProfileLevelPlot } from "./ProfileLevelPlot";
 import ProfileLevelTooltip from "./ProfileLevelTooltip";
 import { levelPoints } from "./user-page-header.messages";
+import styles from "./ProfileHeaderDetails.module.css";
 
 const control =
   "tw-min-h-9 tw-rounded-md tw-border-0 tw-bg-transparent tw-px-2 tw-text-xs tw-font-semibold tw-text-iron-100 hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-primary-300 disabled:tw-opacity-50";
@@ -24,12 +26,14 @@ export default function ProfileAscent({
   expanded,
   panel,
   preview = false,
+  inSheet = false,
 }: {
   readonly preview?: boolean;
+  readonly inSheet?: boolean;
   readonly level: number;
   readonly score: number;
   readonly share: number | null;
-  readonly gap: string;
+  readonly gap: ReactNode;
   readonly progress: ReactNode;
   readonly onOpen: (source: HTMLButtonElement, pick: number) => void;
   readonly expanded: boolean;
@@ -115,7 +119,11 @@ export default function ProfileAscent({
   const move = (forward: boolean) => (
     <button
       type="button"
-      className={control + " tw-min-w-9 tw-shrink-0"}
+      className={clsx(
+        control,
+        "tw-shrink-0",
+        inSheet ? "tw-min-w-9" : "tw-w-6 tw-min-w-0 !tw-px-0"
+      )}
       aria-label={t(
         locale,
         forward ? "identityPage.scale.forward" : "identityPage.scale.backward"
@@ -131,29 +139,43 @@ export default function ProfileAscent({
       </span>
     </button>
   );
+  const info = (
+    <ProfileLevelTooltip
+      label={t(locale, "identityPage.scale.chartHelp")}
+      content={help}
+    >
+      <InformationCircleIcon
+        aria-hidden="true"
+        className={`tw-block tw-size-6 tw-p-0.5 hover:tw-text-iron-100 ${inSheet ? "tw-text-iron-400" : "tw-text-iron-500"}`}
+      />
+    </ProfileLevelTooltip>
+  );
   return (
     <>
-      <div className="tw-mt-6 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-1 tw-gap-y-1 tw-pb-1 tw-text-sm tw-font-semibold @[24rem]:tw-gap-2">
-        <div className="tw-contents tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-0.5 @[24rem]:tw-flex">
-          <span className="tw-w-full tw-text-[#72ecd2] @[24rem]:tw-w-auto">
+      <div
+        className={`tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-y-1 tw-font-semibold ${inSheet ? "tw-mt-6 tw-gap-x-1 tw-pb-1 tw-text-sm @[24rem]:tw-gap-2" : "tw-mt-[21px] tw-gap-x-[13px] tw-text-sm"}`}
+      >
+        <div
+          className={clsx(
+            "tw-contents tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-y-0.5 @[24rem]:tw-flex",
+            inSheet ? "tw-gap-x-3" : [styles["row"], styles["progress"]]
+          )}
+        >
+          <span className="tw-w-full tw-font-normal tw-text-iron-400 @[24rem]:tw-w-auto">
             {gap}
           </span>
           {progress}
         </div>
-        <div className="tw-ms-auto tw-flex tw-min-w-0 tw-items-center tw-gap-1 @[24rem]:tw-gap-2">
-          <ProfileLevelTooltip
-            label={t(locale, "identityPage.scale.chartHelp")}
-            content={help}
-          >
-            <InformationCircleIcon
-              aria-hidden="true"
-              className="tw-block tw-size-6 tw-p-0.5 tw-text-iron-400 hover:tw-text-iron-100"
-            />
-          </ProfileLevelTooltip>
-          <div ref={viewControls} className="tw-min-w-0">
+        <div
+          className={clsx(
+            "tw-ms-auto tw-flex tw-min-w-0 tw-items-center tw-gap-1",
+            inSheet && "@[24rem]:tw-gap-2"
+          )}
+        >
+          {inSheet && info}
+          <div ref={viewControls} className={styles["chartTabs"]}>
             <CommonTabs
-              variant="connected"
-              connectedSize="xs"
+              variant="sub-view"
               fill={false}
               filterLabel={viewLabel}
               items={views}
@@ -161,29 +183,49 @@ export default function ProfileAscent({
               setSelected={setTotal}
             />
           </div>
+          {!inSheet && info}
         </div>
       </div>
-      <div id={panelId} role="tabpanel" aria-label={activeView?.label}>
+      <div
+        id={panelId}
+        className={inSheet ? undefined : "-tw-mx-[10px] tw-mt-2"}
+        role="tabpanel"
+        aria-label={activeView?.label}
+      >
         {plot}
       </div>
-      <div className="tw-flex tw-items-center tw-gap-x-1 tw-border-x-0 tw-border-y tw-border-solid tw-border-iron-800 tw-py-1">
+      <div
+        className={`tw-flex tw-items-center tw-gap-x-1 ${inSheet ? "tw-border-x-0 tw-border-y tw-border-solid tw-border-iron-800 tw-py-1" : "tw-mt-[5px]"}`}
+      >
         {move(false)}
         <button
           type="button"
-          className={control + " tw-min-w-0 tw-flex-1 tw-px-0"}
+          className={
+            control +
+            " tw-min-w-0 tw-px-0" +
+            (inSheet ? " tw-flex-1" : " !tw-text-sm !tw-text-iron-50")
+          }
           aria-controls={expanded ? panel : undefined}
           aria-expanded={expanded}
           aria-describedby={`${panel}-interval`}
           onClick={(event) => onOpen(event.currentTarget, pick)}
         >
-          <span className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-1">
+          <span
+            className={`tw-flex tw-flex-wrap tw-items-baseline ${inSheet ? "tw-justify-between tw-gap-x-1" : "tw-gap-x-[13px]"}`}
+          >
             <bdi>
               {t(locale, "identityPage.scale.transition", {
                 start: fmt(pick - 1),
                 end: fmt(pick),
               })}
             </bdi>
-            <span className="tw-font-medium tw-text-iron-300">
+            <span
+              className={
+                inSheet
+                  ? "tw-font-medium tw-text-iron-300"
+                  : "tw-font-normal tw-text-iron-400"
+              }
+            >
               {tRich(locale, "identityPage.scale.stepSummary", {
                 cost: (
                   <bdi key="cost">

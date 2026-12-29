@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
+import clsx from "clsx";
 import {
   ChevronDownIcon,
   InformationCircleIcon,
@@ -10,11 +11,12 @@ import "@/i18n/namespaces/identity-page";
 import { levelCost, threshold } from "./profileLevelRange";
 import { lastExactLevel } from "./profileChartModel";
 import ProfileLevelSteps from "./ProfileLevelSteps";
+import styles from "./ProfileLevelSteps.module.css";
 
 const link =
   "tw-min-h-8 tw-border-0 tw-bg-transparent tw-p-0 tw-text-[13px] touch-only:tw-min-h-11 tw-font-medium tw-text-primary-300 hover:tw-underline focus-visible:tw-outline focus-visible:tw-outline-primary-300";
 const move =
-  "tw-size-9 tw-shrink-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 touch-only:tw-size-11 tw-bg-transparent tw-p-0 tw-text-lg tw-text-primary-300 hover:tw-bg-iron-900 focus-visible:tw-outline focus-visible:tw-outline-primary-300 disabled:tw-cursor-default disabled:tw-opacity-50";
+  "tw-size-9 tw-shrink-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 touch-only:tw-size-11 tw-bg-transparent tw-p-0 tw-text-lg hover:tw-bg-iron-900 focus-visible:tw-outline focus-visible:tw-outline-primary-300 disabled:tw-cursor-default disabled:tw-opacity-50";
 
 function focusPicker(input: HTMLInputElement | null) {
   if (!input) return;
@@ -98,6 +100,7 @@ export default function ProfileLevelExplorer({
     center: initial,
   });
   const [sliding, setSliding] = useState(false);
+  const moveClass = `${move} ${inSheet ? "tw-text-primary-300" : "tw-text-iron-200"}`;
   const target = threshold(pick)!;
   const title = t(locale, "identityPage.scale.explore");
   const label = t(locale, "identityPage.scale.detail", {
@@ -114,7 +117,15 @@ export default function ProfileLevelExplorer({
       aria-label={title}
       id={id}
       data-level-explorer=""
-      className={`tw-min-w-0 tw-bg-iron-950 tw-p-4 tw-text-sm tw-tabular-nums tw-text-iron-50 tw-@container [overflow-wrap:anywhere] sm:tw-p-5 lg:tw-p-6 ${inSheet ? "" : "tw-mb-4 tw-mt-6 tw-scroll-mb-28 tw-scroll-mt-4 tw-rounded-xl"}`}
+      className={clsx(
+        "tw-min-w-0 tw-bg-iron-950 tw-text-sm tw-tabular-nums tw-text-iron-50 tw-@container [overflow-wrap:anywhere]",
+        inSheet
+          ? "tw-p-4 sm:tw-p-5 lg:tw-p-6"
+          : [
+              styles["desktop"],
+              "tw-mb-4 tw-mt-[21px] tw-scroll-mb-28 tw-scroll-mt-4 tw-rounded-xl tw-px-6 tw-pb-4 tw-pt-[21px] min-[1100px]:tw-mt-[34px]",
+            ]
+      )}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.stopPropagation();
@@ -122,7 +133,9 @@ export default function ProfileLevelExplorer({
         }
       }}
     >
-      <div className="tw-grid tw-min-w-0 tw-grid-cols-1 tw-gap-5 @[48rem]:tw-grid-cols-2 @[48rem]:tw-gap-12">
+      <div
+        className={`tw-grid tw-min-w-0 tw-grid-cols-1 tw-gap-5 @[48rem]:tw-grid-cols-2 @[48rem]:tw-gap-12 ${inSheet ? "" : "@[56rem]:tw-grid-cols-[minmax(0,1fr)_476px] @[56rem]:tw-gap-x-[89px]"}`}
+      >
         <ProfileLevelSteps
           level={level}
           center={center}
@@ -131,11 +144,21 @@ export default function ProfileLevelExplorer({
         />
         <div className="tw-min-w-0">
           <div className="tw-flex tw-min-h-8 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3">
-            <strong className="tw-text-[15px] tw-font-semibold">
+            <strong
+              className={
+                inSheet
+                  ? "tw-text-[15px] tw-font-semibold"
+                  : "tw-text-sm tw-font-semibold tw-leading-5"
+              }
+            >
               {t(locale, "identityPage.scale.thresholds")}
             </strong>
             <button
-              className={link}
+              className={
+                inSheet
+                  ? link
+                  : "tw-min-h-8 tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-font-normal tw-text-iron-400 hover:tw-underline focus-visible:tw-outline focus-visible:tw-outline-primary-300"
+              }
               type="button"
               onClick={() => choose(Math.max(1, level))}
             >
@@ -149,7 +172,9 @@ export default function ProfileLevelExplorer({
             aria-atomic="true"
             className="tw-mt-3"
           >
-            <strong className="tw-block tw-text-balance tw-text-lg tw-font-semibold tw-tracking-tight">
+            <strong
+              className={`tw-block tw-text-balance tw-font-semibold ${inSheet ? "tw-text-lg tw-tracking-tight" : "tw-text-base tw-leading-6 tw-tracking-normal"}`}
+            >
               {tRich(locale, "identityPage.scale.threshold", {
                 level: formatInteger(locale, pick),
                 score: (
@@ -163,21 +188,29 @@ export default function ProfileLevelExplorer({
                 ),
               })}
             </strong>
-            <div className="tw-mt-2 tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-4 tw-gap-y-1 tw-text-[13px] tw-leading-6 tw-text-iron-300">
+            <div
+              className={`tw-mt-2 tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-4 tw-gap-y-1 tw-leading-6 ${inSheet ? "tw-text-[13px] tw-text-iron-300" : "tw-text-sm tw-text-iron-400"}`}
+            >
               <span>
                 {t(locale, "identityPage.scale.cost", {
                   count: formatInteger(locale, levelCost(pick)),
                   level: formatInteger(locale, pick - 1),
                 })}
               </span>
-              <span className="tw-font-medium tw-text-emerald-400">
+              <span
+                className={
+                  inSheet
+                    ? "tw-font-medium tw-text-emerald-400"
+                    : "tw-font-normal [&>strong]:tw-text-sm [&>strong]:tw-tracking-normal [&>strong]:tw-text-iron-50"
+                }
+              >
                 <LevelDistance distance={score - target} />
               </span>
             </div>
           </div>
           <div className="tw-mt-4 tw-flex tw-items-center tw-gap-3 sm:tw-gap-4">
             <button
-              className={move}
+              className={moveClass}
               type="button"
               aria-label={t(locale, "identityPage.scale.previous")}
               disabled={pick === 1}
@@ -188,6 +221,13 @@ export default function ProfileLevelExplorer({
             <input
               ref={inSheet ? undefined : focusPicker}
               type="range"
+              style={
+                inSheet
+                  ? undefined
+                  : ({
+                      "--progress": `${((pick - 1) / (lastExactLevel - 1)) * 100}%`,
+                    } as CSSProperties)
+              }
               aria-label={t(locale, "identityPage.scale.select")}
               aria-valuetext={label}
               onFocus={() => setSliding(true)}
@@ -199,7 +239,7 @@ export default function ProfileLevelExplorer({
               className="tw-m-0 tw-h-9 tw-w-full tw-min-w-0 tw-cursor-pointer tw-scroll-my-4 tw-accent-primary-300 focus-visible:tw-outline focus-visible:tw-outline-primary-300 touch-only:tw-h-11"
             />
             <button
-              className={move}
+              className={moveClass}
               type="button"
               aria-label={t(locale, "identityPage.scale.next")}
               disabled={pick === lastExactLevel}
@@ -209,7 +249,9 @@ export default function ProfileLevelExplorer({
             </button>
           </div>
 
-          <p className="tw-mb-0 tw-mt-3 tw-text-xs tw-leading-5 tw-text-iron-300">
+          <p
+            className={`tw-mb-0 tw-mt-3 tw-leading-5 ${inSheet ? "tw-text-xs tw-text-iron-300" : "tw-text-[13px] tw-text-iron-400"}`}
+          >
             {t(locale, "identityPage.scale.rule")}
             {pick === lastExactLevel && (
               <>

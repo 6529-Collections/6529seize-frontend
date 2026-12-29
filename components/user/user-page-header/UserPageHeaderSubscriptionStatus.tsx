@@ -80,13 +80,13 @@ const STATUS_ICON_CLASSES: Record<SubscriptionCoverageTone, string> = {
 const SUBSCRIPTIONS_TITLE_KEY = "subscriptions.coverage.header.title";
 type SubscriptionStatusLayout = "card" | "button" | "compact";
 
-const BUTTON_SIZE = `${PROFILE_HEADER_ROW_ACTION_CLASS} tw-min-w-0 tw-max-w-full tw-rounded-lg tw-px-2 tw-py-1 tw-text-xs tw-font-semibold tw-col-start-1 tw-row-start-1 max-sm:tw-min-h-11 sm:tw-py-px sm:tw-leading-[15px] lg:tw-px-3`;
+const BUTTON_SIZE = `${PROFILE_HEADER_ROW_ACTION_CLASS} tw-min-w-0 tw-max-w-full tw-rounded-lg tw-px-2 tw-py-1 tw-text-xs tw-col-start-1 tw-row-start-1 max-sm:tw-min-h-11 sm:tw-py-px sm:tw-leading-[15px] lg:tw-px-3`;
 const BUTTON_SPACE_CLASS = `${BUTTON_SIZE} tw-w-[12.5rem] tw-border tw-border-solid tw-border-transparent`;
 
 // Wrap the status as a unit. The divider sits in the column gap, outside the
 // visible area when the status starts its own line.
 const BUTTON_TEXT =
-  "tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-3 tw-overflow-x-clip tw-whitespace-normal tw-text-start [overflow-wrap:anywhere]";
+  "tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-3 tw-overflow-x-clip tw-whitespace-normal tw-text-start tw-font-medium tw-text-iron-50 [overflow-wrap:anywhere]";
 const COVERAGE_STATES = Object.values(ApiSubscriptionCoverageStatus);
 
 function isUrgentTopUp(status: ApiSubscriptionCoverageStatus) {

@@ -12,6 +12,12 @@ import {
   threshold,
 } from "@/components/user/user-page-header/profileLevelRange";
 
+function expectLevelGap(text: string) {
+  expect(
+    screen.getByText((_, node) => node?.textContent === text)
+  ).toBeVisible();
+}
+
 async function expectProgress(percent: string, details: string) {
   const button = screen.getByRole("button", { name: `${percent} complete` });
   expect(button).toBeVisible();
@@ -129,8 +135,8 @@ describe("Profile level scale", () => {
     );
     expect(container.querySelectorAll("[data-score-split]")).toHaveLength(1);
     expect(container).toHaveTextContent("36,934 TDH + Rep");
-    expect(container).toHaveTextContent("36,512 TDH 98.9%");
-    expect(container).toHaveTextContent("422 Rep 1.1%");
+    expect(container).toHaveTextContent("98.9% TDH");
+    expect(container).toHaveTextContent("1.1% Rep");
     expect(container).not.toHaveTextContent(/rank/i);
     const perLevel = screen.getByRole("tab", { name: "Per level" });
     const total = screen.getByRole("tab", { name: "Total" });
@@ -143,7 +149,7 @@ describe("Profile level scale", () => {
     fireEvent.click(total);
     fireEvent.click(screen.getByRole("button", { name: "Next chart level" }));
     expect(total).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("3,066 points to Level 17")).toBeVisible();
+    expectLevelGap("3,066 points to Level 17");
     expect(
       screen.getByRole("button", { name: "38.68% complete" })
     ).toBeVisible();
@@ -160,7 +166,7 @@ describe("Profile level scale", () => {
     expect(perLevel).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: /Level 16 → 17/ })).toBeVisible();
     rerender(<ProfileLevelScale profile={{ level: 16, tdh: 39999, rep: 0 }} />);
-    expect(screen.getByText("1 point to Level 17")).toBeVisible();
+    expectLevelGap("1 point to Level 17");
   });
   it("labels distinct step costs and explains the last exact threshold", () => {
     const profile = { level: 134, tdh: 91204330, rep: 4952507 };
@@ -188,7 +194,7 @@ describe("Profile level scale", () => {
     render(
       <ProfileLevelScale profile={{ level: 60, tdh: 1088504, rep: 277050 }} />
     );
-    expect(screen.getByText("134,446 points to Level 61")).toBeVisible();
+    expectLevelGap("134,446 points to Level 61");
     fireEvent.click(
       screen.getByRole("button", { name: "Previous chart level" })
     );
@@ -279,7 +285,7 @@ describe("Profile level scale", () => {
     render(
       <ProfileLevelScale profile={{ level: 601, tdh: next - 1, rep: 0 }} />
     );
-    expect(screen.getByText("1 point to Level 602")).toBeVisible();
+    expectLevelGap("1 point to Level 602");
     expect(screen.getByText("99.99% complete")).toBeVisible();
     fireEvent.click(
       screen.getByRole("button", { name: /Level 601 \u2192 602/ })
@@ -454,7 +460,7 @@ describe("TDH and Rep composition", () => {
     expect(
       screen.getByRole("button", { name: "46.22% complete" })
     ).toBeVisible();
-    expect(screen.getByText("134,446 points to Level 61")).toBeVisible();
+    expectLevelGap("134,446 points to Level 61");
     const values = chartData(250, 50, 60, true, 1365554);
     expect(values[10]?.value).toBe(1365554);
     expect(values[11]?.value).toBe(1500000);
@@ -487,10 +493,10 @@ describe("TDH and Rep composition", () => {
       <ProfileLevelScale profile={{ level: 60, tdh: 1400000, rep: -100000 }} />
     );
     expect(screen.getByText("Negative Rep reduces the score.")).toBeVisible();
-    expect(screen.getByText("200,000 points to Level 61")).toBeVisible();
+    expectLevelGap("200,000 points to Level 61");
     expect(screen.queryByText(/Colors at/)).toBeNull();
     rerender(<ProfileLevelScale profile={{ level: 0, tdh: 4, rep: -12 }} />);
-    expect(screen.getByText("33 points to Level 1")).toBeVisible();
+    expectLevelGap("33 points to Level 1");
     expect(screen.queryByRole("slider")).toBeNull();
     rerender(
       <ProfileLevelScale
@@ -523,7 +529,7 @@ describe("TDH and Rep composition", () => {
     rerender(<ProfileLevelScale profile={{ level: 0, tdh: 9, rep: 1 }} />);
     expect(screen.getByText("90%")).toBeVisible();
     expect(screen.getByText("10%")).toBeVisible();
-    expect(screen.getByText("15 points to Level 1")).toBeVisible();
+    expectLevelGap("15 points to Level 1");
     expect(screen.queryByText(/Colors at/)).toBeNull();
   });
 

@@ -57,71 +57,55 @@
 }
 
 .header {
-  @apply tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-3 tw-gap-y-4 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-4;
+  @apply tw-grid tw-max-w-[520px] tw-items-baseline tw-gap-x-[13px] tw-gap-y-[21px];
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
 }
 
-/* Wrap TDH/NIC and Rep/Followers as pairs, using the full text to size each. */
-.pair {
-  @apply tw-grid tw-min-w-0 tw-grid-cols-2 tw-items-baseline;
-  column-gap: inherit;
-  flex: 1 1 max-content;
-}
-
-/* The private Following count loads later. Keep it off the paired rows. */
-.pair + button {
-  @apply tw-basis-full;
-}
-
-.header > *,
-.pair > * {
-  @apply tw-min-w-0 tw-text-left tw-no-underline;
+.header > * {
+  @apply tw-min-w-0 tw-text-start tw-no-underline;
   overflow-wrap: anywhere;
 }
 
+.header .value,
+.summary .value {
+  @apply tw-font-semibold tw-text-iron-50;
+}
+
 .header .value {
-  @apply tw-text-lg tw-font-semibold tw-text-iron-50;
+  @apply tw-text-base tw-leading-6;
+}
+
+.header .label,
+.summary .label {
+  @apply tw-font-normal tw-text-iron-400;
 }
 
 .header .label {
-  @apply tw-text-sm tw-font-medium tw-text-iron-300;
+  @apply tw-text-base tw-leading-6;
 }
 
-.header .rate {
-  @apply tw-font-medium;
+.header [data-raters] > span,
+.header [data-tdh-day] {
+  @apply tw-text-[13px] tw-leading-6;
 }
 
 .header .action {
   @apply desktop-hover:hover:tw-underline;
 }
 
-@container (width < 30rem) {
+/* Keep room for the daily change when the two columns are tight. */
+@container (width < 31rem) {
   .header {
-    @apply tw-gap-x-2;
-  }
-  .header .value {
-    @apply tw-text-sm;
-  }
-  .header .label {
-    @apply tw-text-xs;
+    grid-template-columns: minmax(min(164px, 40%), 1fr) repeat(
+        2,
+        minmax(0, 1fr)
+      );
   }
 }
 
-@container (min-width: 48rem) {
-  .pair {
-    @apply tw-contents;
-  }
+@media (width < 1100px) {
   .header {
-    @apply tw-grid;
-    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  }
-  /* Keep Rep at the header midpoint even when Following appears. */
-  [data-profile-stats="split"] .header {
-    @apply lg:tw-grid-cols-[25%_25%_repeat(auto-fit,minmax(8rem,1fr))] lg:tw-gap-x-0;
-  }
-  .header > * + *,
-  .pair > * + *,
-  .pair + .pair > :first-child {
-    @apply tw-border-y-0 tw-border-l tw-border-r-0 tw-border-solid tw-border-iron-800 tw-pl-4;
+    @apply tw-flex tw-max-w-none tw-flex-wrap tw-gap-x-[55px];
   }
 }
 
@@ -129,6 +113,13 @@
   @apply tw-grid tw-items-baseline tw-justify-between tw-gap-x-2 tw-gap-y-[5px];
   grid-template-columns: repeat(3, minmax(0, max-content));
   grid-auto-columns: minmax(0, max-content);
+}
+
+/* A narrow browser pane can leave less room than a phone beside the sidebar. */
+@container (width < 16rem) {
+  .summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* The fifth item is the owner's private Following count. */
@@ -169,12 +160,4 @@
 
 .summary > button {
   @apply -tw-my-0.5 tw-min-h-[25px];
-}
-
-.summary .value {
-  @apply tw-font-semibold tw-text-iron-50;
-}
-
-.summary .label {
-  @apply tw-font-normal tw-text-iron-400;
 }

@@ -209,36 +209,25 @@ function ProfileHeaderContent({
   websiteAction,
 }: ProfileHeaderContentProps) {
   const { showAbout, website } = documentContent;
-  const network = (
-    <>
-      <IdentityNetworkLinks
-        profile={profile}
-        handle={normalizedHandleOrWallet}
-        compact={compact}
+  const about = showAbout && (
+    <div key="about" className={compact ? "tw-pt-[13px]" : "tw-py-[13px]"}>
+      <UserPageHeaderAbout
+        statement={aboutStatement}
+        documentText={documentContent.about}
       />
-      <ProfileNetworkHistory
-        profile={profile}
-        compact={compact}
-        className={compact ? "tw-min-w-0" : "tw-mt-1 tw-min-w-0"}
-      >
-        <ChainSinceLine profile={profile} />
-      </ProfileNetworkHistory>
-    </>
-  );
-  const handleLinks = (
-    <IdentityHandleLinksLazy profile={profile} compact={compact} />
+    </div>
   );
   return (
     <div className="tw-relative tw-z-20 tw-bg-black">
       <div
-        className={`tw-relative tw-z-10 tw-px-4 sm:tw-px-6 md:tw-px-8 ${compact ? "tw-pt-2" : "tw-pt-3.5 lg:tw-grid lg:tw-grid-cols-2 lg:tw-grid-rows-[auto_auto_auto_1fr_auto] lg:tw-gap-x-10 xl:tw-gap-x-16"}`}
+        className={`tw-relative tw-z-10 tw-px-4 sm:tw-px-6 md:tw-px-8 ${compact ? "tw-pt-2" : (details["desktop"] ?? "")}`}
       >
         <div className="tw-contents">
           <div
             className={
               compact
                 ? "tw-flex tw-min-h-[47px] tw-flex-wrap tw-items-start tw-gap-x-3 tw-gap-y-2 sm:tw-min-h-[70px]"
-                : "tw-contents lg:tw-col-span-full lg:tw-row-start-1 lg:tw-grid lg:tw-grid-cols-[auto_minmax(0,1fr)] lg:tw-items-start lg:tw-gap-x-6"
+                : "tw-col-span-full tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-items-start tw-gap-x-6"
             }
           >
             <div
@@ -271,14 +260,8 @@ function ProfileHeaderContent({
             />
           </div>
 
-          <div className={`tw-min-w-0 ${compact ? "" : "lg:tw-contents"}`}>
-            <div
-              className={
-                compact
-                  ? ""
-                  : "lg:tw-col-start-1 lg:tw-row-start-2 lg:tw-min-w-0 lg:tw-pt-4"
-              }
-            >
+          <div className={compact ? "tw-min-w-0" : "tw-min-w-0 tw-pt-[21px]"}>
+            <div>
               <UserPageHeaderName
                 profile={profile}
                 canEdit={false}
@@ -301,62 +284,34 @@ function ProfileHeaderContent({
                         ) : null}
                       </span>
                     ) : null}
-                    {compact ? handleLinks : null}
+                    <IdentityHandleLinksLazy profile={profile} compact />
                   </>
                 }
               />
             </div>
-            {compact && (
-              <div
-                className={`${details["row"] ?? ""} ${details["network"] ?? ""} tw-flex tw-flex-wrap tw-items-baseline`}
-              >
-                {network}
-              </div>
-            )}
-            {showAbout && (
-              <div
-                className={
-                  compact
-                    ? "tw-pt-[13px]"
-                    : "tw-pt-4 lg:tw-col-start-1 lg:tw-row-start-3 lg:tw-min-w-0"
-                }
-              >
-                <UserPageHeaderAbout
-                  statement={aboutStatement}
-                  documentText={documentContent.about}
-                />
-              </div>
-            )}
+            {!compact && about}
             <div
-              className={
-                compact
-                  ? "empty:tw-hidden"
-                  : "tw-pt-3 lg:tw-col-start-1 lg:tw-row-start-4 lg:tw-min-w-0 lg:tw-self-start"
-              }
+              className={`${details["row"] ?? ""} ${details["network"] ?? ""} tw-flex tw-flex-wrap tw-items-baseline`}
+              data-header-details=""
             >
-              <div
-                className={
-                  compact
-                    ? "tw-flex tw-min-w-0 tw-pt-2 empty:tw-hidden"
-                    : `${details["row"] ?? ""} tw-flex tw-flex-wrap tw-items-baseline tw-gap-y-1`
-                }
-                data-header-details=""
+              {website ? <HeaderWebsite value={website} /> : null}
+              <IdentityNetworkLinks
+                profile={profile}
+                handle={normalizedHandleOrWallet}
+                compact={compact}
+              />
+              <ProfileNetworkHistory
+                profile={profile}
+                compact
+                className="tw-min-w-0"
               >
-                {website ? <HeaderWebsite value={website} /> : null}
-                {!compact && network}
-              </div>
-              {!compact && handleLinks}
+                <ChainSinceLine profile={profile} />
+              </ProfileNetworkHistory>
             </div>
+            {compact && about}
           </div>
         </div>
 
-        {!compact && (
-          <div
-            aria-hidden="true"
-            data-profile-divider=""
-            className="tw-pointer-events-none tw-col-span-full tw-row-start-2 tw-row-end-5 tw-ms-[50%] tw-mt-4 tw-hidden tw-w-px tw-justify-self-start tw-bg-iron-800 lg:tw-block"
-          />
-        )}
         {websiteAction && compact ? (
           <div className="tw-mt-2 tw-flex tw-flex-wrap tw-items-center tw-gap-2">
             <ProfileWebsiteLink

@@ -160,7 +160,7 @@ export default function UserPageHeaderStats({
       className={
         compact
           ? "tw-mt-4 tw-min-w-0 tw-@container"
-          : "tw-mt-4 tw-min-w-0 lg:tw-col-span-2 lg:tw-row-start-5"
+          : "tw-col-start-1 tw-mt-[34px] tw-min-w-0 tw-self-start"
       }
     >
       <div className="tw-w-full">
@@ -177,7 +177,11 @@ export default function UserPageHeaderStats({
           followingStat={<UserPageFollowing profileId={profile.id} />}
           onFollowersClick={() => setIsFollowersModalOpen(true)}
           size={UserStatsRowSize.MEDIUM}
-          rateClassName="tw-text-meta tw-leading-4"
+          rateClassName={
+            compact
+              ? "tw-text-meta tw-leading-4"
+              : "tw-text-[13px] tw-font-medium tw-leading-6"
+          }
           raters={raters}
           tdhDay={tdhDay}
           tdhDayNames={tdhDayNames}
@@ -188,18 +192,18 @@ export default function UserPageHeaderStats({
           onClose={() => setIsFollowersModalOpen(false)}
         />
       </div>
-      {!compact && <div ref={outlet} />}
     </div>
   );
-  return compact ? (
+  return (
     <>
       {stats}
       {level}
-    </>
-  ) : (
-    <>
-      {level}
-      {stats}
+      {!compact && (
+        <div
+          className="tw-col-span-full tw-min-w-0 empty:tw-hidden"
+          ref={outlet}
+        />
+      )}
     </>
   );
 }

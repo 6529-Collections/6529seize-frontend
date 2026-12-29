@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useAuth } from "@/components/auth/authContext";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
-import IdentityMoveCallout from "@/components/identity-move/IdentityMoveCallout";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiXTdhGrantsPage } from "@/generated/models/ApiXTdhGrantsPage";
@@ -88,34 +87,35 @@ export default function XtdhRecordNotice({
     return null;
   }
 
-  if (isCapacitor || mobileViewport) {
-    return (
-      <section
-        aria-label={t(locale, "xtdh.record.label")}
-        data-testid="xtdh-record-notice"
-        className={`tailwind-scope tw-rounded-xl tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-p-[13px] tw-text-[13px] tw-leading-[21px] tw-text-iron-400 [overflow-wrap:anywhere] ${className}`}
-      >
-        <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3 tw-font-medium tw-text-iron-50">
-          <span>{t(locale, "xtdh.record.text")}</span>
-          <XtdhRecordDownload
-            identity={identity}
-            primaryAddress={primaryAddress}
-            compact
-          />
-        </div>
-        <p className="tw-m-0">{t(locale, "xtdh.record.detail")}</p>
-      </section>
-    );
-  }
+  const compact = isCapacitor || mobileViewport;
+  const title = (
+    <span className="tw-font-medium tw-text-iron-50">
+      {t(locale, "xtdh.record.text")}
+    </span>
+  );
+  const download = (
+    <XtdhRecordDownload
+      identity={identity}
+      primaryAddress={primaryAddress}
+      compact={compact}
+    />
+  );
   return (
-    <IdentityMoveCallout
-      label={t(locale, "xtdh.record.label")}
-      text={t(locale, "xtdh.record.text")}
-      detail={t(locale, "xtdh.record.detail")}
-      testId="xtdh-record-notice"
-      className={className}
+    <section
+      aria-label={t(locale, "xtdh.record.label")}
+      data-testid="xtdh-record-notice"
+      className={`tailwind-scope tw-rounded-xl tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-text-iron-400 [overflow-wrap:anywhere] ${compact ? "tw-p-[13px] tw-text-[13px] tw-leading-[21px]" : "tw-grid tw-grid-cols-[fit-content(24%)_minmax(0,1fr)_fit-content(32%)] tw-items-center tw-gap-5 tw-px-4 tw-py-1 tw-text-sm tw-leading-5"} ${className}`}
     >
-      <XtdhRecordDownload identity={identity} primaryAddress={primaryAddress} />
-    </IdentityMoveCallout>
+      {compact ? (
+        <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3 tw-font-medium tw-text-iron-50">
+          {title}
+          {download}
+        </div>
+      ) : (
+        title
+      )}
+      <p className="tw-m-0">{t(locale, "xtdh.record.detail")}</p>
+      {!compact && download}
+    </section>
   );
 }

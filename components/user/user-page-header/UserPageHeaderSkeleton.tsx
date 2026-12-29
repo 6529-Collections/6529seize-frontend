@@ -7,7 +7,7 @@
 export default function UserPageHeaderSkeleton() {
   return (
     <div className="tailwind-scope" aria-hidden="true">
-      <div className="tw-h-28 tw-w-full tw-bg-iron-900 sm:tw-h-40 md:tw-h-52" />
+      <div className="tw-h-28 tw-w-full tw-bg-iron-900 sm:tw-h-40 md:tw-h-52 lg:tw-h-[124px]" />
       <div className="tw-relative tw-bg-black tw-px-4 tw-pb-3 tw-pt-2 motion-safe:tw-animate-pulse sm:tw-px-6 md:tw-px-8 lg:tw-hidden">
         <div className="-tw-mt-[63px] tw-size-[89px] tw-rounded-xl tw-bg-iron-800 sm:-tw-mt-[66px] sm:tw-size-28" />
         <div className="tw-mt-[21px] tw-h-[30px] tw-w-48 tw-rounded tw-bg-iron-800 md:tw-h-9" />

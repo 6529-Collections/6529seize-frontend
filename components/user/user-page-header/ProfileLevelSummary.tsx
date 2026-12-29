@@ -31,7 +31,6 @@ export default function ProfileLevelSummary({
   rep,
   chart,
   percent,
-  points,
 }: {
   readonly title: string;
   readonly total: ReactNode;
@@ -40,7 +39,6 @@ export default function ProfileLevelSummary({
   readonly rep: number;
   readonly chart: LevelChart;
   readonly percent: string;
-  readonly points: ReactNode;
 }) {
   const locale = useBrowserLocale();
   const panel = useId();
@@ -80,7 +78,7 @@ export default function ProfileLevelSummary({
           </button>
           <span className="tw-ms-auto">{percent}</span>
         </div>
-        <div>{points}</div>
+        <div>{chart.gap}</div>
         <div className="tw-mt-auto tw-pt-2">{total}</div>
         <ProfileScoreSplit tdh={tdh} rep={rep} summary={summary} />
       </div>
@@ -133,6 +131,7 @@ export default function ProfileLevelSummary({
               />
               <ProfileAscent
                 {...chart}
+                inSheet
                 expanded={comparing}
                 panel={panel}
                 onOpen={(_, pick) => setSheet(pick)}

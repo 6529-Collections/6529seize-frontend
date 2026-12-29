@@ -43,7 +43,7 @@ export default function ProfilePreferencesButton({
       className={`${USER_PAGE_HEADER_SURFACE_CLASS} ${USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS} ${PROFILE_HEADER_ROW_ACTION_CLASS}`}
     >
       <Cog6ToothIcon className="tw-size-4" aria-hidden="true" />
-      <span>{label}</span>
+      <span className="tw-font-medium tw-text-iron-50">{label}</span>
     </ButtonLink>
   );
 }
