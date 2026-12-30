@@ -142,6 +142,16 @@ function httpClient(token: string): E2eeApiClient {
       reportResults.push(result);
       return result;
     },
+    announcePqApprovalKey: (key, body) =>
+      post(`e2ee/devices/${enc(key)}/pq-key`, body),
+    getPqFirstEnrolment: (key) =>
+      get("e2ee/pq/first-enrolment", key ? { device_key: key } : undefined),
+    requestPqFirstEnrolment: (body) => post("e2ee/pq/first-enrolment", body),
+    actOnPqFirstEnrolment: (body) =>
+      post("e2ee/pq/first-enrolment/actions", body),
+    createPqEnrolment: (body) => post("e2ee/pq/enrolments", body),
+    createPqGrant: (body) => post("e2ee/pq/grants", body),
+    getProfilePq: (id) => get(`e2ee/profiles/${enc(id)}/pq`),
   };
 }
 

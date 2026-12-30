@@ -2,7 +2,6 @@
 
 import { useCallback } from "react";
 import { useE2ee } from "@/hooks/e2ee/useE2ee";
-import { removeE2eeProfileLocalData } from "@/lib/e2ee/local-data";
 import { clearE2eeLocalMarkers } from "./e2eeLocalState";
 
 /**
@@ -21,6 +20,8 @@ export function useRemoveE2eeLocalData():
       if (!profileId) {
         return false;
       }
+      const { removeE2eeProfileLocalData } =
+        await import("@/lib/e2ee/local-data");
       // With a device key: only while that is still this browser's device.
       const removed =
         onlyDeviceKey === undefined

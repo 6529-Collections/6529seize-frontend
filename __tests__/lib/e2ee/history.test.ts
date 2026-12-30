@@ -81,6 +81,7 @@ describe("inbox dates", () => {
         notice(index + 3, "device_added")
       ),
       notice(45, "safety_code_changed"),
+      notice(46, "security_keys_changed"),
     ];
     await storage.writeBatch("p", { messages: rows });
     const history = await storage.historySummary("p", "g", 0);
