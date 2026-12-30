@@ -414,7 +414,16 @@ describe("SingleWaveDropVoteContent", () => {
   it("keeps the inline input focused after a saved vote resets and changes again", () => {
     const renderVote = (rating: number) => {
       const drop = createMockDrop({
-        context_profile_context: { rating, min_rating: 0, max_rating: 100 },
+        context_profile_context: {
+          rating,
+          min_rating: 0,
+          max_rating: 100,
+          reaction: null,
+          boosted: false,
+          bookmarked: false,
+          curatable: false,
+          curated: false,
+        },
       });
       drop.wave.authenticated_user_eligible_to_vote = true;
       return (
