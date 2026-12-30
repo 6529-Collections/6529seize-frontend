@@ -103,8 +103,14 @@ function InlineVoteEditor({
   readonly onOpen: () => void;
   readonly children: ReactNode;
 }) {
-  const [open, setOpen] = useState(() => !hasSavedVote(vote));
-  if (open || !hasSavedVote(vote)) return children;
+  const saved = hasSavedVote(vote);
+  const [open, setOpen] = useState(!saved);
+  if (open) return children;
+  if (!saved) {
+    // A reset elsewhere opens this editor just like clicking Edit vote.
+    setOpen(true);
+    return children;
+  }
   return (
     <VoteEditorAction
       vote={vote}

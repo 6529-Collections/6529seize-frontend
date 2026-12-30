@@ -14619,9 +14619,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         exact: true,
       });
       await expect(editVote).toBeVisible();
-      const savedVote = card.getByText("Your vote", { exact: true });
+      const savedVote = card
+        .getByText("Your vote", { exact: true })
+        .locator("..");
       await expect(savedVote).toHaveCount(1);
-      await expect(savedVote.locator("..")).toContainText("-25 TDH");
+      await expect(savedVote).toContainText("-25 TDH");
       const [savedBox, buttonBox] = await Promise.all([
         savedVote.boundingBox(),
         editVote.boundingBox(),
