@@ -177,11 +177,11 @@ plan; Launch exposes progress and transaction recovery controls.
   - Review merkle root and address/spot counts for allowlist phases.
 - Airdrops:
   - For a claim with **Airdrop Policy: Network Museum**, Phase 0 shows a
-    separate **Network Museum** action for one copy. Launch admins can send it
-    after initialization. The recipient is the wallet saved when the claim
-    was created. Later ENS changes apply to future claims. The row shows that
-    wallet address. If the airdrop is verified and its completion still needs
-    saving, choose **Save Network Museum completion** to record it.
+    separate **Network Museum** action for one copy. After initialization,
+    choose **Airdrop Network Museum x1**. The row shows the wallet saved during
+    [EMMA preparation](../emma/feature-subscriptions-distribution-review.md).
+    If the airdrop is verified and its completion still needs saving, choose
+    **Save Network Museum completion**.
   - `Phase 0` can expose `Artist Airdrops` and `Team Airdrops` with separate
     address/total summaries.
   - Subscription airdrops can appear per phase with address-count and total

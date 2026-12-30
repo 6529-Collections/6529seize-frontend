@@ -100,12 +100,12 @@ The Memes token distribution outputs.
     addresses. Longer lists scroll beneath a fixed table header.
   - CSV download is disabled when the current phase count is zero.
 - For a claim with **Airdrop Policy: Network Museum**, the **Network Museum** row
-  shows one fixed copy and replaces **Team Airdrops**. Finalization and the
-  published airdrop CSV include that copy. Saving edition size in Craft before or
-  after EMMA gives the same fixed allocation. Claim creation looks up
-  `thememes.networkmuseum.6529.eth` on Ethereum mainnet once and saves
-  the wallet for that claim. If the lookup fails, retry preparation after
-  the name resolves. Existing claims keep their saved wallet.
+  replaces **Team Airdrops**. EMMA resolves
+  `thememes.networkmuseum.6529.eth` and saves one copy for the resulting wallet
+  during the first background or manual preparation step. If the lookup fails,
+  retry preparation after the name resolves. The finalized distribution and
+  published airdrop CSV include the copy. **Reset Subscriptions** clears the
+  allocation before launch so the next preparation resolves the name again.
 - If an Epoch 1 claim shows a Network Museum allocation, EMMA blocks Team
   airdrop uploads and publishing until the allocation mismatch is resolved.
 - `Distribution Photos`:

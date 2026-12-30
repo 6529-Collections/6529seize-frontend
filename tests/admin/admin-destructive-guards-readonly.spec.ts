@@ -54,7 +54,7 @@ const DROP_FORGE_WRITE_ACTIONS: readonly RegExp[] = [
   /^Register transaction$/,
   /^I didn’t submit$/,
   /^Confirm and release$/,
-  /^Airdrop to Network Museum(?: ×\d+)?$/,
+  /^Airdrop (?:to )?Network Museum(?: [x×]\d+)?$/,
   /^Save Network Museum completion$/,
   /^Cancel unsubmitted manual operation$/,
   /^Add Admin$/,

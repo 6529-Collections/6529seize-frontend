@@ -1,5 +1,5 @@
 {
-  "revision": "cbacc8f5247ef0e4708e4d61e53654eb45c202d7",
+  "revision": "56f17bb419a26242c02d2b096d089c33fa1238a0",
   "catalogs": {
     "header-search": "5c9a712bca00f532dea4da457ff301cb493723d45369376911331823d885af77",
     "artwork-share": "3eb0ad91be70ae489fda200cbcacb007fdf0a66c5063a5d43d655d8d64544dd5",
@@ -9,7 +9,7 @@
   "locales": {
     "en-US": {
       "count": 29076,
-      "sha256": "25096c4fa8d6a11cc626588ed47185ace6b3a26cf71abbc6950173417d829f81"
+      "sha256": "eaeeb7877d7e7d49dc69be48e88e40f2a759c38946877401d7cf3a6556571ccc"
     },
     "en-GB": {
       "count": 4088,
