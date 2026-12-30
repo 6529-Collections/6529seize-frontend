@@ -48,8 +48,12 @@
   @apply tw-text-emerald-500;
 }
 
-.compact .rate,
+.header .rate,
 .summary .rate {
+  @apply tw-text-[#72ecd2];
+}
+
+.compact .rate {
   @apply tw-font-medium;
 }
 
@@ -87,22 +91,17 @@
   @apply tw-text-base tw-leading-6;
 }
 
-.header [data-raters] > span,
-.header [data-tdh-day] {
-  @apply tw-text-[13px] tw-leading-6;
-}
-
 .header .action {
   @apply desktop-hover:hover:tw-underline;
 }
 
-/* Keep room for the daily change when the two columns are tight. */
+/* Keep room for the daily change and the Rep marker in narrow columns. */
 @container (width < 31rem) {
   .header {
-    grid-template-columns: minmax(min(164px, 40%), 1fr) repeat(
-        2,
-        minmax(0, 1fr)
-      );
+    @apply tw-gap-x-2;
+    grid-template-columns:
+      minmax(min(160px, 40%), 1fr) minmax(min(130px, 31%), 1fr)
+      minmax(0, 1fr);
   }
 }
 
@@ -140,11 +139,6 @@
   @apply tw-no-underline desktop-hover:hover:tw-underline;
 }
 
-.summary [data-tdh-day],
-.summary [data-raters] {
-  @apply tw-text-[13px];
-}
-
 .summary [data-tdh-day-change] {
   text-wrap: balance;
 }
@@ -179,11 +173,9 @@
 /* Allow a long TDH date a little more room on small phones. */
 @container (width < 21rem) {
   .summary {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
   }
 
-  .summary [data-tdh-day-change],
-  .summary [data-tdh-day-room],
   .summary .social > button {
     @apply tw-tracking-tight;
   }
@@ -204,10 +196,5 @@
   .summary .action,
   .summary .social > button {
     @apply tw-my-0 tw-min-h-6 tw-text-base tw-leading-6;
-  }
-
-  .summary [data-raters],
-  .summary [data-tdh-day] {
-    @apply tw-leading-6;
   }
 }

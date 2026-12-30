@@ -19,10 +19,12 @@ charges fees in $fake6529.
 
 - **Identity** (`/{handle}`). Choose **Edit your details**, **Change your
   handle** or **Claim a handle**. The header lets you change your handle
-  from any tab. Look beside the buttons for **REP left to give** and
-  **NIC left to give**. On phones, look below **Signs with**. Select the
-  info button beside the NIC amount to see how Total Days Held (TDH)
-  limits both ratings.
+  from any tab. **REP left to give** and **NIC left to give** show how much
+  you have left out of your Total Days Held (TDH). Look beside the buttons
+  or below **Signs with** on phones. Giving REP reduces only your available
+  REP. Giving NIC reduces only your available NIC. Select the info button
+  beside NIC to check the limit. If the site can't read your TDH or ratings
+  yet, you'll see **Not known yet**.
 - **Wallets** (`/{handle}/wallets`). Check balances, get $fake6529 for fees,
   add a wallet, review join requests or leave the identity.
   **Wallet Checker** appears beside the tab heading when a wallet is available.

@@ -1,13 +1,19 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from "react";
 import type { LevelChart } from "./ProfileLevelScale";
 import {
-  ArrowPathIcon,
+  CheckIcon,
   ChevronDownIcon,
   InformationCircleIcon,
 } from "@heroicons/react/24/outline";
-import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatInteger, formatNumber } from "@/i18n/format";
+import { formatInteger } from "@/i18n/format";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { levelCost, threshold } from "./profileLevelRange";
@@ -16,7 +22,7 @@ import ProfileLevelSteps from "./ProfileLevelSteps";
 import styles from "./ProfileLevelSteps.module.css";
 
 const link =
-  "tw-min-h-8 tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-font-normal tw-text-iron-400 hover:tw-underline touch-only:tw-min-h-11 focus-visible:tw-outline focus-visible:tw-outline-primary-300";
+  "tw-min-h-8 tw-border-0 tw-bg-transparent tw-p-0 tw-text-[13px] tw-font-medium tw-text-primary-300 hover:tw-underline touch-only:tw-min-h-11 focus-visible:tw-outline focus-visible:tw-outline-primary-300";
 const move =
   "tw-size-9 tw-shrink-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 touch-only:tw-size-11 tw-bg-transparent tw-p-0 tw-text-lg tw-text-iron-200 hover:tw-bg-iron-900 focus-visible:tw-outline focus-visible:tw-outline-primary-300 disabled:tw-cursor-default disabled:tw-opacity-50";
 
@@ -29,35 +35,160 @@ function focusPicker(input: HTMLInputElement | null) {
   input.scrollIntoView({ block: "nearest", behavior: "instant" });
 }
 
-function LevelDistance({ distance }: { readonly distance: number }) {
-  const locale = useBrowserLocale();
-  if (distance === 0) return t(locale, "identityPage.scale.matched");
-  return tRich(
-    locale,
-    distance < 0 ? "identityPage.scale.below" : "identityPage.scale.above",
-    {
-      count: (
-        <strong
-          key="count"
-          className="tw-inline-block tw-max-w-full tw-text-sm tw-font-semibold tw-tracking-normal tw-text-iron-50"
+function LevelBar({
+  level,
+  pick,
+  progress,
+  share,
+}: Pick<LevelChart, "level" | "progress" | "share"> & {
+  readonly pick: number;
+}) {
+  const next = pick === level + 1;
+  return (
+    <div
+      aria-hidden="true"
+      data-level-comparison-bar=""
+      className="tw-my-2 tw-h-2 tw-overflow-hidden tw-rounded-full tw-bg-white/[0.12]"
+    >
+      {pick <= level && (
+        <div
+          className={
+            pick === level
+              ? "tw-h-full tw-bg-[#72ecd2]"
+              : "tw-h-full tw-bg-[#2f6f63]"
+          }
+        />
+      )}
+      {next && (
+        <div
+          className="tw-flex tw-h-full tw-gap-0.5 tw-overflow-hidden tw-rounded-full"
+          style={{ width: `${progress * 100}%` }}
         >
-          {formatNumber(locale, Math.abs(distance))}
-        </strong>
-      ),
-    }
+          {share === null && <span className="tw-w-full tw-bg-iron-100" />}
+          {share !== null && share > 0 && (
+            <span
+              className="tw-min-w-[3px] tw-bg-[#72ecd2]"
+              style={{ flex: share }}
+            />
+          )}
+          {share !== null && share < 1 && (
+            <span
+              className="tw-min-w-[3px] tw-bg-[#c1a5ff]"
+              style={{ flex: 1 - share }}
+            />
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
-function LevelHelp() {
+function SelectedLevel({
+  pick,
+  level,
+  score,
+  progress,
+  share,
+  sliding,
+  inSheet = false,
+}: LevelChart & {
+  readonly pick: number;
+  readonly sliding: boolean;
+  readonly inSheet?: boolean;
+}) {
+  const locale = useBrowserLocale();
+  const target = threshold(pick)!;
+  const distance = score - target;
+  const value = (text: string) => (
+    <bdi
+      key="count"
+      className="tw-whitespace-nowrap tw-font-medium tw-text-iron-50"
+    >
+      {text}
+    </bdi>
+  );
+  const distanceKey =
+    distance < 0 ? "identityPage.scale.below" : "identityPage.scale.above";
+  const difference =
+    distance === 0
+      ? t(locale, "identityPage.scale.matched")
+      : tRich(locale, distanceKey, {
+          count: value(formatInteger(locale, Math.abs(distance))),
+        });
+  return (
+    <div
+      aria-live={sliding ? "off" : "polite"}
+      aria-atomic="true"
+      className={inSheet ? undefined : "tw-mt-5"}
+    >
+      <div className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-3">
+        <strong
+          className={
+            inSheet
+              ? "tw-text-xl tw-font-semibold tw-tracking-tight tw-text-iron-50"
+              : "tw-text-sm tw-font-semibold tw-text-iron-50"
+          }
+        >
+          {t(locale, "identityPage.ring.captionLevel", {
+            level: formatInteger(locale, pick),
+          })}
+        </strong>{" "}
+        <span className="tw-max-w-full">
+          {tRich(locale, "identityPage.scale.score", {
+            score: value(formatInteger(locale, target)),
+          })}
+        </span>
+      </div>
+      <LevelBar level={level} pick={pick} progress={progress} share={share} />
+      <div className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-3 tw-gap-y-1">
+        <span>
+          {distance >= 0 && (
+            <CheckIcon
+              aria-hidden="true"
+              className="tw-me-1 tw-inline tw-size-3.5 tw-stroke-2 tw-align-[-2px] tw-text-[#72ecd2]"
+            />
+          )}
+          {difference}
+        </span>
+        <span>
+          {tRich(locale, "identityPage.scale.cost", {
+            count: value(formatInteger(locale, levelCost(pick))),
+            level: formatInteger(locale, pick - 1),
+          })}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function LevelHelp({ inSheet = false }: { readonly inSheet?: boolean }) {
   const locale = useBrowserLocale();
   return (
-    <details className="tw-group tw-min-w-0 tw-text-[13px] tw-leading-5 tw-text-iron-400">
-      <summary className="tw-inline-flex tw-min-h-8 tw-cursor-pointer tw-list-none tw-items-center tw-gap-2 tw-font-normal tw-text-iron-400 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-primary-300 touch-only:tw-min-h-11 [&::-webkit-details-marker]:tw-hidden">
-        <InformationCircleIcon aria-hidden="true" className="tw-size-4" />
+    <details
+      className={
+        inSheet
+          ? styles["disclosure"]
+          : "tw-group tw-min-w-0 tw-text-[13px] tw-leading-5 tw-text-iron-400"
+      }
+    >
+      <summary
+        className={
+          inSheet
+            ? undefined
+            : "tw-inline-flex tw-min-h-8 tw-cursor-pointer tw-list-none tw-items-center tw-gap-2 tw-font-normal tw-text-iron-400 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-primary-300 touch-only:tw-min-h-11 [&::-webkit-details-marker]:tw-hidden"
+        }
+      >
+        {!inSheet && (
+          <InformationCircleIcon aria-hidden="true" className="tw-size-4" />
+        )}
         {t(locale, "identityPage.scale.comparisonHelp")}
         <ChevronDownIcon
           aria-hidden="true"
-          className="tw-size-3.5 tw-stroke-2 group-open:tw-rotate-180"
+          className={
+            inSheet
+              ? styles["chevron"]
+              : "tw-size-3.5 tw-stroke-2 group-open:tw-rotate-180"
+          }
         />
       </summary>
       <p className="tw-m-0 tw-max-w-prose tw-py-1.5">
@@ -82,11 +213,13 @@ function LevelHelp() {
 }
 
 function LevelPicker({
+  ref,
   pick,
   onChange,
   onSliding,
   inSheet = false,
 }: {
+  readonly ref?: Ref<HTMLInputElement>;
   readonly pick: number;
   readonly onChange: (level: number) => void;
   readonly onSliding: (sliding: boolean) => void;
@@ -102,9 +235,11 @@ function LevelPicker({
     onChange(next);
   }
   return (
-    <div className="tw-mt-4 tw-flex tw-items-center tw-gap-3 sm:tw-gap-4">
+    <div
+      className={`tw-flex tw-items-center tw-gap-x-3.5 ${inSheet ? "tw-mt-2" : "tw-mt-3"}`}
+    >
       <button
-        className={move}
+        className={inSheet ? `${move} !tw-size-11` : move}
         type="button"
         aria-label={t(locale, "identityPage.scale.previous")}
         disabled={pick === 1}
@@ -113,7 +248,7 @@ function LevelPicker({
         −
       </button>
       <input
-        ref={inSheet ? undefined : focusPicker}
+        ref={ref}
         type="range"
         style={
           {
@@ -131,7 +266,7 @@ function LevelPicker({
         className={styles["slider"]}
       />
       <button
-        className={move}
+        className={inSheet ? `${move} !tw-size-11` : move}
         type="button"
         aria-label={t(locale, "identityPage.scale.next")}
         disabled={pick === lastExactLevel}
@@ -143,6 +278,31 @@ function LevelPicker({
   );
 }
 
+function LevelRuleText({
+  pick,
+  inSheet = false,
+}: {
+  readonly pick: number;
+  readonly inSheet?: boolean;
+}) {
+  const locale = useBrowserLocale();
+  return (
+    <p
+      className={`tw-text-pretty tw-text-[13px] tw-leading-5 tw-text-iron-400 ${inSheet ? "tw-mb-3 tw-mt-2.5" : "tw-mb-0 tw-mt-4"}`}
+    >
+      {t(locale, "identityPage.scale.rule")}
+      {pick === lastExactLevel && (
+        <>
+          {" "}
+          {t(locale, "identityPage.scale.precisionLimit", {
+            level: formatInteger(locale, lastExactLevel),
+          })}
+        </>
+      )}
+    </p>
+  );
+}
+
 function LevelRules({
   pick,
   children,
@@ -150,20 +310,9 @@ function LevelRules({
   readonly pick: number;
   readonly children?: ReactNode;
 }) {
-  const locale = useBrowserLocale();
   return (
     <>
-      <p className="tw-mb-0 tw-mt-3 tw-text-pretty tw-text-[13px] tw-leading-5 tw-text-iron-400">
-        {t(locale, "identityPage.scale.rule")}
-        {pick === lastExactLevel && (
-          <>
-            {" "}
-            {t(locale, "identityPage.scale.precisionLimit", {
-              level: formatInteger(locale, lastExactLevel),
-            })}
-          </>
-        )}
-      </p>
+      <LevelRuleText pick={pick} />
       <div className="tw-mt-1 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-4">
         <LevelHelp />
         {children}
@@ -177,82 +326,37 @@ export function ProfileLevelComparison({
   score,
   pick,
   center,
-  gap,
+  share,
+  progress,
   onChoose,
-  onReset,
+  children,
   onPickRow,
-}: Pick<LevelChart, "level" | "score" | "gap"> & {
+}: LevelChart & {
   readonly pick: number;
   readonly center: number;
   readonly onChoose: (value: number) => void;
-  readonly onReset: (() => void) | undefined;
+  readonly children: ReactNode;
   readonly onPickRow: (value: number) => void;
 }) {
   const locale = useBrowserLocale();
   const [sliding, setSliding] = useState(false);
-  const target = threshold(pick)!;
-  const fmt = (n: number) => formatInteger(locale, n);
   return (
     <div
       role="group"
       aria-label={t(locale, "identityPage.scale.explore")}
       data-level-explorer=""
-      className="tw-mt-3 tw-min-w-0 tw-bg-iron-950 tw-text-sm tw-tabular-nums tw-text-iron-50 [overflow-wrap:anywhere]"
+      className="tw-min-w-0 tw-bg-iron-950 tw-text-[13px] tw-proportional-nums tw-leading-5 tw-text-iron-400 [overflow-wrap:anywhere]"
     >
-      <div className="tw-flex tw-min-h-9 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-1 touch-only:tw-min-h-11">
-        <strong className="tw-text-base tw-font-semibold tw-tracking-tight @[20rem]:tw-text-lg">
-          <bdi>
-            {t(locale, "identityPage.scale.transition", {
-              start: fmt(pick - 1),
-              end: fmt(pick),
-            })}
-          </bdi>
-        </strong>
-        {onReset && (
-          <Button variant="secondary" size="xs" onClick={onReset}>
-            <ArrowPathIcon className="tw-size-3.5" aria-hidden="true" />
-            {t(locale, "identityPage.scale.reset", { level: fmt(level) })}
-          </Button>
-        )}
-      </div>
-      <div
-        aria-live={sliding ? "off" : "polite"}
-        aria-atomic="true"
-        className="tw-text-iron-400"
-      >
-        <div className="tw-flex tw-min-h-9 tw-items-center">
-          <div className={styles["distance"]}>
-            {pick === level + 1 ? (
-              gap
-            ) : (
-              <LevelDistance distance={score - target} />
-            )}
-          </div>
-        </div>
-        <dl className="tw-m-0">
-          <div className="tw-flex tw-min-h-9 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3">
-            <dt className="tw-font-normal">
-              {t(locale, "identityPage.scale.steps")}
-            </dt>
-            <dd className="tw-m-0 tw-ms-auto tw-font-semibold tw-text-iron-50">
-              <bdi>
-                {formatNumber(locale, levelCost(pick), {
-                  signDisplay: "always",
-                })}
-              </bdi>
-            </dd>
-          </div>
-          <div className="tw-flex tw-min-h-9 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3">
-            <dt className="tw-font-normal">
-              {t(locale, "identityPage.scale.total")}{" "}
-              {t(locale, "identityPage.scale.units")}
-            </dt>
-            <dd className="tw-m-0 tw-ms-auto tw-font-semibold tw-text-iron-50">
-              <bdi>{fmt(target)}</bdi>
-            </dd>
-          </div>
-        </dl>
-      </div>
+      <SelectedLevel
+        inSheet
+        level={level}
+        pick={pick}
+        score={score}
+        progress={progress}
+        share={share}
+        sliding={sliding}
+      />
+      {children}
       <LevelPicker
         pick={pick}
         onChange={onChoose}
@@ -266,9 +370,11 @@ export function ProfileLevelComparison({
           center={center}
           pick={pick}
           onPick={onPickRow}
-        />
+        >
+          <LevelRuleText pick={pick} inSheet />
+        </ProfileLevelSteps>
+        <LevelHelp inSheet />
       </div>
-      <LevelRules pick={pick} />
     </div>
   );
 }
@@ -277,12 +383,12 @@ export default function ProfileLevelExplorer({
   id,
   level,
   score,
+  share,
+  progress,
   initial,
   onClose,
-}: {
+}: LevelChart & {
   readonly id: string;
-  readonly level: number;
-  readonly score: number;
   readonly initial: number;
   readonly onClose: () => void;
 }) {
@@ -292,12 +398,12 @@ export default function ProfileLevelExplorer({
     center: initial,
   });
   const [sliding, setSliding] = useState(false);
-  const target = threshold(pick)!;
   const title = t(locale, "identityPage.scale.explore");
-  function choose(n: number, button?: HTMLButtonElement) {
+  const homeLevel = Math.max(1, level);
+  const picker = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => focusPicker(picker.current), []);
+  function choose(n: number) {
     if (n < 1 || n > lastExactLevel) return;
-    // A WebKit click can leave focus outside the panel, bypassing Escape.
-    button?.focus({ preventScroll: true });
     setSelection({ pick: n, center: n });
   }
   return (
@@ -306,7 +412,7 @@ export default function ProfileLevelExplorer({
       aria-label={title}
       id={id}
       data-level-explorer=""
-      className="tw-mb-4 tw-mt-[21px] tw-min-w-0 tw-scroll-mb-28 tw-scroll-mt-4 tw-rounded-xl tw-bg-iron-950 tw-px-6 tw-pb-4 tw-pt-[21px] tw-text-sm tw-tabular-nums tw-text-iron-50 tw-@container [overflow-wrap:anywhere] min-[1100px]:tw-mt-[34px]"
+      className="tw-mb-4 tw-mt-[21px] tw-min-w-0 tw-scroll-mb-28 tw-scroll-mt-4 tw-rounded-xl tw-bg-iron-950 tw-p-6 tw-text-[13px] tw-proportional-nums tw-leading-5 tw-text-iron-400 tw-@container [overflow-wrap:anywhere] min-[1100px]:tw-mt-[34px]"
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.stopPropagation();
@@ -322,54 +428,39 @@ export default function ProfileLevelExplorer({
           onPick={(to) => setSelection({ pick: to, center })}
         />
         <div className="tw-min-w-0">
-          <div className="tw-flex tw-min-h-8 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3">
-            <strong className="tw-text-sm tw-font-semibold tw-leading-5">
+          <div className="tw-flex tw-min-h-6 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3">
+            <h3 className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-50">
               {t(locale, "identityPage.scale.thresholds")}
-            </strong>
-            <button
-              className={link + " touch-only:-tw-my-1.5"}
-              type="button"
-              onClick={(event) =>
-                choose(Math.max(1, level), event.currentTarget)
-              }
-            >
-              {t(locale, "identityPage.scale.reset", {
-                level: formatInteger(locale, Math.max(1, level)),
-              })}
-            </button>
-          </div>
-          <div
-            aria-live={sliding ? "off" : "polite"}
-            aria-atomic="true"
-            className="tw-mt-3"
-          >
-            <strong className="tw-block tw-text-balance tw-text-base tw-font-semibold tw-leading-6 tw-tracking-normal">
-              {tRich(locale, "identityPage.scale.threshold", {
-                level: formatInteger(locale, pick),
-                score: (
-                  <bdi
-                    key="score"
-                    dir="ltr"
-                    className="tw-inline-block tw-max-w-full tw-leading-tight"
-                  >
-                    {formatInteger(locale, target)}
-                  </bdi>
-                ),
-              })}
-            </strong>
-            <div className="tw-mt-2 tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-4 tw-gap-y-1 tw-text-sm tw-leading-6 tw-text-iron-400">
-              <span>
-                {t(locale, "identityPage.scale.cost", {
-                  count: formatInteger(locale, levelCost(pick)),
-                  level: formatInteger(locale, pick - 1),
+            </h3>
+            {pick !== homeLevel && (
+              <button
+                className="tw-min-h-6 tw-border-0 tw-bg-transparent tw-p-0 tw-text-[13px] tw-font-medium tw-text-primary-300 hover:tw-underline focus-visible:tw-outline focus-visible:tw-outline-primary-300 touch-only:-tw-my-2.5 touch-only:tw-min-h-11"
+                type="button"
+                onClick={() => {
+                  picker.current?.focus({ preventScroll: true });
+                  choose(homeLevel);
+                }}
+              >
+                {t(locale, "identityPage.scale.reset", {
+                  level: formatInteger(locale, homeLevel),
                 })}
-              </span>
-              <span className="tw-font-normal">
-                <LevelDistance distance={score - target} />
-              </span>
-            </div>
+              </button>
+            )}
           </div>
-          <LevelPicker pick={pick} onChange={choose} onSliding={setSliding} />
+          <LevelPicker
+            ref={picker}
+            pick={pick}
+            onChange={choose}
+            onSliding={setSliding}
+          />
+          <SelectedLevel
+            level={level}
+            pick={pick}
+            score={score}
+            progress={progress}
+            share={share}
+            sliding={sliding}
+          />
           <LevelRules pick={pick}>
             <button
               className={link + " lg:tw-hidden"}

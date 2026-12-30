@@ -2,8 +2,8 @@ import { useMinWidth } from "@/hooks/useMinWidth";
 import ProfileAscent from "./ProfileAscent";
 import ProfileLevelSummary from "./ProfileLevelSummary";
 import ProfileScoreSplit, { type ScoreSummary } from "./ProfileScoreSplit";
-import { composition } from "./profileChartModel";
-import { useId, useState, useRef, type ReactNode, type RefObject } from "react";
+import { composition, lastExactLevel } from "./profileChartModel";
+import { useId, useState, useRef, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
@@ -16,7 +16,7 @@ import "@/i18n/namespaces/identity-page";
 import { levelWindow, threshold } from "./profileLevelRange";
 import ProfileLevelExplorer from "./ProfileLevelExplorer";
 import ProfileLevelTooltip from "./ProfileLevelTooltip";
-import { levelPointsKey } from "./user-page-header.messages";
+import { levelGap } from "./user-page-header.messages";
 
 type Outlet = RefObject<HTMLDivElement | null>;
 type Selection = {
@@ -33,16 +33,14 @@ function levelProgress(
   range: ReturnType<typeof levelWindow>
 ) {
   function gapToNext(needed: number) {
-    return tRich(locale, "identityPage.scale.gap", {
-      count: tRich(locale, levelPointsKey(locale, needed), {
-        count: (
-          <bdi key="gap" className="tw-font-medium tw-text-iron-300">
-            {formatInteger(locale, needed)}
-          </bdi>
-        ),
-      }),
-      level: formatInteger(locale, level + 1),
-    });
+    return levelGap(
+      locale,
+      needed,
+      <bdi key="gap" className="tw-font-medium tw-text-iron-50">
+        {formatInteger(locale, needed)}
+      </bdi>,
+      level + 1
+    );
   }
   if (!range) {
     const debt = threshold(1)! - score;
@@ -53,7 +51,8 @@ function levelProgress(
   const target = threshold(level + 1)!;
   const earned = score - start;
   const step = target - start;
-  const percent = formatPercent(locale, Math.min(0.9999, earned / step), 2);
+  const fraction = earned / step;
+  const percent = formatPercent(locale, Math.min(0.9999, fraction), 2);
   const fmt = (n: number) => formatInteger(locale, n);
   const nextLevel = fmt(level + 1);
   const points = t(locale, "identityPage.scale.progress", {
@@ -65,10 +64,17 @@ function levelProgress(
     percent: <span key="percent">{percent}</span>,
     points: <span key="points">{points}</span>,
   });
-  const label = t(locale, "identityPage.scale.progressPercent", { percent });
+  const label = tRich(locale, "identityPage.scale.progressPercent", {
+    percent: (
+      <bdi className="tw-font-medium tw-text-iron-50" key="percent">
+        {percent}
+      </bdi>
+    ),
+  });
   return {
     gap: gapToNext(range.needed),
     chart: {
+      fraction,
       tooltip: (
         <ProfileLevelTooltip content={progress} place="bottom">
           <span className="tw-font-normal tw-text-iron-400 tw-underline tw-decoration-iron-500 tw-decoration-dotted tw-underline-offset-4 hover:tw-text-iron-100">
@@ -84,7 +90,7 @@ export type LevelChart = {
   readonly level: number;
   readonly score: number;
   readonly share: number | null;
-  readonly gap: ReactNode;
+  readonly progress: number;
 };
 
 function LevelRuler({
@@ -93,7 +99,7 @@ function LevelRuler({
 }: LevelChart & {
   readonly outlet: Outlet | undefined;
 }) {
-  const { level, score } = chart;
+  const { level } = chart;
   const locale = useBrowserLocale();
   const [selection, setSelection] = useState<Selection | null>(null);
   const id = useId();
@@ -115,15 +121,14 @@ function LevelRuler({
     <ProfileLevelExplorer
       key={selection.sequence}
       id={id}
-      level={level}
-      score={score}
+      {...chart}
       initial={selection.pick}
       onClose={close}
     />
   );
   const comparisonToggle = (
     <button
-      className="tw-ms-auto tw-inline-flex tw-min-h-6 tw-items-center tw-gap-2 tw-border-0 tw-bg-transparent tw-p-0 tw-text-[13px] tw-font-normal tw-leading-6 tw-text-iron-200 aria-expanded:tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-primary-300 desktop-hover:hover:aria-[expanded=false]:tw-text-iron-50"
+      className="tw-inline-flex tw-min-h-9 tw-items-center tw-gap-2 tw-border-0 tw-bg-transparent tw-p-0 tw-text-[13px] tw-font-medium tw-leading-6 tw-text-primary-300 hover:tw-underline focus-visible:tw-outline focus-visible:tw-outline-primary-300"
       type="button"
       aria-expanded={selection !== null}
       aria-controls={selection ? id : undefined}
@@ -199,61 +204,62 @@ export default function ProfileLevelScale({
     exact &&
     (range !== null ||
       (level === 0 && score < 0) ||
-      (level === 602 && score >= threshold(602)!));
+      (level === lastExactLevel && score >= threshold(lastExactLevel)!));
   const progress = coherent ? levelProgress(locale, level, score, range) : null;
   const title = t(locale, "identityPage.ring.captionLevel", {
     level: formatInteger(locale, level),
   });
   const total = coherent && (
-    <span
-      className={`tw-ms-auto tw-text-end tw-font-normal tw-text-iron-400 ${summary ? "tw-text-[13px]" : "tw-text-sm"}`}
-    >
+    <span className="tw-ms-auto tw-whitespace-nowrap tw-text-end tw-text-[13px] tw-font-normal tw-leading-5 tw-text-iron-400">
       {tRich(locale, "identityPage.scale.desktopScore", {
         score: (
-          <bdi key="score" className="tw-font-semibold tw-text-iron-50">
+          <bdi key="score" className="tw-font-medium tw-text-iron-50">
             {formatNumber(locale, score)}
           </bdi>
         ),
       })}
     </span>
   );
-  const details = (
-    <>
-      {coherent && (
-        <ProfileScoreSplit
-          tdh={tdh}
-          rep={rep}
-          compact={!!summary}
-          handle={compactHeader?.handle}
-        />
-      )}
-      {progress?.chart ? (
-        <div className="tw-mt-[13px] tw-flex tw-items-center tw-justify-between tw-gap-x-2 tw-border-0 tw-border-solid tw-border-white/10 tw-text-[13px] tw-font-normal tw-proportional-nums tw-leading-[21px] tw-text-iron-400 max-[390px]:tw-tracking-tight min-[1100px]:tw-mt-[21px] min-[1100px]:tw-border-t min-[1100px]:tw-pt-[21px]">
-          <span className="tw-min-w-0 tw-flex-1 tw-text-balance">
-            {progress.gap}
-          </span>
-          <div className="-tw-my-1 tw-flex tw-max-w-[50%] [&>button]:tw-min-h-[29px] [&>button]:tw-text-end [&>button]:tw-text-[13px] [&>button]:tw-proportional-nums [&>button]:tw-leading-[21px]">
-            {progress.chart.tooltip}
-          </div>
-        </div>
-      ) : (
-        progress && (
-          <div className="tw-mt-[13px] tw-text-[13px] tw-text-iron-400">
-            {progress.gap}
-          </div>
-        )
-      )}
-    </>
+  const shares = coherent ? composition(tdh, rep) : null;
+  const split = coherent && (
+    <ProfileScoreSplit
+      tdh={tdh}
+      rep={rep}
+      split={shares}
+      progress={level === lastExactLevel ? 1 : progress?.chart?.fraction}
+      handle={compactHeader?.handle}
+    />
   );
   const chart =
     coherent && progress?.chart
       ? {
           level,
           score,
-          share: composition(tdh, rep)?.fraction ?? null,
-          gap: progress.gap,
+          share: shares?.fraction ?? null,
+          progress: progress.chart.fraction,
         }
       : null;
+  const details = (
+    <>
+      {split}
+      {progress?.chart ? (
+        <div className="tw-flex tw-items-baseline tw-justify-between tw-gap-x-3 tw-text-[13px] tw-font-normal tw-proportional-nums tw-leading-5 tw-text-iron-400 max-[390px]:tw-tracking-tight max-[379px]:tw-text-[12px]">
+          <div className="tw-flex tw-max-w-[50%] [&>button]:tw-text-start [&>button]:tw-text-[length:inherit] [&>button]:tw-proportional-nums [&>button]:tw-leading-5">
+            {progress.chart.tooltip}
+          </div>
+          <span className="tw-min-w-0 tw-text-balance tw-text-end">
+            {progress.gap}
+          </span>
+        </div>
+      ) : (
+        progress && (
+          <div className="tw-mt-3 tw-text-[13px] tw-text-iron-400">
+            {progress.gap}
+          </div>
+        )
+      )}
+    </>
+  );
   if (summary && chart) {
     return (
       <ProfileLevelSummary
@@ -267,7 +273,7 @@ export default function ProfileLevelScale({
     );
   }
   const heading = (
-    <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-2">
+    <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-3">
       <strong
         className={`${summary ? "tw-text-xl tw-leading-6" : "tw-text-2xl tw-leading-7"} tw-font-semibold tw-tracking-tight tw-text-iron-50`}
       >
@@ -280,8 +286,8 @@ export default function ProfileLevelScale({
     <div
       className={
         summary
-          ? "tw-mt-[21px] tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-text-[13px] tw-tabular-nums tw-leading-[21px] tw-text-iron-400 [overflow-wrap:anywhere]"
-          : "tw-mt-[21px] tw-w-full tw-min-w-0 tw-tabular-nums tw-text-iron-50 tw-@container [overflow-wrap:anywhere] min-[1100px]:tw-mt-[27px]"
+          ? "tw-mt-[21px] tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-text-[13px] tw-proportional-nums tw-leading-[21px] tw-text-iron-400 [overflow-wrap:anywhere]"
+          : "tw-mt-[21px] tw-w-full tw-min-w-0 tw-proportional-nums tw-text-iron-50 tw-@container [overflow-wrap:anywhere] min-[1100px]:tw-mt-[27px]"
       }
       data-profile-level=""
     >

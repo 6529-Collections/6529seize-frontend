@@ -53,6 +53,7 @@ export default function IdentityHandleLinks({
     >
       <Link
         href={`/${encodeURIComponent(user)}#${HANDLE_SECTION}`}
+        scroll={false}
         onClick={() => openOwnSection(HANDLE_SECTION)}
         className={
           pencil

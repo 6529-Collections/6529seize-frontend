@@ -1,6 +1,7 @@
 "use client";
 
 import { selectCountKey } from "@/i18n/count-key";
+import clsx from "clsx";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
@@ -20,6 +21,9 @@ export enum UserStatsRowSize {
   MEDIUM = "MEDIUM",
 }
 
+const PROFILE_STAT_DETAIL_CLASS =
+  "tw-text-xs tw-font-normal tw-proportional-nums tw-leading-[21px] md:tw-leading-6";
+
 interface UserStatsRowProps {
   readonly handle: string;
   readonly tdh: number;
@@ -35,7 +39,6 @@ interface UserStatsRowProps {
   readonly summary?: boolean;
   readonly className?: string | undefined;
   readonly size?: UserStatsRowSize | undefined;
-  readonly rateClassName?: string | undefined;
   readonly onFollowersClick?: (() => void) | undefined;
   readonly locale?: SupportedLocale | undefined;
   /** How many identities rate NIC and Rep, shown under each figure. */
@@ -91,9 +94,8 @@ function Widest({ words }: { readonly words: readonly string[] }) {
 }
 
 /**
- * "+61,420 on Wed 28 Sep" as wide as any day makes it: every weekday
- * stacked in one cell and every month in another, so each takes the room
- * of its widest word, with a two-digit day between them.
+ * Reserve space for the widest weekday and month and a two-digit day
+ * before the date arrives.
  */
 function TdhDayRoom({
   rate,
@@ -143,18 +145,17 @@ export function TdhDayChange({
   return tdhDayNames ? (
     // The change and the day's room in one cell, the room
     // unseen and drawn from data attributes, so it isn't
-    // the page's text; tabular digits make any two-digit day
-    // as wide as the room's.
+    // the page's text.
     <span className="tw-grid">
       <span
-        className={`${rateClasses} tw-col-start-1 tw-row-start-1 tw-tabular-nums`}
+        className={`${rateClasses} tw-col-start-1 tw-row-start-1 tw-proportional-nums`}
         data-tdh-day-change=""
       >
         {change}
       </span>
       <span
         aria-hidden="true"
-        className={`${rateClasses} tw-invisible tw-col-start-1 tw-row-start-1 tw-tabular-nums`}
+        className={`${rateClasses} tw-invisible tw-col-start-1 tw-row-start-1 tw-proportional-nums`}
         data-tdh-day-room=""
       >
         <TdhDayRoom rate={rateValue} names={tdhDayNames} locale={locale} />
@@ -195,7 +196,6 @@ export default function UserStatsRow({
   summary = false,
   className = "",
   size = UserStatsRowSize.MEDIUM,
-  rateClassName,
   onFollowersClick,
   locale = DEFAULT_LOCALE,
   raters,
@@ -213,8 +213,10 @@ export default function UserStatsRow({
     locale
   );
   const compact = size === UserStatsRowSize.SMALL;
-  const rateSize = rateClassName ?? (compact ? "" : "tw-text-xs");
-  const rateClasses = `${styles["rate"] ?? ""} ${rateSize}`;
+  const detailClasses = profileHeader
+    ? PROFILE_STAT_DETAIL_CLASS
+    : "tw-text-xs";
+  const rateClasses = clsx(styles["rate"], !compact && detailClasses);
   const followersValue = formatUserStatsRowInteger(count, locale);
   const followersActionLabel = {
     handle,
@@ -250,11 +252,23 @@ export default function UserStatsRow({
     const raterCount = ratersOf(id, raters);
     const rateUnder =
       id === "tdh" && showRate && (summary || !!tdhDay || !!tdhDayNames);
+    const showDot = profileHeader && (id === "tdh" || id === "rep");
     const content = (
       <>
         <span className={styles["value"]}>{value}</span>{" "}
-        <span className={styles["label"]}>
+        <span
+          className={clsx(
+            styles["label"],
+            showDot && "tw-inline-flex tw-items-center"
+          )}
+        >
           {getUserStatsRowMessage(`user.statsRow.labels.${id}`, {}, locale)}
+          {showDot && (
+            <span
+              aria-hidden="true"
+              className={`tw-ml-[7px] tw-inline-block tw-size-2 tw-shrink-0 tw-rounded-full ${id === "tdh" ? "tw-bg-[#72ecd2]" : "tw-bg-[#c1a5ff]"}`}
+            />
+          )}
         </span>
         {showRate && !rateUnder && (
           <>
@@ -294,7 +308,7 @@ export default function UserStatsRow({
             day={tdhDay}
             names={tdhDayNames}
             locale={locale}
-            className={summary ? (styles["rate"] ?? "") : rateClasses}
+            className={rateClasses}
           />
         </span>
       );
@@ -305,7 +319,7 @@ export default function UserStatsRow({
     return (
       <span key={id} className="tw-inline-flex tw-flex-col" data-raters={id}>
         {link}
-        <span className={`tw-text-iron-400 ${summary ? "" : "tw-text-xs"}`}>
+        <span className={clsx("tw-text-iron-400", detailClasses)}>
           {formatRaters(raterCount, locale)}
         </span>
       </span>

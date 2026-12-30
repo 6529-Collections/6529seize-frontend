@@ -120,6 +120,8 @@ notification filters remain effective.
 The `profiles.network-identity` record maps owner actions to the Identity,
 Wallets and Control tabs. It explains when `/network/identity` redirects to
 those tabs and when it stays open to create or join an identity.
+It explains where to find **REP left to give** and **NIC left to give**
+and how each amount depends on TDH and the ratings you've given.
 It explains which wallet to use for profile uploads, when to leave a proxy
 account and how to attach an uploaded image to the identity.
 It separates the public History tab's network transactions from the Activity

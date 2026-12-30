@@ -326,6 +326,10 @@ const SCENARIOS: readonly Scenario[] = [
 // 1440 and 390 by default; IDENTITY_PAGE_RENDER_WIDTHS picks others, such
 // as a 360 phone.
 const ALL_WIDTHS = [
+  { name: "1920", viewport: { width: 1920, height: 1080 }, mobile: false },
+  { name: "1342", viewport: { width: 1342, height: 930 }, mobile: false },
+  { name: "1100", viewport: { width: 1100, height: 900 }, mobile: false },
+  { name: "393", viewport: { width: 393, height: 852 }, mobile: true },
   { name: "1440", viewport: { width: 1440, height: 900 }, mobile: false },
   { name: "1023", viewport: { width: 1023, height: 1024 }, mobile: true },
   { name: "767", viewport: { width: 767, height: 1024 }, mobile: true },
@@ -690,8 +694,8 @@ for (const width of WIDTHS) {
               "from 141 raters"
             );
             await expect(level).not.toContainText(/raters|61,420/);
-            await expect(level).toContainText("91,204,330 TDH 94.8%");
-            await expect(level).toContainText("4,952,507 Rep 5.2%");
+            await expect(level).toContainText("94.8% TDH");
+            await expect(level).toContainText("5.2% Rep");
             await expect(
               stats.getByRole("button", { name: /following/i })
             ).toHaveCount(scenario.own ? 1 : 0);
@@ -814,7 +818,7 @@ for (const width of WIDTHS) {
               "4,952,507 Rep"
             );
             await expect(main.locator("[data-profile-level]")).toContainText(
-              "4,952,507 Rep 5.2%"
+              "5.2% Rep"
             );
           }
           const nav = page.getByRole("navigation", {
@@ -1452,20 +1456,26 @@ for (const width of WIDTHS) {
       const header = page.getByRole("main").locator("[data-profile-level]");
       const dialog = page.getByRole("dialog");
       const shortcut = header.getByRole("button", { name: "Compare levels" });
-      const gapText = "2,495,355 points to Level 135";
+      const gapText = "2,495,355 left to Level 135";
       const headerGap = header.getByText(gapText, { exact: true });
       await expect(headerGap).toHaveCSS("color", "rgb(147, 147, 159)");
       await expect(headerGap).toHaveCSS("font-weight", "400");
       const needed = headerGap.getByText("2,495,355", { exact: true });
-      await expect(needed).toHaveCSS("color", "rgb(206, 207, 212)");
+      await expect(needed).toHaveCSS("color", "rgb(245, 245, 245)");
       await expect(needed).toHaveCSS("font-weight", "500");
-      await expect(headerGap).toHaveCSS("font-size", "13px");
-      for (const amount of ["96,156,837", "91,204,330", "4,952,507"]) {
-        const value = header.getByText(amount, { exact: true });
-        await expect(value).toHaveCSS("font-size", inSheet ? "13px" : "14px");
-        await expect(value).toHaveCSS("font-weight", "600");
-        await expect(value).toHaveCSS("color", "rgb(245, 245, 245)");
-      }
+      const detailSize = width.viewport.width < 380 ? "12px" : "13px";
+      await expect(headerGap).toHaveCSS("font-size", detailSize);
+      const score = header.getByText("96,156,837", { exact: true });
+      await expect(score).toHaveCSS(
+        "font-variant-numeric",
+        "proportional-nums"
+      );
+      await expect(score).toHaveCSS("font-size", "13px");
+      await expect(score).toHaveCSS("font-weight", "500");
+      await expect(score).toHaveCSS("color", "rgb(245, 245, 245)");
+      await expect(
+        header.getByText("96,156,837 TDH + Rep", { exact: true })
+      ).toHaveCSS("color", "rgb(147, 147, 159)");
       const points = "1,298,960 of 3,794,315";
       const fullProgress = `Progress to Level 135 34.23% · ${points}`;
       const progress = header.getByRole("button", {
@@ -1473,39 +1483,115 @@ for (const width of WIDTHS) {
         exact: true,
       });
       await expect(progress).toBeVisible();
-      await expect(progress).toHaveCSS("font-size", "13px");
+      await expect(progress).toHaveCSS("font-size", detailSize);
       const progressLabel = progress.getByText("34.23% complete", {
         exact: true,
       });
+      await expect(progressLabel).toHaveCSS("color", "rgb(147, 147, 159)");
+      const completed = progress.getByText("34.23%", { exact: true });
+      await expect(completed).toHaveCSS("font-weight", "500");
+      await expect(completed).toHaveCSS("color", "rgb(245, 245, 245)");
       await expect(progressLabel).toHaveCSS(
         "text-decoration-line",
         "underline"
       );
       await expect(progressLabel).toHaveCSS("text-decoration-style", "dotted");
-      const captions = header.locator("[data-score-split] + div");
+      const captions = header.getByTestId("profile-score-shares");
       await expect(captions.locator(":scope > *")).toHaveText([
-        "91,204,330 TDH 94.8%",
-        "4,952,507 Rep 5.2%",
+        "94.8% TDH",
+        "5.2% Rep",
       ]);
       const dots = captions.locator('[aria-hidden="true"]');
+      const tdhColor = "rgb(114, 236, 210)";
+      const repColor = "rgb(193, 165, 255)";
       await expect(dots).toHaveCount(2);
-      await expect(dots.first()).toHaveCSS(
-        "background-color",
-        "rgb(114, 236, 210)"
+      await expect(dots.first()).toHaveCSS("background-color", tdhColor);
+      await expect(dots.last()).toHaveCSS("background-color", repColor);
+      const stats = page.getByRole("main").locator("[data-profile-stats]");
+      for (const [label, color] of [
+        ["TDH", tdhColor],
+        ["Rep", repColor],
+      ] as const) {
+        const dot = stats
+          .getByText(label, { exact: true })
+          .locator('[aria-hidden="true"]');
+        await expect(dot).toBeVisible();
+        await expect(dot).toHaveCSS("background-color", color);
+        await expect(dot).toHaveCSS("margin-left", "7px");
+        await expect(dot).toHaveCSS("width", "8px");
+        await expect(dot).toHaveCSS("height", "8px");
+      }
+      for (const share of ["94.8%", "5.2%"]) {
+        const value = captions.getByText(share, { exact: true });
+        await expect(value).toHaveCSS("color", "rgb(245, 245, 245)");
+        await expect(value).toHaveCSS("font-weight", "500");
+        await expect(value).toHaveCSS("font-size", detailSize);
+      }
+      const dailyChange = stats.getByText("+61,420 on Thu 10 Dec", {
+        exact: true,
+      });
+      await expect(dailyChange).toHaveCSS("color", tdhColor);
+      await expect(dailyChange).toHaveCSS(
+        "font-variant-numeric",
+        "proportional-nums"
       );
-      await expect(dots.last()).toHaveCSS(
-        "background-color",
-        "rgb(193, 165, 255)"
-      );
-      await expect(captions).toHaveCSS(
-        "height",
-        width.viewport.width < 390 ? "42px" : "21px"
-      );
+      for (const detail of [
+        dailyChange,
+        stats.getByText("from 497 raters", { exact: true }),
+        stats.getByText("from 141 raters", { exact: true }),
+      ]) {
+        await expect(detail).toHaveCSS("font-size", "12px");
+        await expect(detail).toHaveCSS("font-weight", "400");
+        await expect(detail).toHaveCSS(
+          "line-height",
+          inSheet ? "21px" : "24px"
+        );
+      }
+      await expect(captions).toHaveCSS("height", "24px");
       await expect(header.getByText(points)).toBeHidden();
       await expect(
         header.getByText(fullProgress, { exact: true })
       ).toBeHidden();
       const tooltip = page.getByRole("tooltip");
+      await expect(tooltip).toBeHidden();
+      const breakdown = header.getByRole("button", {
+        name: "TDH 91,204,330, 94.8%. Rep 4,952,507, 5.2%. 96,156,837 TDH + Rep",
+      });
+      const bar = header.locator("[data-score-split]");
+      await expect(bar).toHaveCSS("height", "8px");
+      const fill = await bar.evaluate((node) => {
+        const filled = node.firstElementChild!;
+        const parts = [...filled.children].map(
+          (element) => element.getBoundingClientRect().width
+        );
+        return {
+          progress:
+            filled.getBoundingClientRect().width /
+            node.getBoundingClientRect().width,
+          share: parts[0]! / (parts[0]! + parts[1]!),
+          colors: [...filled.children].map(
+            (element) => getComputedStyle(element).backgroundColor
+          ),
+        };
+      });
+      expect(fill.progress).toBeCloseTo(1298960 / 3794315, 3);
+      expect(fill.share).toBeCloseTo(91204330 / 96156837, 3);
+      expect(fill.colors).toEqual([tdhColor, repColor]);
+      if (width.mobile) await breakdown.tap();
+      else await breakdown.hover();
+      await expect(tooltip).toHaveCSS("opacity", "1");
+      await expect(tooltip).toBeInViewport({ ratio: 1 });
+      for (const amount of ["91,204,330", "4,952,507", "96,156,837"]) {
+        const value = tooltip.getByText(amount, { exact: true });
+        await expect(value).toHaveCSS("font-variant-numeric", "tabular-nums");
+        await expect(value).toHaveCSS("font-weight", "600");
+        await expect(value).toHaveCSS("color", "rgb(245, 245, 245)");
+      }
+      const splitDetails = await tooltip.boundingBox();
+      const splitTrigger = await breakdown.boundingBox();
+      expect(splitDetails!.x).toBeCloseTo(splitTrigger!.x, 0);
+      if (width.mobile) await score.tap();
+      else await page.keyboard.press("Escape");
       await expect(tooltip).toBeHidden();
       if (width.mobile) await progress.tap();
       else await progress.hover();
@@ -1514,7 +1600,6 @@ for (const width of WIDTHS) {
       await expect(progress).toHaveAccessibleDescription(fullProgress);
       const triggerBox = await progress.boundingBox();
       const tooltipBox = await tooltip.boundingBox();
-      // The percentage is at the right edge, so the tooltip may flip to the left.
       await expect(tooltip).toBeInViewport({ ratio: 1 });
       expect(
         tooltipBox!.y >= triggerBox!.y + triggerBox!.height ||
@@ -1531,24 +1616,24 @@ for (const width of WIDTHS) {
       } else await page.keyboard.press("Escape");
       await expect(tooltip).toBeHidden();
       if (inSheet) {
-        await expect(shortcut).toHaveCSS("color", "rgb(245, 245, 245)");
+        await expect(shortcut).toHaveCSS("color", "rgb(132, 173, 255)");
+        await expect(shortcut).toHaveCSS("font-weight", "500");
+        await expect(shortcut).toHaveCSS("border-top-width", "1px");
+        await expect(shortcut).toHaveCSS("border-bottom-width", "0px");
+        await expect(shortcut).toHaveCSS(
+          "background-color",
+          "rgba(0, 0, 0, 0)"
+        );
         await expect(header.getByRole("slider")).toHaveCount(0);
-        await expect(header.locator("[data-score-split]")).toHaveCSS(
-          "height",
-          "5px"
-        );
-        await expect(header.locator("[data-score-split]")).toHaveCSS(
-          "column-gap",
-          "3px"
-        );
         await expect(header).toContainText("96,156,837 TDH + Rep");
         await expect(header.locator("[data-level-ruler]")).toHaveCount(0);
         await expect(header).not.toContainText("Points per level");
         const title = header.getByRole("button", { name: "Level 134" });
         await title.focus();
         for (const control of [
-          header.getByRole("link", { name: /91,204,330 TDH/ }),
-          header.getByRole("link", { name: /4,952,507 Rep/ }),
+          header.getByRole("link", { name: "94.8% TDH" }),
+          header.getByRole("link", { name: "5.2% Rep" }),
+          breakdown,
           progress,
           shortcut,
         ]) {
@@ -1578,43 +1663,47 @@ for (const width of WIDTHS) {
           !gapBox
         )
           throw new Error("Missing level card controls");
+        expect(scoreBox.y).toBeLessThan(titleBox.y + titleBox.height);
+        expect(scoreBox.x - titleBox.x - titleBox.width).toBeGreaterThanOrEqual(
+          12
+        );
         expect(scoreBox.x + scoreBox.width).toBeCloseTo(
           splitBox.x + splitBox.width,
           0
         );
-        if (width.viewport.width >= 360) {
-          expect(scoreBox.y).toBeLessThan(titleBox.y + titleBox.height);
-          expect(scoreBox.x).toBeGreaterThan(titleBox.x + titleBox.width);
-        }
-        expect(splitBox.y).toBeGreaterThan(scoreBox.y + scoreBox.height);
-        expect(gapBox.y - captionsBox.y - captionsBox.height).toBeCloseTo(
-          13,
+        expect(captionsBox.y).toBeGreaterThan(scoreBox.y + scoreBox.height);
+        expect(splitBox.y - captionsBox.y - captionsBox.height).toBeCloseTo(
+          8,
           0
         );
         const progressBox = await progress.boundingBox();
-        expect(progressBox!.y).toBeGreaterThan(
-          captionsBox.y + captionsBox.height
-        );
-        expect(progressBox!.x + progressBox!.width).toBeCloseTo(
+        expect(progressBox!.y).toBeGreaterThan(splitBox.y + splitBox.height);
+        expect(progressBox!.x).toBeCloseTo(splitBox.x, 0);
+        expect(progressBox!.x + progressBox!.width).toBeLessThan(gapBox.x);
+        expect(gapBox.x + gapBox.width).toBeCloseTo(
           splitBox.x + splitBox.width,
           0
         );
-        expect(gapBox.x + gapBox.width).toBeLessThan(progressBox!.x);
-        expect(progressBox!.y + progressBox!.height / 2).toBeCloseTo(
-          gapBox.y + gapBox.height / 2,
-          0
-        );
-        if (width.viewport.width >= 360) expect(gapBox.height).toBe(21);
+        if (width.viewport.width >= 360) {
+          expect(gapBox.height).toBe(20);
+          expect(progressBox!.y + progressBox!.height / 2).toBeCloseTo(
+            gapBox.y + gapBox.height / 2,
+            0
+          );
+        }
         expect(titleBox.x).toBeCloseTo(splitBox.x, 0);
-        expect(actionBox.x + actionBox.width).toBeCloseTo(
-          splitBox.x + splitBox.width,
+        const cardBox = await header.boundingBox();
+        expect(actionBox.x).toBeCloseTo(cardBox!.x, 0);
+        expect(actionBox.width).toBeCloseTo(cardBox!.width, 0);
+        expect(actionBox.y + actionBox.height).toBeCloseTo(
+          cardBox!.y + cardBox!.height,
           0
         );
-        expect(actionBox.x).toBeCloseTo(splitBox.x, 0);
-        expect(actionBox.height).toBeGreaterThanOrEqual(44);
+        expect(actionBox.height).toBeGreaterThanOrEqual(46);
         expect(actionBox.y).toBeGreaterThanOrEqual(
           progressBox!.y + progressBox!.height
         );
+        await expect(tooltip).toHaveCount(0);
         await shortcut.tap();
         await expect(dialog).toHaveCount(1);
         await expect(dialog).toHaveAccessibleName("Compare levels");
@@ -1642,16 +1731,35 @@ for (const width of WIDTHS) {
       const scale = inSheet ? dialog.locator("[data-level-detail]") : header;
       const stepHint =
         "Height shows the cost of each step. Colors at Level 134 show TDH and Rep shares of the whole score.";
-      const hint = `${stepHint} The white dot marks the selected level.`;
+      const hint = `${stepHint} The white number belongs to the selected level.`;
       const info = scale.getByRole("button", { name: "How to read the chart" });
       const tabs = scale.getByRole("tablist", { name: "Chart view" });
       const insight = "Each step takes about 4% more points";
       const comparison = page.getByRole("group", { name: "Compare levels" });
+      const selectedBar = page
+        .getByRole("group", { name: "Compare levels" })
+        .locator("[data-level-comparison-bar]");
+      const selectedFillBar = page
+        .getByRole("group", { name: "Compare levels" })
+        .locator("[data-level-comparison-bar] > div");
+      const fillParts = page
+        .getByRole("group", { name: "Compare levels" })
+        .locator("[data-level-comparison-bar] > div > span");
       const compare = scale.getByRole("button", { name: "Compare levels" });
       const chart = scale.getByRole("slider", {
         name: "Select a level on the chart",
       });
       await expect(chart).toHaveAccessibleDescription(hint);
+      const picked = scale.getByRole("tabpanel").locator("[data-picked-level]");
+      await expect(picked).toHaveText("3.79M");
+      await expect(picked).toHaveCSS(
+        "font-variant-numeric",
+        "proportional-nums"
+      );
+      await expect(
+        scale.getByRole("tabpanel").locator("svg circle")
+      ).toHaveCount(0);
+      await expect(picked).toHaveCSS("fill", "rgb(245, 245, 245)");
       await expect(info).toBeVisible();
       await expect(tabs).toBeVisible();
       const scaleBox = await scale.boundingBox();
@@ -1661,6 +1769,7 @@ for (const width of WIDTHS) {
         chart.boundingBox(),
       ]);
       const bounds = inSheet ? (await comparison.boundingBox())! : scaleBox!;
+      const leftEdge = bounds.x + (tablet ? 24 : 0);
       const rightEdge = bounds.x + bounds.width - (tablet ? 24 : 0);
       if (inSheet) {
         const closeBox = await dialog
@@ -1680,25 +1789,46 @@ for (const width of WIDTHS) {
         expect(
           Math.abs(rightBar!.x + rightBar!.width - rightEdge)
         ).toBeLessThan(2);
-        expect((await comparison.boundingBox())!.y).toBeGreaterThanOrEqual(
+        await expect(
+          comparison.getByText("Points per level", { exact: true })
+        ).toBeVisible();
+        await expect(comparison.getByText(/Levels through 100/)).toBeHidden();
+        await expect(
+          comparison.getByText(/Levels have no upper limit/)
+        ).toBeHidden();
+        await expect(comparison.getByText("How levels work")).toBeInViewport({
+          ratio: 1,
+        });
+        const heading = comparison.getByText("Level 135", { exact: true });
+        await expect(heading).toBeVisible();
+        await expect(
+          scale.getByRole("button", { name: /Reset chart/ })
+        ).toHaveCount(0);
+        await expect(comparison).toContainText(
+          "2,495,355 below this threshold"
+        );
+        await expect(comparison).toContainText("+3,794,315 from Level 134");
+        await expect(comparison).toContainText(
+          "Level 135 98,652,192 TDH + REP"
+        );
+        const pickerBox = await comparison
+          .getByRole("slider", { name: "Choose a level" })
+          .boundingBox();
+        expect(pickerBox!.y).toBeGreaterThanOrEqual(
           chartBox!.y + chartBox!.height
         );
-        await expect(comparison.getByText("Level 134 → 135")).toBeVisible();
-        await expect(
-          scale.getByRole("button", { name: /Back to Level|Reset chart/ })
-        ).toHaveCount(0);
-        await expect(
-          comparison.getByText(gapText, { exact: true })
-        ).toBeVisible();
-        const values = comparison.locator("dd bdi");
-        await expect(values).toHaveText(["+3,794,315", "98,652,192"]);
-        for (const value of [
-          comparison.getByText("2,495,355", { exact: true }),
-          ...(await values.all()),
-        ]) {
-          const box = await value.boundingBox();
-          expect(box!.x + box!.width).toBeCloseTo(rightEdge, 0);
-        }
+        const headingBox = await heading.boundingBox();
+        expect(headingBox!.y).toBeGreaterThanOrEqual(
+          closeBox!.y + closeBox!.height
+        );
+        expect(headingBox!.y + headingBox!.height).toBeLessThan(controlsTop);
+        await expect(heading).toHaveCSS("font-size", "20px");
+        expect(headingBox!.x).toBeCloseTo(bounds.x, 0);
+        const progressBounds = await selectedBar.boundingBox();
+        expect(progressBounds!.x + progressBounds!.width).toBeCloseTo(
+          rightEdge,
+          0
+        );
       } else {
         const [compareBox, nextBox, scoreBox, gapBox, progressBox] =
           await Promise.all([
@@ -1712,38 +1842,50 @@ for (const width of WIDTHS) {
             headerGap.boundingBox(),
             progress.boundingBox(),
           ]);
-        expect(
-          Math.abs(
-            compareBox!.y +
-              compareBox!.height / 2 -
-              tabsBox!.y -
-              tabsBox!.height / 2
-          )
-        ).toBeLessThan(5);
-        expect(compareBox!.y).toBeLessThan(nextBox!.y);
         expect(compareBox!.x + compareBox!.width).toBeCloseTo(rightEdge, 0);
+        expect(compareBox!.y + compareBox!.height).toBeLessThan(chartBox!.y);
+        expect(nextBox!.y).toBeGreaterThanOrEqual(
+          chartBox!.y + chartBox!.height
+        );
         await expect(
           scale.getByRole("button", {
-            name: /Level 134 → 135.*\+3,794,315 points · 98,652,192 total/,
+            name: /Level 134 → 135\s*3,794,315 whole step · 98,652,192 total/,
           })
         ).toBeVisible();
         expect(scoreBox!.x + scoreBox!.width).toBeCloseTo(rightEdge, 0);
+        const captionsBox = (await captions.boundingBox())!;
+        const titleBox = (await header
+          .getByText("Level 134", { exact: true })
+          .boundingBox())!;
+        expect(scoreBox!.y).toBeLessThan(titleBox.y + titleBox.height);
+        expect(
+          scoreBox!.x - titleBox.x - titleBox.width
+        ).toBeGreaterThanOrEqual(12);
+        expect(captionsBox.y).toBeGreaterThan(scoreBox!.y + scoreBox!.height);
+        expect(captionsBox.x).toBeCloseTo(leftEdge, 0);
         expect(scoreBox!.y + scoreBox!.height).toBeLessThan(gapBox!.y);
-        const captionsBox = await captions.boundingBox();
-        expect(gapBox!.y - captionsBox!.y - captionsBox!.height).toBeCloseTo(
-          tablet ? 13 : 43,
-          0
-        );
+        const splitBox = await bar.boundingBox();
+        expect(progressBox!.y).toBeGreaterThan(splitBox!.y + splitBox!.height);
+        expect(progressBox!.x).toBeCloseTo(leftEdge, 0);
+        expect(progressBox!.x + progressBox!.width).toBeLessThan(gapBox!.x);
+        expect(gapBox!.x + gapBox!.width).toBeCloseTo(rightEdge, 0);
         expect(progressBox!.y + progressBox!.height / 2).toBeCloseTo(
           gapBox!.y + gapBox!.height / 2,
           0
         );
-        expect(progressBox!.x + progressBox!.width).toBeCloseTo(rightEdge, 0);
-        expect(progressBox!.y + progressBox!.height).toBeLessThan(tabsBox!.y);
-        expect(tabsBox!.x).toBeCloseTo(gapBox!.x, 0);
-        expect(tabsBox!.x + tabsBox!.width).toBeLessThanOrEqual(infoBox!.x);
+        expect(
+          compareBox!.y - progressBox!.y - progressBox!.height
+        ).toBeCloseTo(37, 0);
+        const center = tabsBox!.y + tabsBox!.height / 2;
+        for (const box of [compareBox!, infoBox!]) {
+          expect(box.y + box.height / 2).toBeCloseTo(center, 0);
+        }
+        expect(tabsBox!.x).toBeCloseTo(leftEdge, 0);
+        expect(infoBox!.x - tabsBox!.x - tabsBox!.width).toBeCloseTo(8, 0);
         expect(infoBox!.x + infoBox!.width).toBeLessThan(compareBox!.x);
-        expect(tabsBox!.y + tabsBox!.height).toBeLessThanOrEqual(chartBox!.y);
+        expect(
+          chartBox!.y - tabsBox!.y - tabsBox!.height
+        ).toBeGreaterThanOrEqual(tablet ? 8 : 16);
       }
       fs.mkdirSync(RENDER_DIR, { recursive: true });
       if (inSheet) {
@@ -1768,12 +1910,12 @@ for (const width of WIDTHS) {
         (tab) => getComputedStyle(tab).backgroundColor
       );
       await expect(total).not.toHaveCSS("background-color", selectedFill);
-      if (width.mobile) {
-        await total.tap();
-        // Wait for the previous tooltip to close before reopening it on the same icon.
-        await expect(tooltip).toBeHidden();
-      } else await total.click();
+      if (width.mobile) await total.tap();
+      else await total.click();
+      // Wait for the previous tooltip to close before reopening it on the same icon.
+      await expect(tooltip).toBeHidden();
       await expect(total).toHaveAttribute("aria-selected", "true");
+      await expect(picked).toHaveText("98.65M");
       await expect(total).toHaveCSS("background-color", selectedFill);
       await expect(perLevel).not.toHaveCSS("background-color", selectedFill);
       const totalHint = "Height shows the total score required for each level.";
@@ -1796,48 +1938,61 @@ for (const width of WIDTHS) {
       const reset = scale.getByRole("button", {
         name: inSheet ? "Back to Level 134" : "Reset chart for Level 134",
       });
+      if (inSheet) {
+        await expect(reset).toBeVisible();
+        await comparison.getByRole("button", { name: "Next level" }).click();
+        await expect(chart).toHaveValue("136");
+      }
       const resetBox = await reset.boundingBox();
       if (inSheet) {
         const plot = await chart.boundingBox();
-        expect(resetBox!.y).toBeGreaterThanOrEqual(plot!.y + plot!.height);
-        const stepBox = await comparison
-          .locator("strong")
-          .filter({ hasText: "Level 134 → 135" })
-          .boundingBox();
+        expect(plot!.y).toBeCloseTo(chartBox!.y, 0);
+        expect(resetBox!.y + resetBox!.height / 2).toBeCloseTo(
+          tabsBox!.y + tabsBox!.height / 2,
+          0
+        );
+        expect(resetBox!.x).toBeGreaterThanOrEqual(tabsBox!.x + tabsBox!.width);
+        expect(resetBox!.x + resetBox!.width).toBeLessThanOrEqual(infoBox!.x);
+        await expect(reset).toHaveCSS("font-size", "13px");
+        await expect(reset).toHaveCSS("color", "rgb(132, 173, 255)");
+        await expect(reset).toHaveCSS("border-top-width", "0px");
         await page.screenshot({
           path: path.join(RENDER_DIR, `comparison-reset-${width.name}.png`),
           animations: "disabled",
         });
-        expect(resetBox!.x).toBeGreaterThan(stepBox!.x + stepBox!.width);
-        expect(resetBox!.x + resetBox!.width).toBeCloseTo(rightEdge, 0);
-        expect(resetBox!.height).toBe(32);
-        expect(resetBox!.y + resetBox!.height / 2).toBeCloseTo(
-          stepBox!.y + stepBox!.height / 2,
-          0
-        );
-        await expect(reset.locator('svg[aria-hidden="true"]')).toBeVisible();
-        await expect(reset).toHaveCSS("border-top-width", "1px");
-        await expect(reset).toHaveCSS("border-top-style", "solid");
         await expect(
           scale.getByRole("button", { name: /Reset chart/ })
         ).toHaveCount(0);
       } else {
-        expect(resetBox!.x + resetBox!.width).toBeCloseTo(rightEdge, 0);
         const compareWithReset = await compare.boundingBox();
         expect(compareWithReset!.x + compareWithReset!.width).toBeCloseTo(
           rightEdge,
           0
         );
-        expect(compareWithReset!.y + compareWithReset!.height).toBeLessThan(
-          resetBox!.y
+        expect(resetBox!.x).toBeGreaterThan(infoBox!.x + infoBox!.width);
+        expect(compareWithReset!.x - resetBox!.x - resetBox!.width).toBeCloseTo(
+          16,
+          0
+        );
+        expect(compareWithReset!.y + compareWithReset!.height / 2).toBeCloseTo(
+          resetBox!.y + resetBox!.height / 2,
+          0
         );
       }
       await reset.click();
       await expect(reset).toHaveCount(0);
-      await expect(perLevel).toBeFocused();
-      await expect(perLevel).toHaveAttribute("aria-selected", "true");
-      await expect(chart).toHaveAccessibleDescription(hint);
-      await page.keyboard.press("ArrowRight");
+      if (inSheet) {
+        await expect(chart).toHaveValue("134");
+        await expect(total).toBeFocused();
+        await expect(total).toHaveAttribute("aria-selected", "true");
+        await comparison.getByRole("button", { name: "Next level" }).click();
+        await total.focus();
+      } else {
+        await expect(perLevel).toBeFocused();
+        await expect(perLevel).toHaveAttribute("aria-selected", "true");
+        await expect(chart).toHaveAccessibleDescription(hint);
+        await page.keyboard.press("ArrowRight");
+      }
       await expect(total).toBeFocused();
       await expect(chart).toHaveAccessibleDescription(
         /Height shows the total score required for each level/
@@ -1849,11 +2004,11 @@ for (const width of WIDTHS) {
       await expect(scale.getByText(insight)).toBeHidden();
       await expect(tooltip).toBeHidden();
       if (!inSheet) {
-        await expect(compare).toHaveCSS("color", "rgb(236, 236, 238)");
+        await expect(compare).toHaveCSS("color", "rgb(132, 173, 255)");
         if (!width.mobile) {
           await compare.hover();
-          await expect(compare).toHaveCSS("color", "rgb(245, 245, 245)");
-          await expect(compare).toHaveCSS("text-decoration-line", "none");
+          await expect(compare).toHaveCSS("color", "rgb(132, 173, 255)");
+          await expect(compare).toHaveCSS("text-decoration-line", "underline");
         }
         await compare.click();
       }
@@ -1861,19 +2016,72 @@ for (const width of WIDTHS) {
         name: "Level 134 to 135 · +3,794,315",
         exact: true,
       });
-      const picker = comparison.getByRole("slider");
-      const stepsTitle = comparison
-        .getByText("Points per level", { exact: true })
-        .last();
+      const picker = comparison.getByRole("slider", { name: "Choose a level" });
+      const stepsTitle = inSheet
+        ? comparison.getByText("Points per level", { exact: true })
+        : comparison.getByRole("heading", { name: "Points per level" });
+      const units = comparison.getByText("TDH + REP", { exact: true });
       await expect(stepsTitle).toBeVisible();
-      await expect(stepsTitle).toHaveCSS("font-size", "14px");
-      await expect(stepsTitle).toHaveCSS("font-weight", "600");
-      const costsBox = await stepsTitle.boundingBox();
-      const currentLevel = comparison.getByText(
-        "Level 134 · 94,857,877 TDH + REP",
-        { exact: true }
+      await expect(stepsTitle).toHaveCSS(
+        "font-size",
+        inSheet ? "13px" : "14px"
+      );
+      await expect(stepsTitle).toHaveCSS(
+        "font-weight",
+        inSheet ? "500" : "600"
       );
       if (inSheet) {
+        await expect(selectedStep).toBeHidden();
+        const arrow = page
+          .getByRole("group", { name: "Compare levels" })
+          .locator("summary")
+          .filter({ hasText: "Points per level" })
+          .locator("svg");
+        const collapsedArrow = await arrow.boundingBox();
+        await expect(units).toBeHidden();
+        await stepsTitle.click();
+        await expect(units).toBeVisible();
+        const labelBox = await units.boundingBox();
+        expect(collapsedArrow!.x + collapsedArrow!.width).toBeCloseTo(
+          labelBox!.x + labelBox!.width,
+          0
+        );
+        expect((await arrow.boundingBox())!.x).toBeCloseTo(
+          collapsedArrow!.x,
+          0
+        );
+        await stepsTitle.click();
+        await expect(units).toBeHidden();
+        await stepsTitle.click();
+        await expect(units).toBeVisible();
+        await expect(comparison.getByText(/Levels through 100/)).toBeVisible();
+        await page.screenshot({
+          path: path.join(RENDER_DIR, `comparison-open-${width.name}.png`),
+          animations: "disabled",
+        });
+      }
+      const costsBox = await stepsTitle.boundingBox();
+      const currentLevel = comparison.getByText("Level 134", { exact: true });
+      if (inSheet) {
+        const [unitsBox, amountBox, tipBox] = await Promise.all([
+          units.boundingBox(),
+          comparison
+            .getByRole("button", { name: /Level 134 to 135/ })
+            .locator("bdi")
+            .boundingBox(),
+          comparison
+            .getByRole("button", { name: "133 → 134 → 135" })
+            .boundingBox(),
+        ]);
+        expect(unitsBox!.x + unitsBox!.width).toBeCloseTo(
+          amountBox!.x + amountBox!.width,
+          0
+        );
+        expect(tipBox!.y + tipBox!.height).toBeLessThanOrEqual(unitsBox!.y);
+        expect(unitsBox!.y + unitsBox!.height).toBeLessThanOrEqual(
+          amountBox!.y
+        );
+        expect(costsBox!.x + costsBox!.width).toBeLessThan(tipBox!.x);
         await expect(dialog).toHaveCount(1);
         await expect(picker).toHaveValue("135");
         await expect(selectedStep).toHaveAttribute("aria-pressed", "true");
@@ -1891,7 +2099,15 @@ for (const width of WIDTHS) {
           "rgb(132, 173, 255)"
         );
         await expect(picker).toBeFocused();
-        const thresholds = comparison.getByText("Level thresholds", {
+        await expect(picker).toHaveValue("134");
+        const returnToSummary = comparison.getByRole("button", {
+          name: "Return to level summary",
+        });
+        if (width.viewport.width < 1024)
+          await expect(returnToSummary).toBeVisible();
+        else await expect(returnToSummary).toBeHidden();
+        const thresholds = comparison.getByRole("heading", {
+          name: "Level thresholds",
           exact: true,
         });
         await expect(thresholds).toBeVisible();
@@ -1912,15 +2128,22 @@ for (const width of WIDTHS) {
           "1,298,960 above this threshold"
         );
         await expect(comparison).not.toContainText("96,156,837");
+        await expect(comparison).toContainText(
+          "Level 134 94,857,877 TDH + REP"
+        );
+        await expect(selectedFillBar).toHaveCSS("background-color", tdhColor);
+        await expect(
+          comparison.getByRole("button", { name: "Back to Level 134" })
+        ).toHaveCount(0);
         await expect(comparison).toContainText("+3,648,379 from Level 133");
         const difference = comparison.getByText("1,298,960", { exact: true });
         await expect(thresholds).toHaveCSS("font-size", "14px");
         await expect(thresholds).toHaveCSS("font-weight", "600");
-        await expect(currentLevel).toHaveCSS("font-size", "16px");
-        await expect(difference).toHaveCSS("font-size", "14px");
+        await expect(currentLevel).toHaveCSS("font-size", "14px");
+        await expect(difference).toHaveCSS("font-size", "13px");
         await expect(difference).toHaveCSS("color", "rgb(245, 245, 245)");
         await expect(currentLevel).toHaveCSS("font-weight", "600");
-        await expect(difference).toHaveCSS("font-weight", "600");
+        await expect(difference).toHaveCSS("font-weight", "500");
       }
       await expect(picker).toHaveCSS("--track-height", "6px");
       const previous = comparison.getByRole("button", {
@@ -1938,23 +2161,40 @@ for (const width of WIDTHS) {
       const otherStep = comparison.getByRole("button", {
         name: /Level 132 to 133/,
       });
-      await expect(otherStep).toHaveCSS("font-size", "14px");
+      await expect(otherStep).toHaveCSS("font-size", "13px");
       await expect(otherStep).toHaveCSS("color", "rgb(147, 147, 159)");
       await expect(otherStep.locator('> [aria-hidden="true"]')).toHaveCSS(
         "background-color",
-        "rgb(96, 96, 108)"
+        "rgb(47, 111, 99)"
+      );
+      const previousStep = comparison.getByRole("button", {
+        name: /Level 133 to 134/,
+      });
+      const previousBar = comparison
+        .getByRole("button", { name: /Level 133 to 134/ })
+        .locator('> [aria-hidden="true"]');
+      await expect(previousStep).toContainText("+3,648,379");
+      await expect(previousBar).toHaveCSS(
+        "background-color",
+        inSheet ? "rgb(47, 111, 99)" : "rgb(245, 245, 245)"
       );
       await expect(selectedStep).toHaveAttribute("aria-current", "step");
-      await expect(selectedStep).toHaveCSS("color", "rgb(245, 245, 245)");
+      await expect(selectedStep).toHaveCSS(
+        "color",
+        inSheet ? "rgb(245, 245, 245)" : "rgb(147, 147, 159)"
+      );
       await expect(selectedStep.locator("bdi")).toHaveCSS(
         "text-decoration-line",
-        "none"
+        "underline"
       );
       const stepBar = selectedStep.locator('> [aria-hidden="true"]');
-      await expect(stepBar).toHaveCSS("height", "3px");
-      const currentBarColor = await stepBar.evaluate(
-        (bar) => getComputedStyle(bar).backgroundColor
-      );
+      await expect(stepBar).toHaveCSS("height", "4px");
+      await expect(stepBar).toHaveCSS("background-color", tdhColor);
+      await expect(
+        comparison
+          .getByRole("button", { name: /Level 135 to 136/ })
+          .locator('> [aria-hidden="true"]')
+      ).toHaveCSS("background-color", "rgb(90, 91, 100)");
       await expect(comparison).toHaveCSS("background-color", "rgb(19, 19, 22)");
       await expect(comparison).toHaveCSS("border-width", "0px");
       await page.mouse.move(1, 1);
@@ -1984,29 +2224,56 @@ for (const width of WIDTHS) {
       await expect(picker).toHaveValue("135");
       await expect(selectedStep).toHaveAttribute("aria-pressed", "true");
       await expect(selectedStep).toHaveCSS("font-weight", "600");
-      await expect(stepBar).toHaveCSS("background-color", currentBarColor);
+      await expect(stepBar).toHaveCSS("background-color", tdhColor);
+      await expect(previousBar).toHaveCSS(
+        "background-color",
+        "rgb(47, 111, 99)"
+      );
+      await expect(selectedStep).toHaveCSS(
+        "background-color",
+        "rgba(255, 255, 255, 0.07)"
+      );
+      await expect(selectedBar).toHaveCSS("height", "8px");
+      await expect(fillParts.first()).toHaveCSS("background-color", tdhColor);
+      await expect(fillParts.last()).toHaveCSS("background-color", repColor);
+      expect(
+        (await selectedFillBar.boundingBox())!.width /
+          (await selectedBar.boundingBox())!.width
+      ).toBeCloseTo(1298960 / 3794315, 3);
+      await expect(comparison).toContainText("2,495,355 below this threshold");
+      await expect(comparison).toContainText("Level 135 98,652,192 TDH + REP");
+      await expect(comparison).toContainText("+3,794,315 from Level 134");
       if (inSheet) {
-        await expect(comparison).toContainText(gapText);
         await otherStep.tap();
         await expect(picker).toHaveValue("133");
         await expect(chart).toHaveValue("133");
         await expect(otherStep).toHaveAttribute("aria-pressed", "true");
-        await expect(comparison.getByText("Level 132 → 133")).toBeVisible();
+        await expect(
+          comparison.getByText("Level 133", { exact: true })
+        ).toBeVisible();
+        await expect(selectedFillBar).toHaveCSS(
+          "background-color",
+          "rgb(47, 111, 99)"
+        );
         await selectedStep.tap();
         await expect(chart).toHaveValue("135");
       } else {
+        await expect(
+          comparison.getByRole("button", { name: "Back to Level 134" })
+        ).toHaveCSS("color", "rgb(132, 173, 255)");
         await expect(comparison).toContainText(
-          "2,495,355 below this threshold"
-        );
-        await expect(comparison).toContainText(
-          "Level 135 · 98,652,192 TDH + REP"
+          "Level 135 98,652,192 TDH + REP"
         );
         await expect(comparison).toContainText("+3,794,315 from Level 134");
       }
       await expect(selectedStep).not.toContainText("98,652,192");
+      await expect(selectedStep).toContainText("+3,794,315");
       const help = comparison.getByText("How levels work");
       await expect(help).toHaveCSS("font-size", "13px");
-      await expect(help).toHaveCSS("color", "rgb(147, 147, 159)");
+      await expect(help).toHaveCSS(
+        "color",
+        inSheet ? "rgb(206, 207, 212)" : "rgb(147, 147, 159)"
+      );
       await expect(comparison.getByText(/Levels through 100/)).toBeVisible();
       const more = comparison.getByText(/Levels have no upper limit/);
       await expect(more).toBeHidden();
@@ -2017,32 +2284,31 @@ for (const width of WIDTHS) {
       const backToLevel = comparison.getByRole("button", {
         name: "Back to Level 134",
       });
-      if (inSheet) await expect(backToLevel).toHaveCount(0);
+      await expect(backToLevel).toHaveCSS("font-size", "13px");
+      const pickerTop = () =>
+        picker.evaluate(
+          (node) => node.getBoundingClientRect().top + window.scrollY
+        );
+      const beforeReturn = await pickerTop();
       await previous.click();
       await expect(picker).toHaveValue("134");
-      await expect(backToLevel).toHaveCSS(
-        "font-size",
-        inSheet ? "12px" : "14px"
-      );
-      await expect(backToLevel).toHaveCSS(
-        "color",
-        inSheet ? "rgb(239, 239, 241)" : "rgb(147, 147, 159)"
-      );
+      await expect(backToLevel).toHaveCount(0);
+      if (!inSheet) expect(await pickerTop()).toBeCloseTo(beforeReturn, 0);
       if (inSheet) {
         await expect(chart).toHaveValue("134");
         await expect(comparison).toContainText(
           "1,298,960 above this threshold"
         );
-        await expect(comparison.getByText("Level 133 → 134")).toBeVisible();
-        await expect(comparison.locator("dd bdi")).toHaveText([
-          "+3,648,379",
-          "94,857,877",
-        ]);
+        await expect(currentLevel).toBeVisible();
+        await expect(comparison).toContainText("+3,648,379 from Level 133");
+        await expect(comparison).toContainText(
+          "Level 134 94,857,877 TDH + REP"
+        );
       }
       await nextLevel.click();
       await expect(picker).toHaveValue("135");
       if (inSheet) {
-        await expect(backToLevel).toHaveCount(0);
+        await expect(backToLevel).toBeVisible();
         await nextLevel.click();
         await expect(picker).toHaveValue("136");
         await expect(chart).toHaveValue("136");
@@ -2051,12 +2317,13 @@ for (const width of WIDTHS) {
         ).toHaveAttribute("aria-pressed", "true");
       }
       await backToLevel.click();
-      await expect(picker).toHaveValue(inSheet ? "135" : "134");
+      await expect(picker).toHaveValue("134");
+      await expect(backToLevel).toHaveCount(0);
+      if (!inSheet) await expect(picker).toBeFocused();
       await expectNoHorizontalOverflow(page);
       if (inSheet) {
-        await expect(backToLevel).toHaveCount(0);
-        await expect(chart).toHaveValue("135");
-        await expect(comparison.getByText("Level 134 → 135")).toBeVisible();
+        await expect(chart).toHaveValue("134");
+        await expect(currentLevel).toBeVisible();
         await expect(chart).toBeVisible();
         await expect(dialog).toHaveCount(1);
         await dialog
@@ -2064,7 +2331,7 @@ for (const width of WIDTHS) {
           .click();
         await expect(dialog).toHaveCount(0);
         await expect(shortcut).toBeFocused();
-        await expect(shortcut).toHaveCSS("color", "rgb(245, 245, 245)");
+        await expect(shortcut).toHaveCSS("color", "rgb(132, 173, 255)");
         await header.getByRole("button", { name: "Level 134" }).click();
         await expect(dialog).toHaveAccessibleName("Compare levels");
         await expect(chart).toHaveValue("135");
@@ -2078,7 +2345,7 @@ for (const width of WIDTHS) {
       await page.keyboard.press("Escape");
       await expect(comparison).toBeHidden();
       await expect(compare).toBeFocused();
-      await expect(compare).not.toHaveCSS("color", "rgb(132, 173, 255)");
+      await expect(compare).toHaveCSS("color", "rgb(132, 173, 255)");
       await expect(scale.getByText(insight)).toBeHidden();
       await expect(tooltip).toBeHidden();
       await page.setViewportSize({ width: width.viewport.width, height: 320 });
@@ -2172,8 +2439,8 @@ for (const width of WIDTHS) {
           ]);
           if (!figures || !level) throw new Error("Missing profile columns");
           if (viewport >= 1100) {
-            const divider = await diagram.evaluate((node) =>
-              getComputedStyle(node, "::before").insetInlineStart
+            const divider = await diagram.evaluate(
+              (node) => getComputedStyle(node, "::before").insetInlineStart
             );
             expect(divider).toBe(viewport >= 1152 ? "-40px" : "-24px");
             expect(level.x - figures.x - figures.width).toBeCloseTo(
@@ -2444,18 +2711,91 @@ test.describe("Single-column profile header", () => {
   async function prepareOwnerWithRecord(
     page: Page,
     context: BrowserContext,
-    baseURL: string | undefined
+    baseURL: string | undefined,
+    gateway: GatewayState = "nothing-waits"
   ) {
-    const { checkPage } = await monitorProfilePage(page, "nothing-waits");
+    const { checkPage } = await monitorProfilePage(page, gateway);
     await routeAppKitHostedReads(page);
     await routeIdentityPageApi(page, baseURL);
-    await routeIdentityPageGateway(page, [], "nothing-waits");
+    await routeIdentityPageGateway(page, [], gateway);
     await page.route("**/xtdh/stats/**", (route) =>
       route.fulfill({ json: { xtdh: 30 } })
     );
     await hideNextDevOverlay(context);
     return checkPage;
   }
+
+  test("pending actions appear before the xTDH record on the owner's profile", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const checkPage = await prepareOwnerWithRecord(
+      page,
+      context,
+      baseURL,
+      "fixture"
+    );
+    await seedSession(context, north.primary);
+    await page.goto(`/${north.handle}`, { timeout: 180_000 });
+    await settle(page);
+    const main = page.getByRole("main");
+    const actions = main.getByRole("region", {
+      name: "Anything that needs you",
+    });
+    const notice = main.getByTestId("xtdh-record-notice");
+    const tabs = main.getByRole("navigation", { name: "Identity sections" });
+    await expect(actions).toBeVisible();
+    await expect(notice).toBeVisible();
+    const rows = actions.getByRole("listitem");
+    const amount = actions.getByText("250.00", { exact: true });
+    const instruction = actions.getByText("Approve it in the validator app");
+    const download = notice.getByRole("button", {
+      name: "Download my xTDH record",
+    });
+    await expect(rows).toHaveCount(2);
+    await expect(actions.getByRole("heading")).toContainText("2");
+    await expect(amount).toHaveCSS("font-weight", "600");
+    for (const address of ["0xa1c4…9f02", "0x8a2f…61b9", "0x51a7…0f13"]) {
+      await expect(actions.getByText(address, { exact: true })).toHaveCSS(
+        "white-space",
+        "nowrap"
+      );
+    }
+    await expect(notice).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(download).toHaveCSS(
+      "background-color",
+      "rgba(255, 255, 255, 0.04)"
+    );
+    for (const width of [320, 390, 639, 640, 768, 1440]) {
+      await page.setViewportSize({ width, height: 1280 });
+      const [pending, record, navigation, button, title, action] =
+        await Promise.all(
+          [actions, notice, tabs, download, amount, instruction].map((item) =>
+            item.boundingBox()
+          )
+        );
+      expect(record!.y - pending!.y - pending!.height).toBeCloseTo(12, 0);
+      expect(record!.y + record!.height).toBeLessThan(navigation!.y);
+      expect(button!.height).toBeGreaterThanOrEqual(width < 640 ? 44 : 36);
+      if (width < 640) {
+        expect(button!.width).toBeCloseTo(record!.width - 34, 0);
+        expect(action!.y).toBeGreaterThan(title!.y + title!.height);
+        expect(action!.x).toBeCloseTo(pending!.x + 17, 0);
+      } else {
+        expect(action!.x + action!.width).toBeCloseTo(
+          pending!.x + pending!.width - 17,
+          0
+        );
+        expect(button!.x + button!.width).toBeCloseTo(
+          record!.x + record!.width - 17,
+          0
+        );
+      }
+      await expectNoHorizontalOverflow(page);
+    }
+    checkPage();
+  });
 
   test("tablet widths group the owner's stats above the level panel", async ({
     page,
@@ -2527,7 +2867,7 @@ test.describe("Single-column profile header", () => {
     const level = main.locator("[data-profile-level]");
     const notice = main.getByTestId("xtdh-record-notice");
     const tabs = main.getByRole("navigation", { name: "Identity sections" });
-    await expect(notice.locator(":scope > svg")).toBeVisible();
+    await expect(notice.locator(":scope > svg")).toHaveCount(0);
     const download = notice.getByRole("button", {
       name: "Download my xTDH record",
     });
@@ -2584,7 +2924,8 @@ test.describe("Single-column profile header", () => {
     expect(heading!.y - picture!.y - picture!.height).toBe(21);
     expect(grid!.height).toBe(106);
     expect(summary!.y - grid!.y - grid!.height).toBe(21);
-    expect(summary!.height).toBe(171);
+    // WebKit places the score half a pixel lower on the level title baseline.
+    expect(Math.abs(summary!.height - 196)).toBeLessThanOrEqual(0.5);
     expect(summary!.x).toBe(grid!.x);
     expect(summary!.width).toBe(grid!.width);
     await expect(level.locator("[data-level-ruler]")).toHaveCount(0);
@@ -2593,10 +2934,10 @@ test.describe("Single-column profile header", () => {
     ).toBeVisible();
     expect(await level.evaluate((el) => el.scrollWidth)).toBe(summary!.width);
     expect(box!.y - summary!.y - summary!.height).toBe(12);
-    expect(box!.height).toBe(182);
+    expect(box!.height).toBe(140);
     expect(row!.y - box!.y - box!.height).toBe(16);
-    // Relative to the banner so an optional install prompt cannot affect the check.
-    expect(row!.y - banner!.y).toBeCloseTo(786.5, 0);
+    // Measure the rest of the header independently of the card and install prompt.
+    expect(row!.y - banner!.y - summary!.height).toBeCloseTo(573.5, 0);
     if (context.browser()?.browserType().name() === "chromium") {
       const y = summary!.y + summary!.height / 2;
       await swipeLevelCard(page, y, 300, 58);
@@ -2613,7 +2954,7 @@ test.describe("Single-column profile header", () => {
       sheet.getByRole("heading", { name: "Compare levels" })
     ).toBeVisible();
     await expect(sheet.getByRole("slider")).toHaveCount(2);
-    await expect(sheet.getByText("Level 61 → 62")).toBeVisible();
+    await expect(sheet.getByText("Level 62", { exact: true })).toBeVisible();
     checkPage();
   });
 });
@@ -2791,6 +3132,10 @@ test.describe("at 320", () => {
             ],
           });
           await expect(shortcut).toHaveCSS("color", "rgb(132, 173, 255)");
+          await expect(shortcut).toHaveCSS(
+            "background-color",
+            "rgba(255, 255, 255, 0.04)"
+          );
           await expect(shortcut.locator("svg")).toHaveCSS(
             "stroke",
             "rgb(132, 173, 255)"
@@ -2799,7 +3144,11 @@ test.describe("at 320", () => {
             type: "touchCancel",
             touchPoints: [],
           });
-          await expect(shortcut).toHaveCSS("color", "rgb(245, 245, 245)");
+          await expect(shortcut).toHaveCSS("color", "rgb(132, 173, 255)");
+          await expect(shortcut).toHaveCSS(
+            "background-color",
+            "rgba(0, 0, 0, 0)"
+          );
           const direction = room > 90 ? -1 : 1;
           for (let i = 0; i <= 6; i++) {
             await client.send("Input.dispatchTouchEvent", {
@@ -2833,7 +3182,7 @@ test.describe("at 320", () => {
       await expect(chart).toHaveValue("135");
       await expect(scale.locator("[data-score-split]")).toHaveCount(0);
       const explorer = scale.locator("[data-level-explorer]");
-      const slider = explorer.getByRole("slider");
+      const slider = explorer.getByRole("slider", { name: "Choose a level" });
       await expect(slider).toHaveValue("135");
       await expect(
         scale
@@ -2858,8 +3207,13 @@ test.describe("at 320", () => {
       await page.mouse.up();
       await expect(chart).toHaveValue("150");
       await expect(slider).toHaveValue("150");
-      await expect(explorer.getByText("Level 149 → 150")).toBeVisible();
+      await expect(
+        explorer.getByText("Level 150", { exact: true })
+      ).toBeVisible();
       await scale.getByRole("button", { name: "Back to Level 134" }).click();
+      await expect(chart).toHaveValue("134");
+      await expect(slider).toHaveValue("134");
+      await chart.press("ArrowRight");
       await expect(chart).toHaveValue("135");
       const dir = await scale.getAttribute("dir");
       await scale.evaluate((node) => node.setAttribute("dir", "rtl"));
@@ -2876,7 +3230,14 @@ test.describe("at 320", () => {
       await expect(scale.locator('[data-level-tick="134"]')).toBeVisible();
       await scale.getByRole("tab", { name: "Total", exact: true }).tap();
       await expect(scale.locator('[data-picked-level="134"]')).toBeVisible();
+      await expect(
+        scale.getByRole("button", { name: "Back to Level 134" })
+      ).toHaveCount(0);
+      await chart.press("ArrowLeft");
       await scale.getByRole("button", { name: "Back to Level 134" }).click();
+      await expect(chart).toHaveValue("134");
+      await expect(slider).toHaveValue("134");
+      await chart.press("ArrowRight");
       await expect(chart).toHaveValue("135");
       fs.mkdirSync(RENDER_DIR, { recursive: true });
       await page.screenshot({
@@ -2885,6 +3246,7 @@ test.describe("at 320", () => {
       });
       await expect(explorer).toBeVisible();
       await expect(explorer).toHaveCSS("overflow-wrap", "anywhere");
+      await explorer.getByText("Points per level", { exact: true }).tap();
       const amount = explorer
         .getByRole("button", { name: /Level 134 to 135/ })
         .locator("bdi");
@@ -2895,12 +3257,17 @@ test.describe("at 320", () => {
       await expect(slider).toHaveValue("136");
       await expect(chart).toHaveValue("136");
       await expect(scale.locator('[data-picked-level="136"]')).toBeVisible();
-      await expect(explorer.getByText("Level 135 → 136")).toBeVisible();
+      await expect(
+        explorer.getByText("Level 136", { exact: true })
+      ).toBeVisible();
       await expect(explorer).toContainText("6,441,442 below this threshold");
-      await expect(explorer.locator("dd bdi")).toHaveText([
-        "+3,946,087",
-        "102,598,279",
-      ]);
+      await expect(explorer).toContainText("+3,946,087 from Level 135");
+      await expect(explorer).toContainText("Level 136 102,598,279 TDH + REP");
+      await expect(
+        page
+          .getByRole("group", { name: "Compare levels" })
+          .locator("[data-level-comparison-bar]")
+      ).toBeEmpty();
       await expect(
         explorer.getByRole("button", { name: /Level 135 to 136/ })
       ).toHaveAttribute("aria-pressed", "true");
@@ -2915,21 +3282,25 @@ test.describe("at 320", () => {
       await slider.press("End");
       await expect(slider).toHaveValue("602");
       await expect(chart).toHaveValue("602");
-      await expect(explorer.getByText("Level 601 → 602")).toBeVisible();
+      await expect(
+        explorer.getByText("Level 602", { exact: true })
+      ).toBeVisible();
       const finalStep = explorer.getByRole("button", {
         name: /Level 601 to 602/,
       });
       await expect(finalStep).toHaveAttribute("aria-pressed", "true");
       await expectNoHorizontalOverflow(page);
-      const finalCost = explorer
+      const finalRowCost = explorer
         .getByRole("button", { name: /Level 601 to 602/ })
         .locator("bdi");
-      await expect(finalCost).toHaveCount(1);
+      await expect(finalRowCost).toHaveCount(1);
       const finalThreshold = page
         .getByRole("group", { name: "Compare levels" })
-        .locator("dd bdi")
-        .last();
-      for (const cell of [finalCost, finalThreshold]) {
+        .locator("[aria-live] bdi")
+        .first();
+      await expect(finalRowCost).toHaveText("+341,745,489,771,603");
+      await expect(finalThreshold).toHaveText("8,885,382,734,061,690");
+      for (const cell of [finalRowCost, finalThreshold]) {
         expect(
           await cell.evaluate((node) => node.getBoundingClientRect().height)
         ).toBeLessThan(24);
@@ -2982,7 +3353,7 @@ test.describe("at 320 beside the side rail", () => {
     await page.goto(`/${north.handle}`, { timeout: 240_000 });
     await settle(page);
     const figure = page.getByRole("main").locator("[data-profile-level]");
-    const caption = figure.locator("[data-score-split] + div");
+    const caption = figure.getByTestId("profile-score-shares");
     await expect(
       page.getByRole("main").locator("[data-network-links]")
     ).toContainText("validator");
@@ -2990,7 +3361,11 @@ test.describe("at 320 beside the side rail", () => {
     await expect(
       page.getByRole("main").locator("[data-chain-since]")
     ).toBeVisible();
-    await expect(caption).toContainText("91,204,330 TDH 94.8%");
+    for (const name of ["94.8% TDH", "5.2% Rep"]) {
+      await expect(
+        caption.getByRole("link", { name, exact: true })
+      ).toBeVisible();
+    }
     await expect(
       page.getByRole("main").locator("[data-tdh-day]")
     ).toContainText("+61,420 on Thu 10 Dec");
@@ -3005,20 +3380,23 @@ test.describe("at 320 beside the side rail", () => {
       const figureBox = node.parentElement!.getBoundingClientRect();
       const range = document.createRange();
       range.selectNodeContents(node);
-      const lineRights = [...range.getClientRects()].map((rect) => rect.right);
+      const rects = [...range.getClientRects()];
       return {
+        captionLeft: box.left,
         captionRight: box.right,
         captionWidth: box.width,
+        figureLeft: figureBox.left,
         figureRight: figureBox.right,
         figureWidth: figureBox.width,
-        textRight: Math.max(...lineRights),
-        lines: new Set(
-          [...range.getClientRects()].map((rect) => Math.round(rect.top))
-        ).size,
+        textLeft: Math.min(...rects.map((rect) => rect.left)),
+        textRight: Math.max(...rects.map((rect) => rect.right)),
+        lines: new Set(rects.map((rect) => Math.round(rect.top))).size,
       };
     });
     // Every line of the caption stays in its box, and the box in the figure.
+    expect(layout.textLeft).toBeGreaterThanOrEqual(layout.captionLeft - 0.5);
     expect(layout.textRight).toBeLessThanOrEqual(layout.captionRight + 0.5);
+    expect(layout.captionLeft).toBeGreaterThanOrEqual(layout.figureLeft - 0.5);
     expect(layout.captionRight).toBeLessThanOrEqual(layout.figureRight + 0.5);
     fs.mkdirSync(RENDER_DIR, { recursive: true });
     await figure.screenshot({

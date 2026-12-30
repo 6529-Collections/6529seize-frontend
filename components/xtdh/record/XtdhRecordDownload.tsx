@@ -98,14 +98,17 @@ export default function XtdhRecordDownload({
   // aria-disabled, not disabled: a disabled button would drop keyboard focus
   // while the record is made. The <output> line says it for screen readers.
   return (
-    <div>
+    <div className="tw-min-w-0 sm:tw-max-w-64">
       <button
         type="button"
         onClick={() => void onDownload()}
         aria-disabled={isPreparing}
-        className="tw-inline-flex tw-min-h-11 tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/40 tw-bg-primary-400/10 tw-px-3 tw-py-1.5 tw-text-sm tw-font-semibold tw-text-iron-100 tw-transition tw-duration-200 tw-ease-out hover:tw-border-primary-400/70 hover:tw-bg-primary-400/20 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 aria-disabled:tw-cursor-wait aria-disabled:tw-opacity-70 sm:tw-min-h-9"
+        className="tw-inline-flex tw-min-h-11 tw-w-full tw-items-center tw-justify-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-white/[0.04] tw-px-3 tw-py-1.5 tw-text-[13px] tw-font-semibold tw-leading-[18px] tw-text-iron-100 tw-transition-colors [overflow-wrap:anywhere] aria-disabled:tw-cursor-wait aria-disabled:tw-opacity-70 hover:tw-bg-white/[0.08] focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 sm:tw-min-h-9 sm:tw-w-auto"
       >
-        <ArrowDownTrayIcon aria-hidden="true" className="tw-size-4" />
+        <ArrowDownTrayIcon
+          aria-hidden="true"
+          className="tw-size-4 tw-shrink-0 tw-text-primary-300"
+        />
         {label}
       </button>
       <output className="tw-sr-only">{isPreparing ? label : ""}</output>

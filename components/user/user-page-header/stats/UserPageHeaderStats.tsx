@@ -161,11 +161,6 @@ export default function UserPageHeaderStats({
           followingStat={<UserPageFollowing profileId={profile.id} />}
           onFollowersClick={() => setIsFollowersModalOpen(true)}
           size={UserStatsRowSize.MEDIUM}
-          rateClassName={
-            compact
-              ? "tw-text-meta tw-leading-4"
-              : "tw-text-[13px] tw-font-medium tw-leading-6"
-          }
           raters={raters}
           tdhDay={tdhDay}
           tdhDayNames={tdhDayNames}

@@ -56,40 +56,52 @@ The profile header appears on profile routes under `/{user}` and shows:
      On your profile, Following sits under Followers. The level and chart
      appear in a panel below the figures. From 1100 pixels wide, the level
      and chart sit beside the profile details.
-   - the assigned level and TDH + Rep. Below the colored bar, each amount
-     appears beside its share of the score. Negative Rep reduces the score.
-     In that case, the header shows no bar or percentages for the split.
-     **Per level** shows the points needed for each step.
-     **Total** shows the current score at the highlighted
-     level and thresholds for other levels. Both views use the same whole
-     score shares when available. Progress always refers to the next level.
-     On screens narrower than 768 pixels, the card shows the level and
-     total TDH + Rep score above the bar. Below the TDH and Rep amounts,
-     a separate row shows the points you need for the next level and the
-     percentage complete. Tap, hover over or focus the underlined percentage
+   - the assigned level with the total TDH + Rep score on the right.
+     The percentages above the bar show how much of that score comes
+     from TDH and Rep. The length of the filled part shows progress to the
+     next level. Mint and purple divide that part in the same proportions
+     as the full score.
+     Tap, hover over or focus the bar to see both amounts, their percentages
+     and the total. Negative Rep reduces the score. When the score has no
+     valid split, the progress bar uses a single neutral color and has no
+     percentages or breakdown.
+     Below the bar, the percentage complete sits beside the points needed
+     for the next level. Tap, hover over or focus the underlined percentage
      to see the points earned and the full cost of the step.
-     If you have an xTDH record, its download stays below the card.
-     Below 768 pixels, the chart is in **Compare levels**. Tap that button
-     or the level number to open the sheet. The sheet starts with the step
-     from the current level to the next. Drag across the chart or use the
-     slider, plus and minus buttons or a nearby row to select a different
-     step. The white dot, figures and highlighted row follow your selection.
-     When you change the selection or switch to **Total**, **Back to Level**
-     returns to the next step in **Per level**. **Close** returns to the profile.
+     **Per level** shows the points needed for each step. **Total** shows
+     the current score at the highlighted level and thresholds for other
+     levels. The white number above the selected column shows its value
+     in the active view.
+     On screens narrower than 768 pixels, tap **Compare levels** at the
+     bottom of the card or the level number to open the chart in a sheet.
+     The sheet shows the selected level and the total needed to reach it
+     above the chart. It starts at the next level. For example, a Level 134
+     profile opens the sheet at Level 135. Drag across the chart or use the
+     slider or plus and minus buttons to change the selection.
+     Open **Points per level** to compare nearby steps and read the rules
+     for level thresholds. **How levels work** opens separately.
+     **Back to Level** selects the profile’s current level and keeps the
+     chart view you chose. The button disappears at that level.
+     **Close** returns to the profile.
      At 768 pixels and wider, the chart appears in the header. **Reset chart**
      restores the next step in **Per level**. Select **Compare levels** above
-     the chart to open the comparison. Choose a level with the slider, the
-     plus and minus buttons or a row. The information icon explains the
-     chart view.
-     The comparison shows the score required for the selected level,
-     the increase from the previous level and how far the profile's score
-     is above or below the threshold. Each row in **Points per level**
-     shows the TDH + REP needed for one step. A mint bar marks the step
-     from the current level. A grey background marks the selection.
+     the chart to start at the profile’s current level. Select the step below
+     the chart to start at that step. Choose a level with the slider, the
+     plus and minus buttons or a row. The information icon explains the chart view.
+     Each row in **Points per level** shows the points needed for one step.
+     Longer bars mean the step costs more. Mint marks the step from the
+     profile’s current level to the next. A grey background marks the selected row.
+     **Level thresholds** shows the total needed for the selected level,
+     the increase from the previous level and how far the profile’s score
+     is above or below the threshold. On phones these figures appear
+     above the graph. A check mark means the profile reached that level.
+     For the next level, the filled part of the bar shows progress.
+     Mint and purple show the TDH
+     and Rep shares when both are available.
      Tap, hover over or focus a row to see how its cost compares with a nearby
      step when available.
-     The threshold rules appear below the comparison. Open **How levels work**
-     to learn how the two chart views differ.
+     From 768 pixels wide, the list and rules stay visible in the comparison.
+     Open **How levels work** to learn how the two chart views differ.
      Press Escape to return to the summary. The ruler is hidden
      if the figures disagree or cannot be calculated exactly. The assigned
      level stays visible. The level does not show voting power, a rating
@@ -179,8 +191,9 @@ also offers a direct shortcut to add or edit an optional About statement.
   saves before another fails, retry saves only the remaining changes. Closing
   with unsaved desktop changes asks whether to discard them.
 - Only the profile picture overlaps the banner. On phones, the actions
-  sit below the banner. If you have an xTDH record, select
-  **Download my xTDH record** above the tabs.
+  sit below the banner.
+- If you have an xTDH record, select **Download my xTDH record** above the
+  tabs. When both notices appear, **Anything that needs you** comes first.
 - In the app, the standard app header stays above the banner, retaining Search,
   Share page, and the usual Back or account-menu control. There is no separate
   profile Back overlay.

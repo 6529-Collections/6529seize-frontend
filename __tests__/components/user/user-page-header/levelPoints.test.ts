@@ -1,5 +1,20 @@
-import { levelPoints } from "@/components/user/user-page-header/user-page-header.messages";
+import {
+  levelPoints,
+  levelStepCost,
+} from "@/components/user/user-page-header/user-page-header.messages";
 import { loadLocaleMessages } from "@/i18n/messages";
+
+it.each([
+  ["en-US", 3794315, "3,794,315 whole step"],
+  ["en-GB", 5000, "5,000 whole step"],
+  ["lv-LV", 22, "+22 punkti"],
+] as const)(
+  "formats the chart step cost in %s",
+  async (locale, amount, expected) => {
+    await loadLocaleMessages(locale);
+    expect(levelStepCost(locale, amount)).toBe(expected);
+  }
+);
 
 it.each([
   ["en-US", 1, "1", "1 point"],

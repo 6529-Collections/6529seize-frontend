@@ -1,5 +1,8 @@
-import { useId, type MouseEvent } from "react";
-import { InformationCircleIcon } from "@heroicons/react/24/outline";
+import { useId, type MouseEvent, type ReactNode } from "react";
+import {
+  ChevronDownIcon,
+  InformationCircleIcon,
+} from "@heroicons/react/24/outline";
 import { buildTooltipId } from "@/helpers/tooltip.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatNumber, formatPercent } from "@/i18n/format";
@@ -49,12 +52,14 @@ function stepInsight(locale: MessageLocale, level: number) {
 
 export default function ProfileLevelSteps({
   inSheet = false,
+  children,
   level,
   center,
   pick,
   onPick,
 }: {
   readonly inSheet?: boolean;
+  readonly children?: ReactNode;
   readonly level: number;
   readonly center: number;
   readonly pick: number;
@@ -78,72 +83,94 @@ export default function ProfileLevelSteps({
       if (inSheet) event.currentTarget.focus({ preventScroll: true });
     },
   };
-  const max = Math.max(...nearby.map(levelCost));
-  const longCost =
-    formatNumber(locale, max, { signDisplay: "always" }).length > 10;
+  const maxCost = Math.max(...nearby.map(levelCost));
+  const signed = (amount: number) =>
+    formatNumber(locale, amount, { signDisplay: "always" });
+  const title = t(locale, "identityPage.scale.steps");
+  const units = t(locale, "identityPage.scale.units");
 
+  const info = showHeadingTip && (
+    <button
+      type="button"
+      aria-label={tip.steps}
+      {...tipProps}
+      className="tw-inline-flex tw-size-6 tw-shrink-0 tw-cursor-help tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-primary-300 touch-only:tw-size-9"
+    >
+      <InformationCircleIcon className="tw-size-4" aria-hidden="true" />
+    </button>
+  );
+  const rows = (
+    <div
+      className={styles["table"]}
+      data-sheet={inSheet || undefined}
+      data-long={signed(maxCost).length > 10 || undefined}
+      role="group"
+      aria-label={t(locale, "identityPage.scale.bars")}
+    >
+      {nearby.map((to) => {
+        const cost = levelCost(to);
+        const pair = { start: fmt(to - 1), end: fmt(to) };
+        return (
+          <button
+            key={to}
+            type="button"
+            aria-label={t(locale, "identityPage.scale.step", {
+              ...pair,
+              count: fmt(cost),
+            })}
+            aria-current={to === level + 1 ? "step" : undefined}
+            data-passed={to <= level || undefined}
+            aria-pressed={pick === to}
+            {...(describesStep(to) ? tipProps : {})}
+            onClick={() => onPick(to)}
+            className={styles["row"]}
+          >
+            <span className="tw-whitespace-nowrap" dir="ltr">
+              {t(locale, "identityPage.scale.pair", pair)}
+            </span>
+            <span
+              aria-hidden="true"
+              style={{ width: (cost / maxCost) * 100 + "%" }}
+              className={styles["bar"]}
+            />
+            <bdi className={styles["cost"]}>{signed(cost)}</bdi>
+          </button>
+        );
+      })}
+    </div>
+  );
   return (
-    <div className="tw-min-w-0 tw-@container">
-      <div className="tw-flex tw-min-h-8 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3">
-        <strong className="tw-inline-flex tw-items-center tw-gap-1 tw-text-sm tw-font-semibold tw-leading-5">
-          {t(locale, "identityPage.scale.steps")}
-          {showHeadingTip && (
-            <button
-              type="button"
-              aria-label={tip.steps}
-              {...tipProps}
-              className="tw-inline-flex tw-size-6 tw-shrink-0 tw-cursor-help tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-primary-300 touch-only:tw-size-9"
-            >
-              <InformationCircleIcon className="tw-size-4" aria-hidden="true" />
-            </button>
-          )}
-        </strong>
-        <span className="tw-text-sm tw-text-iron-400">
-          {t(locale, "identityPage.scale.units")}
-        </span>
-      </div>
-      <div
-        className={styles["table"]}
-        data-long={longCost || undefined}
-        role="group"
-        aria-label={t(locale, "identityPage.scale.bars")}
-      >
-        {nearby.map((to) => {
-          const count = levelCost(to);
-          const current = to === level + 1;
-          const pair = { start: fmt(to - 1), end: fmt(to) };
-          const label = t(locale, "identityPage.scale.step", {
-            ...pair,
-            count: fmt(count),
-          });
-          return (
-            <button
-              key={to}
-              type="button"
-              aria-label={label}
-              aria-current={current ? "step" : undefined}
-              aria-pressed={pick === to}
-              {...(describesStep(to) ? tipProps : {})}
-              onClick={() => onPick(to)}
-              className={styles["row"]}
-            >
-              <span className="tw-whitespace-nowrap" dir="ltr">
-                {t(locale, "identityPage.scale.pair", pair)}
-              </span>
-              <span
+    <div className="tw-relative tw-min-w-0 tw-@container">
+      {inSheet ? (
+        <>
+          <details className={styles["disclosure"]}>
+            <summary>
+              <span className="tw-pe-10">{title}</span>
+              <ChevronDownIcon
                 aria-hidden="true"
-                style={{ width: (count * 100) / max + "%" }}
-                className={styles["bar"]}
+                className={styles["chevron"]}
               />
-              <span className={styles["cost"]}>
-                <bdi>
-                  {formatNumber(locale, count, { signDisplay: "always" })}
-                </bdi>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+            </summary>
+            <div className="tw-ms-auto tw-w-fit tw-text-end">{units}</div>
+            {rows}
+            {children}
+          </details>
+          {showHeadingTip && <div className={styles["stepTip"]}>{info}</div>}
+        </>
+      ) : (
+        <>
+          <div className="tw-flex tw-min-h-6 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3">
+            <div className="tw-inline-flex tw-items-center tw-gap-1">
+              <h3 className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-50">
+                {title}
+              </h3>
+              {info}
+            </div>
+            <span>{units}</span>
+          </div>
+          {rows}
+        </>
+      )}
       {tip && (
         <>
           <span id={`${tipId}-description`} hidden>

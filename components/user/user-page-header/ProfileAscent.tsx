@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import CommonTabs from "@/components/utils/select/tabs/CommonTabs";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatInteger, formatNumber } from "@/i18n/format";
+import { formatInteger } from "@/i18n/format";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { levelCost, threshold } from "./profileLevelRange";
@@ -12,7 +12,10 @@ import type { LevelChart } from "./ProfileLevelScale";
 import { ProfileLevelComparison } from "./ProfileLevelExplorer";
 import { ProfileLevelPlot } from "./ProfileLevelPlot";
 import ProfileLevelTooltip from "./ProfileLevelTooltip";
-import { levelPoints } from "./user-page-header.messages";
+import {
+  levelStepCost,
+  SELECTED_LEVEL_HINT,
+} from "./user-page-header.messages";
 
 const control =
   "tw-min-h-9 tw-rounded-md tw-border-0 tw-bg-transparent tw-px-2 tw-text-xs tw-font-semibold tw-text-iron-100 hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-primary-300 disabled:tw-opacity-50";
@@ -28,7 +31,7 @@ type AscentProps = LevelChart & { readonly panel: string } & (
   );
 
 export default function ProfileAscent(props: AscentProps) {
-  const { level, score, share, gap, panel, inSheet } = props;
+  const { level, score, share, progress, panel, inSheet } = props;
   const locale = useBrowserLocale();
   const initial = {
     first: firstLevel(level),
@@ -78,13 +81,10 @@ export default function ProfileAscent(props: AscentProps) {
   }
   const fmt = (n: number) => formatInteger(locale, n);
   const inView = level >= first && level < first + count;
-  const help = [
-    t(
-      locale,
-      total
-        ? "identityPage.scale.desktopTotalHint"
-        : "identityPage.scale.stepHint"
-    ),
+  const chartDescription = [
+    total
+      ? t(locale, "identityPage.scale.desktopTotalHint")
+      : t(locale, "identityPage.scale.stepHint"),
     inView &&
       total &&
       t(locale, "identityPage.scale.actualScore", {
@@ -94,12 +94,15 @@ export default function ProfileAscent(props: AscentProps) {
     inView &&
       share !== null &&
       t(locale, "identityPage.scale.colors", { level: fmt(level) }),
-    t(locale, "identityPage.scale.selectedLevelHint"),
   ]
     .filter(Boolean)
     .join(" ");
+  const help = (
+    <>
+      {chartDescription} <span lang="en-US">{SELECTED_LEVEL_HINT}</span>
+    </>
+  );
   const amount = levelCost(pick);
-  const signedCost = formatNumber(locale, amount, { signDisplay: "always" });
   const target = fmt(threshold(pick)!);
   const step = t(locale, "identityPage.scale.step", {
     start: fmt(pick - 1),
@@ -114,6 +117,7 @@ export default function ProfileAscent(props: AscentProps) {
   const plot = (
     <ProfileLevelPlot
       help={help}
+      inSheet={!!inSheet}
       current={level}
       score={score}
       pick={pick}
@@ -151,6 +155,7 @@ export default function ProfileAscent(props: AscentProps) {
     <ProfileLevelTooltip
       label={t(locale, "identityPage.scale.chartHelp")}
       content={help}
+      place={inSheet ? "bottom-end" : "top"}
     >
       <InformationCircleIcon
         aria-hidden="true"
@@ -159,7 +164,10 @@ export default function ProfileAscent(props: AscentProps) {
     </ProfileLevelTooltip>
   );
   const tabs = (
-    <div ref={viewControls} className="tw-min-w-0">
+    <div
+      ref={viewControls}
+      className={inSheet ? "tw-max-w-[50%] tw-shrink-0" : "tw-min-w-0"}
+    >
       <CommonTabs
         variant="sub-view"
         fill={false}
@@ -173,7 +181,10 @@ export default function ProfileAscent(props: AscentProps) {
   const graph = (
     <div
       id={panelId}
-      className={clsx("-tw-mx-[10px]", !inSheet && "tw-mt-2")}
+      className={clsx(
+        "-tw-mx-[10px]",
+        inSheet ? "tw-mt-2" : "tw-mt-2 min-[1100px]:tw-mt-4"
+      )}
       role="tabpanel"
       aria-label={activeView?.label}
     >
@@ -184,37 +195,65 @@ export default function ProfileAscent(props: AscentProps) {
     level: fmt(level),
   });
   if (props.inSheet) {
+    const homeLevel = Math.max(1, level);
+    function backToLevel() {
+      setTarget({ first: initial.first, pick: homeLevel, center: homeLevel });
+      viewControls.current
+        ?.querySelector<HTMLButtonElement>('[aria-selected="true"]')
+        ?.focus({ preventScroll: true });
+    }
     return (
-      <>
-        <div className="tw-flex tw-items-center tw-gap-2 tw-pb-1">
+      <ProfileLevelComparison
+        level={level}
+        score={score}
+        pick={pick}
+        center={center}
+        share={share}
+        progress={progress}
+        onChoose={choose}
+        onPickRow={(to) => choose(to, true)}
+      >
+        <div className="tw-mt-6 tw-flex tw-items-center tw-gap-x-3 max-[359px]:tw-gap-x-1">
           {tabs}
-          <div className="tw-ms-auto tw-flex tw-shrink-0 tw-items-center">
-            {info}
+          <div className="tw-ms-auto tw-flex tw-min-w-0 tw-items-center">
+            {pick !== homeLevel && (
+              <button
+                type="button"
+                onClick={backToLevel}
+                className="tw-min-h-8 tw-border-0 tw-bg-transparent tw-p-0 tw-text-[13px] tw-font-medium tw-leading-4 tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-primary-300"
+              >
+                {t(locale, "identityPage.scale.reset", {
+                  level: fmt(homeLevel),
+                })}
+              </button>
+            )}
           </div>
+          {info}
         </div>
         {graph}
-        <ProfileLevelComparison
-          level={level}
-          score={score}
-          pick={pick}
-          center={center}
-          gap={gap}
-          onChoose={choose}
-          onReset={canReset ? reset : undefined}
-          onPickRow={(to) => choose(to, true)}
-        />
-      </>
+      </ProfileLevelComparison>
     );
   }
   const { expanded, onOpen } = props;
   return (
     <>
-      <div className="tw-mt-[21px] tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-[13px] tw-gap-y-1">
-        <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-1">
+      <div className="tw-mt-5 tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.12] tw-pt-4">
+        <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-2">
           {tabs}
           {info}
         </div>
-        {props.comparisonToggle}
+        <div className="tw-ms-auto tw-flex tw-flex-wrap tw-items-center tw-justify-end tw-gap-x-4">
+          {canReset && (
+            <button
+              type="button"
+              className={`${control} !tw-px-0 tw-font-medium tw-text-iron-300`}
+              onClick={reset}
+            >
+              {resetLabel}
+            </button>
+          )}
+          {props.comparisonToggle}
+        </div>
       </div>
       {graph}
       <div className="tw-mt-[5px] tw-flex tw-items-center tw-justify-between tw-gap-x-1">
@@ -236,11 +275,7 @@ export default function ProfileAscent(props: AscentProps) {
             </bdi>
             <span className="tw-ms-auto tw-text-end tw-font-normal tw-text-iron-400">
               {tRich(locale, "identityPage.scale.stepSummary", {
-                cost: (
-                  <bdi key="cost">
-                    {levelPoints(locale, amount, signedCost)}
-                  </bdi>
-                ),
+                cost: <bdi key="cost">{levelStepCost(locale, amount)}</bdi>,
                 threshold: <bdi key="threshold">{target}</bdi>,
               })}
             </span>
@@ -251,15 +286,6 @@ export default function ProfileAscent(props: AscentProps) {
         </span>
         {move(true)}
       </div>
-      {canReset && (
-        <button
-          type="button"
-          className={`${control} tw-ms-auto tw-mt-1 tw-block tw-font-medium tw-text-iron-300`}
-          onClick={reset}
-        >
-          {resetLabel}
-        </button>
-      )}
     </>
   );
 }

@@ -7,11 +7,13 @@ export default function ProfileLevelTooltip({
   content,
   label,
   place = "top",
+  fullWidth = false,
 }: {
   readonly children: ReactNode;
   readonly content: ReactNode;
   readonly label?: string;
-  readonly place?: "top" | "bottom";
+  readonly place?: "top" | "bottom" | "bottom-start" | "bottom-end";
+  readonly fullWidth?: boolean;
 }) {
   const id = buildTooltipId("profile-level", useId());
   return (
@@ -28,7 +30,7 @@ export default function ProfileLevelTooltip({
             button.focus({ preventScroll: true });
           }
         }}
-        className="tw-inline-flex tw-min-h-6 tw-cursor-help tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-xs tw-tabular-nums tw-text-inherit focus-visible:tw-outline focus-visible:tw-outline-primary-300 touch-only:tw-min-h-9 touch-only:tw-min-w-9"
+        className={`tw-min-h-6 tw-border-0 tw-bg-transparent tw-px-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${fullWidth ? "tw-block tw-w-full tw-cursor-default tw-py-2" : "tw-inline-flex tw-cursor-help tw-items-center tw-justify-center tw-py-0 tw-text-xs tw-tabular-nums tw-text-inherit touch-only:tw-min-h-9 touch-only:tw-min-w-9"}`}
       >
         {children}
       </button>
