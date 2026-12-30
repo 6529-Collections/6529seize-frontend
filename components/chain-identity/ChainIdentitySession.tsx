@@ -268,7 +268,7 @@ export default function ChainIdentitySession({
   }
   return (
     <ProfileControlSection id={id} heading={heading} note={note}>
-      <div className="tw-relative tw-flex tw-flex-1 tw-flex-col tw-overflow-hidden tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-5 sm:tw-p-7">
+      <div className="tw-relative tw-flex tw-flex-1 tw-flex-col tw-overflow-hidden tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-5 sm:tw-px-5">
         <div
           aria-hidden="true"
           className="tw-pointer-events-none tw-absolute -tw-top-24 tw-right-[5%] tw-size-80 tw-bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.05),transparent_70%)] @4xl/tools:-tw-top-32 @4xl/tools:tw-right-[20%] @4xl/tools:tw-size-[28rem]"

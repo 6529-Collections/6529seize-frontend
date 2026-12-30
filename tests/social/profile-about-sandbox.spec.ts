@@ -3000,8 +3000,8 @@ async function installCollectedArtwork(page: Page) {
     token_id: index + 1,
     token_name: `Season 1 artwork ${index + 1}`,
     img: "/artwork-documentation/examples/an-alteration.png",
-    tdh: 1,
-    rank: index + 1,
+    tdh: index === 0 ? 10_623 : 1,
+    rank: index === 0 ? 219 : index + 1,
     seized_count: 1,
     szn: "1",
   }));
@@ -3243,21 +3243,35 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
         .locator("li")
         .first();
       await expect(firstCard).toBeVisible();
-      const cardOrder = await firstCard
-        .getByRole("heading", { level: 3 })
-        .evaluate((name) => {
-          const content = name.parentElement!.parentElement!;
-          return Array.from(content.children).map((child) => child.textContent);
-        });
-      expect(cardOrder[0]).toBe("The Memes");
-      expect(cardOrder[1]).toContain("Season 1 artwork 1");
-      expect(cardOrder[2]).toBe("#1");
-      expect(cardOrder[3]).toContain("TDH");
+      const heading = firstCard.getByRole("heading", {
+        level: 3,
+        name: "Season 1 artwork 1",
+      });
+      await expect(heading).toBeVisible();
+      const rowTop = (text: string) =>
+        firstCard
+          .getByText(text, { exact: true })
+          .evaluate((element) => element.getBoundingClientRect().top);
+      const collectionTop = await rowTop("The Memes");
+      const tdhTop = await rowTop("10,623 TDH");
+      expect((await heading.boundingBox())!.y).toBeLessThan(collectionTop);
+      expect(await rowTop("#1")).toBeCloseTo(collectionTop, 0);
+      expect(await rowTop("1x")).toBeCloseTo(collectionTop, 0);
+      expect(tdhTop).toBeGreaterThan(collectionTop);
+      expect(await rowTop("Rank 219")).toBeCloseTo(tdhTop, 0);
+      await expect(firstCard.getByText("The Memes", { exact: true })).toHaveCSS(
+        "text-transform",
+        "none"
+      );
+      await expect(firstCard.getByRole("img").locator("..")).toHaveCSS(
+        "background-color",
+        "rgb(0, 0, 0)"
+      );
       await expect(firstCard.getByText("#1", { exact: true })).toHaveCSS(
         "font-variant-numeric",
         "normal"
       );
-      await expect(firstCard.getByText("Rank 1", { exact: true })).toHaveCSS(
+      await expect(firstCard.getByText("Rank 219", { exact: true })).toHaveCSS(
         "background-color",
         "rgba(0, 0, 0, 0)"
       );

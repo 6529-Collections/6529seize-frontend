@@ -1,3 +1,6 @@
+import EthereumArtwork from "./EthereumArtwork";
+import { artworkRequest } from "./utils/ethereum-source";
+import { browserMedia } from "@/components/nft-image/utils/browser-media";
 import styles from "@/components/nft-image/NFTImage.module.css";
 import type { Rememe } from "@/services/api/rememes";
 import Image from "next/image";
@@ -19,7 +22,7 @@ function getText(value: unknown): string {
 }
 
 function addFallbackUrl(urls: string[], value: unknown) {
-  const url = getText(value);
+  const url = browserMedia(value);
   if (url) {
     urls.push(url);
   }
@@ -30,7 +33,7 @@ function addParsedFallbackUrls(
   value: unknown,
   gatewayFirst = true
 ) {
-  const url = getText(value);
+  const url = browserMedia(value);
   if (!url) {
     return;
   }
@@ -52,6 +55,28 @@ function getImageAlt(nft: Rememe): string {
 }
 
 export default function RememeImage(props: Readonly<Props>) {
+  const request = artworkRequest(props.nft, props.animation);
+  if (request) {
+    const poster = props.animation ? (
+      <RememeImage {...props} animation={false} />
+    ) : (
+      <RememeFallback {...props} />
+    );
+    return (
+      <div className="tw-relative tw-h-full tw-min-h-48 tw-w-full">
+        <EthereumArtwork
+          lazy={props.height === 300}
+          request={request}
+          label={getImageAlt(props.nft)}
+          fallback={poster}
+        />
+      </div>
+    );
+  }
+  return <RememeFallback {...props} />;
+}
+
+function RememeFallback(props: Readonly<Props>) {
   const imageFallbackUrls = getImageFallbackUrls();
   const videoFallbackUrls = getVideoFallbackUrls();
   const imageAlt = getImageAlt(props.nft);

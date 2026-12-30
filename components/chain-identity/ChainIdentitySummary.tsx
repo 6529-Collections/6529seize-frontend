@@ -354,7 +354,7 @@ export function ChainDelegationsLink({
   if (profileControl) {
     return (
       <ProfileControlSection id={id} heading={heading}>
-        <div className="tw-flex tw-flex-1 tw-flex-col tw-items-start tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-5 sm:tw-p-7">
+        <div className="tw-flex tw-flex-1 tw-flex-col tw-items-start tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-5 sm:tw-px-5">
           <p className="tw-mb-6 tw-mt-0 tw-max-w-[48ch] tw-text-pretty tw-text-sm tw-leading-6 tw-text-iron-300">
             {body}
           </p>

@@ -4,6 +4,7 @@ import {
   screen,
   fireEvent,
   waitFor,
+  within,
 } from "@testing-library/react";
 import ProxyTdhGrantEntry from "@/components/user/proxy-tdh/ProxyTdhGrantEntry";
 import ProxyTdhOwnWrites from "@/components/user/proxy-tdh/ProxyTdhOwnWrites";
@@ -231,6 +232,74 @@ test.each([
   );
   expect(screen.getByRole("alert")).toHaveTextContent(message);
 });
+function renderRecipient(name = "alice") {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+  const entry = (name: string) => (
+    <QueryClientProvider client={client}>
+      <ProxyTdhGrantEntry
+        key={name}
+        recipient={{ handle: name, principalId: target }}
+      />
+    </QueryClientProvider>
+  );
+  const { rerender, unmount } = render(entry(name));
+  return {
+    client,
+    visit: (handle: string) => rerender(entry(handle)),
+    unmount,
+  };
+}
+
+function expectManageOnly() {
+  const link = screen.getByRole("link", { name: /Manage grants/ });
+  expect(link).toHaveAttribute("href", `/${mockWallet}/proxy`);
+  expect(screen.getAllByRole("listitem")).toEqual([link.closest("li")]);
+  expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  expect(screen.queryByText(/To revoke a grant/)).not.toBeInTheDocument();
+}
+
+test("the management link stands alone while the identity loads and after a failed read", async () => {
+  (chainGateway.getIdentityByWallet as jest.Mock).mockRejectedValue(
+    new Error("offline")
+  );
+  renderRecipient();
+  expectManageOnly();
+  await screen.findByRole("alert");
+  expectManageOnly();
+});
+
+test.each([null, { principalId: principal, primary: other, wallets: [] }])(
+  "the link stays available without a matching identity (%p)",
+  async (identity) => {
+    (chainGateway.getIdentityByWallet as jest.Mock).mockResolvedValue(identity);
+    renderRecipient();
+    await screen.findByText(/You have no identity/);
+    expectManageOnly();
+  }
+);
+
+test("the same network identity can only follow the management link", async () => {
+  (chainGateway.getIdentityByWallet as jest.Mock).mockResolvedValue({
+    principalId: target,
+    primary: mockWallet,
+    wallets: [],
+  });
+  const { client } = renderRecipient();
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  expectManageOnly();
+});
+
+test("an invalid recipient or missing signer hides the whole entry", () => {
+  const { visit } = renderRecipient("!");
+  expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  mockDirect = false;
+  visit("alice");
+  expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  expect(chainGateway.getIdentityByWallet).not.toHaveBeenCalled();
+});
+
 async function openRecipient() {
   mockOwner(grant);
   (chainGateway.getIdentityByWallet as jest.Mock).mockResolvedValue({
@@ -244,26 +313,46 @@ async function openRecipient() {
     kind: "person",
     status: "active",
   });
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: 0 } },
-  });
-  const entry = (name: string) => (
-    <QueryClientProvider client={client}>
-      <ProxyTdhGrantEntry
-        key={name}
-        recipient={{ handle: name, principalId: target }}
-      />
-    </QueryClientProvider>
-  );
-  const { rerender, unmount } = render(entry("alice"));
+  const page = renderRecipient();
   fireEvent.click(
     await screen.findByRole("button", { name: "Grant proxy TDH" })
   );
   const input = await screen.findByLabelText("To");
   expect(input).toHaveValue("alice");
   expect(input).toHaveAttribute("readonly");
-  return { visit: (name: string) => rerender(entry(name)), unmount };
+  return page;
 }
+
+test("the mobile grant sheet stays open until the user finishes reviewing", async () => {
+  const width = jest.replaceProperty(window, "innerWidth", 390);
+  try {
+    await openRecipient();
+    const sheet = await screen.findByRole("dialog", {
+      name: "Grant proxy TDH",
+    });
+    const controls = within(sheet);
+    fireEvent.click(controls.getByLabelText("NIC"));
+    fill("Amount", "10");
+    const submit = controls.getByRole("button", { name: "Grant proxy TDH" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+    const cancel = await controls.findByRole("button", { name: "Cancel" });
+    const close = controls.getByRole("button", { name: "Close" });
+    expect(close).toBeDisabled();
+    fireEvent.keyDown(cancel, { key: "Escape" });
+    expect(cancel).toBeEnabled();
+    fireEvent.click(cancel);
+    await waitFor(() => expect(close).toBeEnabled());
+    expect(controls.getByLabelText("Amount")).toHaveValue("10");
+    fireEvent.click(close);
+    await waitFor(() => expect(sheet).not.toBeInTheDocument());
+    expect(button("Grant proxy TDH")).toHaveFocus();
+    expect(mockSign).not.toHaveBeenCalled();
+    expect(submitAndAwait).not.toHaveBeenCalled();
+  } finally {
+    width.restore();
+  }
+});
 
 test("review names the visited recipient and refuses a moved handle before signing", async () => {
   await openRecipient();

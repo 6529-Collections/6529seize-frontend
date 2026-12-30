@@ -1,3 +1,7 @@
+import {
+  isolatedArtworkDocument,
+  ISOLATED_ARTWORK_SANDBOX,
+} from "../../lib/media/isolated-artwork";
 import { getStagingVideoFixtures } from "./stagingVideoFixtures";
 import { mediaResolverUrlPattern } from "../support/mediaResolverHosts";
 import { defineMobileVideoBatteryTest } from "./mobileVideoBatteryCases";
@@ -311,6 +315,60 @@ function isProductionBaseURL(baseURL?: string) {
 }
 
 test.describe("Media, mint, and detail read-only coverage @surface @medium @large @readonly", () => {
+  test("isolates self-contained Ethereum HTML while keeping the artwork interactive", async ({
+    page,
+  }) => {
+    const html = isolatedArtworkDocument(
+      '<button onclick="this.textContent = 42">Play</button><script>document.body.dataset.ready = "yes"</script>'
+    );
+    await page.route("https://viewer.test/", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: "<!doctype html><main>Host</main>",
+      })
+    );
+    await page
+      .context()
+      .addCookies([
+        { name: "fixture", value: "only-parent", url: "https://viewer.test/" },
+      ]);
+    await page.goto("https://viewer.test/");
+    expect(
+      await page.evaluate(() => document.cookie.includes("fixture=only-parent"))
+    ).toBe(true);
+    await page.evaluate(
+      ({ html, policy }) => {
+        const frame = document.createElement("iframe");
+        frame.setAttribute("sandbox", policy);
+        frame.referrerPolicy = "no-referrer";
+        frame.srcdoc = html;
+        document.body.append(frame);
+      },
+      { html, policy: ISOLATED_ARTWORK_SANDBOX }
+    );
+    const frame = page.frameLocator("iframe");
+    await expect(frame.locator("body")).toHaveAttribute("data-ready", "yes");
+    await frame.getByRole("button", { name: "Play" }).click();
+    await expect(frame.getByRole("button")).toHaveText("42");
+    expect(
+      await frame.locator("body").evaluate(() => {
+        const blocked = (read: () => unknown) => {
+          try {
+            read();
+            return false;
+          } catch {
+            return true;
+          }
+        };
+        return [
+          blocked(() => window.parent.document),
+          blocked(() => window.localStorage),
+          blocked(() => document.cookie) || document.cookie === "",
+        ];
+      })
+    ).toEqual([true, true, true]);
+    await expect(page.getByRole("main")).toHaveText("Host");
+  });
   test("mint geometry uses one layout snapshot and still exposes real overlap", async ({
     page,
   }) => {
@@ -1303,7 +1361,22 @@ test.describe("Media, mint, and detail read-only coverage @surface @medium @larg
         width >= 768 ? "none" : "uppercase"
       );
       await expect(editionSize).toHaveCSS("font-size", "14px");
-      for (const name of ["Arweave links", "Properties", "TDH breakdown"]) {
+      const contractUri = page.getByText(
+        /^web3:\/\/0x[0-9a-f]{40}\/tokenJSON\/1$/
+      );
+      const archived = await contractUri.isVisible();
+      if (archived) {
+        const panel = page
+          .getByRole("group", { name: "JSON Metadata", exact: true })
+          .filter({ has: contractUri });
+        const summary = panel.getByText("JSON Metadata", { exact: true });
+        await summary.click();
+        await expect(panel.getByText(/onchain:image\/jpeg/)).toBeVisible();
+        await expectNoHorizontalOverflow(page);
+        await summary.click();
+      }
+      const source = archived ? "Metadata" : "Arweave links";
+      for (const name of [source, "Properties", "TDH breakdown"]) {
         await expect(
           page
             .getByRole("heading", { name, exact: true })

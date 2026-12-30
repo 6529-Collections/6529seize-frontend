@@ -8,13 +8,11 @@ import VotingModalButton from "@/components/voting/VotingModalButton";
 import { useVotingModalState } from "@/components/voting/useVotingModalState";
 import ParticipationDropVoteDetailsTrigger from "@/components/waves/drops/participation/ratings/ParticipationDropVoteDetailsTrigger";
 import WinnerDropBadge from "@/components/waves/drops/winner/WinnerDropBadge";
-import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { ImageScale } from "@/helpers/image.helpers";
 import {
   ExtendedDrop,
   getDropPreviewImageUrl,
 } from "@/helpers/waves/drop.helpers";
-import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
@@ -269,21 +267,6 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
       };
     }, [activeSort, animationKey, hasTouchScreen]);
 
-    const userVote = drop.context_profile_context?.rating ?? 0;
-    const hasUserVoted = userVote !== 0;
-    const isNegativeVote = userVote < 0;
-
-    const votingCreditType = drop.wave.voting_credit_type;
-    const votingCreditLabel =
-      WAVE_VOTING_LABELS[votingCreditType] ?? votingCreditType;
-    const votePrefix = isNegativeVote ? "-" : "";
-    let voteButtonLabel: string | undefined;
-    if (hasUserVoted) {
-      voteButtonLabel = `${t(locale, "waves.leaderboard.grid.you")}: ${votePrefix}${formatVoteNumber(
-        locale,
-        Math.abs(userVote)
-      )} ${votingCreditLabel}`;
-    }
     const isApproveDrop =
       typeof winningThreshold === "number" && winningThreshold > 0;
 
@@ -456,15 +439,13 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
                 />
               </div>
               {canShowVotingAction && (
-                <div className="tw-ml-auto tw-flex tw-min-w-0 tw-flex-1 tw-justify-end max-md:tw-basis-full">
+                <div className="tw-ms-auto tw-flex tw-min-w-0 tw-max-w-full tw-flex-auto tw-justify-end max-md:tw-basis-full">
                   <VotingModalButton
                     drop={drop}
                     variant="leaderboardVote"
                     onClick={handleVoteButtonClick}
-                    className="max-md:[&>span]:tw-[overflow-wrap:anywhere] tw-box-border tw-min-w-0 tw-max-w-full max-md:tw-h-auto max-md:tw-min-h-11 max-md:tw-w-full max-md:[&>span]:tw-whitespace-normal"
-                  >
-                    {voteButtonLabel}
-                  </VotingModalButton>
+                    className="tw-box-border max-md:tw-min-h-11 max-md:only:tw-w-full"
+                  />
                 </div>
               )}
               {/* On its own row: it never squeezes or covers Vote. */}

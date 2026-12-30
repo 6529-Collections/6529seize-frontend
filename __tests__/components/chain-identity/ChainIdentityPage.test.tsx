@@ -728,9 +728,9 @@ describe("who pays, by the chain's rule version", () => {
 
 describe("create, then claim a handle, from rule version 8", () => {
   const LATER =
-    "You claim a handle once the identity exists, in the Handle section. A handle needs TDH from wallets that have been in your identity for 30 days, so most new identities wait 30 days for one.";
+    "You don’t need TDH or a custom handle to create your identity. Once your identity appears on 6529.io, you can chat in open Waves using your wallet-based ID.";
   const SHORT = "Short handles open later. Use 5 to 15 characters for now.";
-  const NOT_YET = "Available, but your identity can't claim a handle yet.";
+  const NOT_YET = "This name is free, but you can’t claim it right now.";
   const OPEN = {
     eligible: true,
     seasonedTdh: "3000",
@@ -768,6 +768,92 @@ describe("create, then claim a handle, from rule version 8", () => {
 
   beforeEach(() => {
     gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 8 });
+  });
+
+  it.each([19, 20])(
+    "keeps setup open without TDH under rule %i",
+    async (ruleVersion) => {
+      gateway["getStatus"]!.mockResolvedValue({ ruleVersion });
+      gateway["getIdentityByWallet"]!.mockResolvedValue(null);
+      gateway["getState"]!.mockResolvedValue({ valueFields: { amount: "0" } });
+      render(<ChainIdentityPage />);
+      expect(
+        await screen.findByText(/Today you need 1,000 TDH/)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Everyone will be able to claim/)
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByRole("link", { name: /Get free/ })
+      ).toHaveAttribute("href", "#chain-identity-fees");
+      expect(
+        screen.getByRole("button", { name: "Create identity" })
+      ).toBeDisabled();
+      expect(draftOperation).not.toHaveBeenCalled();
+    }
+  );
+
+  it("never treats availability alone as eligibility on Rule 20 and retries the check", async () => {
+    gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 20 });
+    withIdentity({ ...OPEN, eligible: false, reason: "tdh", seasonedTdh: "0" });
+    render(<ChainIdentityPage />);
+    await type("riverboat");
+    expect(await screen.findByText(/We couldn’t confirm/)).toBeInTheDocument();
+    expect(claimButton()).toBeDisabled();
+    expect(screen.getByText(/wallet-based ID/)).toBeInTheDocument();
+    answer({ claimable: true, handleClaim: OPEN });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(claimButton()).toBeEnabled());
+    expect(draftOperation).not.toHaveBeenCalled();
+  });
+
+  it("keeps T- claims closed until activation and avoids a fee when TDH is unknown", async () => {
+    gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 20 });
+    withIdentity(OPEN);
+    answer({
+      claimable: true,
+      handleClaim: { ...OPEN, seasonedTdh: null, reason: "tdh_unchecked" },
+    });
+    render(<ChainIdentityPage />);
+    await type("T-riverboat");
+    expect(screen.getByLabelText("New handle")).toHaveAttribute(
+      "aria-invalid",
+      "true"
+    );
+    await type("riverboat");
+    expect(await screen.findByText(/We couldn’t confirm/)).toBeInTheDocument();
+    expect(claimButton()).toBeDisabled();
+  });
+
+  it("checks each namespace for this identity after Rule 21", async () => {
+    gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 21 });
+    const low = { ...OPEN, eligible: false, reason: "level" };
+    withIdentity(low);
+    answer({ claimable: false, handleClaim: low });
+    render(<ChainIdentityPage />);
+    await type("riverboat");
+    expect(
+      (
+        await screen.findByText(/Regular handles need Level 6. You can claim/)
+      ).closest('[aria-live="polite"]')
+    ).toBeInTheDocument();
+    expect(claimButton()).toBeDisabled();
+    expect(screen.queryByText(/Everyone will be able/)).not.toBeInTheDocument();
+    expect(screen.getByText(/At any level, use T-/)).toHaveTextContent(
+      "You can change names every 7 days."
+    );
+    answer({ claimable: true, handleClaim: OPEN });
+    await type("T-riverboat");
+    await waitFor(() => expect(claimButton()).toBeEnabled());
+    fireEvent.click(claimButton());
+    await waitFor(() =>
+      expect(draftOperation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: { handle: "t-riverboat", expectedCurrent: "" },
+        }),
+        "HandleClaim"
+      )
+    );
   });
 
   it("creates the identity without a handle and says the handle comes after", async () => {
@@ -833,6 +919,30 @@ describe("create, then claim a handle, from rule version 8", () => {
     expect(screen.queryByText(LATER)).not.toBeInTheDocument();
   });
 
+  it("preserves the handle confirmation when a status refresh fails", async () => {
+    gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 20 });
+    withIdentity(OPEN);
+    answer({ claimable: true, handleClaim: OPEN });
+    render(<ChainIdentityPage />);
+    await type("riverboat");
+    await waitFor(() => expect(claimButton()).toBeEnabled());
+    fireEvent.click(claimButton());
+    const sign = { name: "Sign with wallet" };
+    expect(await screen.findByRole("button", sign)).toBeInTheDocument();
+    gateway["getStatus"]!.mockRejectedValue(new Error("offline"));
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() =>
+      expect(screen.queryByText(/Today you need/)).not.toBeInTheDocument()
+    );
+    act(() => focusManager.setFocused(undefined));
+    expect(screen.getByRole("button", sign)).toBeInTheDocument();
+    expect(screen.getByLabelText("New handle")).toHaveValue("riverboat");
+    expect(submitAndAwait).not.toHaveBeenCalled();
+  });
+
   it("discards a handle confirmation when another wallet of the same identity takes over", async () => {
     const other = "0x00000000000000000000000000000000000000bb";
     const identity = {
@@ -871,7 +981,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     render(<ChainIdentityPage />);
     expect(
       await screen.findByText(
-        "Your handle is your name on 6529.io and on the 6529 Network. Your identity doesn't have one yet."
+        "You can use your wallet-based ID to chat in open Waves. A custom handle is optional."
       )
     ).toBeInTheDocument();
     await type("Tester_Two");
@@ -975,7 +1085,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     render(<ChainIdentityPage />);
     expect(
       await screen.findByText(
-        "Handles need 1,000 TDH from wallets that have been in your identity for 30 days. Your identity has 200."
+        "Your wallets have 200 of the 1,000 TDH that count toward a handle."
       )
     ).toBeInTheDocument();
     // The reason is read out with the field, before the hint.
@@ -996,7 +1106,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     await type("tester_two");
     expect(
       await screen.findByText(
-        "Handles need 1,000 TDH from wallets that have been in your identity for 30 days. Your identity has 200."
+        "Your wallets have 200 of the 1,000 TDH that count toward a handle."
       )
     ).toBeInTheDocument();
     expect(changeButton()).toBeDisabled();

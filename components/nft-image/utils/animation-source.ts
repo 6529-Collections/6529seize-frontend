@@ -1,13 +1,5 @@
+import { browserMedia } from "@/components/nft-image/utils/browser-media";
 import type { BaseNFT, NFTLite } from "@/entities/INFT";
-
-const normalizeNonEmptyString = (value: unknown): string | undefined => {
-  if (typeof value !== "string") {
-    return undefined;
-  }
-
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-};
 
 export function getResolvedAnimationSrc(
   nft: BaseNFT | NFTLite | undefined
@@ -36,7 +28,7 @@ export function getResolvedAnimationSrc(
     : [nft.animation, metadata?.animation, metadata?.animation_url];
 
   for (const candidate of candidates) {
-    const resolved = normalizeNonEmptyString(candidate);
+    const resolved = browserMedia(candidate);
     if (resolved) {
       return resolved;
     }

@@ -93,10 +93,6 @@ jest.mock(
   () => () => null
 );
 jest.mock(
-  "@/components/waves/create-wave/overview/type/RankScheduleModeSelector",
-  () => () => null
-);
-jest.mock(
   "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog",
   () => () => null
 );
@@ -204,6 +200,46 @@ beforeEach(() => {
   HTMLElement.prototype.scrollIntoView = jest.fn();
 });
 afterEach(() => jest.useRealTimers());
+
+it("shows the local save message after an edit and when the draft reopens", () => {
+  const view = render(
+    <CompetitionDraftEditor wave={wave} onClose={jest.fn()} />
+  );
+  expect(screen.queryByText("Saved on this device")).toBeNull();
+  view.unmount();
+  const reopened = render(
+    <CompetitionDraftEditor wave={wave} onClose={jest.fn()} />
+  );
+  expect(screen.queryByText("Saved on this device")).toBeNull();
+  fireEvent.change(screen.getByRole("textbox", { name: "Description" }), {
+    target: { value: "A draft without a name" },
+  });
+  expect(screen.getByText("Saved on this device")).toBeVisible();
+  reopened.unmount();
+  render(<CompetitionDraftEditor wave={wave} onClose={jest.fn()} />);
+  expect(screen.getByText("Saved on this device")).toBeVisible();
+  expect(createCompetition).not.toHaveBeenCalled();
+});
+
+it.each(["Anonymous submissions", "Perpetual Ranking", "Approve"])(
+  "shows the local save message after reopening a draft with only %s selected",
+  (setting) => {
+    const view = render(
+      <CompetitionDraftEditor wave={wave} onClose={jest.fn()} />
+    );
+    if (setting === "Approve") {
+      fireEvent.click(screen.getByRole("combobox", { name: "Decision type" }));
+      fireEvent.click(screen.getByRole("option", { name: setting }));
+    } else {
+      fireEvent.click(screen.getByLabelText(setting));
+    }
+    expect(screen.getByText("Saved on this device")).toBeVisible();
+    view.unmount();
+    render(<CompetitionDraftEditor wave={wave} onClose={jest.fn()} />);
+    expect(screen.getByText("Saved on this device")).toBeVisible();
+    expect(createCompetition).not.toHaveBeenCalled();
+  }
+);
 
 it.each([
   {
@@ -383,8 +419,12 @@ it.each([
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText(status)).toBeVisible();
     expect(
-      screen.getAllByRole("button").map((button) => button.textContent)
-    ).toEqual(["Close editor", "Previous"]);
+      screen
+        .getAllByRole("button")
+        .map(
+          (button) => button.getAttribute("aria-label") ?? button.textContent
+        )
+    ).toEqual(["Close", "Close editor", "Previous"]);
   }
 );
 
@@ -864,8 +904,10 @@ it("offers Close editor, Previous and Publish on review and publishes the saved 
   for (let step = 0; step < 6; step++)
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
   expect(
-    screen.getAllByRole("button").map((button) => button.textContent)
-  ).toEqual(["Close editor", "Previous", "Publish"]);
+    screen
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label") ?? button.textContent)
+  ).toEqual(["Close", "Close editor", "Previous", "Publish"]);
   fireEvent.click(screen.getByRole("button", { name: "Publish" }));
   await waitFor(() =>
     expect(performCompetitionAction).toHaveBeenCalledWith(

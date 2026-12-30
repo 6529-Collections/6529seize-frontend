@@ -30,6 +30,7 @@ const render = () => {
     sendChainEntry: null,
     queueDrop: jest.fn((_body: DropMutationBody) => true),
     onDropAddedToQueue: jest.fn(),
+    onReplyQueuedWithDraft: jest.fn(),
     markChatSubmitted: jest.fn(),
     unreadDividerContext: null,
   };
@@ -42,6 +43,18 @@ beforeEach(() => {
 });
 
 describe("useDropEnqueue", () => {
+  it("expands the queued reply without closing an unfinished draft", () => {
+    const { props, hook } = render();
+    const reply = {
+      ...body(ApiDropType.Chat),
+      hasUnsentReplyText: () => true,
+    };
+    expect(hook.result.current.enqueueDrop(reply)).toBe(true);
+    expect(props.onReplyQueuedWithDraft).toHaveBeenCalledTimes(1);
+    expect(props.onDropAddedToQueue).not.toHaveBeenCalled();
+    expect(props.markChatSubmitted).toHaveBeenCalledTimes(1);
+  });
+
   it("sends a chat message with a poll through the poll sender when new polls go to the 6529 Network", async () => {
     mockPollSend = jest.fn(async () => true);
     mockPollStage = "wallet";

@@ -1,5 +1,6 @@
 "use client";
 
+import EthereumArtwork from "@/components/nft-image/EthereumArtwork";
 import { LinkIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 
@@ -50,6 +51,11 @@ export default function MarketplaceUnavailableCard({
       : "drop.media.linkFallback.openAria",
     { title: displayTitle }
   );
+  const unavailable = (
+    <p className="tw-m-0 tw-mt-2 tw-text-xs tw-leading-5 tw-text-iron-400">
+      {t(locale, "drop.media.previewUnavailable")}
+    </p>
+  );
   const padding = compact ? "tw-p-3" : "tw-p-4";
   const compactBorder = compact
     ? "tw-border tw-border-solid tw-border-white/10"
@@ -96,9 +102,21 @@ export default function MarketplaceUnavailableCard({
                   {fallback.href ?? fallback.displayUrl}
                 </span>
               </p>
-              <p className="tw-m-0 tw-mt-2 tw-text-xs tw-leading-5 tw-text-iron-400">
-                {t(locale, "drop.media.previewUnavailable")}
-              </p>
+              {fallback.contract && fallback.tokenId ? (
+                <EthereumArtwork
+                  passive
+                  request={{
+                    contract: fallback.contract,
+                    token: fallback.tokenId,
+                    field: "image",
+                    uri: "",
+                  }}
+                  label={displayTitle}
+                  fallback={unavailable}
+                />
+              ) : (
+                unavailable
+              )}
             </div>
           </div>
           <div

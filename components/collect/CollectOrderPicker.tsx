@@ -68,7 +68,9 @@ export function CollectOrderBook({
   readonly onChange: (order: ApiMarketTradeOrder) => void;
 }) {
   const locale = useBrowserLocale();
-  if (loading) return <p role="status">{t(locale, "collect.loading")}</p>;
+  if (loading) {
+    return <p role="status">{t(locale, "collect.orders.loading")}</p>;
+  }
   if (failed) return <p role="alert">{t(locale, "collect.error.orders")}</p>;
   if (orders.length === 0) return <p>{t(locale, "collect.trade.noOrders")}</p>;
   return (

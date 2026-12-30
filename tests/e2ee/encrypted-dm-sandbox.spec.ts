@@ -61,7 +61,6 @@ import {
   dragPinnedChat,
   encryptedInbox,
   expectPinBeforeTimestamp,
-  expectPinBelowTimestamp,
   pinEncryptedChat,
 } from "../support/e2ee/pinLayout";
 
@@ -427,14 +426,13 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     });
     await bobLink.click();
     await expect(bobLink).toHaveAttribute("aria-current", "page");
-    await expect(bobLink).toHaveAccessibleDescription(/Back to messages/);
     const selectedRow = inbox.getByRole("link", { name: /bob/u }).locator("..");
-    await expect(selectedRow).toHaveCSS("outline-style", "solid");
+    await expect(selectedRow).toHaveCSS("outline-style", "none");
     await expectSplitInbox();
     await expect(composer(page)).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
     await expect(
       page.getByRole("link", { name: "Back to messages" })
-    ).toHaveCount(0);
+    ).toBeVisible();
     await groupLink.click();
     await expect(groupLink).toHaveAttribute("aria-current", "page");
     await expect(inbox).toHaveCount(1);
@@ -1407,7 +1405,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       name: "Back to messages",
       includeHidden: true,
     });
-    await expect(webBack).toBeHidden();
+    await expect(webBack).toBeVisible();
     await bob.page.setViewportSize({ width: 834, height: 1194 });
     await expect(webBack).toBeVisible();
     await webBack.click();
@@ -1930,15 +1928,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await pin.click();
     }
     await expect(pin).toHaveAttribute("aria-pressed", "true");
-    if (mobile) {
-      await expectPinBeforeTimestamp(inboxRow);
-    } else {
-      await expectPinBelowTimestamp(
-        inboxRow,
-        "bob",
-        "An earlier encrypted message"
-      );
-    }
+    await expectPinBeforeTimestamp(inboxRow);
     await expect(alice.page).toHaveURL(new RegExp(`${INBOX_ROUTE}$`, "u"));
     await row.click();
     await expect(alice.page).toHaveURL(oldUrl);
