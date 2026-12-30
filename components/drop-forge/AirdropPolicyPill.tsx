@@ -17,6 +17,7 @@ export default function AirdropPolicyPill({
     return null;
   return (
     <DropForgeStatusPill
+      showIndicator={false}
       className="tw-bg-iron-900 tw-text-iron-200 tw-ring-iron-700"
       label={t(
         locale,

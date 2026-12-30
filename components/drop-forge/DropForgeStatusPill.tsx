@@ -30,6 +30,7 @@ function getStatusIndicator(
 export default function DropForgeStatusPill({
   className,
   label,
+  showIndicator = true,
   showLoader = false,
   showCheck = false,
   tooltipText,
@@ -37,17 +38,13 @@ export default function DropForgeStatusPill({
 }: Readonly<{
   className: string;
   label: string;
+  showIndicator?: boolean;
   showLoader?: boolean;
   showCheck?: boolean;
   tooltipText?: string;
   dotClassName?: string;
 }>) {
   const tooltipId = useId();
-  const statusIndicator = getStatusIndicator(
-    showLoader,
-    showCheck,
-    dotClassName
-  );
 
   return (
     <>
@@ -64,7 +61,8 @@ export default function DropForgeStatusPill({
           className
         )}
       >
-        {statusIndicator}
+        {showIndicator &&
+          getStatusIndicator(showLoader, showCheck, dotClassName)}
         <span>{label}</span>
       </span>
       {tooltipText && (
