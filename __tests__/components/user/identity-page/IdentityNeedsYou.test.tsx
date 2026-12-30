@@ -91,29 +91,23 @@ describe("IdentityNeedsYou", () => {
     const { unmount } = render(
       <IdentityNeedsYou profile={apiIdentity("northlight")} />
     );
-    expect(
-      screen.getByText(
-        "A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 to an identity waits for your approval. 1 member has approved so far."
-      )
-    ).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")[1]).toHaveTextContent(
+      "A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 to an identity waits for your approval. 1 member has approved so far."
+    );
     unmount();
     approvalWith(null, { kind: "identity" });
     const { unmount: unmountTo } = render(
       <IdentityNeedsYou profile={apiIdentity("northlight")} />
     );
-    expect(
-      screen.getByText(
-        "A payment from shared wallet 0x8a2f…61b9 to an identity waits for your approval. 1 member has approved so far."
-      )
-    ).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")[1]).toHaveTextContent(
+      "A payment from shared wallet 0x8a2f…61b9 to an identity waits for your approval. 1 member has approved so far."
+    );
     unmountTo();
     approvalWith("250", null);
     render(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
-    expect(
-      screen.getByText(
-        "A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 waits for your approval. 1 member has approved so far."
-      )
-    ).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")[1]).toHaveTextContent(
+      "A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 waits for your approval. 1 member has approved so far."
+    );
   });
 
   it.each([
@@ -135,10 +129,8 @@ describe("IdentityNeedsYou", () => {
         count
       );
       render(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
-      const row = document.querySelectorAll("[data-needs-row]")[1];
-      expect(
-        row?.querySelector("span, p")?.textContent ?? row?.textContent
-      ).toContain(
+      const row = screen.getAllByRole("listitem")[1];
+      expect(row).toHaveTextContent(
         `A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 to 0x51a7…0f13 waits for your approval${after}`
       );
       // Never a count of what's needed, as in "1 of 1".
@@ -166,11 +158,9 @@ describe("IdentityNeedsYou", () => {
       ]) as never
     );
     render(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
-    expect(
-      screen.getByText(
-        "A payment of 250.00 $fake6529 from shared wallet harborfund waits for your approval"
-      )
-    ).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")[1]).toHaveTextContent(
+      "A payment of 250.00 $fake6529 from shared wallet harborfund waits for your approval"
+    );
   });
 
   it("keeps the payment's row without its amount when it couldn't be read", () => {
@@ -190,11 +180,9 @@ describe("IdentityNeedsYou", () => {
       ]) as never
     );
     render(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
-    expect(
-      screen.getByText(
-        "A payment from shared wallet 0x8a2f…61b9 waits for your approval. 1 member has approved so far."
-      )
-    ).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")[1]).toHaveTextContent(
+      "A payment from shared wallet 0x8a2f…61b9 waits for your approval. 1 member has approved so far."
+    );
   });
 
   it("lists $fake6529 to claim and a shared wallet's payment on your own identity", () => {
@@ -204,19 +192,17 @@ describe("IdentityNeedsYou", () => {
     render(<IdentityNeedsYou profile={apiIdentity("northlight")} />);
     expect(
       screen.getByRole("heading", { name: "Anything that needs you" })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("25.00 $fake6529 waits for 0xa1c4…9f02 to claim")
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 to 0x51a7…0f13 waits for your approval. 1 member has approved so far."
-      )
-    ).toBeInTheDocument();
+    ).toHaveTextContent("2");
+    const rows = screen.getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent(
+      "25.00 $fake6529 waits for 0xa1c4…9f02 to claim"
+    );
+    expect(rows[1]).toHaveTextContent(
+      "A payment of 250.00 $fake6529 from shared wallet 0x8a2f…61b9 to 0x51a7…0f13 waits for your approval. 1 member has approved so far."
+    );
     // The shipped build has no screen for either: each row says so on
     // its own line, with no button.
-    const rows = document.querySelectorAll("[data-needs-row]");
-    expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent("Claim it in the validator app");
     expect(rows[1]).toHaveTextContent("Approve it in the validator app");
     expect(screen.queryByRole("link")).not.toBeInTheDocument();

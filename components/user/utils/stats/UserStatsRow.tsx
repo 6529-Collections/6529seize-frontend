@@ -1,6 +1,7 @@
 "use client";
 
 import { selectCountKey } from "@/i18n/count-key";
+import clsx from "clsx";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
@@ -9,6 +10,7 @@ import { tRich } from "@/i18n/messages";
 import type { WeekdayDateNames } from "@/lib/identity-page/weekdayDate";
 import styles from "./UserStatsRow.module.css";
 import {
+  formatRaters,
   formatUserStatsRowInteger,
   formatUserStatsRowStatFloor,
   getUserStatsRowMessage,
@@ -18,6 +20,9 @@ export enum UserStatsRowSize {
   SMALL = "SMALL",
   MEDIUM = "MEDIUM",
 }
+
+const PROFILE_STAT_DETAIL_CLASS =
+  "tw-text-xs tw-font-normal tw-proportional-nums tw-leading-[21px] md:tw-leading-6";
 
 interface UserStatsRowProps {
   readonly handle: string;
@@ -31,9 +36,9 @@ interface UserStatsRowProps {
   readonly followersCount: number | null;
   readonly followingStat?: ReactNode;
   readonly profileHeader?: boolean;
+  readonly summary?: boolean;
   readonly className?: string | undefined;
   readonly size?: UserStatsRowSize | undefined;
-  readonly rateClassName?: string | undefined;
   readonly onFollowersClick?: (() => void) | undefined;
   readonly locale?: SupportedLocale | undefined;
   /** How many identities rate NIC and Rep, shown under each figure. */
@@ -89,9 +94,8 @@ function Widest({ words }: { readonly words: readonly string[] }) {
 }
 
 /**
- * "+61,420 on Wed 28 Sep" as wide as any day makes it: every weekday
- * stacked in one cell and every month in another, so each takes the room
- * of its widest word, with a two-digit day between them.
+ * Reserve space for the widest weekday and month and a two-digit day
+ * before the date arrives.
  */
 function TdhDayRoom({
   rate,
@@ -114,6 +118,53 @@ function TdhDayRoom({
   });
   return parts.map((part, i) =>
     typeof part === "string" ? <RoomWord key={i} word={part} /> : part
+  );
+}
+
+function TdhDayChange({
+  rate,
+  day: tdhDay,
+  names: tdhDayNames,
+  locale,
+  className: rateClasses = "",
+}: {
+  readonly rate: number;
+  readonly day?: string | null | undefined;
+  readonly names?: WeekdayDateNames | undefined;
+  readonly locale: SupportedLocale;
+  readonly className?: string;
+}) {
+  const rateValue = formatUserStatsRowStatFloor(rate, locale);
+  const change = tdhDay
+    ? getUserStatsRowMessage(
+        "user.statsRow.rateOnDay",
+        { rate: rateValue, day: tdhDay },
+        locale
+      )
+    : `+${rateValue}`;
+  return tdhDayNames ? (
+    // The change and the day's room in one cell, the room
+    // unseen and drawn from data attributes, so it isn't
+    // the page's text.
+    <span className="tw-grid">
+      <span
+        className={`${rateClasses} tw-col-start-1 tw-row-start-1 tw-proportional-nums`}
+        data-tdh-day-change=""
+      >
+        {change}
+      </span>
+      <span
+        aria-hidden="true"
+        className={`${rateClasses} tw-invisible tw-col-start-1 tw-row-start-1 tw-proportional-nums`}
+        data-tdh-day-room=""
+      >
+        <TdhDayRoom rate={rateValue} names={tdhDayNames} locale={locale} />
+      </span>
+    </span>
+  ) : (
+    <span className={rateClasses} data-tdh-day-change="">
+      {change}
+    </span>
   );
 }
 
@@ -142,9 +193,9 @@ export default function UserStatsRow({
   followersCount,
   followingStat,
   profileHeader = false,
+  summary = false,
   className = "",
   size = UserStatsRowSize.MEDIUM,
-  rateClassName,
   onFollowersClick,
   locale = DEFAULT_LOCALE,
   raters,
@@ -162,8 +213,10 @@ export default function UserStatsRow({
     locale
   );
   const compact = size === UserStatsRowSize.SMALL;
-  const rateSize = rateClassName ?? (compact ? "" : "tw-text-xs");
-  const rateClasses = `${styles["rate"] ?? ""} ${rateSize}`;
+  const detailClasses = profileHeader
+    ? PROFILE_STAT_DETAIL_CLASS
+    : "tw-text-xs";
+  const rateClasses = clsx(styles["rate"], !compact && detailClasses);
   const followersValue = formatUserStatsRowInteger(count, locale);
   const followersActionLabel = {
     handle,
@@ -184,8 +237,11 @@ export default function UserStatsRow({
     { id: "nic", path: "", amount: cic, rate: 0 },
     { id: "rep", path: "", amount: rep, rate: 0 },
   ] as const;
+  const [tdhStat, , nicStat, repStat] = stats;
   const shownStats =
-    xtdh === undefined ? stats.filter((stat) => stat.id !== "xtdh") : stats;
+    summary || (profileHeader && xtdh === undefined)
+      ? [tdhStat, repStat, nicStat]
+      : stats.filter(({ id }) => id !== "xtdh" || xtdh !== undefined);
 
   const statItems = shownStats.map((stat) => {
     const { id, amount, rate } = stat;
@@ -194,12 +250,25 @@ export default function UserStatsRow({
     const rateValue = showRate ? formatUserStatsRowStatFloor(rate, locale) : "";
 
     const raterCount = ratersOf(id, raters);
-    const rateUnder = id === "tdh" && showRate && (!!tdhDay || !!tdhDayNames);
+    const rateUnder =
+      id === "tdh" && showRate && (summary || !!tdhDay || !!tdhDayNames);
+    const showDot = profileHeader && (id === "tdh" || id === "rep");
     const content = (
       <>
         <span className={styles["value"]}>{value}</span>{" "}
-        <span className={styles["label"]}>
+        <span
+          className={clsx(
+            styles["label"],
+            showDot && "tw-inline-flex tw-items-center"
+          )}
+        >
           {getUserStatsRowMessage(`user.statsRow.labels.${id}`, {}, locale)}
+          {showDot && (
+            <span
+              aria-hidden="true"
+              className={`tw-ml-[7px] tw-inline-block tw-size-2 tw-shrink-0 tw-rounded-full ${id === "tdh" ? "tw-bg-[#72ecd2]" : "tw-bg-[#c1a5ff]"}`}
+            />
+          )}
         </span>
         {showRate && !rateUnder && (
           <>
@@ -231,45 +300,16 @@ export default function UserStatsRow({
         </Link>
       );
     if (rateUnder) {
-      const change = tdhDay
-        ? getUserStatsRowMessage(
-            "user.statsRow.rateOnDay",
-            { rate: rateValue, day: tdhDay },
-            locale
-          )
-        : `+${rateValue}`;
       return (
         <span key={id} className="tw-inline-flex tw-flex-col" data-tdh-day="">
           {link}
-          {tdhDayNames ? (
-            // The change and the day's room in one cell, the room
-            // unseen and drawn from data attributes, so it isn't
-            // the page's text; tabular digits make any two-digit day
-            // as wide as the room's.
-            <span className="tw-grid">
-              <span
-                className={`${rateClasses} tw-col-start-1 tw-row-start-1 tw-tabular-nums`}
-                data-tdh-day-change=""
-              >
-                {change}
-              </span>
-              <span
-                aria-hidden="true"
-                className={`${rateClasses} tw-invisible tw-col-start-1 tw-row-start-1 tw-tabular-nums`}
-                data-tdh-day-room=""
-              >
-                <TdhDayRoom
-                  rate={rateValue}
-                  names={tdhDayNames}
-                  locale={locale}
-                />
-              </span>
-            </span>
-          ) : (
-            <span className={rateClasses} data-tdh-day-change="">
-              {change}
-            </span>
-          )}
+          <TdhDayChange
+            rate={rate}
+            day={tdhDay}
+            names={tdhDayNames}
+            locale={locale}
+            className={rateClasses}
+          />
         </span>
       );
     }
@@ -279,15 +319,8 @@ export default function UserStatsRow({
     return (
       <span key={id} className="tw-inline-flex tw-flex-col" data-raters={id}>
         {link}
-        <span className="tw-text-xs tw-text-iron-500">
-          {getUserStatsRowMessage(
-            selectCountKey(locale, raterCount, {
-              one: "user.statsRow.raters.one",
-              other: "user.statsRow.raters.other",
-            }),
-            { count: formatUserStatsRowInteger(raterCount, locale) },
-            locale
-          )}
+        <span className={clsx("tw-text-iron-400", detailClasses)}>
+          {formatRaters(raterCount, locale)}
         </span>
       </span>
     );
@@ -320,6 +353,27 @@ export default function UserStatsRow({
     </Link>
   );
 
+  const social = (
+    <>
+      {followers}
+      {followingStat}
+    </>
+  );
+  const socialStats =
+    profileHeader || summary ? (
+      <div className={styles["social"]}>{social}</div>
+    ) : (
+      social
+    );
+
+  if (summary) {
+    return (
+      <div className={styles["summary"]}>
+        {statItems}
+        {socialStats}
+      </div>
+    );
+  }
   const standardStyle = compact ? styles["compact"] : styles["regular"];
   return (
     <div
@@ -330,21 +384,8 @@ export default function UserStatsRow({
         className={profileHeader ? styles["header"] : standardStyle}
         style={raters ? { alignItems: "baseline" } : undefined}
       >
-        {profileHeader && xtdh === undefined ? (
-          <>
-            <div className={styles["pair"]}>{statItems.slice(0, 2)}</div>
-            <div className={styles["pair"]}>
-              {statItems.slice(2)}
-              {followers}
-            </div>
-          </>
-        ) : (
-          <>
-            {statItems}
-            {followers}
-          </>
-        )}
-        {followingStat}
+        {statItems}
+        {socialStats}
       </div>
     </div>
   );

@@ -782,7 +782,7 @@ describe("UserPageHeader", () => {
     await waitFor(() => expect(block).toHaveBeenCalledTimes(1));
   });
 
-  it("keeps the owner's handle links directly after the network details", () => {
+  it("keeps the owner's handle controls beside the name", () => {
     render(
       <AuthContext.Provider value={ownProfileAuth}>
         <UserPageHeaderClient
@@ -800,11 +800,7 @@ describe("UserPageHeader", () => {
     );
     const name = screen.getByTestId("name");
     const links = screen.getByTestId("handle-links");
-    const details = links.previousElementSibling;
-    expect(details).toHaveAttribute("data-header-details");
-    expect(
-      name.compareDocumentPosition(links) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+    expect(name).toContainElement(links);
     expect(links).toHaveAttribute("data-handle", "bob");
   });
 
@@ -841,22 +837,16 @@ describe("UserPageHeader", () => {
     const preferencesButtons = screen.getAllByRole("link", {
       name: "Preferences",
     });
-    expect(preferencesButtons).toHaveLength(2);
-    expect(preferencesButtons[0]).toHaveClass(
-      "tw-size-11",
-      "!tw-bg-transparent"
-    );
-    expect(screen.getByTestId("banner").parentElement).toContainElement(
+    expect(preferencesButtons).toHaveLength(1);
+    expect(screen.getByTestId("banner").parentElement).not.toContainElement(
       preferencesButtons[0]!
     );
-    preferencesButtons.slice(1).forEach((preferencesButton) => {
-      expect(preferencesButton).toHaveClass(
-        "!tw-border-white/10",
-        "!tw-bg-iron-950",
-        "tw-shadow-md",
-        "tw-shadow-black/40"
-      );
-    });
+    expect(preferencesButtons[0]).toHaveClass(
+      "!tw-border-white/10",
+      "!tw-bg-iron-950",
+      "tw-shadow-md",
+      "tw-shadow-black/40"
+    );
     preferencesButtons.forEach((preferencesButton) => {
       expect(preferencesButton).toHaveAttribute(
         "href",
@@ -998,7 +988,7 @@ describe("UserPageHeader", () => {
     ["en-US", "Open bob website", "Website"],
     ["fr-FR", "Ouvrir le site web bob", "Site web"],
   ] as const)(
-    "labels both profile website links in %s",
+    "labels the profile website link in %s",
     async (locale, name, label) => {
       await loadLocaleMessages(locale);
       render(
@@ -1020,7 +1010,7 @@ describe("UserPageHeader", () => {
       );
 
       const websiteLinks = screen.getAllByRole("link", { name });
-      expect(websiteLinks).toHaveLength(2);
+      expect(websiteLinks).toHaveLength(1);
       for (const websiteLink of websiteLinks) {
         expect(websiteLink).toHaveAttribute("href", "/bob/index.html");
         expect(websiteLink).toHaveAttribute("lang", locale);

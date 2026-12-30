@@ -16,7 +16,9 @@ const IdentityHandleLinks = dynamic(() => import("./IdentityHandleLinks"), {
  */
 export default function IdentityHandleLinksLazy({
   profile,
+  compact = false,
 }: {
+  readonly compact?: boolean;
   readonly profile: ApiIdentity;
 }) {
   const { connectedProfile } = useAuth();
@@ -25,6 +27,7 @@ export default function IdentityHandleLinksLazy({
   if (!hydrated || !isOwnIdentity(connectedProfile, profile)) {
     return null;
   }
+  if (compact) return <IdentityHandleLinks profile={profile} compact />;
   return (
     <div className="tw-flow-root tw-min-h-7">
       <IdentityHandleLinks profile={profile} />
