@@ -55,9 +55,9 @@ Badge state decides which section opens first.
   appears.
 - `Active Submissions` loading state shows `Loading submissions...`.
 - `Active Submissions` cards show artwork preview, optional title, position,
-  current score, submission date, and mini vote control. If you already
-  voted, choose **Edit vote** beside your saved amount to reopen the controls
-  on the card. Choose **Vote** with the new amount to save it.
+  current score, submission date, and voting controls. If you already voted,
+  the controls show your saved amount. Adjust it on the card and choose
+  **Vote** to save the new amount.
 - In decision-backed submissions, `Slider` and `Numeric` stay compact and
   vertically centered beside `Your vote`, with larger invisible tap areas on
   touch screens.
