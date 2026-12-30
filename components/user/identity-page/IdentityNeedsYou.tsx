@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { isOwnIdentity } from "@/helpers/ProfileHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { formatInteger } from "@/i18n/format";
-import { t } from "@/i18n/messages";
+import { t, tRich, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import type { SupportedLocale } from "@/i18n/locales";
 import type { WaitingApproval } from "@/lib/identity-page/chainReads";
@@ -19,83 +19,129 @@ import { shortWallet } from "./shortWallet";
 import { ChainReadState } from "./identityPageUi";
 import { useWaitingApprovals, useWalletHoldings } from "./useIdentityChain";
 
-const ROW_CLASS =
-  "tw-grid tw-grid-cols-1 tw-items-center tw-gap-x-4 tw-gap-y-1 tw-text-sm tw-text-iron-200 sm:tw-grid-cols-[minmax(0,1fr)_auto]";
-
-/** One row: what waits, and on the same line what to do about it. */
 function NeedsRow({
   text,
   action,
 }: {
-  readonly text: string;
+  readonly text: ReactNode;
   readonly action: ReactNode;
 }) {
   return (
-    <li className={ROW_CLASS} data-needs-row="">
-      <span>{text}</span>
-      <span className="sm:tw-text-right">{action}</span>
+    <li
+      className="tw-grid tw-grid-cols-1 tw-items-center tw-gap-x-6 tw-gap-y-1 tw-border-0 tw-border-t tw-border-solid tw-border-primary-400/[0.14] tw-py-3 sm:tw-grid-cols-[minmax(0,1fr)_auto] sm:tw-py-2.5"
+      data-needs-row=""
+    >
+      <span className="tw-min-w-0 tw-text-[13px] tw-leading-[18px] tw-text-iron-400 [overflow-wrap:anywhere]">
+        {text}
+      </span>
+      <span className="tw-text-[13px] tw-font-medium tw-leading-[18px] tw-text-iron-300 [overflow-wrap:anywhere] sm:tw-max-w-56 sm:tw-text-end">
+        {action}
+      </span>
     </li>
   );
 }
 
 /** Where 6529.io has no screen for it: plain words, no button. */
 function InApp({ text }: { readonly text: string }) {
+  return <span data-needs-in-app="">{text}</span>;
+}
+
+function walletAddress(wallet: string, key: "wallet" | "recipient" = "wallet") {
   return (
-    <span className="tw-text-[13px] tw-text-iron-400" data-needs-in-app="">
-      {text}
-    </span>
+    <bdi key={key} dir="ltr" className="tw-whitespace-nowrap">
+      {shortWallet(wallet)}
+    </bdi>
   );
 }
 
-/** Who a payment goes to, in words; null when it wasn't read. */
-function recipientWords(
+function needsMessage(
   locale: SupportedLocale,
-  recipient: WaitingApproval["recipient"]
-): string | null {
-  if (recipient === null) return null;
-  if (recipient.kind === "wallet") return shortWallet(recipient.wallet);
-  return t(locale, "identityPage.needs.anIdentity");
+  key: MessageKey,
+  params: {
+    readonly amount: string | null;
+    readonly wallet: ReactNode;
+    readonly recipient?: ReactNode;
+  }
+) {
+  const amount =
+    params.amount === null ? null : (
+      <bdi key="amount" className="tw-text-sm tw-font-semibold tw-text-white">
+        {formatMoney(locale, params.amount)}
+      </bdi>
+    );
+  const parts = tRich<ReactNode>(locale, key, { ...params, amount });
+  if (!amount) {
+    return (
+      <span className="tw-text-sm tw-font-medium tw-text-iron-200">
+        {parts}
+      </span>
+    );
+  }
+  // Only break after the currency when the amount precedes the wallets.
+  const index = parts.indexOf(amount);
+  const suffix = parts[index + 1];
+  const unit = t(locale, "identityPage.wallets.amount", { amount: "" });
+  if (
+    index < 0 ||
+    parts.indexOf(params.wallet) < index ||
+    typeof suffix !== "string" ||
+    !suffix.startsWith(unit)
+  ) {
+    return parts;
+  }
+  return (
+    <>
+      <span className="tw-mb-0.5 tw-block tw-text-sm tw-font-medium tw-text-iron-200">
+        {parts.slice(0, index)}
+        <bdi dir="ltr">
+          {amount}
+          <span className="tw-text-iron-400">{unit}</span>
+        </bdi>
+      </span>
+      {suffix.slice(unit.length)}
+      {parts.slice(index + 2)}
+    </>
+  );
 }
 
-/** A shared wallet's payment row: its amount and recipient when read. */
-function approvalText(locale: SupportedLocale, row: WaitingApproval): string {
-  const recipient = recipientWords(locale, row.recipient);
-  const params = {
-    amount: row.amount === null ? "" : formatMoney(locale, row.amount),
-    // The shared wallet by its handle when it has one, else its address.
-    wallet: row.sharedHandle ?? shortWallet(row.sharedWallet),
-    recipient: recipient ?? "",
-  };
-  const payment = paymentWords(
-    locale,
-    row.amount !== null,
-    recipient !== null,
-    params
-  );
-  // Who has approved so far, left out until someone has.
+function paymentKey({ amount, recipient }: WaitingApproval): MessageKey {
+  if (amount !== null) {
+    return recipient
+      ? "identityPage.needs.approvalPayment"
+      : "identityPage.needs.approvalAmount";
+  }
+  return recipient
+    ? "identityPage.needs.approvalTo"
+    : "identityPage.needs.approval";
+}
+
+function approvalText(locale: SupportedLocale, row: WaitingApproval) {
+  const payment = needsMessage(locale, paymentKey(row), {
+    amount: row.amount,
+    wallet:
+      row.sharedHandle === null ? (
+        walletAddress(row.sharedWallet)
+      ) : (
+        <bdi key="handle" dir="auto">
+          {row.sharedHandle}
+        </bdi>
+      ),
+    recipient:
+      row.recipient?.kind === "wallet"
+        ? walletAddress(row.recipient.wallet, "recipient")
+        : t(locale, "identityPage.needs.anIdentity"),
+  });
   if (row.approvedSoFar <= 0) return payment;
-  return t(
+  return tRich<ReactNode>(
     locale,
     row.approvedSoFar === 1
       ? "identityPage.needs.approvedSoFar.one"
       : "identityPage.needs.approvedSoFar.other",
-    { payment, count: formatInteger(locale, row.approvedSoFar) }
+    {
+      payment: <Fragment key="payment">{payment}</Fragment>,
+      count: formatInteger(locale, row.approvedSoFar),
+    }
   );
-}
-
-/** "A payment … waits for your approval", with what of it was read. */
-function paymentWords(
-  locale: SupportedLocale,
-  hasAmount: boolean,
-  hasRecipient: boolean,
-  params: Record<string, string>
-): string {
-  if (hasAmount && hasRecipient) {
-    return t(locale, "identityPage.needs.approvalPayment", params);
-  }
-  if (hasAmount) return t(locale, "identityPage.needs.approvalAmount", params);
-  if (hasRecipient) return t(locale, "identityPage.needs.approvalTo", params);
-  return t(locale, "identityPage.needs.approval", params);
 }
 
 /**
@@ -126,7 +172,8 @@ export default function IdentityNeedsYou({
   const waiting = approvals.data ?? [];
   // A read that failed says so, with Try again: what waits may be unread.
   const failed = holdings.isError || approvals.isError;
-  if (!claims.length && !waiting.length && !failed) {
+  const count = claims.length + waiting.length;
+  if (!count && !failed) {
     return null;
   }
   const claimAction = isTransactionsPageOn() ? (
@@ -142,17 +189,25 @@ export default function IdentityNeedsYou({
   return (
     <section
       aria-labelledby="identity-needs-you-heading"
-      className="tw-mb-4 tw-rounded-xl tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/[0.06] tw-p-4"
+      className="tw-mb-3 tw-rounded-xl tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/[0.06] tw-px-4"
       data-identity-needs-you=""
     >
       <h2
         id="identity-needs-you-heading"
-        className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-50"
+        className="tw-m-0 tw-pb-2.5 tw-pt-3 tw-text-sm tw-font-semibold tw-text-iron-50"
       >
         {t(locale, "identityPage.needs.heading")}
+        {count > 0 && (
+          <span
+            aria-hidden="true"
+            className="tw-ms-1.5 tw-font-medium tw-text-iron-400"
+          >
+            {formatInteger(locale, count)}
+          </span>
+        )}
       </h2>
       {failed ? (
-        <div className="tw-mt-2">
+        <div className="tw-pb-3">
           <ChainReadState
             state="error"
             errorText={t(locale, "identityPage.needs.readError")}
@@ -163,13 +218,13 @@ export default function IdentityNeedsYou({
           />
         </div>
       ) : null}
-      <ul className="tw-m-0 tw-mt-2 tw-list-none tw-space-y-2 tw-p-0">
+      <ul className="tw-m-0 tw-list-none tw-p-0">
         {claims.map((row) => (
           <NeedsRow
             key={`claim-${row.wallet}`}
-            text={t(locale, "identityPage.needs.claim", {
-              amount: formatMoney(locale, row.waiting),
-              wallet: shortWallet(row.wallet),
+            text={needsMessage(locale, "identityPage.needs.claim", {
+              amount: row.waiting,
+              wallet: walletAddress(row.wallet),
             })}
             action={claimAction}
           />

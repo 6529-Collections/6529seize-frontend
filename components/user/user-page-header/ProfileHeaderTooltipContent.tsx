@@ -10,7 +10,7 @@ export default function ProfileHeaderTooltipContent({
   children,
 }: {
   readonly id: string;
-  readonly place?: "top" | "bottom";
+  readonly place?: "top" | "bottom" | "bottom-start" | "bottom-end";
   readonly openOnClick?: boolean;
   readonly children: ReactNode;
 }) {

@@ -872,12 +872,23 @@ async function watch(
     }
   });
   await page.route("**/*", async (route) => {
-    const host = new URL(route.request().url()).hostname;
-    if (LOCAL_HOSTS.has(host)) {
+    const request = route.request();
+    const { hostname, pathname } = new URL(request.url());
+    if (LOCAL_HOSTS.has(hostname)) {
       await route.fallback();
       return;
     }
-    outsideHosts.add(host);
+    outsideHosts.add(hostname);
+    // Stub the beacon locally. Aborting it produces a WebKit console error
+    // while the slow identity read is pending.
+    if (
+      hostname === "pulse.walletconnect.org" &&
+      pathname === "/batch" &&
+      ["POST", "OPTIONS"].includes(request.method())
+    ) {
+      await route.fulfill({ status: 204 });
+      return;
+    }
     await route.abort("blockedbyclient");
   });
   await routeIdentityPageApi(page, baseURL, setup.profile, setup.api);
@@ -1335,47 +1346,60 @@ async function expectDetailsFilled(page: Page) {
   return "details_form=filled_from_document";
 }
 
-async function expectRatingLine(page: Page, mobile: boolean) {
+async function expectRatingLine(
+  page: Page,
+  mobile: boolean,
+  browserName: string
+) {
   const line = page
     .getByRole("region", { name: "REP and NIC", exact: true })
-    .locator("dl#chain-identity-rating");
-  await expect(line).toBeVisible();
-  const values = line.getByRole("definition");
-  await expect(values).toHaveText([
-    "91,201,830 of 91,204,330",
-    "91,203,930 of 91,204,330",
-  ]);
-  const info = values.last().getByRole("button", { name: "REP and NIC" });
+    .locator("#chain-identity-rating");
+  const label = line.getByText("REP left to give", { exact: true });
+  const rep = line.getByRole("definition").first();
+  const nic = line.getByRole("definition").last();
+  const info = line.getByRole("button", { name: "REP and NIC" });
   const tooltip = page.getByRole("tooltip");
-  const [rep, nic] = await values.evaluateAll((items) =>
-    items.map((item) => {
-      const { left, top, bottom } = item.getBoundingClientRect();
-      return { left, top, bottom };
-    })
+  const wallet = page.getByRole("main").locator("[data-signing-wallet]");
+  const centerY = (item: Locator) =>
+    item.evaluate((element) => {
+      const { top, height } = element.getBoundingClientRect();
+      return top + height / 2;
+    });
+  await expect(label).toBeVisible();
+  await expect(line.getByText("NIC left to give")).toBeVisible();
+  await expect(rep).toHaveText("91,201,830 of 91,204,330");
+  await expect(nic).toHaveText("91,203,930 of 91,204,330");
+  await expect(info).toBeVisible();
+  expect(await centerY(info)).toBeCloseTo(await centerY(nic), 0);
+  expect(await centerY(rep)).toBeLessThan(await centerY(nic));
+  expect((await rep.boundingBox())!.x).toBeCloseTo(
+    (await nic.boundingBox())!.x,
+    0
   );
-  expect(rep!.left).toBe(nic!.left);
-  expect(rep!.bottom).toBeLessThanOrEqual(nic!.top);
-  expect(rep!.bottom - rep!.top).toBe(nic!.bottom - nic!.top);
   if (mobile) {
+    const details = page.getByRole("button", { name: "Edit your details" });
+    expect(await centerY(wallet)).toBeGreaterThan(await centerY(details));
+    expect(await centerY(label)).toBeGreaterThan(await centerY(wallet));
+    expect((await wallet.boundingBox())!.x).toBeCloseTo(
+      (await label.boundingBox())!.x,
+      0
+    );
     await info.tap();
   } else {
-    const wallet = page.getByRole("main").locator("[data-signing-wallet]");
-    const centerY = (item: Locator) =>
-      item.evaluate((element) => {
-        const { top, height } = element.getBoundingClientRect();
-        return top + height / 2;
-      });
     expect(await centerY(line)).toBeCloseTo(await centerY(wallet), 0);
+    expect(await centerY(rep)).toBeCloseTo(await centerY(label), 0);
     await info.hover();
     await expect(tooltip).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(tooltip).toHaveCount(0);
     await page.getByRole("button", { name: "Change your handle" }).focus();
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
     await expect(info).toBeFocused();
   }
   await expect(tooltip).toBeVisible();
-  await expect(info).toHaveAccessibleDescription(/^Your TDH, 91,204,330/);
+  await expect(info).toHaveAccessibleDescription(
+    /^Your TDH, 91,204,330, is the most REP you can give/
+  );
   await page.keyboard.press("Escape");
   await expect(tooltip).toHaveCount(0);
 }
@@ -2537,6 +2561,52 @@ for (const width of WIDTHS) {
       await expect(page.getByText("Profile updated.")).toHaveCount(0);
     });
 
+    test("the handle pencil keeps the profile in place", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      test.setTimeout(PAGE_TIMEOUT * 2);
+      await watch(page, baseURL, {});
+      await hideNextDevOverlay(context);
+      await seedSession(context, north.primary);
+      await page.goto(`/${north.handle}`, { timeout: PAGE_TIMEOUT });
+      await settleIdentityPage(page);
+      const pencil = page
+        .getByRole("main", { includeHidden: true })
+        .getByRole("link", {
+          name: "Change your handle",
+          exact: true,
+          includeHidden: true,
+        })
+        .first();
+      const handle = page.getByRole("dialog", { name: "Handle", exact: true });
+      const pencilTop = () =>
+        pencil.evaluate((node) => node.getBoundingClientRect().top);
+      await pencil.evaluate((node) =>
+        window.scrollBy({
+          top: node.getBoundingClientRect().top - 100,
+          behavior: "instant",
+        })
+      );
+      await expect(pencil).toBeInViewport({ ratio: 1 });
+      const before = await pencilTop();
+      await pencil.click();
+      await page.waitForURL((url) => url.hash === "#chain-identity-handle");
+      await expectSectionInView(page, "chain-identity-handle");
+      await expectChangeHandleButton(page);
+      expect(await pencilTop()).toBeCloseTo(before, 0);
+      const input = handle.getByLabel("New handle", { exact: true });
+      await input.fill("draft");
+      await page.keyboard.press("Escape");
+      await expect(handle).toBeHidden();
+      expect(await pencilTop()).toBeCloseTo(before, 0);
+      await pencil.press("Enter");
+      await expectSectionInView(page, "chain-identity-handle");
+      await expect(input).toHaveValue("draft");
+      expect(await pencilTop()).toBeCloseTo(before, 0);
+    });
+
     test("owner forms keep drafts across closing and switching", async ({
       page,
       context,
@@ -2699,6 +2769,7 @@ for (const width of WIDTHS) {
         page,
         context,
         baseURL,
+        browserName,
       }) => {
         test.setTimeout(PAGE_TIMEOUT * 3);
         const watched = await watch(page, baseURL, {
@@ -2796,7 +2867,7 @@ for (const width of WIDTHS) {
               await expect(button).toBeVisible({ timeout: 120_000 });
               await expect(button).toHaveAttribute("aria-expanded", "false");
             }
-            await expectRatingLine(page, width.mobile);
+            await expectRatingLine(page, width.mobile, browserName);
             facts.push(
               `rep_left=${await textOf(page, '[id="chain-identity-rating"]')}`
             );

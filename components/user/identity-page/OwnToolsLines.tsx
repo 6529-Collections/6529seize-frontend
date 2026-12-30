@@ -143,7 +143,7 @@ export function SigningWallet({
       className={
         profileControl
           ? "tw-m-0 tw-text-meta tw-tabular-nums tw-leading-5 tw-text-iron-400"
-          : "tw-m-0 tw-text-[13px] tw-text-iron-400"
+          : "tw-m-0 tw-text-[13px] tw-proportional-nums tw-leading-5 tw-text-iron-400"
       }
       data-signing-wallet={lower}
     >

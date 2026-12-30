@@ -19,6 +19,7 @@ import { useProfileBlockState } from "@/hooks/content-moderation/useProfileBlock
 import { usePublicProfileModerationStatus } from "@/hooks/content-moderation/usePublicProfileModerationStatus";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
+import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 import { useIdentity } from "@/hooks/useIdentity";
@@ -41,7 +42,7 @@ import type { IdentityContent } from "@/lib/identity-content/profileContent";
 import { useHeaderDocument } from "./useHeaderDocument";
 import UserPageHeaderStats from "./stats/UserPageHeaderStats";
 import UserPageHeaderSubscriptionStatus from "./UserPageHeaderSubscriptionStatus";
-import UserPageHeaderEditProfile from "./UserPageHeaderEditProfile";
+import dynamic from "next/dynamic";
 import UserPageHeaderEditProfileDesktop from "./UserPageHeaderEditProfileDesktop";
 import BlockedProfileHeaderIndicator from "./BlockedProfileHeaderIndicator";
 import ProfileHeaderRelationshipActions, {
@@ -54,18 +55,26 @@ import {
   IdentityNetworkLinks,
 } from "../identity-page/IdentityHeaderChain";
 import IdentityHandleLinksLazy from "../identity-page/IdentityHandleLinksLazy";
-import {
-  chainIdentityOfQuery,
-  walletsOf,
-} from "../identity-page/useIdentityChain";
-import ProfileLevelScale from "./ProfileLevelScale";
 import HeaderWebsite from "./HeaderWebsite";
 import details from "./ProfileHeaderDetails.module.css";
 import { getUserProfileHeaderDisplayName } from "./user-page-header.messages";
 import {
+  PROFILE_COMPACT_AVATAR_OFFSET,
   PROFILE_HEADER_ROW_ACTION_CLASS,
   PROFILE_MOBILE_ACTION_CLASS,
 } from "./user-page-header-surface";
+
+const UserPageHeaderEditProfile = dynamic(
+  () => import("./UserPageHeaderEditProfile"),
+  {
+    loading: () => (
+      <div
+        aria-hidden="true"
+        className="tw-size-11 touch-only:tw-size-11 sm:tw-size-10"
+      />
+    ),
+  }
+);
 
 type Props = {
   readonly profile: ApiIdentity;
@@ -80,8 +89,6 @@ type Props = {
   /** The identity's profile document as the server read it, if it did. */
   readonly initialDocument?: IdentityContent | null;
 };
-
-const PROFILE_MOBILE_ONLY_CLASS = "lg:tw-hidden";
 
 type WebsiteAction = Readonly<{
   href: string;
@@ -110,7 +117,7 @@ function ProfileWebsiteLink({
 }
 
 type ProfileHeaderActionColumnProps = Readonly<{
-  isApp: boolean;
+  compact: boolean;
   editProfileButton: ReactNode;
   canManageProfilePreferences: boolean;
   followHandle: string | null;
@@ -120,7 +127,7 @@ type ProfileHeaderActionColumnProps = Readonly<{
 }>;
 
 function ProfileHeaderActionColumn({
-  isApp,
+  compact,
   editProfileButton,
   canManageProfilePreferences,
   followHandle,
@@ -128,53 +135,60 @@ function ProfileHeaderActionColumn({
   profile,
   websiteAction,
 }: ProfileHeaderActionColumnProps) {
-  if (!canManageProfilePreferences && !websiteAction && !followHandle) {
+  if (
+    !canManageProfilePreferences &&
+    (compact || !websiteAction) &&
+    !followHandle
+  ) {
     return null;
   }
 
-  let visibilityClass = isApp ? "tw-hidden" : "tw-hidden lg:tw-flex";
-  if (followHandle) visibilityClass = "tw-flex";
-  if (canManageProfilePreferences)
-    visibilityClass = "tw-contents sm:tw-flex sm:tw-w-full";
+  const desktopAlignment = canManageProfilePreferences
+    ? "tw-w-full tw-justify-end"
+    : "tw-flex-wrap tw-items-center tw-justify-end";
+  const compactAlignment = canManageProfilePreferences
+    ? "tw-grow tw-gap-y-2"
+    : "tw-gap-y-1";
   return (
     <div
-      className={`tw-col-start-2 tw-row-start-1 tw-min-w-0 tw-flex-col tw-items-end tw-gap-4 tw-justify-self-end ${isApp ? "" : "lg:tw-self-end"} ${visibilityClass}`}
+      className={
+        compact
+          ? `tw-ms-auto tw-flex tw-max-w-full tw-flex-wrap tw-items-end tw-justify-end tw-gap-x-2 tw-pt-1 ${compactAlignment}`
+          : `tw-col-start-2 tw-row-start-1 tw-flex tw-min-w-0 tw-gap-2 tw-place-self-end ${desktopAlignment}`
+      }
     >
-      <div
-        className={`tw-flex tw-w-full tw-max-w-full tw-gap-2 ${canManageProfilePreferences ? "tw-justify-end max-sm:tw-contents" : "tw-flex-wrap tw-items-center md:tw-w-auto md:tw-justify-end"}`}
-      >
-        {canManageProfilePreferences && (
-          <UserPageHeaderSubscriptionStatus profile={profile} layout="button" />
-        )}
-        {canManageProfilePreferences ? (
-          <div className="tw-hidden tw-shrink-0 tw-gap-2 sm:tw-flex">
-            {!isApp && editProfileButton !== null && (
-              <div className="tw-hidden lg:tw-contents">
-                {editProfileButton}
-              </div>
-            )}
-            <ProfilePreferencesButton />
-          </div>
-        ) : null}
-        {websiteAction ? (
-          <ProfileWebsiteLink
-            action={websiteAction}
-            className={`tw-hidden ${isApp ? "" : "lg:tw-inline-flex"} ${canManageProfilePreferences ? PROFILE_HEADER_ROW_ACTION_CLASS : ""}`}
-          />
-        ) : null}
-        {followHandle ? (
-          <ProfileHeaderRelationshipActions
-            moderationControls={moderationControls}
+      {canManageProfilePreferences && (
+        <>
+          <UserPageHeaderSubscriptionStatus
             profile={profile}
+            layout={compact ? "compact" : "button"}
           />
-        ) : null}
-      </div>
+          {editProfileButton}
+          <ProfilePreferencesButton iconOnly={compact} />
+        </>
+      )}
+      {websiteAction && !compact ? (
+        <ProfileWebsiteLink
+          action={websiteAction}
+          className={
+            canManageProfilePreferences
+              ? PROFILE_HEADER_ROW_ACTION_CLASS
+              : "tw-inline-flex"
+          }
+        />
+      ) : null}
+      {followHandle ? (
+        <ProfileHeaderRelationshipActions
+          moderationControls={moderationControls}
+          profile={profile}
+        />
+      ) : null}
     </div>
   );
 }
 
 type ProfileHeaderContentProps = Readonly<{
-  isApp: boolean;
+  compact: boolean;
   editProfileButton: ReactNode;
   aboutStatement: CicStatement | null;
   banner1Color: string;
@@ -193,7 +207,7 @@ type ProfileHeaderContentProps = Readonly<{
 }>;
 
 function ProfileHeaderContent({
-  isApp,
+  compact,
   editProfileButton,
   aboutStatement,
   banner1Color,
@@ -211,29 +225,38 @@ function ProfileHeaderContent({
   websiteAction,
 }: ProfileHeaderContentProps) {
   const { showAbout, website } = documentContent;
-  const levelOutlet = useRef<HTMLDivElement>(null);
-  const hydrated = useHasHydrated();
-  // Observe the stats row's query without initiating another read.
-  const observation = chainIdentityOfQuery(walletsOf(profile));
-  const levelIdentity = useQuery({ ...observation, enabled: false });
+  const avatarPosition = compact
+    ? `tw-flex tw-self-start ${PROFILE_COMPACT_AVATAR_OFFSET}`
+    : "-tw-mt-14 sm:-tw-mt-[4.5rem] lg:tw-justify-self-start";
+  const about = showAbout && (
+    <div
+      key="about"
+      className={
+        compact ? "tw-pt-[13px]" : "tw-pt-[13px] min-[1100px]:tw-pb-[13px]"
+      }
+    >
+      <UserPageHeaderAbout
+        statement={aboutStatement}
+        documentText={documentContent.about}
+      />
+    </div>
+  );
   return (
     <div className="tw-relative tw-z-20 tw-bg-black">
       <div
-        className={`tw-relative tw-z-10 tw-px-4 tw-pt-3.5 sm:tw-px-6 md:tw-px-8 ${isApp ? "" : "lg:tw-grid lg:tw-grid-cols-2 lg:tw-grid-rows-[auto_auto_auto_1fr_auto] lg:tw-gap-x-10 xl:tw-gap-x-16"}`}
+        className={`tw-relative tw-z-10 tw-px-4 sm:tw-px-6 md:tw-px-8 ${compact ? "" : (details["desktop"] ?? "")}`}
       >
-        <div
-          className={`tw-relative tw-mb-4 tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-items-start tw-gap-3 ${isApp ? "" : "lg:tw-contents"}`}
-        >
+        <div className="tw-contents">
           <div
             className={
-              isApp
-                ? "tw-contents"
-                : "tw-contents lg:tw-col-span-full lg:tw-row-start-1 lg:tw-grid lg:tw-grid-cols-[auto_minmax(0,1fr)] lg:tw-items-start lg:tw-gap-x-6"
+              compact
+                ? "tw-flex tw-flex-wrap tw-items-end tw-gap-x-3 tw-gap-y-2 tw-pb-[21px] sm:tw-pb-6"
+                : "tw-col-span-full tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-items-start tw-gap-x-6"
             }
           >
             <div
               data-profile-avatar
-              className={`tw-relative tw-flex-shrink-0 ${isApp ? "-tw-mt-10" : "-tw-mt-14 sm:-tw-mt-[4.5rem] lg:tw-justify-self-start"}`}
+              className={`tw-relative tw-flex-shrink-0 ${avatarPosition}`}
             >
               <UserPageHeaderPfpWrapper
                 profile={profile}
@@ -241,6 +264,7 @@ function ProfileHeaderContent({
                 profileLabel={profileLabel}
               >
                 <UserPageHeaderPfp
+                  compact={compact}
                   profile={profile}
                   profileLabel={profileLabel}
                   defaultBanner1={banner1Color}
@@ -250,7 +274,7 @@ function ProfileHeaderContent({
               </UserPageHeaderPfpWrapper>
             </div>
             <ProfileHeaderActionColumn
-              isApp={isApp}
+              compact={compact}
               editProfileButton={editProfileButton}
               canManageProfilePreferences={canManageProfilePreferences}
               followHandle={followHandle}
@@ -260,16 +284,8 @@ function ProfileHeaderContent({
             />
           </div>
 
-          <div
-            className={`tw-col-span-2 tw-row-start-2 tw-min-w-0 tw-pb-1 ${isApp ? "" : "lg:tw-contents"}`}
-          >
-            <div
-              className={
-                isApp
-                  ? ""
-                  : "lg:tw-col-start-1 lg:tw-row-start-2 lg:tw-min-w-0 lg:tw-pt-4"
-              }
-            >
+          <div className={compact ? "tw-min-w-0" : "tw-min-w-0 tw-pt-[21px]"}>
+            <div>
               <UserPageHeaderName
                 profile={profile}
                 canEdit={false}
@@ -278,91 +294,61 @@ function ProfileHeaderContent({
                 showLevel={false}
                 profileEnabledAt={profileEnabledAt}
                 variant="summary"
+                compact={compact}
                 titleAccessory={
-                  moderationControls.isSuspended ||
-                  moderationControls.isBlocked ? (
-                    <span className="tw-inline-flex tw-flex-wrap tw-items-center tw-gap-2">
-                      {moderationControls.isSuspended ? (
-                        <SuspendedProfileHeaderIndicator />
-                      ) : null}
-                      {moderationControls.isBlocked ? (
-                        <BlockedProfileHeaderIndicator />
-                      ) : null}
-                    </span>
-                  ) : undefined
+                  <>
+                    {moderationControls.isSuspended ||
+                    moderationControls.isBlocked ? (
+                      <span className="tw-inline-flex tw-flex-wrap tw-items-center tw-gap-2">
+                        {moderationControls.isSuspended ? (
+                          <SuspendedProfileHeaderIndicator />
+                        ) : null}
+                        {moderationControls.isBlocked ? (
+                          <BlockedProfileHeaderIndicator />
+                        ) : null}
+                      </span>
+                    ) : null}
+                    <IdentityHandleLinksLazy profile={profile} compact />
+                  </>
                 }
               />
             </div>
-            {showAbout && (
-              <div className="tw-pt-4 lg:tw-col-start-1 lg:tw-row-start-3 lg:tw-min-w-0">
-                <UserPageHeaderAbout
-                  statement={aboutStatement}
-                  documentText={documentContent.about}
-                />
-              </div>
-            )}
-            <div className="tw-pt-3 lg:tw-col-start-1 lg:tw-row-start-4 lg:tw-min-w-0 lg:tw-self-start">
-              <div
-                className={`${details["row"] ?? ""} tw-flex tw-flex-wrap tw-items-baseline tw-gap-y-1`}
-                data-header-details=""
+            {about}
+            <div
+              className={`${details["row"] ?? ""} ${details["network"] ?? ""} tw-flex tw-flex-wrap tw-items-baseline`}
+              data-header-details=""
+            >
+              {website ? <HeaderWebsite value={website} /> : null}
+              <IdentityNetworkLinks
+                profile={profile}
+                handle={normalizedHandleOrWallet}
+                compact={compact}
+              />
+              <ProfileNetworkHistory
+                profile={profile}
+                compact
+                className="tw-min-w-0"
               >
-                {website ? <HeaderWebsite value={website} /> : null}
-                <IdentityNetworkLinks
-                  profile={profile}
-                  handle={normalizedHandleOrWallet}
-                />
-                <ProfileNetworkHistory
-                  profile={profile}
-                  className="tw-mt-1 tw-min-w-0"
-                >
-                  <ChainSinceLine profile={profile} />
-                </ProfileNetworkHistory>
-              </div>
-              <IdentityHandleLinksLazy profile={profile} />
+                <ChainSinceLine profile={profile} />
+              </ProfileNetworkHistory>
             </div>
           </div>
         </div>
 
-        {!isApp && (
-          <div
-            aria-hidden="true"
-            data-profile-divider=""
-            className="tw-pointer-events-none tw-col-span-full tw-row-start-2 tw-row-end-5 tw-ms-[50%] tw-mt-4 tw-hidden tw-w-px tw-justify-self-start tw-bg-iron-800 lg:tw-block"
-          />
-        )}
-        <ProfileLevelScale
-          key={profile.id ?? normalizedHandleOrWallet}
-          profile={profile}
-          observed={
-            hydrated && observation.enabled
-              ? (levelIdentity.data ?? null)
-              : null
-          }
-          outlet={levelOutlet}
-        />
-
-        {websiteAction ? (
-          <div
-            className={`tw-mb-4 tw-flex tw-flex-wrap tw-items-center tw-gap-2 ${isApp ? "" : PROFILE_MOBILE_ONLY_CLASS}`}
-          >
+        {websiteAction && compact ? (
+          <div className="tw-mt-2 tw-flex tw-flex-wrap tw-items-center tw-gap-2">
             <ProfileWebsiteLink
               action={websiteAction}
               className={PROFILE_MOBILE_ACTION_CLASS}
             />
           </div>
         ) : null}
-
-        <div
-          data-profile-stats={isApp ? "" : "split"}
-          className="tw-mt-4 tw-min-w-0 lg:tw-col-span-2 lg:tw-row-start-5"
-        >
-          <UserPageHeaderStats
-            profile={profile}
-            handleOrWallet={normalizedHandleOrWallet}
-            followersCount={followersCount}
-          />
-          <div ref={levelOutlet} />
-        </div>
+        <UserPageHeaderStats
+          compact={compact}
+          profile={profile}
+          handleOrWallet={normalizedHandleOrWallet}
+          followersCount={followersCount}
+        />
       </div>
     </div>
   );
@@ -464,6 +450,8 @@ export default function UserPageHeaderClient({
   const params = useParams();
   const router = useRouter();
   const { isApp } = useDeviceInfo();
+  const mobileViewport = useIsMobileLayoutViewport();
+  const compact = isApp || mobileViewport;
   const headerRef = useRef<HTMLElement>(null);
   const routeHandleOrWallet = params["user"]?.toString().toLowerCase() ?? null;
   const normalizedHandleOrWallet =
@@ -668,36 +656,27 @@ export default function UserPageHeaderClient({
         ?.focus();
     },
   };
+  // Keep the active editor mounted when the viewport crosses the breakpoint.
   const editProfileButton = canEdit ? (
-    <UserPageHeaderEditProfileDesktop
-      key={profile.id ?? profile.primary_wallet}
-      {...editProfileProps}
-    />
-  ) : null;
-  const mobileEditProfileButton = canEdit ? (
     <>
-      <div className={isApp ? PROFILE_MOBILE_ONLY_CLASS : ""}>
+      <div className="lg:tw-hidden">
         <UserPageHeaderEditProfile {...editProfileProps} />
       </div>
-      {isApp ? (
-        <div className="tw-hidden lg:tw-block">{editProfileButton}</div>
-      ) : null}
+      <div className="tw-hidden lg:tw-contents">
+        <UserPageHeaderEditProfileDesktop
+          key={profile.id ?? profile.primary_wallet}
+          {...editProfileProps}
+        />
+      </div>
     </>
   ) : null;
-  const mobileOwnerControls =
-    canEdit || canManageProfilePreferences ? (
-      <div className="tw-flex tw-items-center">
-        {mobileEditProfileButton}
-        {canManageProfilePreferences ? (
-          <div className="sm:tw-hidden">
-            <ProfilePreferencesButton iconOnly />
-          </div>
-        ) : null}
-      </div>
-    ) : null;
 
   return (
-    <div className="tailwind-scope">
+    <div
+      className={
+        compact ? `tailwind-scope ${details["header"] ?? ""}` : "tailwind-scope"
+      }
+    >
       <section
         ref={headerRef}
         aria-labelledby="profile-heading"
@@ -712,17 +691,10 @@ export default function UserPageHeaderClient({
             profileLabel={profileLabel}
             content={documentContent.banner}
           />
-          {mobileOwnerControls ? (
-            <div
-              className={`tw-absolute tw-right-4 tw-top-3 tw-z-20 sm:tw-right-6 sm:tw-top-4 md:tw-right-8 ${isApp ? "" : PROFILE_MOBILE_ONLY_CLASS}`}
-            >
-              {mobileOwnerControls}
-            </div>
-          ) : null}
         </div>
 
         <ProfileHeaderContent
-          isApp={isApp}
+          compact={compact}
           editProfileButton={editProfileButton}
           aboutStatement={aboutStatement}
           banner1Color={banner1Color}
@@ -741,7 +713,7 @@ export default function UserPageHeaderClient({
         />
         <RatingDisplaySource
           identity={normalizedHandleOrWallet}
-          desktopLayout={!isApp}
+          desktopLayout={!compact}
         />
       </section>
       <MobileWrapperConfirmationDialog

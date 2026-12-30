@@ -1,3 +1,4 @@
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { profileClassificationLabel } from "@/components/user/utils/profile/profileClassificationLabel";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import ProfileNameWithAiMarker from "@/components/common/profile/ProfileNameWithAiMarker";
@@ -51,10 +52,12 @@ export function ProfileNetworkHistory({
   profile,
   children,
   className = "tw-basis-full",
+  compact = false,
 }: {
   readonly profile: ApiIdentity;
   readonly children?: ReactNode;
   readonly className?: string;
+  readonly compact?: boolean;
 }) {
   const locale = useBrowserLocale();
   const validatorSince = toValidatorSince(profile.validator_since);
@@ -64,9 +67,15 @@ export function ProfileNetworkHistory({
       : formatUserProfileHeaderValidatorSince(locale, validatorSince);
 
   return (
-    <details className={`tw-hidden has-[p]:tw-block ${className}`}>
-      <summary className="tw-w-fit tw-cursor-pointer tw-rounded tw-text-[13px] tw-font-medium tw-leading-6 tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300">
+    <details className={`tw-group tw-hidden has-[p]:tw-block ${className}`}>
+      <summary
+        className={`tw-inline-flex tw-w-fit tw-cursor-pointer tw-list-none tw-items-center tw-gap-1.5 tw-rounded tw-text-[13px] tw-font-normal tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-text-iron-200 [&::-webkit-details-marker]:tw-hidden ${compact ? "tw-leading-[21px]" : "tw-leading-6"}`}
+      >
         {t(locale, "identityPage.header.history")}
+        <ChevronDownIcon
+          aria-hidden="true"
+          className="tw-size-3.5 tw-shrink-0 tw-stroke-2 group-open:tw-rotate-180"
+        />
       </summary>
       <div className="tw-grid tw-gap-1.5 tw-pt-1">
         {children}
@@ -92,6 +101,7 @@ export default function UserPageHeaderName({
   showLevel = true,
   profileEnabledAt,
   variant = "full",
+  compact = false,
   titleAccessory,
   metaAccessory,
 }: {
@@ -102,6 +112,7 @@ export default function UserPageHeaderName({
   readonly showLevel?: boolean;
   readonly profileEnabledAt: string | null;
   readonly variant?: "full" | "title" | "meta" | "summary";
+  readonly compact?: boolean;
   readonly titleAccessory?: ReactNode;
   /**
    * The identity's date on the 6529 chain, as a meta item: after the 6529.io
@@ -162,7 +173,7 @@ export default function UserPageHeaderName({
 
       {showMeta && (
         <div
-          className={`tw-flex tw-flex-wrap tw-items-baseline tw-gap-y-1.5 ${variant === "summary" ? (details["row"] ?? "") : "tw-gap-x-4"}`}
+          className={`tw-flex tw-flex-wrap tw-items-baseline ${compact ? (details["compact"] ?? "") : "tw-gap-y-1.5"} ${variant === "summary" ? (details["row"] ?? "") : "tw-gap-x-4"}`}
         >
           <UserPageClassificationWrapper
             profile={profile}
@@ -180,6 +191,7 @@ export default function UserPageHeaderName({
               })}
             </ProfileHeaderMetaItem>
           )}
+          {variant === "summary" && metaAccessory}
           {variant !== "summary" && (
             <ProfileNetworkHistory profile={profile}>
               {metaAccessory}
