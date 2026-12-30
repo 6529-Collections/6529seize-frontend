@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Αποεπιλογή όλων",
   "waves.myVotes.deselectForReset": "Αποεπιλογή του {title} από τον μηδενισμό ψήφων",
   "waves.myVotes.doneSelecting": "Τέλος",
+  "waves.myVotes.editVote": "Αλλαγή ψήφου",
   "waves.myVotes.empty": "Δεν έχετε ψηφίσει ακόμη σε καμία υποβολή σε αυτό το wave.",
   "waves.myVotes.inCredit": "σε {credit}",
   "waves.myVotes.limit.maximum": "Το {label} είναι {value} {credit}.",

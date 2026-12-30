@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "ביטול בחירת הכול",
   "waves.myVotes.deselectForReset": "ביטול בחירת {title} לאיפוס הצבעה",
   "waves.myVotes.doneSelecting": "סיום",
+  "waves.myVotes.editVote": "שינוי הצבעה",
   "waves.myVotes.empty": "עדיין לא הצבעת על אף הגשה ב-Wave הזה.",
   "waves.myVotes.inCredit": "ב-{credit}",
   "waves.myVotes.limit.maximum": "{label} הוא {value} {credit}.",

@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Поништи избор свега",
   "waves.myVotes.deselectForReset": "Поништи избор {title} за ресетовање гласа",
   "waves.myVotes.doneSelecting": "Готово",
+  "waves.myVotes.editVote": "Промени глас",
   "waves.myVotes.empty": "Још нисте гласали за ниједну пријаву у овом Wave-у.",
   "waves.myVotes.inCredit": "у {credit}",
   "waves.myVotes.limit.maximum": "{label} је {value} {credit}.",

@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "ಎಲ್ಲವನ್ನೂ ಆಯ್ಕೆ ತೆಗೆದುಹಾಕಿ",
   "waves.myVotes.deselectForReset": "ಮತ ಮರುಹೊಂದಿಕೆಯಿಂದ {title} ಅನ್ನು ಆಯ್ಕೆ ತೆಗೆದುಹಾಕಿ",
   "waves.myVotes.doneSelecting": "ಮುಗಿದಿದೆ",
+  "waves.myVotes.editVote": "ಮತ ಬದಲಾಯಿಸಿ",
   "waves.myVotes.empty": "ಈ Wave ನಲ್ಲಿ ನೀವು ಇನ್ನೂ ಯಾವುದೇ ಸಲ್ಲಿಕೆಗಳಿಗೆ ಮತ ಹಾಕಿಲ್ಲ.",
   "waves.myVotes.inCredit": "{credit} ನಲ್ಲಿ",
   "waves.myVotes.limit.maximum": "{label} {value} {credit} ಆಗಿದೆ.",

@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Deselekteer alles",
   "waves.myVotes.deselectForReset": "Deselekteer {title} vir stemterugstelling",
   "waves.myVotes.doneSelecting": "Klaar",
+  "waves.myVotes.editVote": "Verander stem",
   "waves.myVotes.empty": "Jy het nog nie op enige inskrywings in hierdie Wave gestem nie.",
   "waves.myVotes.inCredit": "in {credit}",
   "waves.myVotes.limit.maximum": "{label} is {value} {credit}.",

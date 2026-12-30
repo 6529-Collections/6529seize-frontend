@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "لغو انتخاب همه",
   "waves.myVotes.deselectForReset": "لغو انتخاب {title} از بازنشانی رأی",
   "waves.myVotes.doneSelecting": "انجام شد",
+  "waves.myVotes.editVote": "تغییر رأی",
   "waves.myVotes.empty": "شما هنوز به هیچ مورد ارسالی در این Wave رأی نداده‌اید.",
   "waves.myVotes.inCredit": "بر حسب {credit}",
   "waves.myVotes.limit.maximum": "{label} برابر با {value} {credit} است.",

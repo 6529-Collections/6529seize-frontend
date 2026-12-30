@@ -22056,6 +22056,7 @@
   "waves.myVotes.confirmReset.other": "{count} Stimmen zurücksetzen",
   "waves.myVotes.deselectAll": "Alle abwählen",
   "waves.myVotes.deselectForReset": "{title} für die Stimmenrücksetzung abwählen",
+  "waves.myVotes.editVote": "Stimme ändern",
   "waves.myVotes.empty": "Du hast in dieser Wave noch für keine Einreichungen gestimmt.",
   "waves.myVotes.inCredit": "bei {credit}",
   "waves.myVotes.limit.maximum": "{label}: {value} {credit}.",

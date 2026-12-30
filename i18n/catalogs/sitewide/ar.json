@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "إلغاء تحديد الكل",
   "waves.myVotes.deselectForReset": "إلغاء تحديد {title} من إعادة تعيين التصويت",
   "waves.myVotes.doneSelecting": "تم",
+  "waves.myVotes.editVote": "تغيير التصويت",
   "waves.myVotes.empty": "لم تصوّت على أي مشاركات في هذه Wave بعد.",
   "waves.myVotes.inCredit": "بـ {credit}",
   "waves.myVotes.limit.maximum": "{label} هو {value} {credit}.",

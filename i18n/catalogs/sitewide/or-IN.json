@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "ସବୁ ଡିସେଲେକ୍ଟ କରନ୍ତୁ",
   "waves.myVotes.deselectForReset": "ଭୋଟ୍‌ ରିସେଟ୍‌ରୁ {title} କୁ ଡିସେଲେକ୍ଟ କରନ୍ତୁ",
   "waves.myVotes.doneSelecting": "ସମାପ୍ତ",
+  "waves.myVotes.editVote": "ଭୋଟ ପରିବର୍ତ୍ତନ କରନ୍ତୁ",
   "waves.myVotes.empty": "ଆପଣ ଏହି Wave ରେ ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଦାଖଲରେ ଭୋଟ ଦେଇନାହାନ୍ତି।",
   "waves.myVotes.inCredit": "{credit} ରେ",
   "waves.myVotes.limit.maximum": "{label} ହେଉଛି {value} {credit}।",

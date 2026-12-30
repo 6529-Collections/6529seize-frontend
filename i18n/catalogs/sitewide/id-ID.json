@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Batal pilih semua",
   "waves.myVotes.deselectForReset": "Batalkan pilihan {title} dari pengaturan ulang suara",
   "waves.myVotes.doneSelecting": "Selesai",
+  "waves.myVotes.editVote": "Ubah suara",
   "waves.myVotes.empty": "Anda belum memberikan suara pada entri mana pun di Wave ini.",
   "waves.myVotes.inCredit": "dalam {credit}",
   "waves.myVotes.limit.maximum": "{label} adalah {value} {credit}.",

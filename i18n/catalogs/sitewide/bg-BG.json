@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Премахни избора от всички",
   "waves.myVotes.deselectForReset": "Премахване на {title} от нулирането на гласовете",
   "waves.myVotes.doneSelecting": "Готово",
+  "waves.myVotes.editVote": "Промени гласа",
   "waves.myVotes.empty": "Все още не сте гласували за нито едно участие в този wave.",
   "waves.myVotes.inCredit": "в {credit}",
   "waves.myVotes.limit.maximum": "{label} е {value} {credit}.",

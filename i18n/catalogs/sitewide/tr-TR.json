@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Tümünü seçimden çıkar",
   "waves.myVotes.deselectForReset": "{title} öğesini oy sıfırlamadan çıkar",
   "waves.myVotes.doneSelecting": "Tamam",
+  "waves.myVotes.editVote": "Oyu değiştir",
   "waves.myVotes.empty": "Bu Wave'deki hiçbir gönderime henüz oy vermediniz.",
   "waves.myVotes.inCredit": "{credit} cinsinden",
   "waves.myVotes.limit.maximum": "{label}: {value} {credit}.",

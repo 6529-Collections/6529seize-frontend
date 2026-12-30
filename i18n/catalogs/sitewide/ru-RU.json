@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Снять выделение со всех",
   "waves.myVotes.deselectForReset": "Снять выделение с {title} для сброса голоса",
   "waves.myVotes.doneSelecting": "Готово",
+  "waves.myVotes.editVote": "Изменить голос",
   "waves.myVotes.empty": "Вы еще не голосовали за материалы в этой Wave.",
   "waves.myVotes.inCredit": "в {credit}",
   "waves.myVotes.limit.maximum": "{label} — {value} {credit}.",

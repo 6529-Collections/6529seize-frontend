@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Desautatu guztiak",
   "waves.myVotes.deselectForReset": "Desautatu {title} botoak berrezartzeko",
   "waves.myVotes.doneSelecting": "Eginda",
+  "waves.myVotes.editVote": "Aldatu botoa",
   "waves.myVotes.empty": "Oraindik ez duzu Wave honetako aurkezpenik bozkatu.",
   "waves.myVotes.inCredit": "kreditua: {credit}",
   "waves.myVotes.limit.maximum": "{label}: {value} {credit}.",

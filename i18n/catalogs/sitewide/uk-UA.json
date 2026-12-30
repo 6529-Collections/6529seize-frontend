@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Скасувати вибір усіх",
   "waves.myVotes.deselectForReset": "Скасувати вибір {title} для скидання голосу",
   "waves.myVotes.doneSelecting": "Готово",
+  "waves.myVotes.editVote": "Змінити голос",
   "waves.myVotes.empty": "Ви ще не голосували за жодне подання в цій Wave.",
   "waves.myVotes.inCredit": "у {credit}",
   "waves.myVotes.limit.maximum": "{label} становить {value} {credit}.",

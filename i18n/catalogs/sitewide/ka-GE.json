@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "ყველას მონიშვნის მოხსნა",
   "waves.myVotes.deselectForReset": "ხმის განულებისთვის {title}-ის მონიშვნის მოხსნა",
   "waves.myVotes.doneSelecting": "დასრულება",
+  "waves.myVotes.editVote": "ხმის შეცვლა",
   "waves.myVotes.empty": "ამ Wave-ში ჯერ არცერთ ნაშრომზე არ მიგიცია ხმა.",
   "waves.myVotes.inCredit": "{credit}-ში",
   "waves.myVotes.limit.maximum": "{label} არის {value} {credit}.",

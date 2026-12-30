@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Ondoa uteuzi wote",
   "waves.myVotes.deselectForReset": "Ondoa {title} kwenye uwekaji upya wa kura",
   "waves.myVotes.doneSelecting": "Maliza",
+  "waves.myVotes.editVote": "Badilisha kura",
   "waves.myVotes.empty": "Bado hujapiga kura kwenye mawasilisho yoyote katika Wave hii.",
   "waves.myVotes.inCredit": "katika {credit}",
   "waves.myVotes.limit.maximum": "{label} ni {value} {credit}.",

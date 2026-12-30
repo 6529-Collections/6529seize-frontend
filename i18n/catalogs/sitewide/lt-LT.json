@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Atšaukti visų pasirinkimą",
   "waves.myVotes.deselectForReset": "Atšaukti anuliuojamo balso pasirinkimą: {title}",
   "waves.myVotes.doneSelecting": "Baigti",
+  "waves.myVotes.editVote": "Keisti balsą",
   "waves.myVotes.empty": "Dar nebalsavote dėl nė vieno šioje Wave erdvėje pateikto darbo.",
   "waves.myVotes.inCredit": "pagal {credit}",
   "waves.myVotes.limit.maximum": "{label}: {value} {credit}.",

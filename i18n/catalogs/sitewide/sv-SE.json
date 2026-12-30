@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Avmarkera alla",
   "waves.myVotes.deselectForReset": "Avmarkera {title} från nollställning av röster",
   "waves.myVotes.doneSelecting": "Klar",
+  "waves.myVotes.editVote": "Ändra röst",
   "waves.myVotes.empty": "Du har inte röstat på några bidrag i den här Waven ännu.",
   "waves.myVotes.inCredit": "i {credit}",
   "waves.myVotes.limit.maximum": "{label} är {value} {credit}.",

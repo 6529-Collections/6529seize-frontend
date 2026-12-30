@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Барлығын таңдаудан алып тастау",
   "waves.myVotes.deselectForReset": "{title} — дауысты нөлге түсіру таңдауынан алып тастау",
   "waves.myVotes.doneSelecting": "Дайын",
+  "waves.myVotes.editVote": "Дауысты өзгерту",
   "waves.myVotes.empty": "Сіз бұл Wave ішінде әлі ешбір жұмысқа дауыс берген жоқсыз.",
   "waves.myVotes.inCredit": "{credit} түрінде",
   "waves.myVotes.limit.maximum": "{label}: {value} {credit}.",

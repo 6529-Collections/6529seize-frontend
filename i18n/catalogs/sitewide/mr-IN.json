@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "सर्व निवड रद्द करा",
   "waves.myVotes.deselectForReset": "मत रीसेटसाठी केलेली {title} ची निवड रद्द करा",
   "waves.myVotes.doneSelecting": "झाले",
+  "waves.myVotes.editVote": "मत बदला",
   "waves.myVotes.empty": "तुम्ही या Wave मधील कोणत्याही सादरीकरणावर अजून मत दिलेले नाही.",
   "waves.myVotes.inCredit": "{credit} मध्ये",
   "waves.myVotes.limit.maximum": "{label} {value} {credit} आहे.",

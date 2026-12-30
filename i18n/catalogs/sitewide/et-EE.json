@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Tühista kõigi valik",
   "waves.myVotes.deselectForReset": "Eemalda {title} hääle lähtestamisest",
   "waves.myVotes.doneSelecting": "Valmis",
+  "waves.myVotes.editVote": "Muuda häält",
   "waves.myVotes.empty": "Sa pole selles Wave'is veel ühegi esituse üle hääletanud.",
   "waves.myVotes.inCredit": "ühikus {credit}",
   "waves.myVotes.limit.maximum": "{label} on {value} {credit}.",

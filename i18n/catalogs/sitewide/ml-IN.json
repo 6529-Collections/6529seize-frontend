@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "എല്ലാം അൺസെലക്ട് ചെയ്യുക",
   "waves.myVotes.deselectForReset": "വോട്ട് റീസെറ്റിനുള്ള തിരഞ്ഞെടുപ്പിൽ നിന്ന് {title} ഒഴിവാക്കുക",
   "waves.myVotes.doneSelecting": "പൂർത്തിയായി",
+  "waves.myVotes.editVote": "വോട്ട് മാറ്റുക",
   "waves.myVotes.empty": "ഈ Wave-ൽ നിങ്ങൾ ഇതുവരെ ഒരു സമർപ്പണത്തിനും വോട്ട് ചെയ്തിട്ടില്ല.",
   "waves.myVotes.inCredit": "{credit}-ൽ",
   "waves.myVotes.limit.maximum": "{label} {value} {credit} ആണ്.",

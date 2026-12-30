@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Fjern markering av alle",
   "waves.myVotes.deselectForReset": "Fjern {title} fra tilbakestilling av stemmer",
   "waves.myVotes.doneSelecting": "Ferdig",
+  "waves.myVotes.editVote": "Endre stemme",
   "waves.myVotes.empty": "Du har ikke stemt på noen bidrag i denne Wave-en ennå.",
   "waves.myVotes.inCredit": "i {credit}",
   "waves.myVotes.limit.maximum": "{label} er {value} {credit}.",

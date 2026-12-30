@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Desselecciona-ho tot",
   "waves.myVotes.deselectForReset": "Desselecciona {title} del reinici de vots",
   "waves.myVotes.doneSelecting": "Fet",
+  "waves.myVotes.editVote": "Canvia el vot",
   "waves.myVotes.empty": "Encara no has votat cap candidatura d'aquesta Wave.",
   "waves.myVotes.inCredit": "en {credit}",
   "waves.myVotes.limit.maximum": "{label}: {value} {credit}.",

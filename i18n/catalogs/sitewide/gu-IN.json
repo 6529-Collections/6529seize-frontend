@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "બધી પસંદગી રદ કરો",
   "waves.myVotes.deselectForReset": "મત રીસેટમાંથી {title} દૂર કરો",
   "waves.myVotes.doneSelecting": "થઈ ગયું",
+  "waves.myVotes.editVote": "મત બદલો",
   "waves.myVotes.empty": "તમે આ Wave માં હજી સુધી કોઈ પણ સબમિશન પર મત આપ્યો નથી.",
   "waves.myVotes.inCredit": "{credit} માં",
   "waves.myVotes.limit.maximum": "{label} {value} {credit} છે.",

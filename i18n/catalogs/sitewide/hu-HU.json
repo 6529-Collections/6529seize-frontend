@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Összes kijelölés törlése",
   "waves.myVotes.deselectForReset": "{title} kivétele a nullázásra kijelöltek közül",
   "waves.myVotes.doneSelecting": "Kész",
+  "waves.myVotes.editVote": "Szavazat módosítása",
   "waves.myVotes.empty": "Még nem szavaztál egyetlen beküldésre sem ebben a Wave-ben.",
   "waves.myVotes.inCredit": "{credit} értékben",
   "waves.myVotes.limit.maximum": "{label}: {value} {credit}.",

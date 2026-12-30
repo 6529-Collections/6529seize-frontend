@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Zrušit výběr všech",
   "waves.myVotes.deselectForReset": "Zrušit výběr {title} pro reset hlasů",
   "waves.myVotes.doneSelecting": "Hotovo",
+  "waves.myVotes.editVote": "Změnit hlas",
   "waves.myVotes.empty": "V této Wave jste zatím nehlasovali o žádných soutěžních příspěvcích.",
   "waves.myVotes.inCredit": "v {credit}",
   "waves.myVotes.limit.maximum": "{label} je {value} {credit}.",

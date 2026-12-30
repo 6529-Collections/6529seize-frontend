@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Deseleziona tutto",
   "waves.myVotes.deselectForReset": "Deseleziona {title} dalla reimpostazione dei voti",
   "waves.myVotes.doneSelecting": "Fatto",
+  "waves.myVotes.editVote": "Cambia voto",
   "waves.myVotes.empty": "Non hai ancora votato su nessuna candidatura in questa Wave.",
   "waves.myVotes.inCredit": "in {credit}",
   "waves.myVotes.limit.maximum": "{label}: {value} {credit}.",

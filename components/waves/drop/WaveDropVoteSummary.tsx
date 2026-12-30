@@ -10,6 +10,7 @@ import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
@@ -46,12 +47,10 @@ export const WaveDropVoteSummary = ({
     formatNumber(locale, value, { maximumFractionDigits: 20 });
   const isBar = variant === "bar";
   const progressTooltipId = `drop-vote-progress-${drop.id}${isBar ? "-bar" : ""}`;
-  const hasUserVoted =
-    drop.context_profile_context?.rating !== undefined &&
-    drop.context_profile_context?.rating !== 0;
   const userVote = drop.context_profile_context?.rating ?? 0;
-  const isUserVoteNegative = userVote < 0;
-  const shouldShowUserVote = (isVotingEnded || isWinner) && hasUserVoted;
+  const hasUserVoted = userVote !== 0;
+  const showUserVote =
+    hasUserVoted && (canShowVote || isVotingEnded || isWinner);
   const isApproveVoteSummary =
     typeof winningThreshold === "number" &&
     Number.isFinite(winningThreshold) &&
@@ -67,7 +66,7 @@ export const WaveDropVoteSummary = ({
     <div
       ref={summaryRef}
       className={clsx(
-        "tw-items-center tw-gap-2",
+        "tw-max-w-full tw-flex-wrap tw-items-center tw-gap-2",
         isBar
           ? "tw-flex tw-justify-between"
           : "tw-inline-flex tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-p-1.5 tw-shadow-2xl tw-transition-transform hover:tw-scale-[1.01] sm:tw-gap-3"
@@ -75,7 +74,7 @@ export const WaveDropVoteSummary = ({
     >
       <div
         className={clsx(
-          "tw-flex tw-cursor-default tw-flex-wrap tw-items-baseline tw-gap-1.5",
+          "tw-[overflow-wrap:anywhere] tw-flex tw-min-w-0 tw-cursor-default tw-flex-wrap tw-items-baseline tw-gap-1.5",
           !isBar && "tw-px-4"
         )}
       >
@@ -113,42 +112,59 @@ export const WaveDropVoteSummary = ({
             </Tooltip>
           </>
         )}
-        <span className="tw-whitespace-nowrap tw-text-sm tw-font-normal tw-text-iron-500 sm:tw-text-base">
+        <span className="tw-text-sm tw-font-normal tw-text-iron-400 sm:tw-text-base">
           {totalLabel}
         </span>
       </div>
 
-      {shouldShowUserVote && (
-        <div className="tw-flex tw-items-baseline tw-gap-1 tw-border-y-0 tw-border-l tw-border-r-0 tw-border-solid tw-border-white/5 tw-px-4">
-          <span className="tw-text-sm tw-font-normal tw-text-iron-500 sm:tw-text-base">
-            {t(locale, "waves.myVotes.yourVotes")}:
-          </span>
-          <span
-            className={`tw-text-sm tw-font-semibold sm:tw-text-base ${
-              isUserVoteNegative ? "tw-text-rose-500" : "tw-text-emerald-500"
-            }`}
-          >
-            <ChainVoteStageDetail dropId={drop.id} amount={userVote}>
-              {isUserVoteNegative && "-"}
-              {formatVotes(Math.abs(userVote))}
-            </ChainVoteStageDetail>
-          </span>
-          <span className="tw-text-sm tw-font-normal tw-text-iron-500 sm:tw-text-base">
-            {WAVE_VOTING_LABELS[drop.wave.voting_credit_type]}
-          </span>
+      {(showUserVote || canShowVote) && (
+        <div className="tw-flex tw-min-w-0 tw-grow tw-items-center tw-gap-2">
+          {showUserVote && (
+            <div
+              className={clsx(
+                "tw-[overflow-wrap:anywhere] tw-min-w-0 tw-text-sm tw-text-iron-300",
+                !isBar && "tw-ps-4 sm:tw-pe-2"
+              )}
+            >
+              <span className="tw-block">
+                {canShowVote ? (
+                  t(locale, "competitions.voteValue")
+                ) : (
+                  <>{t(locale, "waves.myVotes.yourVotes")}:</>
+                )}
+              </span>
+              <span
+                className={clsx(
+                  "tw-font-semibold tw-tabular-nums",
+                  userVote < 0 ? "tw-text-rose-400" : "tw-text-emerald-400"
+                )}
+              >
+                <ChainVoteStageDetail dropId={drop.id} amount={userVote}>
+                  <bdi>{formatVotes(userVote)}</bdi>
+                </ChainVoteStageDetail>
+              </span>{" "}
+              {creditType}
+            </div>
+          )}
+          {canShowVote && (
+            <Button
+              type="button"
+              onClick={onVoteClick}
+              variant="primary"
+              size={null}
+              className={clsx(
+                "tw-ms-auto tw-min-h-11 tw-px-3.5 tw-py-2 tw-text-sm",
+                hasUserVoted ? "tw-max-w-[60%]" : "tw-max-w-full"
+              )}
+            >
+              <span className="tw-[overflow-wrap:anywhere] tw-whitespace-normal">
+                {hasUserVoted
+                  ? t(locale, "waves.myVotes.editVote")
+                  : t(locale, "waves.myVotes.vote")}
+              </span>
+            </Button>
+          )}
         </div>
-      )}
-
-      {canShowVote && (
-        <Button
-          type="button"
-          onClick={onVoteClick}
-          variant="primary"
-          size="md"
-          className={isBar ? "tw-min-h-11 tw-shrink-0" : undefined}
-        >
-          {t(locale, "waves.myVotes.vote")}
-        </Button>
       )}
     </div>
   );

@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Deselectează tot",
   "waves.myVotes.deselectForReset": "Scoate {title} din selecția pentru resetarea voturilor",
   "waves.myVotes.doneSelecting": "Gata",
+  "waves.myVotes.editVote": "Schimbă votul",
   "waves.myVotes.empty": "Nu ai votat încă nicio înscriere în acest Wave.",
   "waves.myVotes.inCredit": "în {credit}",
   "waves.myVotes.limit.maximum": "{label} este {value} {credit}.",

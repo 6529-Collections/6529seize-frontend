@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Odznači vse",
   "waves.myVotes.deselectForReset": "Odznači {title} iz ponastavitve glasov",
   "waves.myVotes.doneSelecting": "Končano",
+  "waves.myVotes.editVote": "Spremeni glas",
   "waves.myVotes.empty": "V tem Wavu še niste glasovali za nobeno prijavo.",
   "waves.myVotes.inCredit": "v {credit}",
   "waves.myVotes.limit.maximum": "{label} je {value} {credit}.",

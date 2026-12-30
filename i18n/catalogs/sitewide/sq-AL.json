@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Çzgjidh të gjitha",
   "waves.myVotes.deselectForReset": "Çzgjidh {title} nga heqja e votave",
   "waves.myVotes.doneSelecting": "U krye",
+  "waves.myVotes.editVote": "Ndrysho votën",
   "waves.myVotes.empty": "Ende s’ke votuar për asnjë paraqitje në këtë Wave.",
   "waves.myVotes.inCredit": "në {credit}",
   "waves.myVotes.limit.maximum": "{label} është {value} {credit}.",

@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "అన్నింటినీ ఎంపిక తీసివేయండి",
   "waves.myVotes.deselectForReset": "ఓటు రీసెట్ నుండి {title}ను ఎంపిక తీసివేయండి",
   "waves.myVotes.doneSelecting": "పూర్తయింది",
+  "waves.myVotes.editVote": "ఓటును మార్చండి",
   "waves.myVotes.empty": "మీరు ఇంకా ఈ Wave‌లో ఏ సమర్పణపై కూడా ఓటు వేయలేదు.",
   "waves.myVotes.inCredit": "{credit}లో",
   "waves.myVotes.limit.maximum": "{label}: {value} {credit}.",

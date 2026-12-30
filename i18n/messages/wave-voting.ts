@@ -188,6 +188,7 @@ const WAVE_MY_VOTES_MESSAGES = objectMessages("waves.myVotes", {
   maxRating: "{label} {value}",
   inCredit: "in {credit}",
   vote: "Vote",
+  editVote: "Edit vote",
   submitVote: "Submit vote",
   voteUpdated: "Vote updated.",
   voteUpdateError: "Couldn't update your vote.",

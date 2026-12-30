@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "取消全選",
   "waves.myVotes.deselectForReset": "取消選取 {title}，不重設其投票",
   "waves.myVotes.doneSelecting": "完成",
+  "waves.myVotes.editVote": "變更投票",
   "waves.myVotes.empty": "你尚未在此 Wave 中對任何提交項目投票。",
   "waves.myVotes.inCredit": "以 {credit} 計",
   "waves.myVotes.limit.maximum": "{label} 為 {value} {credit}。",

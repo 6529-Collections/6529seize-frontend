@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "सभी अचयनित करें",
   "waves.myVotes.deselectForReset": "वोट रीसेट से {title} को अचयनित करें",
   "waves.myVotes.doneSelecting": "हो गया",
+  "waves.myVotes.editVote": "वोट बदलें",
   "waves.myVotes.empty": "आपने इस Wave में अभी तक किसी भी प्रविष्टि पर वोट नहीं दिया है।",
   "waves.myVotes.inCredit": "{credit} में",
   "waves.myVotes.limit.maximum": "{label} {value} {credit} है।",

@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Ապանշել բոլորը",
   "waves.myVotes.deselectForReset": "Հանել {title}-ը վերակայման համար ընտրվածներից",
   "waves.myVotes.doneSelecting": "Ավարտել",
+  "waves.myVotes.editVote": "Փոխել ձայնը",
   "waves.myVotes.empty": "Դեռ չեք քվեարկել այս Wave-ի որևէ ներկայացման համար։",
   "waves.myVotes.inCredit": "{credit}-ով",
   "waves.myVotes.limit.maximum": "{label}՝ {value} {credit}։",

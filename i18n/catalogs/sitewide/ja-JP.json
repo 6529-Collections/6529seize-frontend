@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "すべて選択解除",
   "waves.myVotes.deselectForReset": "投票リセットの選択から{title}を解除",
   "waves.myVotes.doneSelecting": "完了",
+  "waves.myVotes.editVote": "投票を変更",
   "waves.myVotes.empty": "このWaveの応募作品にはまだ投票していません。",
   "waves.myVotes.inCredit": "{credit}で",
   "waves.myVotes.limit.maximum": "{label}は{value} {credit}です。",

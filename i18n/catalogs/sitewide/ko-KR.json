@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "모두 선택 해제",
   "waves.myVotes.deselectForReset": "투표 초기화에서 {title} 선택 해제",
   "waves.myVotes.doneSelecting": "완료",
+  "waves.myVotes.editVote": "투표 변경",
   "waves.myVotes.empty": "이 Wave의 제출물에 아직 투표하지 않았어요.",
   "waves.myVotes.inCredit": "{credit} 기준",
   "waves.myVotes.limit.maximum": "{label}: {value} {credit}",

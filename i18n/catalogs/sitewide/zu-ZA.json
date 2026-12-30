@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Khipha konke ekukhethweni",
   "waves.myVotes.deselectForReset": "Susa ukukhetha {title} ekusethweni kabusha kwevoti",
   "waves.myVotes.doneSelecting": "Kwenziwe",
+  "waves.myVotes.editVote": "Shintsha ivoti",
   "waves.myVotes.empty": "Awukakavoti kunoma yikuphi ukuthunyelwa kule Wave okwamanje.",
   "waves.myVotes.inCredit": "ku-{credit}",
   "waves.myVotes.limit.maximum": "{label}: {value} {credit}.",

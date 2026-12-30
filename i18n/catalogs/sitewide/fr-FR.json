@@ -22056,6 +22056,7 @@
   "waves.myVotes.confirmReset.other": "Réinitialiser {count} votes",
   "waves.myVotes.deselectAll": "Tout désélectionner",
   "waves.myVotes.deselectForReset": "Désélectionner {title} de la réinitialisation des votes",
+  "waves.myVotes.editVote": "Modifier le vote",
   "waves.myVotes.empty": "Vous n'avez encore voté pour aucune soumission de cette Wave.",
   "waves.myVotes.inCredit": "en {credit}",
   "waves.myVotes.limit.maximum": "{label} : {value} {credit}.",

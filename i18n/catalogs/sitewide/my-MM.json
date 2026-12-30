@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "အားလုံးကို ရွေးချယ်မှု ဖြုတ်ရန်",
   "waves.myVotes.deselectForReset": "မဲ ပြန်လည်သတ်မှတ်မှုမှ {title} ကို ရွေးချယ်မှု ဖြုတ်ရန်",
   "waves.myVotes.doneSelecting": "ပြီးပါပြီ",
+  "waves.myVotes.editVote": "မဲပြောင်းပါ",
   "waves.myVotes.empty": "ဤ Wave တွင် တင်သွင်းချက်များအတွက် သင် မဲမပေးရသေးပါ။",
   "waves.myVotes.inCredit": "{credit} ဖြင့်",
   "waves.myVotes.limit.maximum": "{label} သည် {value} {credit} ဖြစ်သည်။",

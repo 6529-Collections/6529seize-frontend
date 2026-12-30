@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Neħħi l-għażla minn kollox",
   "waves.myVotes.deselectForReset": "Neħħi {title} mill-irrisettjar tal-vot",
   "waves.myVotes.doneSelecting": "Lest",
+  "waves.myVotes.editVote": "Ibdel il-vot",
   "waves.myVotes.empty": "Għadek ma vvotajt fuq l-ebda sottomissjoni f'din il-Wave.",
   "waves.myVotes.inCredit": "fi {credit}",
   "waves.myVotes.limit.maximum": "{label} huwa {value} {credit}.",

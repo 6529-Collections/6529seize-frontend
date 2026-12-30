@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Heç birini seçmə",
   "waves.myVotes.deselectForReset": "Sıfırlama üçün seçimdən çıxar: {title}",
   "waves.myVotes.doneSelecting": "Hazır",
+  "waves.myVotes.editVote": "Səsi dəyiş",
   "waves.myVotes.empty": "Bu Wave-də hələ heç bir təqdimata səs verməmisiniz.",
   "waves.myVotes.inCredit": "{credit} ilə",
   "waves.myVotes.limit.maximum": "{label} {value} {credit} təşkil edir.",

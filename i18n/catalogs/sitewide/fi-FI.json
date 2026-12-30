@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Poista kaikki valinnat",
   "waves.myVotes.deselectForReset": "Poista {title} äänten nollauksesta",
   "waves.myVotes.doneSelecting": "Valmis",
+  "waves.myVotes.editVote": "Vaihda ääntä",
   "waves.myVotes.empty": "Et ole vielä äänestänyt yhtään osallistumista tässä Wavessa.",
   "waves.myVotes.inCredit": "yksikkönä {credit}",
   "waves.myVotes.limit.maximum": "{label} on {value} {credit}.",

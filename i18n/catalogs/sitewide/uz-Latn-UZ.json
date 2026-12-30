@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Barchasini belgilashni bekor qilish",
   "waves.myVotes.deselectForReset": "Ovozlarni qaytarib olish uchun {title} ni tanlashni bekor qilish",
   "waves.myVotes.doneSelecting": "Tayyor",
+  "waves.myVotes.editVote": "Ovozni o‘zgartirish",
   "waves.myVotes.empty": "Siz hali bu Wave’da birorta arizaga ovoz bermagansiz.",
   "waves.myVotes.inCredit": "{credit} hisobida",
   "waves.myVotes.limit.maximum": "{label} — {value} {credit}.",

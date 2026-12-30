@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Nyahpilih semua",
   "waves.myVotes.deselectForReset": "Nyahpilih {title} daripada tetapan semula undian",
   "waves.myVotes.doneSelecting": "Selesai",
+  "waves.myVotes.editVote": "Tukar undi",
   "waves.myVotes.empty": "Anda belum mengundi mana-mana penyertaan dalam wave ini lagi.",
   "waves.myVotes.inCredit": "dalam {credit}",
   "waves.myVotes.limit.maximum": "{label} ialah {value} {credit}.",

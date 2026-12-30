@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "سب غیر منتخب کریں",
   "waves.myVotes.deselectForReset": "ووٹ ری سیٹ سے {title} غیر منتخب کریں",
   "waves.myVotes.doneSelecting": "ہو گیا",
+  "waves.myVotes.editVote": "ووٹ تبدیل کریں",
   "waves.myVotes.empty": "آپ نے اس Wave میں جمع کرائے گئے کسی کام پر ابھی تک ووٹ نہیں دیا۔",
   "waves.myVotes.inCredit": "{credit} میں",
   "waves.myVotes.limit.maximum": "{label} {value} {credit} ہے۔",

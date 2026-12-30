@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Баарын тандоодон алып салуу",
   "waves.myVotes.deselectForReset": "{title} добушту баштапкы абалга келтирүүдөн чыгаруу",
   "waves.myVotes.doneSelecting": "Даяр",
+  "waves.myVotes.editVote": "Добушту өзгөртүү",
   "waves.myVotes.empty": "Сиз бул Wave ичинде азырынча эч бир өтүнмөгө добуш берген жоксуз.",
   "waves.myVotes.inCredit": "{credit} менен",
   "waves.myVotes.limit.maximum": "{label} — {value} {credit}.",

@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Бүгдийг сонголтоос хасах",
   "waves.myVotes.deselectForReset": "{title}-г санал хүчингүй болгохоос хасах",
   "waves.myVotes.doneSelecting": "Дуусгах",
+  "waves.myVotes.editVote": "Саналаа өөрчлөх",
   "waves.myVotes.empty": "Та энэ Wave дээрх ямар ч илгээлтэд одоогоор санал өгөөгүй байна.",
   "waves.myVotes.inCredit": "{credit}-ээр",
   "waves.myVotes.limit.maximum": "{label} нь {value} {credit} байна.",

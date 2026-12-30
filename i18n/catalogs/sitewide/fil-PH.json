@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Alisin ang pagpili sa lahat",
   "waves.myVotes.deselectForReset": "Alisin ang {title} sa pag-reset ng boto",
   "waves.myVotes.doneSelecting": "Tapos na",
+  "waves.myVotes.editVote": "Baguhin ang boto",
   "waves.myVotes.empty": "Wala ka pang binotohan sa alinmang submission sa wave na ito.",
   "waves.myVotes.inCredit": "sa {credit}",
   "waves.myVotes.limit.maximum": "{label} ay {value} {credit}.",

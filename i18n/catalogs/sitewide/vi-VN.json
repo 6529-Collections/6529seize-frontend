@@ -24294,6 +24294,7 @@
   "waves.myVotes.deselectAll": "Bỏ chọn tất cả",
   "waves.myVotes.deselectForReset": "Bỏ chọn {title} khỏi việc đặt lại phiếu bầu",
   "waves.myVotes.doneSelecting": "Xong",
+  "waves.myVotes.editVote": "Đổi phiếu bầu",
   "waves.myVotes.empty": "Bạn chưa bỏ phiếu cho bài dự thi nào trong Wave này.",
   "waves.myVotes.inCredit": "bằng {credit}",
   "waves.myVotes.limit.maximum": "{label} là {value} {credit}.",
