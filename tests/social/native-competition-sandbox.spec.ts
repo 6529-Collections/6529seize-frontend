@@ -24369,6 +24369,20 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           expect(savedBox!.y).toBeLessThan(totalBox!.y + totalBox!.height);
           expect(buttonBox!.x).toBeGreaterThan(votersBox!.x + votersBox!.width);
           expect(buttonBox!.y).toBeLessThan(votersBox!.y + votersBox!.height);
+          expect(buttonBox!.height).toBe(36);
+          if (testInfo.project.use.hasTouch) {
+            await vote.scrollIntoViewIfNeeded();
+            expect(
+              await vote.evaluate((button) => {
+                const box = button.getBoundingClientRect();
+                const x = box.left + box.width / 2;
+                const y = box.top + box.height / 2;
+                return [-21, 21].every((offset) =>
+                  button.contains(document.elementFromPoint(x, y + offset))
+                );
+              })
+            ).toBe(true);
+          }
         }
         if (!testInfo.project.use.hasTouch) {
           await voters.hover();

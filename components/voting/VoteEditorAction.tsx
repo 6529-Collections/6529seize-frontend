@@ -2,6 +2,7 @@
 
 import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import Button from "@/components/utils/button/Button";
+import { COMPACT_ACTION_TOUCH_TARGET_CLASS } from "@/components/utils/button/compactActionButtonStyles";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -115,14 +116,16 @@ export function VoteEditorAction({
 }: VoteEditorActionProps) {
   const editing = hasSavedVote(vote);
   const detail = variant === "primary";
-  const standalone = variant === "galleryVote" || variant === "summaryVote";
+  const summary = variant === "summaryVote";
+  const standalone = variant === "galleryVote" || summary;
+  const cardSize = summary ? "sm" : null;
   const compactAmount =
     variant === "galleryVote" && Math.abs(vote.amount) >= 1_000;
   const action = (
     <Button
       type="button"
       variant={standalone ? "leaderboardVote" : variant}
-      size={detail ? "md" : null}
+      size={detail ? "md" : cardSize}
       disabled={Boolean(disabledReason)}
       onClick={(event) => {
         event.stopPropagation();
@@ -131,11 +134,13 @@ export function VoteEditorAction({
       className={clsx(
         "tw-min-w-0",
         detail && editing ? "tw-max-w-[60%]" : "tw-max-w-full",
-        detail
-          ? "tw-ms-auto"
-          : "tw-min-h-9 tw-py-1.5 tw-text-xs touch-only:tw-min-h-11",
+        detail && "tw-ms-auto",
+        summary && COMPACT_ACTION_TOUCH_TARGET_CLASS,
         !detail &&
-          (compactAmount ? "tw-px-1.5 @[10rem]/vote-slot:tw-px-3" : "tw-px-3"),
+          !summary && [
+            "tw-min-h-9 tw-py-1.5 tw-text-xs touch-only:tw-min-h-11",
+            compactAmount ? "tw-px-1.5 @[10rem]/vote-slot:tw-px-3" : "tw-px-3",
+          ],
         className
       )}
     >
