@@ -419,16 +419,8 @@ function createE2eeSandboxApi({ corsHeaders }) {
     // signs its own binding grant itself.
     "pq-enrol": async (body) => {
       const profileId = requireUser(body.user).profileId;
-      const response = await ds.handle("POST", "e2ee/pq/enrolments", {
-        profileId,
-        body: body.request,
-      });
-      if (response.status !== 200) {
-        throw new Error(
-          `Enrolment refused: ${response.status} ${JSON.stringify(response.body)}`
-        );
-      }
-      return { ok: true, id: response.body.id };
+      const record = await ds.importLegacyPqRecord(profileId, body.request);
+      return { ok: true, id: record.id };
     },
   };
 
