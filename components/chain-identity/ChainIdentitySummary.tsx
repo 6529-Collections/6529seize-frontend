@@ -293,7 +293,7 @@ function RatingItem({
   return (
     <div className="tw-contents">
       <dt className="tw-font-normal tw-text-iron-400">{label}</dt>
-      <dd className="tw-m-0 tw-flex tw-min-w-0 tw-items-center tw-tabular-nums tw-text-iron-400">
+      <dd className="tw-m-0 tw-flex tw-min-w-0 tw-items-center tw-text-iron-400">
         <span>{value}</span>
         {children}
       </dd>
@@ -305,7 +305,7 @@ export function ChainRatingLine(props: RatingProps) {
   const { heading, body, rep, nic } = ratingSummary(props, ({ left, tdh }) =>
     tRich(props.locale, "chainIdentity.rating.left", {
       left: (
-        <span key="left" className="tw-font-medium tw-text-iron-100">
+        <span key="left" className="tw-font-medium tw-text-iron-50">
           {left}
         </span>
       ),
@@ -321,7 +321,7 @@ export function ChainRatingLine(props: RatingProps) {
     >
       <dl
         id="chain-identity-rating"
-        className="tw-m-0 tw-grid tw-scroll-mt-24 tw-grid-cols-1 tw-items-center tw-gap-x-1.5 tw-text-xs tw-leading-5 [overflow-wrap:anywhere] @[17.75rem]/owner:tw-grid-cols-[fit-content(45%)_minmax(0,1fr)] @[17.75rem]/owner:tw-gap-y-1 @[20rem]/owner:tw-gap-x-3 lg:tw-text-meta"
+        className="tw-m-0 tw-grid tw-scroll-mt-24 tw-grid-cols-1 tw-items-center tw-gap-x-1.5 tw-text-[13px] tw-proportional-nums tw-leading-5 [overflow-wrap:anywhere] @[17.75rem]/owner:tw-grid-cols-[fit-content(45%)_minmax(0,1fr)] @[17.75rem]/owner:tw-gap-y-1 @[20rem]/owner:tw-gap-x-3"
       >
         <RatingItem {...rep} />
         <RatingItem {...nic}>

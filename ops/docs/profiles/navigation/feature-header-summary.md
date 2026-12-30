@@ -7,8 +7,8 @@ The profile header appears on profile routes under `/{user}` and shows:
 - identity and profile metadata
 - profile actions (edit, follow, direct message, artwork alerts)
 - a **Website** link when a published profile website is available
-- a stats row (`TDH`, `NIC`, `Rep`, `Followers`)
-- a `Following` count beside `Followers` on your own signed-in profile
+- the level, TDH, Rep, NIC and follower count
+- a `Following` count on your own signed-in profile
 - artist activity entry when available
 
 ## Where to find the header
@@ -39,42 +39,74 @@ The profile header appears on profile routes under `/{user}` and shows:
      portrait pictures do not leave an empty square-sized gap
    - display name, CIC icon and any artist and validator badges
    - classification and the month the identity joined 6529.io, when available
-   - About text and a personal website link, when available. In the app and
-     on narrow screens, both appear above the level chart. A social icon
-     identifies the website’s platform. Other websites show a globe.
+   - About text and a personal website link, when available. The website sits
+     with the wallet and validator counts below the bio. A social icon identifies the
+     website’s platform. Other websites show a globe.
      Neither the icon nor a signed profile proves who owns a linked account.
-   - wallet and validator counts linking to their tabs. The Validators tab
-     identifies which wallet runs the validators.
+   - wallet and validator counts. Select a count to open **Wallets** or
+     **Validators**. Both counts sit beside **Network history**. The Validators tab identifies which wallet runs the validators.
    - **Network history** opens the available onchain identity creation date and
      the date shown under **Validator on record since**. The latter can be
      earlier on the site than on a node that only sees currently named keys.
-   - the assigned level and TDH + REP. The colored bar shows each
-     share of the score. A negative Rep reduces it, so that case shows
-     amounts without percentages. **Per level** shows the points needed
-     for each step. **Total** shows the current score at the highlighted
-     level and thresholds for other levels. Both views use the same whole
-     score shares when available. **Reset chart** restores the next step
-     in **Per level**. Progress always refers to the next level.
-     Tap, hover over or focus the percentage to see the points earned
-     and the full cost of the step. The information icon explains the
-     selected chart view.
-     Select a bar or use the arrows to see the exact cost and threshold.
-     The white dot marks the selected level. Open **Compare levels** below
-     the chart. Choose a level with the slider, the plus and minus buttons
-     or a row below the stats. Each row in **Points per level** shows the
-     TDH + REP needed for one step. **Level thresholds** shows the score
-     required for the selected level, the increase from the previous level
-     and how far the profile's score is above or below the threshold. Mint marks
-     the step from the current level. A grey background marks the selection.
-     Tap, hover over or focus a row with an underlined cost to compare two
-     steps. The threshold rules appear below the slider. Open **How levels
-     work** to learn how the two chart views differ.
+   - TDH, Rep and NIC appear together below the profile details. The latest gain sits under
+     TDH, with its date when available. Rep and NIC each show how many people
+     rated the identity. On narrow phones, TDH and Rep sit above NIC and
+     Followers. Wider phones can fit all five figures in one row.
+     From 768 to 1099 pixels wide, TDH, Rep, NIC and Followers share a row.
+     On your profile, Following sits under Followers. The level and chart
+     appear in a panel below the figures. From 1100 pixels wide, the level
+     and chart sit beside the profile details.
+   - the assigned level with the total TDH + Rep score on the right.
+     The percentages above the bar show how much of that score comes
+     from TDH and Rep. The length of the filled part shows progress to the
+     next level. Mint and purple divide that part in the same proportions
+     as the full score.
+     Tap, hover over or focus the bar to see both amounts, their percentages
+     and the total. Negative Rep reduces the score. When the score has no
+     valid split, the progress bar uses a single neutral color and has no
+     percentages or breakdown.
+     Below the bar, the percentage complete sits beside the points needed
+     for the next level. Tap, hover over or focus the underlined percentage
+     to see the points earned and the full cost of the step.
+     **Per level** shows the points needed for each step. **Total** shows
+     the current score at the highlighted level and thresholds for other
+     levels. The white number above the selected column shows its value
+     in the active view.
+     On screens narrower than 768 pixels, tap **Compare levels** at the
+     bottom of the card or the level number to open the chart in a sheet.
+     The sheet shows the selected level and the total needed to reach it
+     above the chart. It starts at the next level. For example, a Level 134
+     profile opens the sheet at Level 135. Drag across the chart or use the
+     slider or plus and minus buttons to change the selection.
+     Open **Points per level** to compare nearby steps and read the rules
+     for level thresholds. **How levels work** opens separately.
+     **Back to Level** selects the profile’s current level and keeps the
+     chart view you chose. The button disappears at that level.
+     **Close** returns to the profile.
+     At 768 pixels and wider, the chart appears in the header. **Reset chart**
+     restores the next step in **Per level**. Select **Compare levels** above
+     the chart to start at the profile’s current level. Select the step below
+     the chart to start at that step. Choose a level with the slider, the
+     plus and minus buttons or a row. The information icon explains the chart view.
+     Each row in **Points per level** shows the points needed for one step.
+     Longer bars mean the step costs more. Mint marks the step from the
+     profile’s current level to the next. A grey background marks the selected row.
+     **Level thresholds** shows the total needed for the selected level,
+     the increase from the previous level and how far the profile’s score
+     is above or below the threshold. On phones these figures appear
+     above the graph. A check mark means the profile reached that level.
+     For the next level, the filled part of the bar shows progress.
+     Mint and purple show the TDH
+     and Rep shares when both are available.
+     Tap, hover over or focus a row to see how its cost compares with a nearby
+     step when available.
+     From 768 pixels wide, the list and rules stay visible in the comparison.
+     Open **How levels work** to learn how the two chart views differ.
      Press Escape to return to the summary. The ruler is hidden
      if the figures disagree or cannot be calculated exactly. The assigned
      level stays visible. The level does not show voting power, a rating
      allowance or time spent validating.
-   - stats row (`TDH`, `NIC`, `Rep`, `Followers`)
-4. Use quick stats:
+4. Select a figure to open its details.
    - `TDH` -> `/{user}/collected`
    - `NIC` and `Rep` -> `/{user}`
    - `Followers` -> opens the followers modal (no route change)
@@ -92,13 +124,12 @@ The profile header appears on profile routes under `/{user}` and shows:
      details**. The header editor stays hidden after the move to the network.
    - Where site editing is still open, sign in directly to your profile with a
      handle. Select **Edit** beside **Preferences** on desktop or **Edit profile**
-     in the banner on smaller screens.
-   - Look for **Subscriptions** below your profile links and above your level.
-     At 640 pixels and wider, it sits to the right of your profile picture.
-   - **Preferences** opens privacy, direct message, and notification settings.
-     At 640 pixels and wider, it shares the row with **Subscriptions**.
-     On narrower screens, the **Preferences** icon sits at the top right of
-     the banner.
+     next to the profile picture on smaller screens.
+   - To change your handle from any profile tab, select the pencil after
+     your name and badges. If you have no handle, select **Claim a handle**.
+   - Look for **Subscriptions** and the **Preferences** gear beside your
+     picture. A long subscription status can move to the next line.
+     **Preferences** opens privacy, direct message and notification settings.
    - Choose **Follow** to follow a profile. **Follow back** appears when that
      profile already follows you.
    - **Following** shows opposing arrows when you both follow each other.
@@ -147,7 +178,7 @@ also offers a direct shortcut to add or edit an optional About statement.
   focus to Classification. Your profile editor stays open.
 - If the profile name check fails, select `Retry` to check the same name
   again. Your draft stays in the editor.
-- On smaller screens, the site editor opens from **Edit profile** in the banner.
+- On smaller screens, the site editor opens from **Edit profile** below the banner.
   Choose a field in its icon menu to open that editor; use `Back` to return.
   These editors use the same compact field styling as desktop. The picture
   editor shows Meme search and file upload together, separated by `or`.
@@ -159,16 +190,17 @@ also offers a direct shortcut to add or edit an optional About statement.
 - The desktop editor keeps unsaved changes after a save error. If one field
   saves before another fails, retry saves only the remaining changes. Closing
   with unsaved desktop changes asks whether to discard them.
-- Mobile profile banners show full-strength artwork and
-  top-right owner controls. Desktop banners fade into the content surface at
-  the bottom; only the profile picture crosses that boundary.
+- Only the profile picture overlaps the banner. On phones, the actions
+  sit below the banner.
+- If you have an xTDH record, select **Download my xTDH record** above the
+  tabs. When both notices appear, **Anything that needs you** comes first.
 - In the app, the standard app header stays above the banner, retaining Search,
   Share page, and the usual Back or account-menu control. There is no separate
   profile Back overlay.
 - On the web and Android, your **Subscriptions** button shows your status
-  or next action beside the title. If the two don't fit side by side,
-  the status or action starts on the next line. The iOS app hides the
-  button and the Subscriptions tab.
+  or next action beside the title when space allows. It wraps under the title
+  on narrower screens. The iOS app hides the button and the
+  Subscriptions tab.
   **Covered** means your subscription is funded. Select
   anywhere on the button, including the checkmark, to go to the subscription
   overview. It shows the last funded Meme and its date when available.

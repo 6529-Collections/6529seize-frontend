@@ -1,7 +1,13 @@
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { formatDate, formatUtcDate, selectPluralCategory } from "@/i18n/format";
-import type { MessageLocale } from "@/i18n/locales";
-import { t, type MessageKey } from "@/i18n/messages";
+import {
+  formatDate,
+  formatInteger,
+  formatNumber,
+  formatUtcDate,
+  selectPluralCategory,
+} from "@/i18n/format";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import { getMessageLocale, t, tRich, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 
 type UserProfileHeaderMessageKey = Extract<
@@ -11,13 +17,51 @@ type UserProfileHeaderMessageKey = Extract<
 
 type MessageParams = Record<string, string | number>;
 
+function levelPointsKey(locale: MessageLocale, amount: number) {
+  return `identityPage.scale.points.${selectPluralCategory(locale, amount)}` as const;
+}
+
+// The pinned translations still describe a dot. Use the English hint for
+// the chart's new marker until translations for the number are available.
+export const SELECTED_LEVEL_HINT =
+  "The white number belongs to the selected level.";
+
+export function levelGap<Value>(
+  locale: MessageLocale,
+  needed: number,
+  count: Value,
+  nextLevel: number
+) {
+  const level = formatInteger(locale, nextLevel);
+  if (getMessageLocale(locale, "identityPage.scale.gap") === DEFAULT_LOCALE) {
+    return [count, ` left to Level ${level}`];
+  }
+  return tRich(locale, "identityPage.scale.gap", {
+    count: tRich(locale, levelPointsKey(locale, needed), { count }),
+    level,
+  });
+}
+
 export function levelPoints(
   locale: MessageLocale,
   amount: number,
   count: string
 ) {
-  const form = selectPluralCategory(locale, amount);
-  return t(locale, `identityPage.scale.points.${form}`, { count });
+  return t(locale, levelPointsKey(locale, amount), { count });
+}
+
+export function levelStepCost(locale: MessageLocale, amount: number) {
+  if (
+    getMessageLocale(locale, "identityPage.scale.stepSummary") ===
+    DEFAULT_LOCALE
+  ) {
+    return `${formatInteger(locale, amount)} whole step`;
+  }
+  return levelPoints(
+    locale,
+    amount,
+    formatNumber(locale, amount, { signDisplay: "always" })
+  );
 }
 
 const MONTH_YEAR_FORMAT = {

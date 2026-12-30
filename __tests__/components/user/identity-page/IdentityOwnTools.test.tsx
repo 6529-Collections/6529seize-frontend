@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { getAddress, type Hex } from "viem";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
+import { ChainRatingLine } from "@/components/chain-identity/ChainIdentitySummary";
 import { useChainIdentityData } from "@/components/chain-identity/useChainIdentityData";
 import IdentityOwnTools from "@/components/user/identity-page/IdentityOwnTools";
 import IdentityOwnToolsLazy from "@/components/user/identity-page/IdentityOwnToolsLazy";
@@ -184,6 +185,42 @@ describe("IdentityOwnTools on the Identity tab", () => {
     );
     fireEvent.pointerDown(document.body);
     expect(info).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("shows zero for a spent allowance without reducing the other one", () => {
+    const data = chainData({
+      ...chainIdentity("northlight"),
+      level: { level: 134, tdh: "5000", tdhDay: 25 },
+    });
+    jest.mocked(useChainIdentityData).mockReturnValue({
+      ...data,
+      given: settled({ rep: 5500n, nic: 0n }),
+    } as never);
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    const region = screen.getByRole("region", { name: "REP and NIC" });
+    const values = within(region).getAllByRole("definition");
+    expect(values[0]).toHaveTextContent("0 of 5,000");
+    expect(values[1]).toHaveTextContent("5,000 of 5,000");
+  });
+
+  it("keeps the localized labels and number format for each allowance", () => {
+    render(
+      <ChainRatingLine
+        locale="de-DE"
+        identity={{
+          ...chainIdentity("northlight"),
+          level: { level: 134, tdh: "36551", tdhDay: 25 },
+        }}
+        given={{ rep: 1200n, nic: 400n }}
+      />
+    );
+    const region = screen.getByRole("region", { name: "REP und NIC" });
+    const ratings = within(region);
+    expect(ratings.getByText("Verbleibendes REP")).toBeVisible();
+    expect(ratings.getByText("Verbleibendes NIC")).toBeVisible();
+    const values = ratings.getAllByRole("definition");
+    expect(values[0]).toHaveTextContent("35.351 von 36.551");
+    expect(values[1]).toHaveTextContent("36.151 von 36.551");
   });
 
   it("keeps the owner's amounts off a profile viewed through a proxy", () => {

@@ -42,7 +42,7 @@ describe("UserPageHeaderPfp", () => {
       const url = new URL(image.getAttribute("src")!, "http://localhost");
       expect(url.pathname).toBe("/_next/image");
       expect(url.searchParams.get("url")).toBe(source);
-      expect(image).toHaveAttribute("sizes", "(min-width: 640px) 112px, 80px");
+      expect(image).toHaveAttribute("sizes", "(min-width: 640px) 112px, 89px");
       expect(image).toHaveAttribute("width", "144");
       expect(image).toHaveAttribute("height", "144");
     }
@@ -92,8 +92,7 @@ describe("UserPageHeaderPfp", () => {
     const { container } = render(picture(null));
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
     expect(container.querySelector('[aria-hidden="true"]')).toHaveClass(
-      "tw-h-20",
-      "tw-w-20",
+      "tw-size-[89px]",
       "sm:tw-h-28",
       "sm:tw-w-28"
     );
