@@ -128,7 +128,7 @@ export default function RankScheduleModeSelector({
     // from the Wave Type cards above, which use the same radio-card styling
     // and would otherwise read as one continuous list of types.
     <fieldset
-      className={`tw-m-0 tw-min-w-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-dashed tw-border-iron-700/80 tw-p-0 tw-pt-4 ${isCompetition ? "max-md:tw-border-solid max-md:tw-border-white/[0.06]" : ""}`}
+      className={`tw-m-0 tw-min-w-0 tw-p-0 ${isCompetition ? "tw-border-0" : "tw-border-x-0 tw-border-b-0 tw-border-t tw-border-dashed tw-border-iron-700/80 tw-pt-4"}`}
     >
       <legend className="tw-sr-only">
         {t(locale, "waves.create.rank.mode.legend")}

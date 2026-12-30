@@ -294,6 +294,12 @@ export function chainErrorMessage(
   const name = chainRefusalName(error);
   if (name !== null) {
     const key = refusalKey(error, name);
+    if (key === "HANDLE_CLAIM_WAIT") {
+      return t(locale, "chainIdentity.onboarding.renameWait");
+    }
+    if (key === "HANDLE_TDH_LOW") {
+      return t(locale, "chainIdentity.onboarding.tdhRefused");
+    }
     const values =
       error instanceof ChainOperationError ? error.values : undefined;
     return KNOWN_NAMES.has(key)

@@ -1,5 +1,6 @@
 "use client";
 
+import { browserMedia } from "@/components/nft-image/utils/browser-media";
 import SeizeVideoPlayer from "@/components/drops/view/item/content/media/SeizeVideoPlayer";
 import { getVideoRatio } from "@/components/drops/view/item/content/media/SeizeVideoPlayer.config";
 import NFTImageBalance from "@/components/nft-image/NFTImageBalance";
@@ -19,13 +20,12 @@ export default function NFTVideoRenderer(props: Readonly<BaseRendererProps>) {
   const animationSrc = getResolvedAnimationSrc(props.nft);
   const animationClassName = styles["nftAnimation"] ?? "";
   const compressedAnimationSrc =
-    "metadata" in props.nft ? props.nft.compressed_animation : undefined;
-  const primarySrc =
-    !props.showOriginal &&
-    "metadata" in props.nft &&
-    props.nft.compressed_animation
-      ? props.nft.compressed_animation
-      : animationSrc;
+    "metadata" in props.nft
+      ? browserMedia(props.nft.compressed_animation)
+      : undefined;
+  const primarySrc = props.showOriginal
+    ? animationSrc
+    : (compressedAnimationSrc ?? animationSrc);
   const fallbackSources =
     compressedAnimationSrc && animationSrc ? [animationSrc] : [];
   const poster = getVideoPosterSrc([

@@ -19,6 +19,10 @@ import {
 export const isNetworkHandle = (value: string): boolean =>
   /^[a-z0-9_]{3,15}$/.test(value);
 
+export const isNetworkClaimName = (value: string, version: bigint): boolean =>
+  isNetworkHandle(value) ||
+  (version >= 21n && /^t-[a-z0-9_]{8,13}$/.test(value));
+
 /**
  * A REP category name: 1-100 ASCII letters, digits, spaces and
  * `& ' . - _ , ! ? ( )`, starting with a letter or digit, with no trailing

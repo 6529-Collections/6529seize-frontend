@@ -10,6 +10,7 @@ import {
   isNetworkCategoryName as isRepCategoryName,
   isNetworkCid as isPhase1Cid,
   isNetworkHandle as isHandle,
+  isNetworkClaimName,
   networkCategoryId as repCategoryId,
   networkKeyId as publicKeyId,
 } from "./rules";
@@ -47,10 +48,13 @@ export function identityCreate(body: Json): BodyResult {
     : { title: "IdentityCreate", summary: { handle } };
 }
 
-export function handleClaim(body: Json): BodyResult {
+export function handleClaim(body: Json, ruleVersion: bigint): BodyResult {
   const handle = text(body["handle"]);
   const current = text(body["expectedCurrent"]);
-  if (!isHandle(handle) || (current !== "" && !isHandle(current))) {
+  if (
+    !isNetworkClaimName(handle, ruleVersion) ||
+    (current !== "" && !isNetworkClaimName(current, ruleVersion))
+  ) {
     return fail();
   }
   return current === ""
