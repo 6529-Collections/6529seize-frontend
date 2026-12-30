@@ -329,7 +329,14 @@ for (const width of [390, 1440]) {
         await expect(field).toHaveCSS("width", mobile ? "350px" : "448px");
         await expect(field).toHaveCSS("font-size", mobile ? "16px" : "14px");
         await expect(field).toHaveCSS("border-width", "1px");
-        await expect(field).toHaveCSS("border-color", "rgb(132, 132, 144)");
+        await expect(field).toHaveCSS(
+          "border-top-color",
+          "rgba(255, 255, 255, 0.07)"
+        );
+        await expect(field).toHaveCSS(
+          "border-bottom-color",
+          "rgba(132, 132, 144, 0.75)"
+        );
       };
       await checkField("To");
       await checkField("Amount");

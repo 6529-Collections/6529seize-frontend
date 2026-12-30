@@ -236,7 +236,7 @@ interface RatingProps {
  */
 function ratingSummary<T>(
   { locale, identity, given }: RatingProps,
-  formatLeft: (amounts: { left: string; tdh: string }) => T
+  formatLeft: (amounts: { left: string; tdh: string }, full: boolean) => T
 ) {
   const raw = identity.level?.tdh;
   const tdh = raw !== undefined && DECIMAL.test(raw) ? BigInt(raw) : null;
@@ -245,10 +245,11 @@ function ratingSummary<T>(
     if (tdh === null || spent === undefined) {
       return t(locale, "chainIdentity.rating.unknown");
     }
-    return formatLeft({
-      left: shown(tdh > spent ? tdh - spent : 0n),
-      tdh: shown(tdh),
-    });
+    const remaining = tdh > spent ? tdh - spent : 0n;
+    return formatLeft(
+      { left: shown(remaining), tdh: shown(tdh) },
+      remaining === tdh
+    );
   };
   return {
     heading: t(locale, "chainIdentity.rating.heading"),
@@ -284,57 +285,59 @@ export function ChainRatingSummary(props: RatingProps) {
 function RatingItem({
   label,
   value,
-  children,
 }: {
   readonly label: string;
   readonly value: ReactNode;
-  readonly children?: ReactNode;
 }) {
   return (
-    <div className="tw-contents">
+    <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-0.5 @[40rem]/owner:tw-flex-row @[40rem]/owner:tw-flex-wrap @[40rem]/owner:tw-gap-x-1.5">
       <dt className="tw-font-normal tw-text-iron-400">{label}</dt>
-      <dd className="tw-m-0 tw-flex tw-min-w-0 tw-items-center tw-tabular-nums tw-text-iron-400">
-        <span>{value}</span>
-        {children}
+      <dd className="tw-m-0 tw-flex tw-flex-wrap tw-gap-x-1 tw-text-iron-400">
+        {value}
       </dd>
     </div>
   );
 }
 
 export function ChainRatingLine(props: RatingProps) {
-  const { heading, body, rep, nic } = ratingSummary(props, ({ left, tdh }) =>
-    tRich(props.locale, "chainIdentity.rating.left", {
-      left: (
-        <span key="left" className="tw-font-medium tw-text-iron-100">
+  const { heading, body, rep, nic } = ratingSummary(
+    props,
+    ({ left, tdh }, full) => {
+      const amount = (
+        <span key="left" className="tw-font-medium tw-text-iron-50">
           {left}
         </span>
-      ),
-      tdh,
-    })
+      );
+      return full
+        ? amount
+        : tRich(props.locale, "chainIdentity.rating.left", {
+            left: amount,
+            tdh,
+          });
+    }
   );
   return (
     <section
       id="chain-identity-rating-heading"
       aria-label={heading}
       tabIndex={-1}
-      className="tw-min-w-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+      className="tw-flex tw-min-w-0 tw-items-center focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
     >
       <dl
         id="chain-identity-rating"
-        className="tw-m-0 tw-grid tw-scroll-mt-24 tw-grid-cols-1 tw-items-center tw-gap-x-1.5 tw-text-xs tw-leading-5 [overflow-wrap:anywhere] @[17.75rem]/owner:tw-grid-cols-[fit-content(45%)_minmax(0,1fr)] @[17.75rem]/owner:tw-gap-y-1 @[20rem]/owner:tw-gap-x-3 lg:tw-text-meta"
+        className="tw-m-0 tw-flex tw-min-w-0 tw-scroll-mt-24 tw-items-start tw-gap-x-8 tw-text-[13px] tw-proportional-nums tw-leading-5 [overflow-wrap:anywhere] @[40rem]/owner:tw-gap-x-6"
       >
         <RatingItem {...rep} />
-        <RatingItem {...nic}>
-          <GuidanceButton label={heading} inline>
-            <div className="tw-max-h-[calc(100dvh-3rem)] tw-overflow-y-auto tw-font-normal tw-text-iron-300">
-              <div aria-hidden="true" className="tw-font-semibold">
-                {heading}
-              </div>
-              {body}
-            </div>
-          </GuidanceButton>
-        </RatingItem>
+        <RatingItem {...nic} />
       </dl>
+      <GuidanceButton label={heading} inline>
+        <div className="tw-max-h-[calc(100dvh-3rem)] tw-overflow-y-auto tw-font-normal tw-text-iron-300">
+          <div aria-hidden="true" className="tw-font-semibold">
+            {heading}
+          </div>
+          {body}
+        </div>
+      </GuidanceButton>
     </section>
   );
 }

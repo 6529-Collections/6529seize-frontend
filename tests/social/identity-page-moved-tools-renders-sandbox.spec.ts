@@ -1336,35 +1336,39 @@ async function expectDetailsFilled(page: Page) {
 }
 
 async function expectRatingLine(page: Page, mobile: boolean) {
-  const line = page
-    .getByRole("region", { name: "REP and NIC", exact: true })
-    .locator("dl#chain-identity-rating");
+  const region = page.getByRole("region", { name: "REP and NIC", exact: true });
+  const line = region.locator("dl#chain-identity-rating");
   await expect(line).toBeVisible();
   const values = line.getByRole("definition");
   await expect(values).toHaveText([
     "91,201,830 of 91,204,330",
     "91,203,930 of 91,204,330",
   ]);
-  const info = values.last().getByRole("button", { name: "REP and NIC" });
+  const info = region.getByRole("button", { name: "REP and NIC" });
   const tooltip = page.getByRole("tooltip");
-  const [rep, nic] = await values.evaluateAll((items) =>
-    items.map((item) => {
-      const { left, top, bottom } = item.getBoundingClientRect();
-      return { left, top, bottom };
-    })
-  );
-  expect(rep!.left).toBe(nic!.left);
-  expect(rep!.bottom).toBeLessThanOrEqual(nic!.top);
-  expect(rep!.bottom - rep!.top).toBe(nic!.bottom - nic!.top);
+  await page.evaluate(() => document.fonts.ready);
+  const wallet = page.getByRole("main").locator("[data-signing-wallet]");
+  const centerY = (item: Locator) =>
+    item.evaluate((element) => {
+      const { top, height } = element.getBoundingClientRect();
+      return top + height / 2;
+    });
+  const pairs = line.locator(":scope > div");
+  const rep = (await pairs.first().boundingBox())!;
+  const nic = (await pairs.last().boundingBox())!;
+  expect(rep.y).toBe(nic.y);
+  expect(rep.height).toBe(nic.height);
+  expect(nic.x - rep.x - rep.width).toBeCloseTo(mobile ? 32 : 24, 0);
+  expect(await centerY(info)).toBeCloseTo(await centerY(line), 0);
+  const icon = (await info.locator("svg").boundingBox())!;
+  expect(icon.x - nic.x - nic.width).toBeCloseTo(8, 0);
   if (mobile) {
+    const signing = (await wallet.boundingBox())!;
+    expect(rep.y - signing.y - signing.height).toBeCloseTo(16, 0);
+    expect(rep.height).toBe(62);
     await info.tap();
   } else {
-    const wallet = page.getByRole("main").locator("[data-signing-wallet]");
-    const centerY = (item: Locator) =>
-      item.evaluate((element) => {
-        const { top, height } = element.getBoundingClientRect();
-        return top + height / 2;
-      });
+    expect(rep.height).toBe(20);
     expect(await centerY(line)).toBeCloseTo(await centerY(wallet), 0);
     await info.hover();
     await expect(tooltip).toBeVisible();

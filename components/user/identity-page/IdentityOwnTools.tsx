@@ -186,7 +186,7 @@ export default function IdentityOwnTools({
         data-own-identity-tools=""
       >
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-6 tw-gap-y-4">
-          <div className="tw-flex tw-min-w-0 tw-flex-[1_1_18rem] tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2">
+          <div className="tw-flex tw-min-w-0 tw-grow tw-basis-full tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2 @[40rem]/owner:tw-basis-auto">
             <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-2 [&>button]:tw-grow [&>button]:tw-px-2 @[18rem]/owner:[&>button]:tw-px-3">
               <Button
                 aria-haspopup="dialog"
