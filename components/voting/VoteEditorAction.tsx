@@ -22,7 +22,9 @@ export function getViewerVote(drop: ApiDrop): ViewerVote {
   const credit = drop.wave.voting_credit_type;
   return {
     amount: drop.context_profile_context?.rating ?? 0,
-    credit: WAVE_VOTING_LABELS[credit] ?? credit,
+    credit: Object.hasOwn(WAVE_VOTING_LABELS, credit)
+      ? WAVE_VOTING_LABELS[credit]
+      : credit,
     dropId: drop.id,
   };
 }
