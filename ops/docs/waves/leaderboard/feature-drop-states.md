@@ -42,9 +42,10 @@ This page covers:
 - On phones, a Main Stage submission shows the title, artist and submission details,
   vote totals, then the description below the artwork. Use **Read more** to
   expand descriptions longer than five lines or **Show less** to collapse them.
-- List, grid and gallery cards show **Vote** for a first vote. Once you
-  vote, choose **Edit vote** beside your amount to change it. Resetting
-  your vote to zero brings back **Vote**.
+- Select **Vote** for a first vote. In the Memes gallery, select the blue
+  button showing your amount, such as **You: 69 TDH**, to change it.
+  On list cards and other grids, select **Edit vote** beside your amount.
+  Resetting your vote to zero brings back **Vote**.
 - When you scroll the voting controls above the header on Main Stage,
   the same **Vote** or **Edit vote** action and totals appear at the bottom.
   Scroll back to the inline card to hide the bottom bar.

@@ -430,8 +430,8 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
                 />
               </div>
             </div>
-            <div className="tw-mt-auto tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800/50 tw-pt-2">
-              <div className="tw-flex tw-flex-shrink-0">
+            <div className="tw-mt-auto tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800/50 tw-pt-2 tw-@container/gallery">
+              <div className="tw-flex tw-flex-shrink-0 md:[&>button]:tw-px-1 @[15rem]/gallery:md:[&>button]:tw-px-2.5">
                 <ParticipationDropVoteDetailsTrigger
                   drop={drop}
                   density="gallery"
@@ -439,12 +439,12 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
                 />
               </div>
               {canShowVotingAction && (
-                <div className="tw-ms-auto tw-flex tw-min-w-0 tw-max-w-full tw-flex-auto tw-justify-end max-md:tw-basis-full">
+                <div className="tw-ms-auto tw-flex tw-min-w-0 tw-flex-1 tw-justify-end tw-@container/vote-slot max-md:tw-basis-full">
                   <VotingModalButton
                     drop={drop}
-                    variant="leaderboardVote"
+                    variant="galleryVote"
                     onClick={handleVoteButtonClick}
-                    className="tw-box-border max-md:tw-min-h-11 max-md:only:tw-w-full"
+                    className="tw-box-border max-md:tw-min-h-11 max-md:tw-w-full"
                   />
                 </div>
               )}

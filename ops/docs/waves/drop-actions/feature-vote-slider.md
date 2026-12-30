@@ -19,7 +19,8 @@ You can vote in a wave (`/waves/{waveId}`), in messages
 ## Entry Points
 
 - On a leaderboard card, a participation drop or an open submission, select
-  **Vote** for a first vote or **Edit vote** to change your saved amount.
+  **Vote** for a first vote. To change it, select **Edit vote** or, in the
+  Memes leaderboard grid, the button showing your amount, such as **You: 69 TDH**.
   **Vote for this artwork** opens in a dialog or a bottom sheet on a phone.
 - In an artist’s active submissions or a participant’s decision entries,
   vote directly on the card. The controls show your saved amount or zero

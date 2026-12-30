@@ -18,7 +18,7 @@ export interface ViewerVote {
   readonly dropId?: string | undefined;
 }
 
-export function getViewerVote(drop: ApiDrop): ViewerVote {
+export function getViewerVote(drop: ApiDrop) {
   const credit = drop.wave.voting_credit_type;
   return {
     amount: drop.context_profile_context?.rating ?? 0,
@@ -92,11 +92,10 @@ export function VoteEditorLabel({ vote }: { readonly vote: ViewerVote }) {
 interface VoteEditorActionProps {
   readonly vote: ViewerVote;
   readonly onClick: () => void;
-  readonly variant?: "action" | "leaderboardVote" | "primary";
+  readonly variant?: "action" | "leaderboardVote" | "galleryVote" | "primary";
   readonly className?: string | undefined;
   readonly disabledReason?: string | null | undefined;
   readonly children?: ReactNode;
-  readonly showAmount?: boolean;
 }
 
 // Opening an editor must never submit a vote. VoteActionButton handles submission.
@@ -107,14 +106,15 @@ export function VoteEditorAction({
   className,
   disabledReason,
   children,
-  showAmount = true,
 }: VoteEditorActionProps) {
   const editing = hasSavedVote(vote);
   const detail = variant === "primary";
+  const gallery = variant === "galleryVote";
+  const compactAmount = gallery && Math.abs(vote.amount) >= 1_000;
   const action = (
     <Button
       type="button"
-      variant={variant}
+      variant={gallery ? "leaderboardVote" : variant}
       size={detail ? "md" : null}
       disabled={Boolean(disabledReason)}
       onClick={(event) => {
@@ -126,14 +126,22 @@ export function VoteEditorAction({
         detail && editing ? "tw-max-w-[60%]" : "tw-max-w-full",
         detail
           ? "tw-ms-auto"
-          : "tw-min-h-9 tw-px-3 tw-py-1.5 tw-text-xs touch-only:tw-min-h-11",
+          : "tw-min-h-9 tw-py-1.5 tw-text-xs touch-only:tw-min-h-11",
+        !detail &&
+          (compactAmount ? "tw-px-1.5 @[10rem]/vote-slot:tw-px-3" : "tw-px-3"),
         className
       )}
     >
       <span
         className={clsx(
-          "tw-[overflow-wrap:anywhere] tw-whitespace-normal",
-          variant === "leaderboardVote" && "tw-text-sm"
+          gallery
+            ? "tw-min-w-0 tw-truncate"
+            : "tw-[overflow-wrap:anywhere] tw-whitespace-normal",
+          compactAmount &&
+            "tw-text-xs tw-tracking-tight @[10rem]/vote-slot:tw-text-sm @[10rem]/vote-slot:tw-tracking-normal",
+          !compactAmount &&
+            (gallery || variant === "leaderboardVote") &&
+            "tw-text-sm"
         )}
       >
         {children ?? <VoteEditorLabel vote={vote} />}
@@ -148,7 +156,7 @@ export function VoteEditorAction({
   ) : (
     action
   );
-  if (!editing || !showAmount) return button;
+  if (!editing || gallery || variant === "action") return button;
   return (
     <span
       className={clsx(
