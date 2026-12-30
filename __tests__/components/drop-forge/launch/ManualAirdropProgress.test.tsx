@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { WaitForTransactionReceiptTimeoutError } from "viem";
 import { AirdropReservations } from "@/components/drop-forge/launch/useAirdropReservations";
 import type { AirdropReservationView } from "@/components/drop-forge/launch/airdrop-reservation";
 import { DropForgeSubscriptionAirdropSections } from "@/components/drop-forge/launch/view/airdrop-sections";
@@ -124,7 +125,7 @@ it.each([
   },
   {
     label: "Needs review",
-    receipt: () => Promise.reject(new Error("Receipt wait timed out")),
+    receipt: () => Promise.reject(new Error("RPC unavailable")),
   },
 ])(
   "shows $label without enabling a duplicate send",
@@ -142,6 +143,50 @@ it.each([
     ).toBeDisabled();
   }
 );
+
+it.each([
+  {
+    label: "Submitted",
+    error: new WaitForTransactionReceiptTimeoutError({ hash }),
+  },
+  { label: "Needs review", error: new Error("RPC unavailable") },
+])("rechecks the receipt after showing $label", async ({ label, error }) => {
+  jest.useFakeTimers();
+  try {
+    mockWaitForReceipt
+      .mockRejectedValueOnce(error)
+      .mockResolvedValueOnce({ status: "success" });
+    const write = jest.fn();
+    const { rerender } = render(
+      renderPhase1([{ ...reserved, hash, state: State.Submitted }], write)
+    );
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10);
+    });
+
+    expect(screen.getByText(label)).toBeVisible();
+    expect(mockWaitForReceipt).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole("button", { name: /airdrop subscriptions/i })
+    ).toBeDisabled();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(30_000);
+    });
+    expect(await screen.findByText("On-chain · verifying")).toBeVisible();
+    expect(mockWaitForReceipt).toHaveBeenCalledTimes(2);
+
+    rerender(
+      renderPhase1([{ ...reserved, hash, state: State.Confirmed }], write)
+    );
+    expect(screen.getByText("Transaction verified")).toBeVisible();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(30_000);
+    });
+    expect(mockWaitForReceipt).toHaveBeenCalledTimes(2);
+  } finally {
+    jest.useRealTimers();
+  }
+});
 
 it("preserves replacement input and focus when Launch registers the local hash", () => {
   const receipt = Promise.withResolvers();

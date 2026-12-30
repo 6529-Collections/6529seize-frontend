@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
-import { isHash, type Hash } from "viem";
+import { isHash, WaitForTransactionReceiptTimeoutError, type Hash } from "viem";
 import { usePublicClient } from "wagmi";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -41,6 +41,7 @@ interface Reservations {
 export const AirdropReservations = createContext<Reservations | null>(null);
 const empty: AirdropReservationView[] = [];
 const AIRDROP_RECEIPT_WAIT_MS = 120_000;
+const AIRDROP_RECEIPT_RECHECK_MS = 30_000;
 export function useAirdropReservations({
   chainId,
   contract,
@@ -260,7 +261,7 @@ function useAirdropReceiptStatus(
   hash: Hash | undefined
 ) {
   const client = usePublicClient({ chainId });
-  const { data, isError } = useQuery({
+  const { data, error } = useQuery({
     queryKey: ["forge-airdrop-receipt", chainId, hash],
     // The raw receipt retains reverted status. Wagmi's receipt waiter throws.
     queryFn:
@@ -274,9 +275,13 @@ function useAirdropReceiptStatus(
             })
         : skipToken,
     retry: false,
+    refetchInterval: (query) =>
+      query.state.status === "error" ? AIRDROP_RECEIPT_RECHECK_MS : false,
     staleTime: Infinity,
   });
-  return isError ? ("unavailable" as const) : data?.status;
+  if (error && !(error instanceof WaitForTransactionReceiptTimeoutError))
+    return "unavailable" as const;
+  return data?.status;
 }
 
 function pendingAirdropStatus(
