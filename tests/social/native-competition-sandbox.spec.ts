@@ -24276,10 +24276,14 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           await expect(control).toHaveCSS("font-weight", originalWeight);
         }
         const vote = waveView.getByRole("button", {
-          name: /^(Vote|You:.*TDH)$/,
+          name: "Edit vote",
+          exact: true,
         });
+        await expect(
+          waveView.getByText("Your vote", { exact: true }).locator("..")
+        ).toContainText("100 TDH");
         await expect(vote).toHaveCSS("background-color", "rgb(57, 95, 228)");
-        await expect(vote.getByText(/^(Vote|You:.*TDH)$/)).toHaveCSS(
+        await expect(vote.getByText("Edit vote", { exact: true })).toHaveCSS(
           "font-size",
           "14px"
         );
