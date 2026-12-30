@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { ABOUT_CARD_CLASS_NAME } from "@/components/about/AboutLayout";
+import source from "@/i18n/messages/validatorGuide.en-US.json";
 
 import { GuideCaption, GuideMarker, GuideText } from "./ValidatorGuideText";
 
@@ -54,18 +55,18 @@ const STEPS: readonly {
 }[] = [
   {
     icon: WALLET,
-    title: "Setup complete",
-    text: "Install the app and sign one free wallet message. Look for Authorized.",
+    title: source["validatorGuide.reading.diagram.setupTitle"],
+    text: source["validatorGuide.reading.diagram.setupBody"],
   },
   {
     icon: COMPUTER,
-    title: "Waiting for activation",
-    text: "Leave it on while it syncs. Today shows the first signing day, usually tomorrow. Voting has its own start date.",
+    title: source["validatorGuide.reading.diagram.waitingTitle"],
+    text: source["validatorGuide.reading.diagram.waitingBody"],
   },
   {
     icon: DAILY,
-    title: "Active validation",
-    text: "Check History for daily signatures and Chain for votes. Votes can earn $fake6529 even with zero blocks.",
+    title: source["validatorGuide.reading.diagram.activeTitle"],
+    text: source["validatorGuide.reading.diagram.activeBody"],
   },
 ];
 

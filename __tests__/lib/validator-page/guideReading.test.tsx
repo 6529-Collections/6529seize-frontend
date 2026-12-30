@@ -104,6 +104,14 @@ describe("validator guide reading language", () => {
     expect(check).toContain("Vérifiez les votes inclus.");
   });
 
+  it("uses each translated inline link in just one host sentence", () => {
+    const guide = VALIDATOR_GUIDE_PAGES.map((page) => page.markdown).join("\n");
+    for (const [key, label] of Object.entries(source)) {
+      if (!key.startsWith("validatorGuide.reading.prose.links.")) continue;
+      expect(guide.split(`[${label}](`)).toHaveLength(2);
+    }
+  });
+
   it("keeps new English copy readable if the source changes", () => {
     expect(renderToStaticMarkup(<GuideText text="New heading" />)).toBe(
       '<span lang="en-US">New heading</span>'
