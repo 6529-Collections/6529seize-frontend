@@ -61,6 +61,25 @@ describe("VotingModalButton", () => {
     }
   );
 
+  it("keeps the action separate when the summary shows the saved vote", () => {
+    useRules.mockReturnValue({ canShowVote: true });
+    const open = jest.fn();
+    const buttonFor = (rating: number) => (
+      <VotingModalButton
+        drop={{ ...drop, context_profile_context: { rating } }}
+        variant="summaryVote"
+        onClick={open}
+      />
+    );
+    const { rerender } = render(buttonFor(69));
+    expect(screen.queryByText("Your vote")).toBeNull();
+    expect(screen.queryByText(/69/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Edit vote" }));
+    expect(open).toHaveBeenCalledTimes(1);
+    rerender(buttonFor(0));
+    expect(screen.getByRole("button", { name: "Vote" })).toBeVisible();
+  });
+
   it("keeps the full vote and its network status on the gallery button", async () => {
     useRules.mockReturnValue({ canShowVote: true });
     const onClick = jest.fn();

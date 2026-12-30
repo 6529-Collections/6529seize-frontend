@@ -89,10 +89,16 @@ export function VoteEditorLabel({ vote }: { readonly vote: ViewerVote }) {
   );
 }
 
+export type VoteButtonVariant =
+  | "action"
+  | "leaderboardVote"
+  | "galleryVote"
+  | "summaryVote";
+
 interface VoteEditorActionProps {
   readonly vote: ViewerVote;
   readonly onClick: () => void;
-  readonly variant?: "action" | "leaderboardVote" | "galleryVote" | "primary";
+  readonly variant?: VoteButtonVariant | "primary";
   readonly className?: string | undefined;
   readonly disabledReason?: string | null | undefined;
   readonly children?: ReactNode;
@@ -109,12 +115,13 @@ export function VoteEditorAction({
 }: VoteEditorActionProps) {
   const editing = hasSavedVote(vote);
   const detail = variant === "primary";
-  const gallery = variant === "galleryVote";
-  const compactAmount = gallery && Math.abs(vote.amount) >= 1_000;
+  const standalone = variant === "galleryVote" || variant === "summaryVote";
+  const compactAmount =
+    variant === "galleryVote" && Math.abs(vote.amount) >= 1_000;
   const action = (
     <Button
       type="button"
-      variant={gallery ? "leaderboardVote" : variant}
+      variant={standalone ? "leaderboardVote" : variant}
       size={detail ? "md" : null}
       disabled={Boolean(disabledReason)}
       onClick={(event) => {
@@ -134,13 +141,13 @@ export function VoteEditorAction({
     >
       <span
         className={clsx(
-          gallery
+          standalone
             ? "tw-min-w-0 tw-truncate"
             : "tw-[overflow-wrap:anywhere] tw-whitespace-normal",
           compactAmount &&
             "tw-text-xs tw-tracking-tight @[10rem]/vote-slot:tw-text-sm @[10rem]/vote-slot:tw-tracking-normal",
           !compactAmount &&
-            (gallery || variant === "leaderboardVote") &&
+            (standalone || variant === "leaderboardVote") &&
             "tw-text-sm"
         )}
       >
@@ -156,7 +163,7 @@ export function VoteEditorAction({
   ) : (
     action
   );
-  if (!editing || gallery || variant === "action") return button;
+  if (!editing || standalone || variant === "action") return button;
   return (
     <span
       className={clsx(

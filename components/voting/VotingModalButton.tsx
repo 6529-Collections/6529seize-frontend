@@ -14,6 +14,7 @@ import {
   hasSavedVote,
   VoteEditorAction,
   type ViewerVote,
+  type VoteButtonVariant,
 } from "./VoteEditorAction";
 
 interface VotingModalButtonProps {
@@ -21,7 +22,7 @@ interface VotingModalButtonProps {
   readonly onClick: () => void;
   readonly className?: string | undefined;
   readonly children?: ReactNode;
-  readonly variant?: "action" | "leaderboardVote" | "galleryVote" | undefined;
+  readonly variant?: VoteButtonVariant | undefined;
 }
 
 function SavedGalleryVoteButton({
@@ -72,7 +73,6 @@ export default function VotingModalButton({
     );
   }
 
-  // Participation cards already show the viewer's vote in their ratings row.
   return (
     <VoteEditorAction
       {...props}

@@ -73,7 +73,7 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
 }) => {
   const isMobileScreen = useIsMobileScreen();
   const isTabletOrSmaller = useMediaQuery("(max-width: 1023px)");
-  const { canDelete, canShowVote } = useDropInteractionRules(drop);
+  const { canDelete } = useDropInteractionRules(drop);
   const [isVotingModalOpen, setIsVotingModalOpen] = useState<boolean>(false);
   const [isResubmitModalOpen, setIsResubmitModalOpen] =
     useState<boolean>(false);
@@ -341,11 +341,10 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
 
                   <MemesLeaderboardDropVoteSummary
                     drop={drop}
-                    showUserVote={!canShowVote}
                     voteButton={
                       <VotingModalButton
                         drop={drop}
-                        variant="leaderboardVote"
+                        variant="summaryVote"
                         onClick={() => {
                           if (onVoteClick) {
                             onVoteClick(drop);

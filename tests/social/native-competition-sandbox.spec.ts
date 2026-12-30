@@ -24341,15 +24341,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         }
         const label = view === "grid" ? "You: 100 TDH" : "Edit vote";
         const vote = waveView.getByRole("button", { name: label, exact: true });
-        if (view === "list") {
-          await expect(
-            waveView.getByText("Your vote", { exact: true }).locator("..")
-          ).toContainText("100 TDH");
-        } else {
-          await expect(
-            waveView.getByText("Your vote", { exact: true })
-          ).toHaveCount(0);
-        }
+        await expect(
+          waveView.getByText("Your vote", { exact: true })
+        ).toHaveCount(0);
         await expect(vote).toHaveCSS("background-color", "rgb(57, 95, 228)");
         await expect(vote.getByText(label, { exact: true })).toHaveCSS(
           "font-size",
@@ -24361,6 +24355,21 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         });
         const voterLabel = voters.getByText(/^1 voter$/);
         await expect(voterLabel).toHaveCSS("color", "rgba(206, 207, 212, 0.8)");
+        if (view === "list") {
+          const saved = waveView.getByText("Your vote: 100", { exact: true });
+          await expect(saved).toBeVisible();
+          await expect(saved).toHaveCSS("white-space", "nowrap");
+          const [totalBox, savedBox, votersBox, buttonBox] = await Promise.all([
+            totalLabel.boundingBox(),
+            saved.boundingBox(),
+            voters.boundingBox(),
+            vote.boundingBox(),
+          ]);
+          expect(savedBox!.x).toBeGreaterThan(totalBox!.x + totalBox!.width);
+          expect(savedBox!.y).toBeLessThan(totalBox!.y + totalBox!.height);
+          expect(buttonBox!.x).toBeGreaterThan(votersBox!.x + votersBox!.width);
+          expect(buttonBox!.y).toBeLessThan(votersBox!.y + votersBox!.height);
+        }
         if (!testInfo.project.use.hasTouch) {
           await voters.hover();
           await expect(voterLabel).toHaveCSS("color", "rgb(206, 207, 212)");

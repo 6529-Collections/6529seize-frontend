@@ -1298,7 +1298,8 @@ Voting help records use **Explain vote** for public rationale replies in My Vote
 The `waves.reactions-voting` record explains where to find **Edit vote**
 on leaderboard cards, participation drops and open submissions. In the
 Memes leaderboard grid, the button shows the saved amount, such as
-**You: 69 TDH**, and opens the editor. In Active Submissions and
+**You: 69 TDH**, and opens the editor. The Memes list shows **Your vote**
+with the totals and **Edit vote** beside the voter count. In Active Submissions and
 participant entries, the controls show the saved amount
 immediately. The record also explains how to reset the vote to zero.
 It describes the shared `Your vote` header,

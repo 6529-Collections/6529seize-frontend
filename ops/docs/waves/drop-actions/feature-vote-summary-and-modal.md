@@ -3,9 +3,11 @@
 ## Overview
 
 Choose **Vote** on a submission, leaderboard card or participation drop.
-To change a vote, choose **Edit vote** beside your amount. In the Memes
-leaderboard grid, choose the blue button showing your amount, such as
-**You: 69 TDH**. Opening the form leaves your vote unchanged.
+To change a vote, choose **Edit vote**. In the Memes leaderboard list,
+**Your vote** appears beside the totals or below them on narrow cards.
+Choose **Edit vote** next to the voter count. In the Memes grid, choose the
+blue button showing your amount, such as **You: 69 TDH**. Opening the form
+leaves your vote unchanged.
 
 The summary shows the current total and, when it differs, the projected
 total. The unit is `TDH` or `Rep`. Waves that use `XTDH` or `TDH + XTDH`
