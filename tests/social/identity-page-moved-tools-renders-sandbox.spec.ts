@@ -1336,15 +1336,18 @@ async function expectDetailsFilled(page: Page) {
 }
 
 async function expectRatingLine(page: Page, mobile: boolean) {
-  const region = page.getByRole("region", { name: "REP and NIC", exact: true });
-  const line = region.locator("dl#chain-identity-rating");
+  const rating = { name: "REP and NIC", exact: true };
+  const line = page
+    .getByRole("region", rating)
+    .locator("dl#chain-identity-rating");
   await expect(line).toBeVisible();
   const values = line.getByRole("definition");
   await expect(values).toHaveText([
     "91,201,830 of 91,204,330",
     "91,203,930 of 91,204,330",
   ]);
-  const info = region.getByRole("button", { name: "REP and NIC" });
+  const region = page.getByRole("region", rating);
+  const info = region.getByRole("button", rating);
   const tooltip = page.getByRole("tooltip");
   await page.evaluate(() => document.fonts.ready);
   const wallet = page.getByRole("main").locator("[data-signing-wallet]");
@@ -1353,14 +1356,17 @@ async function expectRatingLine(page: Page, mobile: boolean) {
       const { top, height } = element.getBoundingClientRect();
       return top + height / 2;
     });
-  const pairs = line.locator(":scope > div");
+  const pairs = line.getByRole("term").locator("..");
   const rep = (await pairs.first().boundingBox())!;
   const nic = (await pairs.last().boundingBox())!;
   expect(rep.y).toBe(nic.y);
   expect(rep.height).toBe(nic.height);
   expect(nic.x - rep.x - rep.width).toBeCloseTo(mobile ? 32 : 24, 0);
   expect(await centerY(info)).toBeCloseTo(await centerY(line), 0);
-  const icon = (await info.locator("svg").boundingBox())!;
+  const icon = (await region
+    .getByRole("button", rating)
+    .locator("svg")
+    .boundingBox())!;
   expect(icon.x - nic.x - nic.width).toBeCloseTo(8, 0);
   if (mobile) {
     const signing = (await wallet.boundingBox())!;
