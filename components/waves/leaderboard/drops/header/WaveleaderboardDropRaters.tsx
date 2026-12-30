@@ -15,6 +15,7 @@ interface WaveLeaderboardDropRatersProps {
   readonly winningThreshold?: number | null | undefined;
   readonly winningThresholdMinDurationMs?: number | null | undefined;
   readonly isVotingClosed?: boolean | undefined;
+  readonly showUserVote?: boolean;
   readonly emphasizeCurrent?: boolean | undefined;
 }
 
@@ -26,6 +27,7 @@ export const WaveLeaderboardDropRaters: React.FC<
   winningThresholdMinDurationMs,
   isVotingClosed = false,
   emphasizeCurrent = false,
+  showUserVote = true,
 }) => {
   const locale = useBrowserLocale();
   const displayWinningThreshold =
@@ -44,6 +46,7 @@ export const WaveLeaderboardDropRaters: React.FC<
         winningThresholdMinDurationMs={winningThresholdMinDurationMs}
         isVotingClosed={isVotingClosed}
         variant="leaderboard"
+        showUserVote={showUserVote}
         emphasizeCurrent={emphasizeCurrent}
       />
     );
@@ -78,7 +81,7 @@ export const WaveLeaderboardDropRaters: React.FC<
         <ParticipationDropVoteDetailsTrigger drop={drop} emphasizeLabel />
       </div>
 
-      {hasUserVoted && (
+      {showUserVote && hasUserVoted && (
         <div className="tw-flex tw-items-center tw-gap-1.5 tw-text-sm tw-leading-5">
           <span className="tw-whitespace-nowrap">
             <span className="tw-font-normal tw-text-iron-400">
