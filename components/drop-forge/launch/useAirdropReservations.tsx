@@ -42,6 +42,7 @@ export const AirdropReservations = createContext<Reservations | null>(null);
 const empty: AirdropReservationView[] = [];
 const AIRDROP_RECEIPT_WAIT_MS = 120_000;
 const AIRDROP_RECEIPT_RECHECK_MS = 30_000;
+const AIRDROP_RECEIPT_REVIEW_AFTER_FAILURES = 2;
 export function useAirdropReservations({
   chainId,
   contract,
@@ -261,7 +262,7 @@ function useAirdropReceiptStatus(
   hash: Hash | undefined
 ) {
   const client = usePublicClient({ chainId });
-  const { data, error } = useQuery({
+  const { data, error, errorUpdateCount } = useQuery({
     queryKey: ["forge-airdrop-receipt", chainId, hash],
     // The raw receipt retains reverted status. Wagmi's receipt waiter throws.
     queryFn:
@@ -279,7 +280,11 @@ function useAirdropReceiptStatus(
       query.state.status === "error" ? AIRDROP_RECEIPT_RECHECK_MS : false,
     staleTime: Infinity,
   });
-  if (error && !(error instanceof WaitForTransactionReceiptTimeoutError))
+  if (
+    error &&
+    (!(error instanceof WaitForTransactionReceiptTimeoutError) ||
+      errorUpdateCount >= AIRDROP_RECEIPT_REVIEW_AFTER_FAILURES)
+  )
     return "unavailable" as const;
   return data?.status;
 }

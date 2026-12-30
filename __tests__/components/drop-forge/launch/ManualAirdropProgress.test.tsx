@@ -188,6 +188,43 @@ it.each([
   }
 });
 
+it("flags a repeatedly missing receipt for review and keeps checking", async () => {
+  jest.useFakeTimers();
+  try {
+    const timeout = new WaitForTransactionReceiptTimeoutError({ hash });
+    mockWaitForReceipt
+      .mockRejectedValueOnce(timeout)
+      .mockRejectedValueOnce(timeout)
+      .mockResolvedValueOnce({ status: "success" });
+    render(
+      renderPhase1([{ ...reserved, hash, state: State.Submitted }], jest.fn())
+    );
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10);
+    });
+    expect(screen.getByText("Submitted")).toBeVisible();
+    expect(mockWaitForReceipt).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(30_000);
+    });
+    expect(await screen.findByText("Needs review")).toBeVisible();
+    expect(screen.getByText("Transaction recovery")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: /airdrop subscriptions/i })
+    ).toBeDisabled();
+    expect(mockWaitForReceipt).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(30_000);
+    });
+    expect(await screen.findByText("On-chain · verifying")).toBeVisible();
+    expect(mockWaitForReceipt).toHaveBeenCalledTimes(3);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 it("preserves replacement input and focus when Launch registers the local hash", () => {
   const receipt = Promise.withResolvers();
   mockWaitForReceipt.mockReturnValueOnce(receipt.promise);

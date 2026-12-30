@@ -222,10 +222,11 @@ plan; Launch exposes progress and transaction recovery controls.
     available immediately. **On-chain · verifying** means a successful receipt
     is visible and Launch is still verifying the batch. **Transaction verified**
     means the batch is complete. If the receipt shows a revert, Launch shows
-    **Transaction reverted**. If the receipt is still pending when the check
-    times out, Launch keeps **Submitted** and checks again. If the Ethereum
-    provider returns another error, Launch shows **Needs review** and still
-    checks again. The batch stays reserved until the outcome is verified.
+    **Transaction reverted**. Launch keeps **Submitted** after the first
+    receipt timeout. After a second failed check, or if the Ethereum provider
+    returns another error, it shows **Needs review** and keeps checking.
+    Check your wallet history and use **Transaction recovery** if you have a
+    replacement hash. The batch stays reserved until the outcome is verified.
   - You can retry after rejecting the wallet prompt, a known failure before
     submission (such as a network mismatch), or a verified revert. If the
     outcome is uncertain, recover the transaction hash first.
