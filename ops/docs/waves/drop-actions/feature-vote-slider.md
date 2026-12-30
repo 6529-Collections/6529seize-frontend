@@ -18,12 +18,12 @@ You can vote in a wave (`/waves/{waveId}`), in messages
 
 ## Entry Points
 
-- Select **Vote** on a leaderboard card or below a participation drop.
-  On an open submission, select **Vote** for a first vote or **Edit vote**
-  beside your saved amount. **Vote for this artwork** opens in a dialog
-  or a bottom sheet on a phone.
-- Open an artist’s active submissions or a participant’s decision entries
-  to vote directly on a card.
+- On a leaderboard card, a participation drop or an open submission, select
+  **Vote** for a first vote or **Edit vote** to change your saved amount.
+  **Vote for this artwork** opens in a dialog or a bottom sheet on a phone.
+- In an artist’s active submissions or a participant’s decision entries,
+  vote directly on the card. If you already voted, select **Edit vote**
+  beside your amount to reopen the controls on that card.
 
 ## User Journey
 

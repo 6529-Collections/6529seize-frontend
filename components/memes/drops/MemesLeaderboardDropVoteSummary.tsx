@@ -14,12 +14,13 @@ import { Tooltip } from "react-tooltip";
 
 interface MemesLeaderboardDropVoteSummaryProps {
   readonly drop: ExtendedDrop;
+  readonly showUserVote?: boolean;
   readonly voteButton?: React.ReactNode;
 }
 
 const MemesLeaderboardDropVoteSummary: React.FC<
   MemesLeaderboardDropVoteSummaryProps
-> = ({ drop, voteButton }) => {
+> = ({ drop, voteButton, showUserVote = true }) => {
   const locale = useBrowserLocale();
   const current = drop.rating;
   const projected = drop.rating_prediction;
@@ -67,7 +68,7 @@ const MemesLeaderboardDropVoteSummary: React.FC<
           </span>
         </div>
         {/* User vote badge - hidden on small containers */}
-        {hasUserVoted && (
+        {showUserVote && hasUserVoted && (
           <span className="tw-ml-3 tw-hidden tw-border-b-0 tw-border-l tw-border-r-0 tw-border-t-0 tw-border-solid tw-border-white/10 tw-pl-3 tw-font-mono tw-text-xs tw-text-iron-500 @[500px]:tw-inline">
             {tRich(locale, "waves.leaderboard.voteSummary.yourVote", {
               vote: (
@@ -81,7 +82,7 @@ const MemesLeaderboardDropVoteSummary: React.FC<
       </div>
 
       {/* Keep voters and voting centered together, above the secondary summary. */}
-      <div className="tw-flex tw-items-center tw-justify-between tw-gap-4 @[700px]:tw-justify-end">
+      <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-justify-between tw-gap-4 @[700px]:tw-justify-end">
         <div className="tw-flex tw-items-center tw-gap-2">
           {topVoters.length > 0 && (
             <div className="tw-flex tw-items-center -tw-space-x-2">

@@ -1,6 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import {
+  hasSavedVote,
+  VoteEditorAction,
+  type ViewerVote,
+} from "./VoteEditorAction";
 import clsx from "clsx";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/competitions";
@@ -15,6 +20,7 @@ interface VotePanelProps {
   readonly modeControl?: ReactNode;
   readonly variant?: VoteControlVariant | undefined;
   readonly hidden?: boolean | undefined;
+  readonly inlineVote?: ViewerVote | undefined;
 }
 
 export function VotePanel({
@@ -23,22 +29,13 @@ export function VotePanel({
   modeControl,
   variant = "default",
   hidden,
+  inlineVote,
 }: VotePanelProps) {
   const locale = useBrowserLocale();
   const mini = variant === "compact";
-  return (
-    <div
-      role="group"
-      aria-label={t(locale, "waves.vote.controlsLegend")}
-      hidden={hidden}
-      data-vote-mode={mode}
-      className={clsx(
-        "is-vote-panel tw-group/inline-vote tw-min-w-0 tw-@container/vote [&[hidden]]:tw-hidden",
-        mini
-          ? "is-mini tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-3"
-          : "tw-space-y-4"
-      )}
-    >
+  const panel = useRef<HTMLDivElement>(null);
+  const content = (
+    <>
       <div
         data-vote-panel-header
         className={clsx(
@@ -57,6 +54,64 @@ export function VotePanel({
         {modeControl}
       </div>
       {children}
+    </>
+  );
+  return (
+    <div
+      ref={panel}
+      role="group"
+      aria-label={t(locale, "waves.vote.controlsLegend")}
+      hidden={hidden}
+      data-vote-mode={mode}
+      className={clsx(
+        "is-vote-panel tw-group/inline-vote tw-min-w-0 tw-@container/vote [&[hidden]]:tw-hidden",
+        mini
+          ? "is-mini tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-3"
+          : "tw-space-y-4"
+      )}
+    >
+      {mini && inlineVote ? (
+        <InlineVoteEditor
+          vote={inlineVote}
+          onOpen={() => {
+            requestAnimationFrame(() =>
+              panel.current
+                ?.querySelector<HTMLInputElement>(
+                  "[data-vote-input-area] input"
+                )
+                ?.focus({ preventScroll: true })
+            );
+          }}
+        >
+          {content}
+        </InlineVoteEditor>
+      ) : (
+        content
+      )}
     </div>
+  );
+}
+
+// Only collapse a saved vote when the card first loads. Keep the editor mounted
+// while saving so the draft, keyboard focus and confirmation stay in place.
+function InlineVoteEditor({
+  vote,
+  onOpen,
+  children,
+}: {
+  readonly vote: ViewerVote;
+  readonly onOpen: () => void;
+  readonly children: ReactNode;
+}) {
+  const [open, setOpen] = useState(() => !hasSavedVote(vote));
+  if (open || !hasSavedVote(vote)) return children;
+  return (
+    <VoteEditorAction
+      vote={vote}
+      onClick={() => {
+        setOpen(true);
+        onOpen();
+      }}
+    />
   );
 }

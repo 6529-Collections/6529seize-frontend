@@ -2,7 +2,7 @@
 
 ## Overview
 
-Open a submission and choose **Vote** beside the total to cast a vote.
+Choose **Vote** on a submission, leaderboard card or participation drop.
 If you already voted, your amount appears beside **Edit vote**. Choose
 **Edit vote** to reopen the slider or enter a number. Opening the form
 leaves your vote unchanged.

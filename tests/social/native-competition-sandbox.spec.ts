@@ -13254,6 +13254,15 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           await dialog
             .getByRole("tab", { name: "Active Submissions", exact: true })
             .click();
+          const editVote = dialog.getByRole("button", {
+            name: "Edit vote",
+            exact: true,
+          });
+          await expect(editVote).toBeVisible();
+          await expect(dialog.getByText("-25", { exact: true })).toBeVisible();
+          await editVote.tap();
+          await expect(dialog.getByRole("slider")).toBeFocused();
+          expect(sandbox.requests).toHaveLength(1);
         }
         await numeric.click();
         await explain.check();
@@ -14591,6 +14600,50 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await hideKeyboard();
     });
   }
+
+  test("opens the saved vote from both list and grid without voting again", async ({
+    page,
+  }, testInfo) => {
+    const sandbox = await installCompetitionApi(page);
+    sandbox.setVote("alpha", -25);
+    if (testInfo.project.use.hasTouch)
+      await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${ROOT}/alpha`);
+    const card = page
+      .getByRole("main")
+      .locator('[data-competition-entry="entry-alpha"]');
+    for (const view of ["List view", "Grid view"]) {
+      await page.getByRole("tab", { name: view, exact: true }).click();
+      const editVote = card.getByRole("button", {
+        name: "Edit vote",
+        exact: true,
+      });
+      await expect(editVote).toBeVisible();
+      const savedVote = card.getByText("Your vote", { exact: true });
+      await expect(savedVote).toHaveCount(1);
+      await expect(savedVote.locator("..")).toContainText("-25 TDH");
+      const [savedBox, buttonBox] = await Promise.all([
+        savedVote.boundingBox(),
+        editVote.boundingBox(),
+      ]);
+      expect(savedBox!.x + savedBox!.width).toBeLessThanOrEqual(buttonBox!.x);
+      await editVote.scrollIntoViewIfNeeded();
+      await expectNoHorizontalOverflow(page);
+      await page.screenshot({
+        path: testInfo.outputPath(view.split(" ")[0] + "-edit-vote.png"),
+      });
+      await editVote.click();
+      const dialog = page.getByRole("dialog", {
+        name: "Vote for this artwork",
+      });
+      await expect(
+        dialog.getByRole("button", { name: "Vote -25 TDH", exact: true })
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+    }
+    expect(sandbox.requests).toHaveLength(0);
+  });
 
   test("reuses competition entry context when voting from list and grid cards", async ({
     page,
