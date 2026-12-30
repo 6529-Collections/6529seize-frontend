@@ -73,6 +73,7 @@ export function countsAsActivity(
     case "device_added":
     case "device_removed":
     case "safety_code_changed":
+    case "security_keys_changed":
       return false;
   }
 }
