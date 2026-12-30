@@ -1,6 +1,4 @@
-// How a validator works, in three steps, at the top of the guide's start
-// page: the app on a computer, one wallet signature, then the daily work it
-// does by itself.
+// Setup, the wait for activation and active validation.
 
 import type { ReactNode } from "react";
 
@@ -55,19 +53,19 @@ const STEPS: readonly {
   readonly text: string;
 }[] = [
   {
-    icon: COMPUTER,
-    title: "Install the app",
-    text: "On a computer that stays on all day.",
+    icon: WALLET,
+    title: "Setup complete",
+    text: "Install the app and sign one free wallet message. Look for Authorized.",
   },
   {
-    icon: WALLET,
-    title: "Your wallet signs",
-    text: "One free message lets the app sign for you. It moves nothing.",
+    icon: COMPUTER,
+    title: "Waiting for activation",
+    text: "Leave it on while it syncs. Today shows the first signing day, usually tomorrow. Voting has its own start date.",
   },
   {
     icon: DAILY,
-    title: "It runs by itself",
-    text: "Each day it works out every holder's TDH and signs the result. All day it votes on the 6529 Network.",
+    title: "Active validation",
+    text: "Check History for daily signatures and Chain for votes. Votes can earn $fake6529 even with zero blocks.",
   },
 ];
 

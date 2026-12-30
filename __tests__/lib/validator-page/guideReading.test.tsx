@@ -25,6 +25,11 @@ jest.mock("@/i18n/localeDictionaries", () => ({
     "validatorGuide.reading.heading.purchase": "Que faut-il acheter ?",
     "validatorGuide.reading.heading.choosePath": "Choisissez un parcours",
     "validatorGuide.reading.startPath": "Commencer le parcours {letter}",
+    "validatorGuide.reading.prose.start.timing": "Déjà installé ? {link1}.",
+    "validatorGuide.reading.diagram.waitingTitle": "En attente d’activation",
+    "validatorGuide.reading.heading.afterSetup": "Après la configuration",
+    "validatorGuide.reading.prose.check.votes":
+      "{label1}. Vérifiez les votes inclus.",
     "validatorGuide.reading.diagram": "Fonctionnement du validateur",
     "validatorGuide.reading.prose.keysAndPrivacy.openTerminal":
       "Ouvrez un terminal ({link1}).",
@@ -78,6 +83,25 @@ describe("validator guide reading language", () => {
     expect(html).toContain("Fonctionnement du validateur");
     expect(html).toContain("Commencer le parcours A");
     expect(html).toContain('href="/validator/guide/your-computer"');
+  });
+
+  it("keeps the activation checklist reachable in a translated guide", () => {
+    const start = renderPage("");
+    for (const id of [
+      "choose-your-path",
+      "what-you-need",
+      "before-you-start",
+    ]) {
+      expect(start).toContain(`id="${id}"`);
+    }
+    expect(start).toContain("Déjà installé ?");
+    expect(start).toContain('href="/validator/guide/check#after-setup"');
+    expect(start).toContain("En attente d’activation");
+    const check = renderPage("check");
+    expect(check).toContain('id="after-setup"');
+    expect(check).toContain("Après la configuration");
+    expect(check).toContain("Chain</strong>");
+    expect(check).toContain("Vérifiez les votes inclus.");
   });
 
   it("keeps new English copy readable if the source changes", () => {
