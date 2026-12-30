@@ -46,7 +46,7 @@
   "chainIdentity.onboarding.notYet": "This name is free, but you can’t claim it right now.",
   "chainIdentity.onboarding.renameWait": "You changed your handle recently. Check when you can change it again in the Handle section.",
   "chainIdentity.onboarding.tdhRefused": "You don’t have enough eligible TDH for this name. You can still post without a custom handle.",
-  "chainIdentity.onboarding.start": "You don’t need TDH or a custom handle to create your identity. Once your profile appears on 6529.io, you can chat in open Waves using your wallet-based ID.",
+  "chainIdentity.onboarding.start": "You don’t need TDH or a custom handle to create your identity. Once your identity appears on 6529.io, you can chat in open Waves using your wallet-based ID.",
   "chainIdentity.onboarding.ready": "You can use your wallet-based ID to chat in open Waves. A custom handle is optional.",
   "chainIdentity.onboarding.now": "Today you need 1,000 TDH for a custom handle. A wallet’s TDH counts after 30 days in your identity. Wallets imported with your identity count right away. You can change your handle every 30 days. Claims cost $fake6529.",
   "chainIdentity.onboarding.soon": "Rule 21 is expected in the next couple of days",
