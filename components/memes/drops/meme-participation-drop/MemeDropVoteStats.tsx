@@ -1,3 +1,4 @@
+import { SavedVote } from "@/components/voting/ViewerVote";
 import type { ReactNode as UiTextNode } from "react";
 import { tRich, t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -21,15 +22,8 @@ export default function MemeDropVoteStats({ drop }: MemeDropVoteStatsProps) {
   const current = drop.rating;
   const projected = drop.rating_prediction;
   const votingCreditType = WAVE_VOTING_LABELS[drop.wave.voting_credit_type];
-  const userContext = drop.context_profile_context;
   const isPositive = (current ?? 0) >= 0;
   const firstThreeVoters = drop.top_raters.slice(0, 3);
-
-  // Check if user has voted
-  const hasUserVoted =
-    userContext?.rating !== undefined && userContext?.rating !== 0;
-  const userVote = userContext?.rating ?? 0;
-  const isUserVoteNegative = userVote < 0;
 
   return (
     <div className="tw-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2">
@@ -62,27 +56,7 @@ export default function MemeDropVoteStats({ drop }: MemeDropVoteStatsProps) {
         </div>
       </div>
 
-      {/* User's vote */}
-      {hasUserVoted && (
-        <div className="tw-flex tw-items-center tw-gap-x-1.5">
-          <div className="tw-flex tw-items-baseline tw-gap-x-1">
-            <span className="tw-text-sm tw-font-normal tw-text-iron-400">
-              {t(locale, "waveDropControls.yourVoteLabel")}
-            </span>
-            <span
-              className={`tw-text-sm tw-font-semibold ${
-                isUserVoteNegative ? "tw-text-rose-500" : "tw-text-emerald-500"
-              }`}
-            >
-              {isUserVoteNegative && "-"}
-              {formatVoteNumber(locale, Math.abs(userVote))}{" "}
-              <span className="tw-font-normal tw-text-iron-400">
-                {votingCreditType}
-              </span>
-            </span>
-          </div>
-        </div>
-      )}
+      <SavedVote drop={drop} />
 
       <div className="tw-ml-auto tw-flex tw-items-center tw-gap-2">
         <div className="tw-flex tw-items-center -tw-space-x-2">

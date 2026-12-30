@@ -1,3 +1,4 @@
+import { SavedVote } from "@/components/voting/ViewerVote";
 import React from "react";
 import DropLargestVote from "@/components/waves/drop/DropLargestVote";
 import ApprovalDropVoteSummary from "@/components/waves/drops/ApprovalDropVoteSummary";
@@ -15,7 +16,6 @@ interface WaveLeaderboardDropRatersProps {
   readonly winningThreshold?: number | null | undefined;
   readonly winningThresholdMinDurationMs?: number | null | undefined;
   readonly isVotingClosed?: boolean | undefined;
-  readonly showUserVote?: boolean;
   readonly emphasizeCurrent?: boolean | undefined;
 }
 
@@ -27,7 +27,6 @@ export const WaveLeaderboardDropRaters: React.FC<
   winningThresholdMinDurationMs,
   isVotingClosed = false,
   emphasizeCurrent = false,
-  showUserVote = true,
 }) => {
   const locale = useBrowserLocale();
   const displayWinningThreshold =
@@ -46,18 +45,14 @@ export const WaveLeaderboardDropRaters: React.FC<
         winningThresholdMinDurationMs={winningThresholdMinDurationMs}
         isVotingClosed={isVotingClosed}
         variant="leaderboard"
-        showUserVote={showUserVote}
         emphasizeCurrent={emphasizeCurrent}
       />
     );
   }
 
   const totalVote = drop.rating;
-  const userVote = drop.context_profile_context?.rating ?? 0;
   const votingLabel = WAVE_VOTING_LABELS[drop.wave.voting_credit_type];
   const totalVoteClass = totalVote < 0 ? "tw-text-rose-400" : "tw-text-iron-50";
-  const userVoteClass = userVote < 0 ? "tw-text-rose-400" : "tw-text-iron-50";
-  const hasUserVoted = userVote !== 0;
 
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2 sm:tw-justify-end">
@@ -81,18 +76,7 @@ export const WaveLeaderboardDropRaters: React.FC<
         <ParticipationDropVoteDetailsTrigger drop={drop} emphasizeLabel />
       </div>
 
-      {showUserVote && hasUserVoted && (
-        <div className="tw-flex tw-items-center tw-gap-1.5 tw-text-sm tw-leading-5">
-          <span className="tw-whitespace-nowrap">
-            <span className="tw-font-normal tw-text-iron-400">
-              {t(locale, "waves.myVotes.yourVotes")}:{" "}
-            </span>
-            <span className={`tw-font-medium ${userVoteClass}`}>
-              {formatVoteNumber(locale, userVote)} {votingLabel}
-            </span>
-          </span>
-        </div>
-      )}
+      <SavedVote drop={drop} />
       <DropLargestVote drop={drop} className="tw-w-full" />
     </div>
   );

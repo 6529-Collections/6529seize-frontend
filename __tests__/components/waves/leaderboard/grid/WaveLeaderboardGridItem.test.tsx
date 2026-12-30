@@ -466,7 +466,10 @@ describe("WaveLeaderboardGridItem", () => {
     );
 
     const button = screen.getByRole("button", { name: "Edit vote" });
-    expect(button.parentElement).toHaveTextContent("Your vote-4 NIC");
+    expect(button.parentElement).not.toHaveTextContent("-4 NIC");
+    expect(screen.getByText("Your votes:").parentElement).toHaveTextContent(
+      "Your votes: -4 NIC"
+    );
     expect(screen.getByText("-4").parentElement).toHaveClass(
       "tw-text-rose-400",
       "tw-tabular-nums"
@@ -474,20 +477,26 @@ describe("WaveLeaderboardGridItem", () => {
     expect(screen.getByLabelText("7 voters")).toBeInTheDocument();
   });
 
-  it("hides vote actions when voting is closed", () => {
-    render(
-      <WaveLeaderboardGridItem
-        drop={baseDrop}
-        mode="compact"
-        onDropClick={jest.fn()}
-        isVotingClosed={true}
-      />
-    );
+  it.each(["compact", "content_only"] as const)(
+    "keeps the saved vote when voting closes in %s mode",
+    (mode) => {
+      render(
+        <WaveLeaderboardGridItem
+          drop={{ ...baseDrop, context_profile_context: { rating: -25 } }}
+          mode={mode}
+          onDropClick={jest.fn()}
+          isVotingClosed={true}
+        />
+      );
 
-    expect(
-      screen.queryByRole("button", { name: /^(Edit vote|Vote)$/ })
-    ).toBeNull();
-  });
+      expect(screen.getByText("Your votes:").parentElement).toHaveTextContent(
+        "Your votes: -25 NIC"
+      );
+      expect(
+        screen.queryByRole("button", { name: /^(Edit vote|Vote)$/ })
+      ).toBeNull();
+    }
+  );
 
   it("closes voting modal when voting closes", () => {
     const { rerender } = render(

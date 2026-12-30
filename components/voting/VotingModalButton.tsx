@@ -1,102 +1,73 @@
-import type { ReactNode } from "react";
-import { useChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
-import CustomTooltip from "@/components/utils/tooltip/CustomTooltip";
-import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import "@/i18n/namespaces/wave-thread";
-import { t } from "@/i18n/messages";
+import Button from "@/components/utils/button/Button";
+import { COMPACT_ACTION_TOUCH_TARGET_CLASS } from "@/components/utils/button/compactActionButtonStyles";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { DropVoteState } from "@/hooks/drops/types";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import { useWavesPausedReason } from "@/hooks/useWavesMovePhase";
-import {
-  getViewerVote,
-  hasSavedVote,
-  VoteEditorAction,
-  type ViewerVote,
-  type VoteButtonVariant,
-} from "./VoteEditorAction";
+import clsx from "clsx";
+import { VoteEditorLabel } from "./ViewerVote";
 
 interface VotingModalButtonProps {
   readonly drop: ExtendedDrop;
   readonly onClick: () => void;
   readonly className?: string | undefined;
-  readonly children?: ReactNode;
-  readonly variant?: VoteButtonVariant | undefined;
-}
-
-function SavedGalleryVoteButton({
-  vote,
-  children,
-  ...props
-}: Pick<VotingModalButtonProps, "onClick" | "className" | "children"> & {
-  readonly vote: ViewerVote & { readonly dropId: string };
-  readonly disabledReason: string | null;
-}) {
-  const locale = useBrowserLocale();
-  const stage = useChainVoteStageDetail(vote.dropId, vote.amount);
-  const value = formatVoteNumber(locale, vote.amount);
-  const edit = t(locale, "waves.myVotes.editVote");
-  const label = t(locale, "waves.voteInsights.voteByName", {
-    name: t(locale, "waves.leaderboard.grid.you"),
-    vote: value,
-    unit: vote.credit,
-  });
-  return (
-    <CustomTooltip
-      content={
-        <>
-          <span className="tw-block">{stage ?? edit}</span>
-          <span className="tw-block">
-            {t(locale, "waves.myVotes.savedAmount", {
-              value,
-              credit: vote.credit,
-            })}
-          </span>
-        </>
-      }
-      disabled={Boolean(props.disabledReason)}
-    >
-      <VoteEditorAction
-        {...props}
-        vote={vote}
-        variant="galleryVote"
-        screenReaderAction={edit}
-      >
-        {children ?? label}
-      </VoteEditorAction>
-    </CustomTooltip>
-  );
+  readonly variant?: "action" | "leaderboardVote" | "summaryVote" | "primary";
 }
 
 export default function VotingModalButton({
   drop,
+  onClick,
+  className,
   variant = "action",
-  ...props
 }: VotingModalButtonProps) {
   const { canShowVote, voteState } = useDropInteractionRules(drop);
   const pausedReason = useWavesPausedReason("votes");
   if (!canShowVote) return null;
 
-  const vote = getViewerVote(drop);
-  const disabledReason =
-    voteState === DropVoteState.PAUSED ? pausedReason : null;
-  if (variant === "galleryVote" && hasSavedVote(vote)) {
-    return (
-      <SavedGalleryVoteButton
-        {...props}
-        vote={vote}
-        disabledReason={disabledReason}
-      />
-    );
-  }
-
-  return (
-    <VoteEditorAction
-      {...props}
-      vote={vote}
-      variant={variant}
-      disabledReason={disabledReason}
-    />
+  const paused = voteState === DropVoteState.PAUSED;
+  const summary = variant === "summaryVote";
+  const primary = variant === "primary";
+  const size = summary ? "sm" : null;
+  const action = (
+    <Button
+      type="button"
+      variant={summary ? "leaderboardVote" : variant}
+      size={primary ? "md" : size}
+      disabled={paused}
+      onClick={(event) => {
+        event.stopPropagation();
+        onClick();
+      }}
+      className={clsx(
+        "tw-min-w-0 tw-max-w-full",
+        (summary || primary) && COMPACT_ACTION_TOUCH_TARGET_CLASS,
+        !summary &&
+          !primary &&
+          "tw-min-h-9 tw-px-3 tw-py-1.5 tw-text-xs touch-only:tw-min-h-11",
+        className
+      )}
+    >
+      <span
+        className={clsx(
+          "tw-[overflow-wrap:anywhere] tw-whitespace-normal",
+          (summary || variant === "leaderboardVote") && "tw-text-sm",
+          variant === "leaderboardVote" &&
+            "tw-max-w-[calc(100%+1rem)] tw-shrink-0"
+        )}
+      >
+        <VoteEditorLabel drop={drop} />
+      </span>
+      {paused && <span className="tw-sr-only">{pausedReason}</span>}
+    </Button>
+  );
+  return paused ? (
+    <span
+      className="tw-inline-flex tw-max-w-full"
+      title={pausedReason ?? undefined}
+    >
+      {action}
+    </span>
+  ) : (
+    action
   );
 }

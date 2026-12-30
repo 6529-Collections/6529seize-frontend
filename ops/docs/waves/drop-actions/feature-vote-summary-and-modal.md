@@ -2,13 +2,10 @@
 
 ## Overview
 
-On an open drop, choose **Vote** to see or change your saved amount.
-On leaderboard cards and participation drops, choose **Vote** for a first
-vote or **Edit vote** to change it. In the Memes leaderboard list,
-**Your vote** appears beside the totals or below them on narrow cards.
-Choose **Edit vote** next to the voter count. In the Memes grid, choose the
-blue button showing your amount, such as **You: 69 TDH**. Opening the form
-leaves your vote unchanged.
+Select **Vote** to cast your first vote on a submission. Once you save a
+positive or negative amount, **Your votes** shows the full amount and unit
+under the total, for example **Your votes: 13,202 TDH**. Select **Edit vote**
+to change it. Opening the form leaves your vote unchanged.
 
 The summary shows the current total and, when it differs, the projected
 total. The wave sets the unit to `TDH`, `Rep` or `Card Set TDH`. Waves that
@@ -35,7 +32,7 @@ distribution with signed positive and negative highlights.
 - Open a non-chat drop in single-drop view.
 - Review the summary strip.
 - On a phone, scroll past the total on a Main Stage submission to find
-  **Vote** at the bottom of the screen.
+  the same totals, saved amount and action at the bottom of the screen.
 
 ## User Journey
 
@@ -44,7 +41,8 @@ distribution with signed positive and negative highlights.
    - current total
    - projected total with tooltip when projection differs
    - credit label
-3. Select **Vote** to open **Vote for this artwork**. The form shows your
+   - your saved vote, if you have one
+3. Select **Vote** or **Edit vote** to open **Vote for this artwork**. The form shows your
    saved amount or zero if you have no vote.
 4. Use the compact `Slider` / `Numeric` tabs beside `Your vote` and set the
    amount. Where available, the chat-icon `Explain vote` control opens its
@@ -95,8 +93,11 @@ ranking, and voting rules retain their usual meaning.
 ## Common Scenarios
 
 - Eligible viewers vote directly from single-drop detail.
-- The button on an open drop still reads **Vote** after you save a
-  positive or negative amount.
+- Resetting your vote to zero removes the **Your votes** line and brings
+  back **Vote**.
+- When votes pause, the button is disabled. Hover over it for the reason.
+- When the 6529 Network has a status for your vote, hover over the amount
+  or focus it with the keyboard to check whether the vote is final.
 - When voting ends or the submission wins, you can still see the total and
   your nonzero vote under **Your votes**. You can no longer edit it.
 - Default and Memes single-drop panels use the same bottom sheet as

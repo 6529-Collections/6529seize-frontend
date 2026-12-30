@@ -2,14 +2,13 @@
 
 import { MobileVotingModal, VotingModal } from "@/components/voting";
 import VotingModalButton from "@/components/voting/VotingModalButton";
-import { useVotingModalState } from "@/components/voting/useVotingModalState";
+import { useDropVoting } from "@/components/voting/useDropVoting";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { areSameProfileIdentity } from "@/helpers/ProfileHelpers";
 import type { ImageScale } from "@/helpers/image.helpers";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { useCallback, useEffect, useState } from "react";
-import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import useDropActionInteractionMode from "@/hooks/useDropActionInteractionMode";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
 import WaveDropActions from "../WaveDropActions";
@@ -97,7 +96,6 @@ function OngoingParticipationDropInner({
   maxEmbedDepth,
 }: OngoingParticipationDropProps) {
   const isActiveDrop = activeDrop?.drop.id === drop.id;
-  const { canShowVote } = useDropInteractionRules(drop);
   const isMobileScreen = useIsMobileScreen();
   const { canUseDesktopHoverActions, canUseTouchActionSheet } =
     useDropActionInteractionMode();
@@ -119,16 +117,17 @@ function OngoingParticipationDropInner({
     : false;
   const showIdentity = identityMode !== "hidden";
   const isChatProposal = isProposalCard && location === DropLocation.WAVE;
-  const isVotingActionLocked = isVotingClosed || isVotingControlsLocked;
 
   const [activePartIndex, setActivePartIndex] = useState(0);
   const [longPressTriggered, setLongPressTriggered] = useState(false);
   const [isSlideUp, setIsSlideUp] = useState(false);
   const {
-    isOpen: isVoteModalOpen,
-    open: openVoteModal,
-    close: closeVoteModal,
-  } = useVotingModalState(isVotingActionLocked);
+    isLocked,
+    canShowVotingAction,
+    isVotingOpen,
+    openVoting,
+    closeVoting,
+  } = useDropVoting(drop, isVotingClosed, isVotingControlsLocked);
 
   const handleLongPress = useCallback(() => {
     if (!showInteractions || !canUseTouchActionSheet) return;
@@ -157,13 +156,9 @@ function OngoingParticipationDropInner({
     setIsSlideUp(false);
   }, [mobileMenu]);
 
-  const handleVoteButtonClick = useCallback(() => {
-    openVoteModal();
-  }, [openVoteModal]);
-
   const voteAction =
-    canShowVote && showInteractions && !isVotingActionLocked ? (
-      <VotingModalButton drop={drop} onClick={handleVoteButtonClick} />
+    canShowVotingAction && showInteractions ? (
+      <VotingModalButton drop={drop} onClick={openVoting} />
     ) : null;
 
   const identityHeader =
@@ -258,15 +253,11 @@ function OngoingParticipationDropInner({
   const votingModal = isMobileScreen ? (
     <MobileVotingModal
       drop={drop}
-      isOpen={isVoteModalOpen}
-      onClose={closeVoteModal}
+      isOpen={isVotingOpen}
+      onClose={closeVoting}
     />
   ) : (
-    <VotingModal
-      drop={drop}
-      isOpen={isVoteModalOpen}
-      onClose={closeVoteModal}
-    />
+    <VotingModal drop={drop} isOpen={isVotingOpen} onClose={closeVoting} />
   );
 
   useWaveDropMobileMenuController({
@@ -278,7 +269,7 @@ function OngoingParticipationDropInner({
     onOpenChange: setIsSlideUp,
     onReply: handleOnReply,
     onAddReaction: handleOnAddReaction,
-    showVoting: !isVotingActionLocked,
+    showVoting: !isLocked,
   });
 
   return (
@@ -331,7 +322,7 @@ function OngoingParticipationDropInner({
             winningThreshold={winningThreshold}
             winningThresholdMinDurationMs={winningThresholdMinDurationMs}
             isVotingClosed={isVotingClosed}
-            isVotingControlsLocked={isVotingControlsLocked}
+            isVotingControlsLocked={!canShowVotingAction}
           />
         )}
         {hasDropFooter(footer) && (

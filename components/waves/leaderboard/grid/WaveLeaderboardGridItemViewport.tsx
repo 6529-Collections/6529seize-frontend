@@ -1,5 +1,6 @@
 "use client";
 
+import { SavedVote } from "@/components/voting/ViewerVote";
 import MediaDisplay from "@/components/drops/view/item/content/media/MediaDisplay";
 import { extractFirstUrl } from "@/components/home/boosted/extractStandaloneUrl";
 import VotingModalButton from "@/components/voting/VotingModalButton";
@@ -234,6 +235,10 @@ export const WaveLeaderboardGridItemViewport: React.FC<
           data-testid={`wave-leaderboard-grid-item-content-only-actions-${drop.id}`}
           className="tw-pointer-events-none tw-absolute tw-inset-x-0 tw-bottom-0 tw-z-10 tw-bg-gradient-to-t tw-from-black/90 tw-via-black/65 tw-to-transparent tw-p-2 tw-opacity-0 tw-transition-opacity tw-duration-200 group-focus-within:tw-opacity-100 desktop-hover:group-hover:tw-opacity-100 touch-only:tw-opacity-100"
         >
+          <SavedVote
+            drop={drop}
+            className="tw-pointer-events-auto tw-mb-1 tw-text-end"
+          />
           <div className="tw-pointer-events-auto tw-flex tw-flex-wrap tw-items-center tw-justify-end tw-gap-2 [&_button]:tw-min-w-11">
             {canOpenDrop && <WaveDropActionsOpen drop={drop} />}
             {canShowVotingAction && (

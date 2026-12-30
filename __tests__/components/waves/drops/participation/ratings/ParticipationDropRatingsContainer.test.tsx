@@ -1,11 +1,11 @@
-import { render } from "@testing-library/react";
+import type { ApiDrop } from "@/generated/models/ApiDrop";
+import { render, screen } from "@testing-library/react";
 import React from "react";
 import ParticipationDropRatingsContainer from "@/components/waves/drops/participation/ratings/ParticipationDropRatingsContainer";
 import { getThemeColors } from "@/components/waves/drops/participation/ratings/ParticipationDropRatingsTheme";
 
 let totalProps: any;
 let voterProps: any;
-let userProps: any;
 let approvalProps: any;
 
 jest.mock("@/components/waves/drops/ApprovalDropVoteSummary", () => ({
@@ -33,14 +33,6 @@ jest.mock(
 );
 
 jest.mock(
-  "@/components/waves/drops/participation/ratings/ParticipationDropRatingsUserSection",
-  () => (props: any) => {
-    userProps = props;
-    return <div data-testid="user" />;
-  }
-);
-
-jest.mock(
   "@/components/waves/drops/participation/ratings/ParticipationDropRatingsTheme",
   () => ({
     getThemeColors: jest.fn(() => ({ ring: "r", text: "t" })),
@@ -51,7 +43,6 @@ describe("ParticipationDropRatingsContainer", () => {
   beforeEach(() => {
     totalProps = undefined;
     voterProps = undefined;
-    userProps = undefined;
     approvalProps = undefined;
     jest.clearAllMocks();
   });
@@ -68,9 +59,27 @@ describe("ParticipationDropRatingsContainer", () => {
     expect(getThemeColors).toHaveBeenCalled();
     expect(totalProps.drop).toBe(drop);
     expect(voterProps.drop).toBe(drop);
-    expect(userProps.drop).toBe(drop);
     expect(totalProps.ratingsData.currentRating).toBe(5);
     expect(approvalProps).toBeUndefined();
+  });
+
+  it("shows a saved vote by the totals and removes the line at zero", () => {
+    const card = (rating: number) => {
+      const drop = {
+        id: "drop",
+        top_raters: [],
+        rating: 10,
+        wave: { voting_credit_type: "TDH" },
+        context_profile_context: { rating },
+      } as ApiDrop;
+      return <ParticipationDropRatingsContainer drop={drop} />;
+    };
+    const { rerender } = render(card(5));
+    expect(screen.getByText("Your votes:").parentElement).toHaveTextContent(
+      "Your votes: 5 TDH"
+    );
+    rerender(card(0));
+    expect(screen.queryByText("Your votes:")).toBeNull();
   });
 
   it("uses the shared approval summary for approval drops", () => {
@@ -92,7 +101,6 @@ describe("ParticipationDropRatingsContainer", () => {
     expect(getThemeColors).not.toHaveBeenCalled();
     expect(totalProps).toBeUndefined();
     expect(voterProps).toBeUndefined();
-    expect(userProps).toBeUndefined();
     expect(approvalProps.drop).toBe(drop);
     expect(approvalProps.winningThreshold).toBe(9);
     expect(approvalProps.winningThresholdMinDurationMs).toBe(120_000);

@@ -1,18 +1,13 @@
-import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
+import { SavedVote } from "@/components/voting/ViewerVote";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
-import {
-  getViewerVote,
-  hasSavedVote,
-} from "@/components/voting/VoteEditorAction";
 import DropLargestVote from "@/components/waves/drop/DropLargestVote";
 import ParticipationDropVoteDetailsTrigger from "@/components/waves/drops/participation/ratings/ParticipationDropVoteDetailsTrigger";
-import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import "@/i18n/namespaces/wave-thread";
-import { t, tRich } from "@/i18n/messages";
+import { t } from "@/i18n/messages";
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
@@ -31,7 +26,6 @@ const MemesLeaderboardDropVoteSummary: React.FC<
   const projected = drop.rating_prediction;
   const creditType = drop.wave.voting_credit_type;
   const topVoters = drop.top_raters.slice(0, 3);
-  const vote = getViewerVote(drop);
   const isPositive = current >= 0;
 
   return (
@@ -66,23 +60,10 @@ const MemesLeaderboardDropVoteSummary: React.FC<
             {t(locale, "waves.leaderboard.voteSummary.total", { creditType })}
           </span>
         </div>
-        {hasSavedVote(vote) && (
-          <span className="tw-inline-flex tw-max-w-full tw-flex-wrap tw-items-baseline tw-gap-x-1 tw-whitespace-nowrap tw-border-0 tw-border-solid tw-border-white/10 tw-font-mono tw-text-xs tw-text-iron-400 @[500px]:tw-ms-3 @[500px]:tw-border-s @[500px]:tw-ps-3">
-            {tRich(locale, "waves.leaderboard.voteSummary.yourVote", {
-              vote: (
-                <ChainVoteStageDetail
-                  key="user-vote"
-                  dropId={vote.dropId}
-                  amount={vote.amount}
-                >
-                  <bdi className="tw-font-bold tw-text-white">
-                    {formatVoteNumber(locale, vote.amount)}
-                  </bdi>
-                </ChainVoteStageDetail>
-              ),
-            })}
-          </span>
-        )}
+        <SavedVote
+          drop={drop}
+          className="tw-border-0 tw-border-solid tw-border-white/10 @[500px]:tw-ms-3 @[500px]:tw-border-s @[500px]:tw-ps-3"
+        />
       </div>
 
       {/* Keep voters and voting centered together, above the secondary summary. */}

@@ -4,7 +4,7 @@ import { getThemeColors } from "./ParticipationDropRatingsTheme";
 import type { RatingsData } from "./types";
 import ParticipationDropRatingsTotalSection from "./ParticipationDropRatingsTotalSection";
 import ParticipationDropRatingsVoterSection from "./ParticipationDropRatingsVoterSection";
-import ParticipationDropRatingsUserSection from "./ParticipationDropRatingsUserSection";
+import { SavedVote } from "@/components/voting/ViewerVote";
 
 interface ParticipationDropRatingsContainerProps {
   readonly drop: ApiDrop;
@@ -69,12 +69,7 @@ export default function ParticipationDropRatingsContainer({
           emphasizeCurrent={emphasizeCurrent}
         />
       </div>
-      <ParticipationDropRatingsUserSection
-        drop={drop}
-        rank={rank}
-        theme={theme}
-        ratingsData={ratingsData}
-      />
+      <SavedVote drop={drop} />
     </div>
   );
 }

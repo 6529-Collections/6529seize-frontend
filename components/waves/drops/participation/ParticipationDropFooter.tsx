@@ -1,5 +1,6 @@
 "use client";
 
+import { getViewerVote } from "@/components/voting/ViewerVote";
 import MemeDropVoteStats from "@/components/memes/drops/meme-participation-drop/MemeDropVoteStats";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
@@ -39,7 +40,10 @@ export default function ParticipationDropFooter({
   const { canShowVote } = useDropInteractionRules(drop);
   const isVotingActionLocked = isVotingClosed || isVotingControlsLocked;
   const canShowVoting = canShowVote && !isVotingActionLocked;
-  const hasRatings = drop.raters_count > 0 || Boolean(drop.competition_id);
+  const hasRatings =
+    drop.raters_count > 0 ||
+    Boolean(drop.competition_id) ||
+    getViewerVote(drop).hasVote;
   const hasWinningThreshold =
     typeof winningThreshold === "number" && winningThreshold > 0;
   const shouldShowRatings = hasRatings || hasWinningThreshold;

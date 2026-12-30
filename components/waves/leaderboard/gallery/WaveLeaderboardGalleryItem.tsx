@@ -1,11 +1,12 @@
 "use client";
 
+import { SavedVote } from "@/components/voting/ViewerVote";
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import MediaDisplay from "@/components/drops/view/item/content/media/MediaDisplay";
 import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileTooltipWrapper";
 import { VotingModal } from "@/components/voting";
 import VotingModalButton from "@/components/voting/VotingModalButton";
-import { useVotingModalState } from "@/components/voting/useVotingModalState";
+import { useDropVoting } from "@/components/voting/useDropVoting";
 import ParticipationDropVoteDetailsTrigger from "@/components/waves/drops/participation/ratings/ParticipationDropVoteDetailsTrigger";
 import WinnerDropBadge from "@/components/waves/drops/winner/WinnerDropBadge";
 import { ImageScale } from "@/helpers/image.helpers";
@@ -13,7 +14,6 @@ import {
   ExtendedDrop,
   getDropPreviewImageUrl,
 } from "@/helpers/waves/drop.helpers";
-import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import useLongPressInteraction from "@/hooks/useLongPressInteraction";
@@ -189,12 +189,8 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
     winningThresholdMinDurationMs,
     wave,
   }) => {
-    const isVotingActionLocked = isVotingClosed || isVotingControlsLocked;
-    const {
-      isOpen: isVoteModalOpen,
-      open: openVoteModal,
-      close: closeVoteModal,
-    } = useVotingModalState(isVotingActionLocked);
+    const { canShowVotingAction, isVotingOpen, openVoting, closeVoting } =
+      useDropVoting(drop, isVotingClosed, isVotingControlsLocked);
     const [isHighlighting, setIsHighlighting] = useState(false);
     const isMobileScreen = useIsMobileScreen();
     const locale = useBrowserLocale();
@@ -226,8 +222,6 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
       },
       [clearSuppression, setIsActive]
     );
-    const { canShowVote } = useDropInteractionRules(drop);
-    const canShowVotingAction = canShowVote && !isVotingActionLocked;
     const primaryMedia = drop.parts[0]?.media[0];
 
     const isFirstRenderRef = useRef(true);
@@ -285,7 +279,7 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
         onVoteClick(drop);
         return;
       }
-      openVoteModal();
+      openVoting();
     };
 
     const transitionClasses = hasTouchScreen
@@ -428,6 +422,7 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
                   winningThresholdMinDurationMs={winningThresholdMinDurationMs}
                   isVotingClosed={isVotingClosed}
                 />
+                <SavedVote drop={drop} className="tw-mt-1" />
               </div>
             </div>
             <div className="tw-mt-auto tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800/50 tw-pt-2 tw-@container/gallery">
@@ -439,10 +434,10 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
                 />
               </div>
               {canShowVotingAction && (
-                <div className="tw-ms-auto tw-flex tw-min-w-0 tw-flex-1 tw-justify-end tw-@container/vote-slot max-md:tw-basis-full">
+                <div className="tw-ms-auto tw-flex tw-min-w-0 tw-flex-auto tw-justify-end max-md:tw-basis-full">
                   <VotingModalButton
                     drop={drop}
-                    variant="galleryVote"
+                    variant="leaderboardVote"
                     onClick={handleVoteButtonClick}
                     className="tw-box-border max-md:tw-min-h-11 max-md:tw-w-full"
                   />
@@ -463,8 +458,8 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
         {!onVoteClick && (
           <VotingModal
             drop={drop}
-            isOpen={isVoteModalOpen}
-            onClose={closeVoteModal}
+            isOpen={isVotingOpen}
+            onClose={closeVoting}
             preferMobile={isMobileScreen}
           />
         )}

@@ -169,9 +169,19 @@ const QuorumLeaderboardDropRenderer: React.FC<
 
 const MemesLeaderboardDropRenderer: React.FC<
   WaveLeaderboardDropRendererProps
-> = ({ drop, wave, onDropClick, onVoteClick, onSourceDropDeleted }) => {
+> = ({
+  drop,
+  wave,
+  onDropClick,
+  onVoteClick,
+  onSourceDropDeleted,
+  isVotingClosed,
+  isVotingControlsLocked,
+}) => {
   return (
     <MemesLeaderboardDrop
+      isVotingClosed={isVotingClosed}
+      isVotingControlsLocked={isVotingControlsLocked}
       drop={drop}
       wave={wave}
       onDropClick={onDropClick}
