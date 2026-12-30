@@ -278,7 +278,8 @@ function useAirdropReceiptStatus(
     retry: false,
     refetchInterval: (query) =>
       query.state.status === "error" ? AIRDROP_RECEIPT_RECHECK_MS : false,
-    staleTime: Infinity,
+    // App-wide refreshes should leave a known receipt to backend verification.
+    staleTime: "static",
   });
   if (
     error &&

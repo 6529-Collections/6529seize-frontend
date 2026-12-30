@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WaitForTransactionReceiptTimeoutError } from "viem";
 import { AirdropReservations } from "@/components/drop-forge/launch/useAirdropReservations";
 import type { AirdropReservationView } from "@/components/drop-forge/launch/airdrop-reservation";
@@ -192,12 +193,18 @@ it("flags a repeatedly missing receipt for review and keeps checking", async () 
   jest.useFakeTimers();
   try {
     const timeout = new WaitForTransactionReceiptTimeoutError({ hash });
+    const queryClient = new QueryClient();
     mockWaitForReceipt
       .mockRejectedValueOnce(timeout)
       .mockRejectedValueOnce(timeout)
-      .mockResolvedValueOnce({ status: "success" });
+      .mockResolvedValueOnce({ status: "success" })
+      .mockRejectedValueOnce(timeout);
+    const phase = renderPhase1(
+      [{ ...reserved, hash, state: State.Submitted }],
+      jest.fn()
+    );
     render(
-      renderPhase1([{ ...reserved, hash, state: State.Submitted }], jest.fn())
+      <QueryClientProvider client={queryClient}>{phase}</QueryClientProvider>
     );
     await act(async () => {
       await jest.advanceTimersByTimeAsync(10);
@@ -219,6 +226,13 @@ it("flags a repeatedly missing receipt for review and keeps checking", async () 
       await jest.advanceTimersByTimeAsync(30_000);
     });
     expect(await screen.findByText("On-chain · verifying")).toBeVisible();
+    expect(mockWaitForReceipt).toHaveBeenCalledTimes(3);
+
+    await act(async () => {
+      await queryClient.invalidateQueries();
+      await jest.advanceTimersByTimeAsync(10);
+    });
+    expect(screen.getByText("On-chain · verifying")).toBeVisible();
     expect(mockWaitForReceipt).toHaveBeenCalledTimes(3);
   } finally {
     jest.useRealTimers();
