@@ -18,14 +18,18 @@ export async function expectProfileTouchTarget(control: Locator) {
       const { x, y, width, height } = link.getBoundingClientRect();
       const cx = x + width / 2;
       const cy = y + height / 2;
+      // Sample all four edges on the CSS pixel grid. Chromium can round
+      // a half-pixel hit at the lower edge into the next row.
+      const left = Math.ceil(cx - 22);
+      const top = Math.ceil(cy - 22);
+      const hit = (x: number, y: number) =>
+        link.contains(document.elementFromPoint(x, y));
       return [
-        [cx, cy - 21.5],
-        [cx, cy + 21.5],
-        [cx - 21.5, cy],
-        [cx + 21.5, cy],
-      ].map(([left, top]) =>
-        link.contains(document.elementFromPoint(left!, top!))
-      );
+        hit(cx, top),
+        hit(cx, top + 43),
+        hit(left, cy),
+        hit(left + 43, cy),
+      ];
     });
   await expect.poll(hits).toEqual([true, true, true, true]);
 }

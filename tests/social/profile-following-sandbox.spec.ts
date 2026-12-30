@@ -194,6 +194,13 @@ test.describe("Own profile Following sandbox @auth @medium @local-only", () => {
         });
         for (const width of [320, 390, 768, 1280]) {
           await page.setViewportSize({ width, height: 844 });
+          const compact =
+            width < 1024 || testInfo.project.name.startsWith("capacitor-");
+          // Wait for the responsive header to settle before toggling details.
+          await expect(links).toHaveCSS(
+            "line-height",
+            compact ? "21px" : "24px"
+          );
           await expect(history).toBeVisible();
           if (
             !(await history.evaluate((node) => node.closest("details")?.open))
@@ -203,12 +210,8 @@ test.describe("Own profile Following sandbox @auth @medium @local-only", () => {
           await expect(badge.first()).toBeVisible();
           await expectNoHorizontalOverflow(page);
           if (width >= 768) {
-            // The compact layout uses a 21px line. Desktop keeps the existing line height.
-            const compact =
-              width < 1024 || testInfo.project.name.startsWith("capacitor-");
-            expect((await line.boundingBox())?.height ?? 0).toBeLessThanOrEqual(
-              compact ? 21 : 20
-            );
+            await expect(line).toHaveCSS("line-height", "21px");
+            expect((await line.boundingBox())?.height).toBe(21);
           }
         }
       } finally {

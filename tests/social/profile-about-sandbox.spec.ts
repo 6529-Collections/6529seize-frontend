@@ -859,10 +859,21 @@ test.describe("Profile editing @auth @medium @local-only", () => {
           const preferences = await page
             .getByRole("link", { name: "Preferences", exact: true })
             .boundingBox();
-          expect(edit!.y).toBeGreaterThanOrEqual(
-            bannerBox.y + bannerBox.height + 8
+          // The edit target includes 4px around the visible 36px icon.
+          const bannerBottom = bannerBox.y + bannerBox.height;
+          expect(avatarBox.y + avatarBox.height / 2).toBeCloseTo(
+            bannerBottom,
+            1
           );
-          expect(edit!.y).toBeCloseTo(preferences!.y, 0);
+          expect(edit!.height).toBe(44);
+          expect(edit!.y + 4).toBeGreaterThanOrEqual(bannerBottom + 8);
+          expect(edit!.y + edit!.height).toBeCloseTo(
+            preferences!.y + preferences!.height,
+            0
+          );
+          await expectProfileTouchTarget(
+            page.getByRole("link", { name: "Preferences", exact: true })
+          );
           expect(preferences!.x).toBeGreaterThan(edit!.x);
         } else {
           const follow = await page
@@ -1938,15 +1949,18 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         level.getByText(/^Level \d+$/).boundingBox(),
         level.boundingBox(),
       ]);
-      expect(name!.y).toBeCloseTo(heading!.y, 0);
+      // The 27px level inset and 21px name inset align the two font sizes.
+      expect(heading!.y - name!.y).toBeCloseTo(6, 0);
       expect(bio!.x).toBeCloseTo(name!.x, 0);
       expect(bio!.y).toBeGreaterThanOrEqual(name!.y + name!.height);
       expect(links!.y).toBeGreaterThanOrEqual(bio!.y + bio!.height);
       expect(chart!.x).toBeGreaterThanOrEqual(bio!.x + bio!.width);
       expect(stats!.x).toBeCloseTo(bio!.x, 0);
       expect(stats!.y).toBeGreaterThanOrEqual(links!.y + links!.height);
-      expect(stats!.y).toBeGreaterThanOrEqual(chart!.y + chart!.height);
-      expect(stats!.x + stats!.width).toBeCloseTo(chart!.x + chart!.width, 0);
+      expect(stats!.y - links!.y - links!.height).toBeCloseTo(34, 0);
+      expect(stats!.width).toBeCloseTo(bio!.width, 0);
+      expect(chart!.width).toBe(500);
+      expect(chart!.x - stats!.x - stats!.width).toBeCloseTo(64, 0);
     }
     await openAboutEditor(page);
     await expect(input).toHaveValue(LONG_ABOUT);

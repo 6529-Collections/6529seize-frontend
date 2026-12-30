@@ -283,9 +283,7 @@ export default function ProfileLevelScale({
   }
   const heading = (
     <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-3">
-      <strong
-        className={`${summary ? "tw-text-xl tw-leading-6" : "tw-text-2xl tw-leading-7"} tw-font-semibold tw-tracking-tight tw-text-iron-50`}
-      >
+      <strong className="tw-text-xl tw-font-semibold tw-leading-6 tw-tracking-tight tw-text-iron-50 md:tw-text-2xl md:tw-leading-7">
         {title}
       </strong>
       {total}
@@ -296,13 +294,19 @@ export default function ProfileLevelScale({
       className={
         summary
           ? "tw-mt-[21px] tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-text-[13px] tw-proportional-nums tw-leading-[21px] tw-text-iron-400 [overflow-wrap:anywhere]"
-          : "tw-mt-[21px] tw-w-full tw-min-w-0 tw-proportional-nums tw-text-iron-50 tw-@container [overflow-wrap:anywhere] min-[1100px]:tw-mt-[27px]"
+          : "tw-mt-[21px] tw-w-full tw-min-w-0 tw-proportional-nums tw-text-iron-50 tw-@container [overflow-wrap:anywhere] max-md:tw-rounded-xl max-md:tw-bg-iron-950 max-md:tw-p-4 max-md:tw-text-[13px] max-md:tw-text-iron-400 min-[1100px]:tw-mt-[27px]"
       }
       data-profile-level=""
     >
       {heading}
       {details}
-      {chart && <LevelRuler key={level} {...chart} outlet={outlet} />}
+      {/* Before hydration, reserve the phone action row instead of showing
+          the desktop chart above the one-time welcome scroll target. */}
+      {chart && (
+        <div className="tw-invisible tw-h-11 tw-overflow-hidden md:tw-visible md:tw-contents">
+          <LevelRuler key={level} {...chart} outlet={outlet} />
+        </div>
+      )}
     </div>
   );
 }
