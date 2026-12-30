@@ -12,6 +12,7 @@ import {
 } from "@/helpers/navigation.helpers";
 import { isWaveDirectMessage } from "@/helpers/waves/wave.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { commonApiDelete } from "@/services/api/common-api";
 import { useMutation } from "@tanstack/react-query";

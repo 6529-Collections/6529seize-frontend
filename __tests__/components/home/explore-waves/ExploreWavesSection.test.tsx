@@ -1,5 +1,7 @@
 import { renderWithQueryClient } from "../../../utils/reactQuery";
 import { ExploreWavesSection } from "@/components/home/explore-waves/ExploreWavesSection";
+import HomeExploreWavesSection from "@/components/home/explore-waves/HomeExploreWavesSection";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { fetchWavesV2Page } from "@/services/api/waves-v2-api";
 import {
   act,
@@ -15,19 +17,33 @@ jest.mock("@/components/auth/Auth", () => ({
   useAuth: jest.fn(),
 }));
 
+jest.mock("@/hooks/useMediaQuery", () => ({ useMediaQuery: jest.fn() }));
+jest.mock("@/components/waves/discovery/MobileDiscoverWaves", () => ({
+  MobileDiscoverWaves: ({
+    home,
+    waves,
+  }: {
+    readonly home: boolean;
+    readonly waves: readonly { readonly name: string }[];
+  }) => <div data-home-list={home}>{waves[0]?.name}</div>,
+}));
+
 jest.mock("@/components/home/explore-waves/ExploreWaveCard", () => ({
   ExploreWaveCard: ({
     wave,
     horizontalOnMobile,
     artworkOverlay,
+    firstRecommendation,
   }: {
     readonly wave: { readonly name: string };
     readonly horizontalOnMobile?: boolean;
     readonly artworkOverlay?: boolean;
+    readonly firstRecommendation?: boolean;
   }) => (
     <div
       data-horizontal-on-mobile={horizontalOnMobile}
       data-artwork-overlay={artworkOverlay}
+      data-first-recommendation={firstRecommendation}
     >
       {wave.name}
     </div>
@@ -55,23 +71,48 @@ describe("ExploreWavesSection", () => {
     });
   });
 
-  it.each([
-    ["default", "true"],
-    ["page", "false"],
-  ] as const)(
-    "selects the %s card presentation without changing the query",
-    async (headingVariant, horizontalOnMobile) => {
+  it("keeps the home heading and links while switching layouts without a second request", async () => {
+    useAuthMock.mockReturnValue({ connectedProfile: null });
+    jest.mocked(useMediaQuery).mockReturnValue(true);
+    const view = renderWithQueryClient(<HomeExploreWavesSection />);
+    expect(await screen.findByText("Scored wave")).toHaveAttribute(
+      "data-home-list",
+      "true"
+    );
+    const heading = screen.getByRole("heading", {
+      level: 2,
+      name: "Tired of bot replies?",
+    });
+    const link = screen.getByRole("link", { name: "View all" });
+    expect(link).toHaveAttribute("href", "/waves");
+    jest.mocked(useMediaQuery).mockReturnValue(false);
+    view.rerender(<HomeExploreWavesSection />);
+    expect(screen.getByText("Scored wave")).toHaveAttribute(
+      "data-artwork-overlay",
+      "true"
+    );
+    expect(heading).toBeInTheDocument();
+    expect(link).toBeInTheDocument();
+    expect(fetchWavesV2PageMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["default", "page"] as const)(
+    "uses Discover grid cards with the %s heading without changing the query",
+    async (headingVariant) => {
       useAuthMock.mockReturnValue({ connectedProfile: null });
       renderWithQueryClient(
         <ExploreWavesSection headingVariant={headingVariant} />
       );
-      expect(await screen.findByText("Scored wave")).toHaveAttribute(
-        "data-horizontal-on-mobile",
-        horizontalOnMobile
+      expect(await screen.findByText("Scored wave")).not.toHaveAttribute(
+        "data-horizontal-on-mobile"
+      );
+      expect(screen.getByText("Scored wave")).toHaveAttribute(
+        "data-first-recommendation",
+        "true"
       );
       expect(screen.getByText("Scored wave")).toHaveAttribute(
         "data-artwork-overlay",
-        String(headingVariant === "page")
+        "true"
       );
       expect(fetchWavesV2PageMock).toHaveBeenCalledTimes(1);
       expect(fetchWavesV2PageMock).toHaveBeenCalledWith(

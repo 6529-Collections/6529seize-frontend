@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 import CommonDropdownItemsWrapper from '@/components/utils/select/dropdown/CommonDropdownItemsWrapper';
 
-let bp = 'LG';
-jest.mock('react-use', () => ({ createBreakpoint: () => () => bp }));
+let mockIsDesktop = true;
+jest.mock('@/hooks/useMinWidth', () => ({ useMinWidth: () => mockIsDesktop }));
 
 jest.mock('@/components/utils/select/dropdown/CommonDropdownItemsMobileWrapper', () => ({
   __esModule: true,
@@ -37,7 +37,7 @@ describe('CommonDropdownItemsWrapper', () => {
   });
 
   it('renders mobile wrapper on small screens', () => {
-    bp = 'S';
+    mockIsDesktop = false;
     const onMobile = jest.fn();
     render(
       <CommonDropdownItemsWrapper

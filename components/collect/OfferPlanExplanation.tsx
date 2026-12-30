@@ -3,6 +3,7 @@ import {
   CollectDisclosureSummary,
 } from "./CollectReviewPrimitives";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import type { OfferPlanAnalysisView } from "./collect-offer-plan.types";
 

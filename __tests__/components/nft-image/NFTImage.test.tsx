@@ -109,16 +109,16 @@ describe("NFTImage", () => {
     expect(image).toHaveAttribute("alt", "Test NFT");
   });
 
-  it("renders HTML animation when conditions are met", () => {
+  it("renders HTML animation when conditions are met", async () => {
     render(
       <NFTImage {...defaultProps} nft={mockNFTWithMetadata} animation={true} />
     );
 
     // Should render HTML renderer for HTML animation
-    expect(screen.getByTestId("nft-html-renderer")).toBeInTheDocument();
+    expect(await screen.findByTestId("nft-html-renderer")).toBeInTheDocument();
   });
 
-  it("renders HTML animation when only metadata.animation_url is available", () => {
+  it("renders HTML animation when only metadata.animation_url is available", async () => {
     const nftWithAnimationUrlOnly = {
       ...mockNFT,
       animation: "",
@@ -139,11 +139,11 @@ describe("NFTImage", () => {
       />
     );
 
-    expect(screen.getByTestId("nft-html-renderer")).toBeInTheDocument();
+    expect(await screen.findByTestId("nft-html-renderer")).toBeInTheDocument();
     expect(screen.queryByTestId("nft-image-renderer")).not.toBeInTheDocument();
   });
 
-  it("renders GLB animation using NFTModelRenderer", () => {
+  it("renders GLB animation using NFTModelRenderer", async () => {
     const nftWithGLB = {
       ...mockNFT,
       animation: "https://example.com/model.glb",
@@ -156,10 +156,10 @@ describe("NFTImage", () => {
       },
     };
     render(<NFTImage {...defaultProps} nft={nftWithGLB} animation={true} />);
-    expect(screen.getByTestId("nft-model")).toBeInTheDocument();
+    expect(await screen.findByTestId("nft-model")).toBeInTheDocument();
   });
 
-  it("renders GLB model with balance information correctly", () => {
+  it("renders GLB model with balance information correctly", async () => {
     const nftWithGLB = {
       ...mockNFT,
       animation: "https://example.com/model.glb",
@@ -182,7 +182,7 @@ describe("NFTImage", () => {
         showOwned={false}
       />
     );
-    expect(screen.getByTestId("nft-model")).toBeInTheDocument();
+    expect(await screen.findByTestId("nft-model")).toBeInTheDocument();
     expect(screen.getByText("SEIZED x3")).toBeInTheDocument();
 
     // Test with balance > 0 and showOwned = true (should not show quantity)
@@ -282,7 +282,7 @@ describe("Media Type Detection and Renderer Selection", () => {
     expect(screen.getByTestId("nft-video-renderer")).toBeInTheDocument();
   });
 
-  it("renders NFTHTMLRenderer for HTML animations", () => {
+  it("renders NFTHTMLRenderer for HTML animations", async () => {
     const nftWithHTML = {
       ...mockNFT,
       animation: "https://example.com/interactive.html",
@@ -293,11 +293,11 @@ describe("Media Type Detection and Renderer Selection", () => {
       },
     };
     render(<NFTImage {...defaultProps} nft={nftWithHTML} animation={true} />);
-    expect(screen.getByTestId("nft-html-renderer")).toBeInTheDocument();
+    expect(await screen.findByTestId("nft-html-renderer")).toBeInTheDocument();
     expect(screen.queryByTestId("nft-image-renderer")).not.toBeInTheDocument();
   });
 
-  it("renders NFTModelRenderer for GLB animations", () => {
+  it("renders NFTModelRenderer for GLB animations", async () => {
     const nftWithGLB = {
       ...mockNFT,
       animation: "https://example.com/model.glb",
@@ -308,7 +308,7 @@ describe("Media Type Detection and Renderer Selection", () => {
       },
     };
     render(<NFTImage {...defaultProps} nft={nftWithGLB} animation={true} />);
-    expect(screen.getByTestId("nft-model")).toBeInTheDocument();
+    expect(await screen.findByTestId("nft-model")).toBeInTheDocument();
     expect(screen.queryByTestId("nft-image-renderer")).not.toBeInTheDocument();
   });
 

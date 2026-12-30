@@ -1,4 +1,5 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import { ApiWaveMetadataType } from "@/generated/models/ApiWaveMetadataType";
 import {

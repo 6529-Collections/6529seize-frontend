@@ -3,7 +3,29 @@ import { render, fireEvent } from "@testing-library/react";
 import DecisionPointDropdown from "@/components/waves/create-wave/dates/DecisionPointDropdown";
 import { Period } from "@/helpers/Types";
 
+let mockLocale = "en-US";
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => mockLocale,
+}));
+
 describe("DecisionPointDropdown", () => {
+  afterEach(() => {
+    mockLocale = "en-US";
+  });
+
+  it("offers translated units without changing interval values", () => {
+    mockLocale = "fr-FR";
+    const onChange = jest.fn();
+    const { getByRole } = render(
+      <DecisionPointDropdown value={Period.DAYS} onChange={onChange} />
+    );
+    fireEvent.click(getByRole("combobox"));
+    expect(getByRole("option", { name: "Semaines" })).toBeVisible();
+    expect(getByRole("option", { name: "Jours" })).toBeVisible();
+    fireEvent.click(getByRole("option", { name: "Heures" }));
+    expect(onChange).toHaveBeenCalledWith(Period.HOURS);
+  });
+
   it("selects option and closes menu", () => {
     const onChange = jest.fn();
     const { getByRole, queryByText } = render(

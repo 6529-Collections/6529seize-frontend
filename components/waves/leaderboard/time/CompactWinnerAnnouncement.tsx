@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-thread";
 import type { TimeLeft } from "@/helpers/waves/time.utils";
 import { CompactPhaseStatus } from "./CompactPhaseStatus";
 

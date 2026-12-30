@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import { ActionButton } from "./CreateWaveInlineGroupButtons";
 

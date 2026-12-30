@@ -3,6 +3,7 @@
 import { AuthLoadingBoundary } from "@/components/auth/AuthLoadingPlaceholder";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useEffect, useRef, useState } from "react";
@@ -219,7 +220,7 @@ export default function CollectOrdersView(props: CollectOrdersViewProps) {
                   loading={props.loadingMore === true}
                   onClick={props.onLoadMore}
                 >
-                  {t(locale, "collect.loadMore")}
+                  {t(locale, "marketDepth.orders.loadMore")}
                 </Button>
               </div>
             )}

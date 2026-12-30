@@ -55,6 +55,7 @@ beforeEach(() => {
     nextMint: null,
     nextMintTitle: null,
     nextDecisionTime: null,
+    decisionsUpdatedAt: null,
     waveId: "main-stage",
     isReady: true,
     isSettingsLoaded: true,

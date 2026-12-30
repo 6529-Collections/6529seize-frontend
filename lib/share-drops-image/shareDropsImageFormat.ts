@@ -1,5 +1,6 @@
 import { formatDate, formatTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/share-drops-image";
 import { t } from "@/i18n/messages";
 import {
   getTimeZoneShortName,

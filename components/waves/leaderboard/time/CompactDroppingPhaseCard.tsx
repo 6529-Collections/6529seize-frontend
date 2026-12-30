@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-thread";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { SubmissionStatus, useWave } from "@/hooks/useWave";
 import { useWaveTimers } from "@/hooks/useWaveTimers";

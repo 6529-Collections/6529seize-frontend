@@ -1,4 +1,5 @@
 import {
+  pendingRatingToast,
   chainErrorMessage,
   chainFailureText,
   chainRatingFailureText,
@@ -293,10 +294,10 @@ describe("the 6529 Network's refusals in plain words", () => {
     const charged =
       "The change didn't go through, and its fee was still charged.";
     expect(ran("HANDLE_TDH_LOW")).toBe(
-      `${charged} Your identity doesn't have enough TDH for a handle yet. Handles need TDH from wallets that have been in your identity for 30 days.`
+      `${charged} You don’t have enough eligible TDH for this name. You can still post without a custom handle.`
     );
     expect(ran("HANDLE_CLAIM_WAIT")).toBe(
-      `${charged} Your identity changed its handle less than 30 days ago. One handle change per 30 days.`
+      `${charged} You changed your handle recently. Check when you can change it again in the Handle section.`
     );
     expect(ran("HANDLE_TOO_SHORT")).toBe(
       `${charged} Short handles open later. Use 5 to 15 characters for now.`
@@ -415,4 +416,25 @@ it("tells a profile page's rater, before any prompt, that the identity can't pay
   ).toBe(
     "Nothing changed. Your identity doesn't have enough $fake6529 for this rating's fee. Open Wallets on your identity page and choose Get $fake6529."
   );
+});
+
+it("separates pending ratings from actual failures", () => {
+  expect(
+    pendingRatingToast(
+      L,
+      new ChainOperationError("timeout", "x", "RATING_PENDING")
+    )?.description
+  ).toContain("Another change");
+  for (const reason of ["NOT_IN_BLOCK", "UNCONFIRMED"]) {
+    expect(
+      pendingRatingToast(L, new ChainOperationError("timeout", "x", reason))
+        ?.type
+    ).toBe("info");
+  }
+  expect(
+    pendingRatingToast(
+      L,
+      new ChainOperationError("failed", "x", "STALE_VERSION")
+    )
+  ).toBeNull();
 });

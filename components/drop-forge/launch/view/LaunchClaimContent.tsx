@@ -134,6 +134,10 @@ function getLaunchPhasePanelProps(
     onSelectedPhaseAction: props.onSelectedPhaseAction,
     selectedPhaseActionLabel: props.selectedPhaseActionLabel,
     showPhase0AirdropSections: props.showPhase0AirdropSections,
+    museumReceipt: props.museumReceipt,
+    airdropPolicy: props.claim?.airdrop_policy,
+    museumAirdrop: props.museumAirdrop,
+    museumLoading: props.museumLoading,
     phase0AirdropsError: props.phase0AirdropsError,
     phase0AirdropsLoading: props.phase0AirdropsLoading,
     artistAirdropSummary: props.artistAirdropSummary,
@@ -188,6 +192,7 @@ export default function DropForgeLaunchClaimContent(
       {claim && (
         <>
           <DropForgeLaunchClaimTimelineRow
+            claimId={claimId}
             mintTimeline={mintTimeline}
             headerStatus={headerStatus}
           />

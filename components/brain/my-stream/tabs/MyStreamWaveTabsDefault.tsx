@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import WaveSubmissionHelpDialog from "@/components/waves/header/WaveSubmissionHelpDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-stream-controls";
 import {
@@ -10,7 +11,7 @@ import {
   Squares2X2Icon,
 } from "@heroicons/react/24/outline";
 import type { CompactMenuItem } from "@/components/compact-menu";
-import { createBreakpoint } from "react-use";
+import { useMinWidth } from "@/hooks/useMinWidth";
 import { useContentTab } from "@/components/brain/ContentTabContext";
 import { getBoostedDropsDisplayPreferenceMenuItems } from "@/components/waves/boosted-drops/BoostedDropsDisplayPreference";
 import Button from "@/components/utils/button/Button";
@@ -29,8 +30,6 @@ import { COMPACT_WAVE_ACTION_CLASSES } from "./CompactWaveActions";
 import MyStreamWaveTabsHeader, {
   type MyStreamWaveTabsHeaderActionContext,
 } from "./MyStreamWaveTabsHeader";
-
-const useBreakpoint = createBreakpoint({ LG: 1024, MD: 768, S: 0 });
 
 interface MyStreamWaveTabsDefaultProps {
   readonly wave: ApiWave;
@@ -64,9 +63,8 @@ const MyStreamWaveTabsDefault: React.FC<MyStreamWaveTabsDefaultProps> = ({
       mobile: true,
       includeCuration: false,
     });
-  const breakpoint = useBreakpoint();
-  const showBackButton = breakpoint !== "LG";
-  const isCompact = breakpoint === "S";
+  const showBackButton = !useMinWidth(1024);
+  const isCompact = !useMinWidth(768);
   const [boostedDropsDisplayPreference, setBoostedDropsDisplayPreference] =
     useBoostedDropsDisplayPreference();
   const headerActionsTooltipId = `my-stream-wave-header-actions-${wave.id}`;

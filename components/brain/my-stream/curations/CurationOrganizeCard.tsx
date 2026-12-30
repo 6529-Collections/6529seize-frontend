@@ -3,6 +3,7 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { useCallback, useId, type ReactNode } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-curation";
 import { t } from "@/i18n/messages";
 import { formatInteger } from "@/i18n/format";
 import { useCurationOrganize } from "./CurationOrganize";

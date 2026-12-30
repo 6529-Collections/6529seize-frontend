@@ -6,6 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 
 import { useSetTitle } from "@/contexts/TitleContext";
 import type { ApiWave } from "@/generated/models/ApiWave";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { fetchWaveById, searchWavesByName } from "@/services/api/waves-v2-api";
 import type { SidebarWave } from "@/types/waves.types";

@@ -11,6 +11,7 @@ import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import { useWave } from "@/hooks/useWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import { useCallback, useId, useMemo, useState, type MouseEvent } from "react";

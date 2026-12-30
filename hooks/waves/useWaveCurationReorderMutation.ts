@@ -6,6 +6,7 @@ import { useCallback, useMemo } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/Auth";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-curation";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-stream-controls";
 import type { ApiWaveCuration } from "@/generated/models/ApiWaveCuration";

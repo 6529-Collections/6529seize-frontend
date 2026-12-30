@@ -246,7 +246,7 @@ export default function UserPageControl({
         heading={t(locale, "identityPage.control.heading")}
         headingClassName="tw-min-h-11 tw-leading-7 tw-tracking-tight"
       >
-        <div className="tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-1 @2xl/tools:tw-py-7 sm:tw-px-7">
+        <div className="tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-1 @2xl/tools:tw-py-5 sm:tw-px-5">
           {state ? (
             <div className="tw-py-3.5 @2xl/tools:tw-py-0">{state}</div>
           ) : (
@@ -273,7 +273,7 @@ export default function UserPageControl({
         </div>
       </IdentitySection>
       {isOwn && summary.ready ? <OwnControlChanges profile={profile} /> : null}
-      <div className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/[0.06] tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-1 sm:tw-px-7">
+      <div className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/[0.06] tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-1 sm:tw-px-5">
         <ComingRow label={t(locale, "identityPage.control.groups")} />
         {isOwn ? (
           <ComingRow

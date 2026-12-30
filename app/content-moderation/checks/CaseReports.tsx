@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/moderation-checks";
 import { t } from "@/i18n/messages";
 import { fetchContentModerationQueue } from "@/services/api/content-moderation-api";
 import { formatContentModerationEnum } from "@/services/content-moderation/content-moderation-formatters";

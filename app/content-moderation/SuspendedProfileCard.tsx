@@ -2,6 +2,7 @@
 
 import type { ApiContentModerationProfileListItem } from "@/generated/models/ApiContentModerationProfileListItem";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/moderation-checks";
 import { t } from "@/i18n/messages";
 
 import Image from "next/image";

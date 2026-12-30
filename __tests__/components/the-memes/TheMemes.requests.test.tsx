@@ -126,11 +126,13 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  globalThis.history.replaceState(null, "", "/");
   jest.useRealTimers();
 });
 
 it("retains explicit en-US on mount and when reversing the sort", async () => {
   mockSearchParams = new URLSearchParams("locale=en-US");
+  globalThis.history.replaceState(null, "", "/the-memes?locale=en-US");
   const initial = queueRequest();
   const sorted = queueRequest();
   await act(async () => {
@@ -140,9 +142,10 @@ it("retains explicit en-US on mount and when reversing the sort", async () => {
       </LocalizedRoute>
     );
   });
-  expect(mockRouter.push).toHaveBeenLastCalledWith(
-    "/the-memes?sort=age&sort_dir=asc&locale=en-US"
+  expect(globalThis.location.search).toBe(
+    "?sort=age&sort_dir=asc&locale=en-US"
   );
+  expect(mockRouter.push).not.toHaveBeenCalled();
   await act(async () => initial.resolve({ data: ascending }));
 
   fireEvent.click(screen.getByRole("button", { name: "Sort descending" }));

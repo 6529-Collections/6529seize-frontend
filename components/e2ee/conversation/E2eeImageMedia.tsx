@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import DropListItemContentMediaImage from "@/components/drops/view/item/content/media/DropListItemContentMediaImage";
 import { LocalImagePreviewContext } from "@/components/drops/view/item/content/media/LocalImagePreviewContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import type { E2eeAttachment } from "@/lib/e2ee/types";
 import { useE2eeImageRegistry } from "./E2eeImageGallery";

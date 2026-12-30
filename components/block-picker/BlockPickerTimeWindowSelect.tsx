@@ -5,6 +5,7 @@ import { Listbox } from "@headlessui/react";
 import LabeledListboxButton from "@/components/utils/select/dropdown/LabeledListboxButton";
 import { formatNumber } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/tools";
 import { t } from "@/i18n/messages";
 import BlockPickerTimeWindowSelectList from "./BlockPickerTimeWindowSelectList";
 

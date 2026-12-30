@@ -13,6 +13,7 @@ import { useMyStreamOptional } from "@/contexts/wave/MyStreamContext";
 import Link from "next/link";
 import { ArrowLeftIcon } from "@heroicons/react/24/solid";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 
 const WavesView: React.FC = () => {

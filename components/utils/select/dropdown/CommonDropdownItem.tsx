@@ -9,6 +9,7 @@ import {
   isValidElement,
   useEffect,
   useState,
+  type ReactNode,
   type KeyboardEventHandler,
   type MouseEvent,
 } from "react";
@@ -21,6 +22,7 @@ import { SortDirection } from "@/entities/ISort";
 export default function CommonDropdownItem<T, U = unknown>(
   props: Readonly<
     CommonSelectItemProps<T, U> & {
+      readonly leadingIcon?: ReactNode;
       ariaCurrent?: boolean | undefined;
       onKeyDown?: KeyboardEventHandler<HTMLButtonElement> | undefined;
     }
@@ -78,6 +80,7 @@ export default function CommonDropdownItem<T, U = unknown>(
         onMouseLeave={() => setShouldRotate(false)}
       >
         <div className="tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-x-2">
+          {props.leadingIcon}
           <span className="tw-truncate tw-text-sm tw-font-medium">{label}</span>
           {sortDirection !== undefined && (
             <span className="tw-flex tw-shrink-0 tw-items-center">

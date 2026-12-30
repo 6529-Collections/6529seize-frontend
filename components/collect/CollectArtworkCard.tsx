@@ -3,6 +3,7 @@
 import Button from "@/components/utils/button/Button";
 import Link from "next/link";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import type { CollectArtworkView, CollectTradeAction } from "./collect.types";
 import CollectTradeActions from "./CollectTradeActions";

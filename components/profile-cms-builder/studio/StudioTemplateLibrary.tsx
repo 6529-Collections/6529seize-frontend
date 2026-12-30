@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 
 import CmsSiteRenderer from "@/components/profile-cms/CmsSiteRenderer";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/profile-cms-studio";
 import { t, type MessageKey } from "@/i18n/messages";
 import {
   cmsPackageSchema,

@@ -8,6 +8,7 @@ import Button from "@/components/utils/button/Button";
 import type { ApiCollectDailyTdhPlan } from "@/generated/models/ApiCollectDailyTdhPlan";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDecimalString, formatNumber } from "@/i18n/format";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import Link from "next/link";
 import { useState } from "react";

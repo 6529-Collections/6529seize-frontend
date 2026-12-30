@@ -2,6 +2,7 @@
 
 import { UserIcon } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 
 export function AnonymousAuthorName() {

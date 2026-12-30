@@ -3,6 +3,7 @@ import PendingDecisionEntries from "@/components/chain-waves/PendingDecisionEntr
 import { isCompetitionSubmissionHistory } from "@/helpers/competition-lifecycle.helpers";
 import { EntryEditFormOwner } from "@/components/waves/memes/submission/edit/EntryEditFormOwner";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import { ApiCompetitionLifecycle } from "@/generated/models/ApiCompetitionLifecycle";
 

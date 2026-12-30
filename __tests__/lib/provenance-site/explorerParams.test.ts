@@ -37,6 +37,7 @@ describe("explorer link parameters", () => {
       registry: DEFAULT_EXPLORER_REGISTRY,
       rpcUrl: MAINNET_RPC,
       linkRpcUrl: null,
+      subject: null,
       invalid: [],
     });
   });
@@ -54,6 +55,7 @@ describe("explorer link parameters", () => {
       registry: BETA3,
       rpcUrl: SEPOLIA_RPC,
       linkRpcUrl: "https://rpc.example.org/sepolia",
+      subject: null,
       invalid: [],
     });
     expect(
@@ -109,13 +111,15 @@ describe("explorer link parameters", () => {
       chain: "sepolia",
       registry: "0x1234",
       rpc: "http://rpc.example.org",
+      subject: "0x1234",
     });
     expect(initial).toEqual({
       chainId: 1,
       registry: DEFAULT_EXPLORER_REGISTRY,
       rpcUrl: MAINNET_RPC,
       linkRpcUrl: null,
-      invalid: ["chain", "registry", "rpc"],
+      subject: null,
+      invalid: ["chain", "registry", "rpc", "subject"],
     });
   });
 
@@ -163,5 +167,42 @@ describe("explorer link parameters", () => {
   it("compares endpoint URLs after parsing them", () => {
     expect(sameUrl(SEPOLIA_RPC, `${SEPOLIA_RPC}/`)).toBe(true);
     expect(sameUrl(SEPOLIA_RPC, "not a url")).toBe(false);
+  });
+
+  it("reads and normalizes a valid subject query parameter", () => {
+    const upper = `0x${"AB".repeat(32)}`;
+    const lower = `0x${"ab".repeat(32)}`;
+    expect(
+      initialFromSearchParams({
+        chain: "1",
+        registry: BETA1,
+        subject: ` ${upper} `,
+      })
+    ).toMatchObject({
+      chainId: 1,
+      registry: BETA1,
+      subject: lower,
+      invalid: [],
+    });
+  });
+
+  it("includes subject in links only when present", () => {
+    const subject = `0x${"cd".repeat(32)}` as const;
+    expect(
+      explorerQuery({
+        chainId: 1,
+        rpcUrl: MAINNET_RPC,
+        registry: BETA1,
+        subject,
+      })
+    ).toBe(`?chain=1&registry=${BETA1}&subject=${subject}`);
+    expect(
+      explorerQuery({
+        chainId: 1,
+        rpcUrl: MAINNET_RPC,
+        registry: BETA1,
+        subject: null,
+      })
+    ).toBe(`?chain=1&registry=${BETA1}`);
   });
 });

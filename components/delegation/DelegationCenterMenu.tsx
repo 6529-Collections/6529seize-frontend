@@ -15,6 +15,7 @@ import ButtonLink from "@/components/utils/button/ButtonLink";
 import { DELEGATION_CONTRACT } from "@/constants/constants";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import "@/i18n/namespaces/delegation-forms";
+import "@/i18n/namespaces/wave-thread";
 import { t, type MessageKey } from "@/i18n/messages";
 import { DelegationCenterSection } from "@/types/enums";
 import {

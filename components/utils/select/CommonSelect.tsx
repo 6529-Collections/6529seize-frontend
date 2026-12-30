@@ -1,6 +1,6 @@
 import type { SortDirection } from "@/entities/ISort";
 import type { ReactNode, RefObject } from "react";
-import { createBreakpoint } from "react-use";
+import { useMinWidth } from "@/hooks/useMinWidth";
 import CommonDropdown from "./dropdown/CommonDropdown";
 import CommonTabs from "./tabs/CommonTabs";
 import type {
@@ -86,16 +86,14 @@ export type CommonSelectProps<T, U> =
   | CommonSelectDefaultProps<T, U>
   | CommonSelectsWithSortProps<T, U>;
 
-const useBreakpoint = createBreakpoint({ LG: 1024, S: 0 });
-
 export default function CommonSelect<T, U = unknown>({
   tabsVariant,
   ...props
 }: CommonSelectProps<T, U> & {
   readonly tabsVariant?: CommonSelectProps<T, U>["variant"];
 }) {
-  const breakpoint = useBreakpoint();
-  if (breakpoint === "LG") {
+  const isDesktopWidth = useMinWidth(1024);
+  if (isDesktopWidth) {
     return <CommonTabs {...props} variant={tabsVariant ?? props.variant} />;
   } else {
     return (

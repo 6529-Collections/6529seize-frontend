@@ -4,6 +4,7 @@ import { useId } from "react";
 import clsx from "clsx";
 import type { GroupSaveMode } from "@/components/waves/create-wave/groups/useCreateWaveGroupInlinePanel";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t, type MessageKey } from "@/i18n/messages";
 
 const OPTIONS: readonly {

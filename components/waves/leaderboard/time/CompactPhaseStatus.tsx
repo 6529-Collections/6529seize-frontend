@@ -2,6 +2,7 @@ import type { TimeLeft } from "@/helpers/waves/time.utils";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { formatDate, formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-thread";
 import { t, type MessageKey } from "@/i18n/messages";
 import {
   withDisplayTimeZone,

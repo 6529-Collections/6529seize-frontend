@@ -5,6 +5,8 @@ import type { InitialConfigType } from "@lexical/react/LexicalComposer";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { $convertFromMarkdownString } from "@lexical/markdown";
 import { CreateDropDraftContext } from "../CreateDropDraftContext";
+import "@/i18n/namespaces/wave-create";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import type { EditorState } from "lexical";
 import { MentionNode } from "../lexical/nodes/MentionNode";

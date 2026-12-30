@@ -1,6 +1,17 @@
 "use client";
-import dynamic from "next/dynamic";
+import {
+  CompetitionHub,
+  MyStreamWaveFAQ,
+  MyStreamWaveLeaderboard,
+  MyStreamWaveMyVotes,
+  MyStreamWaveOutcome,
+  MyStreamWavePolls,
+  MyStreamWaveSales,
+  MyStreamWaveSubmissions,
+  WaveWinners,
+} from "./MyStreamWavePanels";
 import { useWaveRegistration } from "./useWaveRegistration";
+import { usePublicProfileModerationStatus } from "@/hooks/content-moderation/usePublicProfileModerationStatus";
 import { isChainId } from "@/helpers/chain-id.helpers";
 import CompletedWaveNotice from "@/components/chain-waves/CompletedWaveNotice";
 import { useCompetitionSubmissionWave } from "@/hooks/competitions/useCompetitionSubmissionWave";
@@ -34,27 +45,18 @@ import { useDrop } from "@/hooks/useDrop";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { t } from "@/i18n/messages";
-import { WaveLeaderboardLoading } from "@/components/waves/leaderboard/drops/WaveLeaderboardLoading";
 import MyStreamWaveDesktopTabs from "./MyStreamWaveDesktopTabs";
-import MyStreamWaveSubmissions from "./MyStreamWaveSubmissions";
-import MyStreamWaveOutcome from "./MyStreamWaveOutcome";
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
-import { WaveWinners } from "@/components/waves/winners/WaveWinners";
 import MemesArtSubmissionModal from "@/components/waves/memes/LazyMemesArtSubmissionModal";
 import { MyStreamWaveTab } from "@/types/waves.types";
 import BrainRightSidebarConfiguration from "@/components/brain/right-sidebar/BrainRightSidebarConfiguration";
 import MyStreamWaveAbout from "./MyStreamWaveAbout";
 import { useWaveContentTabRegistration } from "./useWaveContentTabRegistration";
 import { MyStreamWaveTabs } from "./tabs/MyStreamWaveTabs";
-import MyStreamWaveMyVotes from "./votes/MyStreamWaveMyVotes";
-import MyStreamWaveFAQ from "./MyStreamWaveFAQ";
-import MyStreamWaveSales from "./MyStreamWaveSales";
-import MyStreamWavePolls from "./MyStreamWavePolls";
 import {
   useWaveOutcomeVisibility,
   useWaveSubmissionButtonLabelOverride,
 } from "@/hooks/waves/useWaveMetadata";
-import { createBreakpoint } from "react-use";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import { useWaveViewMode } from "@/hooks/useWaveViewMode";
 import { useWave } from "@/hooks/useWave";
@@ -100,20 +102,9 @@ export interface MyStreamWaveProps {
   readonly competitionOnly?: boolean;
 }
 
-const CompetitionHub = dynamic(
-  () => import("@/components/competitions/CompetitionHub")
-);
-
-const MyStreamWaveLeaderboard = dynamic(
-  () => import("./MyStreamWaveLeaderboard"),
-  { loading: () => <WaveLeaderboardLoading /> }
-);
-
 /** Give tabs and their panels the same stable accessibility identifier. */
 const getContentTabPanelId = (tab: MyStreamWaveTab): string =>
   `my-stream-wave-tabpanel-${tab.toLowerCase()}`;
-
-const useBreakpoint = createBreakpoint({ LG: 1024, S: 0 });
 
 /** Coordinate shared chat and competition views within the current wave. */
 const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
@@ -178,6 +169,15 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
   const activeCurationId = competitionOnly
     ? null
     : searchParams.get("curation");
+  // Start the composer's existing profile check alongside the chat fetch.
+  // PrivilegedDropCreator still gates input on the same query result.
+  usePublicProfileModerationStatus(
+    !competitionOnly &&
+      !activeCurationId &&
+      activeContentTab === MyStreamWaveTab.CHAT
+      ? connectedProfile?.id
+      : undefined
+  );
   const loadedWaveId = wave?.id ?? null;
   const { editingDropId, setEditingDropId } = useEditingDrop();
 
@@ -351,8 +351,6 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
 
     setViewMode("chat");
   }, [hasSerialTarget, setViewMode, showGalleryToggle, viewMode, wave]);
-
-  useBreakpoint();
 
   // For handling clicks on drops
   const onDropClick = (drop: ExtendedDrop) => {

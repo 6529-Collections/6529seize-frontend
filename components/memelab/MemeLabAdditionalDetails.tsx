@@ -1,5 +1,6 @@
 "use client";
 
+import { browserMedia } from "@/components/nft-image/utils/browser-media";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/collection-controls";
 import "@/i18n/namespaces/art-browse";
@@ -81,7 +82,7 @@ function getMemeLabMetadataLinks(metadata: unknown): MemeLabMetadataLinks {
 }
 
 function getFirstNonEmptyValue(values: readonly string[]): string {
-  return values.find((value) => value.length > 0) ?? "";
+  return values.map(browserMedia).find(Boolean) ?? "";
 }
 
 function getMemeLabArweaveRows(
@@ -93,7 +94,7 @@ function getMemeLabArweaveRows(
   const metadataLinks = getMemeLabMetadataLinks(nft.metadata);
   const imageFormat = getImageFileTypeFromMetadata(mediaMetadata);
   const animationFormat = getAnimationFileTypeFromMetadata(mediaMetadata);
-  const metadataHref = trimToEmpty(nft.uri);
+  const metadataHref = browserMedia(nft.uri);
   const metadataImageHref = trimToEmpty(metadataLinks.image);
   const nftImageHref = trimToEmpty(nft.image);
   const metadataAnimationUrlHref = trimToEmpty(metadataLinks.animation_url);

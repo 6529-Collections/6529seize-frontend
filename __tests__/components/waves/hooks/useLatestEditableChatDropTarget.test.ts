@@ -29,6 +29,9 @@ const connectedProfile = {
   handle: "alice",
 };
 
+const createdAt = Date.UTC(2026, 10, 5);
+const editWindowMs = 300_000;
+
 const createDrop = (overrides: Partial<ExtendedDrop> = {}): ExtendedDrop =>
   ({
     id: "drop-1",
@@ -39,7 +42,7 @@ const createDrop = (overrides: Partial<ExtendedDrop> = {}): ExtendedDrop =>
     drop_type: ApiDropType.Chat,
     wave: { id: "wave-1" },
     author: { id: "profile-1", handle: "alice" },
-    created_at: "2024-01-01T00:00:00.000Z",
+    created_at: createdAt,
     rank: null,
     winning_context: undefined,
     title: null,
@@ -157,6 +160,7 @@ describe("useLatestEditableChatDropTarget", () => {
     expect(result.current).toEqual({
       id: "entry-own",
       serialNo: 12,
+      editUntil: createdAt + editWindowMs,
       hasPoll: false,
       isEntry: true,
     });
@@ -183,6 +187,7 @@ describe("useLatestEditableChatDropTarget", () => {
     expect(result.current).toEqual({
       id: "poll-own",
       serialNo: 12,
+      editUntil: createdAt + editWindowMs,
       hasPoll: true,
       isEntry: false,
     });
@@ -205,9 +210,31 @@ describe("useLatestEditableChatDropTarget", () => {
     expect(result.current).toEqual({
       id: "newer-own",
       serialNo: 12,
+      editUntil: createdAt + editWindowMs,
       hasPoll: false,
       isEntry: false,
     });
+  });
+
+  it("refreshes the deadline after an edit to the same post", () => {
+    const ownDrop = createDrop();
+    mockWaveMessagesById["wave-1"] = createWaveMessages([ownDrop]);
+    const { result } = renderHook(() =>
+      useLatestEditableChatDropTarget({
+        waveId: "wave-1",
+        connectedProfile,
+        isProxyMode: false,
+      })
+    );
+    const updatedAt = createdAt + 60_000;
+
+    act(() => {
+      emitWaveMessages(
+        createWaveMessages([{ ...ownDrop, updated_at: updatedAt }])
+      );
+    });
+
+    expect(result.current?.editUntil).toBe(updatedAt + editWindowMs);
   });
 
   it("does not rerender when another user posts a newer drop", () => {
@@ -244,6 +271,7 @@ describe("useLatestEditableChatDropTarget", () => {
     expect(result.current).toEqual({
       id: "own-drop",
       serialNo: 10,
+      editUntil: createdAt + editWindowMs,
       hasPoll: false,
       isEntry: false,
     });
@@ -274,6 +302,7 @@ describe("useLatestEditableChatDropTarget", () => {
     expect(result.current).toEqual({
       id: "newer-own",
       serialNo: 20,
+      editUntil: createdAt + editWindowMs,
       hasPoll: false,
       isEntry: false,
     });
@@ -298,6 +327,7 @@ describe("useLatestEditableChatDropTarget", () => {
     expect(result.current).toEqual({
       id: "latest-own",
       serialNo: 20,
+      editUntil: createdAt + editWindowMs,
       hasPoll: false,
       isEntry: false,
     });
@@ -309,6 +339,7 @@ describe("useLatestEditableChatDropTarget", () => {
     expect(result.current).toEqual({
       id: "older-own",
       serialNo: 10,
+      editUntil: createdAt + editWindowMs,
       hasPoll: false,
       isEntry: false,
     });
@@ -329,6 +360,7 @@ describe("useLatestEditableChatDropTarget", () => {
     expect(result.current).toEqual({
       id: "latest-own",
       serialNo: 20,
+      editUntil: createdAt + editWindowMs,
       hasPoll: false,
       isEntry: false,
     });

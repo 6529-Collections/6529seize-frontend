@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/moderation-checks";
 import { t, type MessageKey } from "@/i18n/messages";
 import { checkButtonClass } from "./checks.helpers";
 

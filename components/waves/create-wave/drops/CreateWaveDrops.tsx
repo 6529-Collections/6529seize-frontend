@@ -5,6 +5,7 @@ import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import type { CREATE_WAVE_VALIDATION_ERROR } from "@/helpers/waves/create-wave.validation";
 import { normalizeWaveCustomRules } from "@/helpers/waves/wave-metadata.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import type {
   CreateWaveDropsConfig,

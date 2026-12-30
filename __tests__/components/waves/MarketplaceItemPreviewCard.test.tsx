@@ -49,6 +49,41 @@ describe("MarketplaceItemPreviewCard", () => {
     jest.restoreAllMocks();
   });
 
+  it.each([
+    { compact: true, mediaUrl: "onchain:text/html", mime: "text/html" },
+    { compact: false, mediaUrl: "onchain:text/html", mime: "image/*" },
+    {
+      compact: true,
+      mediaUrl: "web3://0x" + "1".repeat(40) + "/video/7",
+      mime: "video/mp4",
+    },
+  ])(
+    "rejects $mediaUrl as $mime outside marketplace links (compact $compact)",
+    ({ compact, mediaUrl, mime }) => {
+      const href =
+        "https://opensea.io/item/ethereum/0x" + "1".repeat(40) + "/7";
+      render(
+        <LinkPreviewProvider variant="home">
+          <MarketplaceItemPreviewCard
+            href={href}
+            compact={compact}
+            mediaUrl={mediaUrl}
+            mediaMimeType={mime}
+            title="Artwork"
+          />
+        </LinkPreviewProvider>
+      );
+      const button = screen.getByRole("button", { name: "Open preview image" });
+      expect(button.closest('a,[role="link"]')).toBeNull();
+      fireEvent.click(button);
+      expect(screen.getByText("Preview unavailable")).toBeVisible();
+      expect(
+        screen.getByTestId("manifold-item-media").querySelector("iframe")
+      ).toBeNull();
+      expect(globalThis.open).not.toHaveBeenCalled();
+    }
+  );
+
   it("renders full-mode footer layout with title, price, and actions", () => {
     const href = "https://manifold.xyz/@andrew-hooker/id/4098474224";
 

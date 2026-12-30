@@ -14,6 +14,7 @@ import {
   submitMarketTransaction,
 } from "@/services/api/market-api";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { useRef, useState } from "react";
 import {

@@ -7,6 +7,7 @@ import {
 import CommonInput from "@/components/utils/input/CommonInput";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/collect";
 import { t } from "@/i18n/messages";
 import { useId, type ReactNode } from "react";
 import CollectSelect from "./CollectSelect";

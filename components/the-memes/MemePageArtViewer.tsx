@@ -8,6 +8,7 @@ import NFTImageBalance from "@/components/nft-image/NFTImageBalance";
 import { InlineMediaActions } from "@/components/drops/view/item/content/media/MediaActionToolbar";
 import { useMediaActions } from "@/components/drops/view/item/content/media/useMediaActions";
 import { useAuth } from "@/components/auth/Auth";
+import { artworkRequest } from "@/components/nft-image/utils/ethereum-source";
 import { getResolvedAnimationSrc } from "@/components/nft-image/utils/animation-source";
 import { getResolvedImageSrc } from "@/components/nft-image/utils/image-source";
 import type { BaseNFT } from "@/entities/INFT";
@@ -111,7 +112,7 @@ export function MemePageArtViewer({
   const slideTouchStartX = useRef<number | null>(null);
 
   const animationHref = getResolvedAnimationSrc(nft);
-  const hasAnimation = Boolean(animationHref);
+  const hasAnimation = Boolean(animationHref ?? artworkRequest(nft, true));
   const metadata = nft.metadata as Parameters<
     typeof getImageFileTypeFromMetadata
   >[0];
@@ -120,8 +121,8 @@ export function MemePageArtViewer({
   const imageMimeType = getImageMimeTypeFromMetadata(metadata);
   const animationMimeType = getAnimationMimeTypeFromMetadata(metadata);
   const imageHref = getResolvedImageSrc(nft);
-  const hasImage = Boolean(imageHref);
-  const isShowingAnimation = hasAnimation && (currentSlide === 0 || !imageHref);
+  const hasImage = Boolean(imageHref ?? artworkRequest(nft, false, true));
+  const isShowingAnimation = hasAnimation && (currentSlide === 0 || !hasImage);
   const isVideoAnimation = animationMimeType?.startsWith("video/") ?? false;
   const isImageAnimation = animationMimeType?.startsWith("image/") ?? false;
   const isVideoArtwork = isShowingAnimation && isVideoAnimation;

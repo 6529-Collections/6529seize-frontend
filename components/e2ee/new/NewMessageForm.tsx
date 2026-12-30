@@ -6,6 +6,7 @@ import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { getEncryptedConversationRoute } from "@/helpers/navigation.helpers";
 import type { UseE2eeResult } from "@/hooks/e2ee/useE2ee";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import { useE2eeContext } from "../E2eeContext";
 import { getE2eeActionErrorKey, getE2eeErrorCode } from "../e2eeErrors";

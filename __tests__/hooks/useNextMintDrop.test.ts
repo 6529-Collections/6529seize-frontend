@@ -69,6 +69,25 @@ it.each([
   }
 );
 
+it("reads cached artwork without requesting Wave details or decisions", () => {
+  waveMock.mockReturnValue({
+    wave: undefined,
+    isLoading: false,
+    isError: false,
+    error: null,
+    refetch: jest.fn(),
+    isFetching: false,
+  });
+  const { result } = renderHook(() => useNextMintDrop({ enabled: false }), {
+    wrapper: createQueryWrapper(),
+  });
+  expect(waveMock).toHaveBeenLastCalledWith("main-stage", { enabled: false });
+  expect(fetchDecisionsMock).not.toHaveBeenCalled();
+  expect(result.current.decisionsUpdatedAt).toBeNull();
+  expect(result.current.nextMint).toBeNull();
+  expect(result.current.isLoading).toBe(false);
+});
+
 it("waits for the homepage request even when an older shared request completes", async () => {
   waveMock.mockReturnValue({
     wave: undefined,
@@ -100,6 +119,13 @@ it("waits for the homepage request even when an older shared request completes",
   await waitFor(() =>
     expect(shared.result.current.isFetchedAfterMount).toBe(true)
   );
+  const updatedAt = shared.result.current.decisionsUpdatedAt;
+  expect(updatedAt).toEqual(expect.any(Number));
+  const grid = renderHook(() => useNextMintDrop({ enabled: false }), {
+    wrapper,
+  });
+  expect(grid.result.current.decisionsUpdatedAt).toBe(updatedAt);
+  expect(fetchDecisionsMock).toHaveBeenCalledTimes(2);
   expect(homepage.result.current.isFetchedAfterMount).toBe(false);
   expect(homepage.result.current.isLoading).toBe(true);
 

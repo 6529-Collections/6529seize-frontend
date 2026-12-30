@@ -2,6 +2,7 @@
 import "@/i18n/namespaces/wave-link-previews";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 import { WaveInformationPanelContext } from "@/components/brain/mobile/WaveInformationPanelContext";
 import WaveSettingSwitch from "./WaveSettingSwitch";

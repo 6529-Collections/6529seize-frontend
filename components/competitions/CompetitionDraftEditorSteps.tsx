@@ -17,6 +17,7 @@ import type { CREATE_WAVE_VALIDATION_ERROR } from "@/helpers/waves/create-wave.v
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { formatList } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/competitions";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { chainLeftOut } from "./chainDecisionDraft";
@@ -64,24 +65,35 @@ export function DraftOverviewStep({
 }) {
   const { config } = controller;
   return (
-    <div className="tw-space-y-6">
-      <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-[minmax(0,1fr)_190px]">
-        <DecisionNameField
-          locale={locale}
-          inputClassName={EDITOR_INPUT}
-          errors={errors}
-          currentErrors={currentErrors}
-          feedbackId={feedbackId}
-          value={config.overview.name}
-          onChange={(event) =>
-            controller.setOverview({
-              ...config.overview,
-              name: event.target.value,
-            })
-          }
+    <div className="tw-flex tw-flex-col tw-gap-5">
+      <DecisionNameField
+        locale={locale}
+        inputClassName={EDITOR_INPUT}
+        errors={errors}
+        currentErrors={currentErrors}
+        feedbackId={feedbackId}
+        value={config.overview.name}
+        onChange={(event) =>
+          controller.setOverview({
+            ...config.overview,
+            name: event.target.value,
+          })
+        }
+      />
+      <label className="tw-block tw-space-y-2 tw-text-sm tw-font-medium tw-text-iron-300">
+        <span>{t(locale, "competitions.description")}</span>
+        <textarea
+          rows={3}
+          className={`${EDITOR_INPUT} tw-resize-y`}
+          value={description}
+          onChange={(event) => onDescriptionChange(event.target.value)}
         />
-        <div className="tw-min-w-0 tw-space-y-2 tw-text-sm tw-font-medium tw-text-iron-300">
-          <span>{t(locale, "competitions.type")}</span>
+      </label>
+      <div className="tw-flex tw-items-center tw-justify-between tw-gap-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-5 tw-text-sm tw-font-medium tw-text-iron-300">
+        <span className="tw-min-w-0 tw-break-words">
+          {t(locale, "competitions.type")}
+        </span>
+        <div className="tw-w-[148px] tw-shrink-0 max-[359px]:tw-w-[132px] md:tw-w-[190px]">
           <CreateWaveDropdown
             mobileSheet
             ariaLabel={t(locale, "competitions.type")}
@@ -106,34 +118,6 @@ export function DraftOverviewStep({
           />
         </div>
       </div>
-      <label className="tw-block tw-space-y-2 tw-text-sm tw-font-medium tw-text-iron-300">
-        <span>{t(locale, "competitions.description")}</span>
-        <textarea
-          rows={4}
-          className={`${EDITOR_INPUT} tw-resize-y`}
-          value={description}
-          onChange={(event) => onDescriptionChange(event.target.value)}
-        />
-      </label>
-      {anonymity && (
-        <div className="tw-space-y-2">
-          <CreateWaveToggle
-            variant="decision"
-            displayLabel
-            label={t(locale, "competitions.anonymousSubmissions")}
-            enabled={anonymity.enabled}
-            onChange={anonymity.onChange}
-            disabled={anonymity.locked}
-            describedBy="competition-anonymity-description"
-          />
-          <p
-            id="competition-anonymity-description"
-            className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400 max-md:tw-mt-1"
-          >
-            {t(locale, "competitions.anonymityDescription")}
-          </p>
-        </div>
-      )}
       {!lockedRules && config.overview.type === ApiWaveType.Rank && (
         <RankScheduleModeSelector
           isCompetition
@@ -143,15 +127,43 @@ export function DraftOverviewStep({
           }
         />
       )}
-      <CreateWaveDisplaySettings
-        isCompetition
-        advancedOpen={displaySettingsOpen}
-        onAdvancedOpenChange={onDisplaySettingsOpenChange}
-        waveType={config.overview.type}
-        display={config.display}
-        errors={controller.errors}
-        onChange={controller.setDisplay}
-      />
+      {anonymity && (
+        <div className="tw-relative tw-flex tw-items-center tw-justify-between tw-gap-4 [&_label]:tw-static">
+          <div>
+            <span
+              aria-hidden="true"
+              className="tw-text-sm tw-font-medium tw-text-iron-200"
+            >
+              {t(locale, "competitions.anonymousSubmissions")}
+            </span>
+            <p
+              id="competition-anonymity-description"
+              className="tw-m-0 tw-mt-1 tw-text-meta tw-leading-5 tw-text-iron-400"
+            >
+              {t(locale, "competitions.anonymityDescription")}
+            </p>
+          </div>
+          <CreateWaveToggle
+            variant="decision"
+            label={t(locale, "competitions.anonymousSubmissions")}
+            enabled={anonymity.enabled}
+            onChange={anonymity.onChange}
+            disabled={anonymity.locked}
+            describedBy="competition-anonymity-description"
+          />
+        </div>
+      )}
+      <div className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-2 [&>section:has(>button[aria-expanded=false])]:tw-border-0 [&>section:has(>button[aria-expanded=false])]:tw-bg-transparent [&>section>button[aria-expanded=false]>svg]:tw-text-iron-400 [&>section>button[aria-expanded=false]]:tw-px-0">
+        <CreateWaveDisplaySettings
+          isCompetition
+          advancedOpen={displaySettingsOpen}
+          onAdvancedOpenChange={onDisplaySettingsOpenChange}
+          waveType={config.overview.type}
+          display={config.display}
+          errors={controller.errors}
+          onChange={controller.setDisplay}
+        />
+      </div>
     </div>
   );
 }

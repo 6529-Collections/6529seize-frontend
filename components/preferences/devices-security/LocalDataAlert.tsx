@@ -4,6 +4,7 @@ import { useState } from "react";
 import { E2eeConfirmDialog } from "@/components/e2ee/ui/E2eeConfirmDialog";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/devices-security";
 import type { LeftoverLocalData } from "./useSecurityDevices";

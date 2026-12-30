@@ -9,6 +9,7 @@ import type { ApiMemeCollaboratorProfile } from "@/generated/models/ApiMemeColla
 import { useAuth } from "@/components/auth/Auth";
 import { commonApiFetch } from "@/services/api/common-api";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/meme-collaborations";
 import { t } from "@/i18n/messages";
 
 import ProfileAvatar, {

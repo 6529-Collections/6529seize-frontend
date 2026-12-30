@@ -8,6 +8,7 @@ import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { Time } from "@/helpers/time";
 import CollapsibleCard from "@/components/common/CollapsibleCard";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-create";
 import { t } from "@/i18n/messages";
 import {
   CREATE_WAVE_FORM_STYLES,

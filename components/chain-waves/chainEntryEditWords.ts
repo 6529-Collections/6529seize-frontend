@@ -1,5 +1,6 @@
 import { selectPluralCategory } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/competitions";
 import { getMessageLocale, t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 

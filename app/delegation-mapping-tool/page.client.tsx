@@ -1,5 +1,6 @@
 "use client";
 import "@/i18n/namespaces/network-browse";
+import "@/i18n/namespaces/tools";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/profile-display";

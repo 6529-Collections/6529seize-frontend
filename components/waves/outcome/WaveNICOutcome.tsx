@@ -5,6 +5,7 @@ import { IdentificationIcon } from "@heroicons/react/24/outline";
 import type { ApiWaveOutcome } from "@/generated/models/ApiWaveOutcome";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/user-collected-stats";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-results-panel";
 import type { WaveOutcomeDistributionState } from "@/types/waves.types";

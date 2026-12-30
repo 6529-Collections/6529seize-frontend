@@ -20,7 +20,7 @@ import {
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { MemesSort } from "@/types/enums";
-import Link from "next/link";
+import Link from "@/components/navigation/IntentLink";
 
 function getVolume(
   nft: ApiMemesExtendedData,

@@ -5,6 +5,7 @@ import { useState } from "react";
 import Button from "@/components/utils/button/Button";
 import { getEncryptedConversationRoute } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { E2eeConversation, E2eeEngine } from "@/lib/e2ee/types";
 import { getE2eeActionErrorKey } from "../e2eeErrors";

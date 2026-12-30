@@ -831,9 +831,7 @@ test("Meme Lab shares card trading actions and market navigation before wallet c
   let pendingBounds;
   let quantityInput;
   try {
-    await expect(ordersDialog.getByRole("status")).toHaveText(
-      "Loading artwork"
-    );
+    await expect(ordersDialog.getByRole("status")).toHaveText("Loading orders");
     await expect(orderQuantity).toHaveCount(1);
     await expect(orderQuantity).toBeHidden();
     await expect(

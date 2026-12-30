@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { getEncryptedConversationRoute } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { groupConversationThreads } from "@/lib/e2ee/dm-conversations";
 import type { E2eeConversation } from "@/lib/e2ee/types";

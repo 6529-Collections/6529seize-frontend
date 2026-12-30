@@ -11,6 +11,7 @@ import { useSetTitle } from "@/contexts/TitleContext";
 import useCapacitor from "@/hooks/useCapacitor";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/tools";
 import { t } from "@/i18n/messages";
 
 import { getVisibleToolsNavGroups } from "./tools.routes";

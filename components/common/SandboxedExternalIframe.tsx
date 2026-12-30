@@ -17,13 +17,20 @@ import React, {
   useState,
 } from "react";
 
+import {
+  isolatedArtworkDocument,
+  ISOLATED_ARTWORK_SANDBOX,
+} from "@/lib/media/isolated-artwork";
+
 // Sandbox policy for external interactive media:
 // - allow-scripts: Required for interactive HTML content.
 // - intentionally omits allow-pointer-lock, allow-same-origin and allow-popups to preserve isolation and block window spawning.
-const DEFAULT_SANDBOX = "allow-scripts";
+const DEFAULT_SANDBOX = ISOLATED_ARTWORK_SANDBOX;
 
 interface SandboxedExternalIframeProps {
   readonly src: string;
+  /** Self-contained NFT bytes. The source is only a label in this mode. */
+  readonly inlineArtwork?: string | undefined;
   readonly title: string;
   readonly className?: string | undefined;
   readonly fallback?: React.ReactNode | undefined;
@@ -57,6 +64,7 @@ interface SandboxedExternalIframeProps {
  */
 const SandboxedExternalIframe: React.FC<SandboxedExternalIframeProps> = ({
   src,
+  inlineArtwork,
   title,
   className,
   fallback = null,
@@ -89,8 +97,11 @@ const SandboxedExternalIframe: React.FC<SandboxedExternalIframeProps> = ({
   }, []);
 
   const canonicalSrc = useMemo(
-    () => canonicalizeInteractiveMediaUrl(src),
-    [src]
+    () =>
+      inlineArtwork === undefined
+        ? canonicalizeInteractiveMediaUrl(src)
+        : t(locale, "drop.media.linkFallback.chain.ethereum"),
+    [src, inlineArtwork, locale]
   );
 
   const frameClassName = useMemo(() => {
@@ -171,10 +182,14 @@ const SandboxedExternalIframe: React.FC<SandboxedExternalIframeProps> = ({
     const baseProps = {
       // IPFS HTML on the separate content domain loads from its own per-CID
       // origin; with any other resolver this is the canonical URL itself.
-      src: toIsolatedHtmlUrlFromInput(
-        canonicalSrc,
-        publicEnv.MEDIA_RESOLVER_ENDPOINT
-      ),
+      ...(inlineArtwork === undefined
+        ? {
+            src: toIsolatedHtmlUrlFromInput(
+              canonicalSrc,
+              publicEnv.MEDIA_RESOLVER_ENDPOINT
+            ),
+          }
+        : { srcDoc: isolatedArtworkDocument(inlineArtwork) }),
       sandbox: DEFAULT_SANDBOX,
       // Fullscreen is allowed so the parent viewer can expand the isolated frame itself.
       allow: "fullscreen",
@@ -191,7 +206,7 @@ const SandboxedExternalIframe: React.FC<SandboxedExternalIframeProps> = ({
     baseProps.className = frameClassName;
 
     return baseProps;
-  }, [canonicalSrc, frameClassName]);
+  }, [canonicalSrc, frameClassName, inlineArtwork]);
 
   if (!canonicalSrc || !iframeProps) {
     return fallback ? <>{fallback}</> : null;
@@ -251,7 +266,7 @@ const SandboxedExternalIframe: React.FC<SandboxedExternalIframeProps> = ({
   return (
     <div ref={containerRef} className={containerClasses}>
       {banner}
-      <div className="tw-min-h-0 tw-flex-1 tw-overflow-hidden">
+      <div className="tw-relative tw-min-h-0 tw-flex-1 tw-overflow-hidden">
         {isVisible ? (
           <iframe
             {...iframeProps}

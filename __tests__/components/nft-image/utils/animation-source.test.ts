@@ -42,6 +42,14 @@ const createMockNFTLite = (overrides: Partial<NFTLite> = {}): NFTLite => ({
 });
 
 describe("getResolvedAnimationSrc", () => {
+  it("skips contract references for video playback", () => {
+    const nft = createMockNFT({
+      animation: "onchain:video/mp4?key=animation",
+      metadata: { animation: "https://example.com/video.mp4" },
+    });
+    expect(getResolvedAnimationSrc(nft)).toBe("https://example.com/video.mp4");
+  });
+
   it("returns undefined for missing nft", () => {
     expect(getResolvedAnimationSrc(undefined)).toBeUndefined();
   });

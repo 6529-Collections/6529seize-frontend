@@ -1,5 +1,5 @@
 import "@/i18n/namespaces/drop-forge";
-import { t } from "@/i18n/messages";
+import { getMessageLocale, t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatInteger } from "@/i18n/format";
 import CircleLoader, {
@@ -96,25 +96,40 @@ export function DropForgeLaunchClaimArweaveSection({
 }
 
 export function DropForgeLaunchClaimTimelineRow({
+  claimId,
   mintTimeline,
   headerStatus,
 }: Readonly<{
+  claimId: number;
   mintTimeline: LaunchClaimMintTimeline | null;
   headerStatus: LaunchClaimPrimaryStatus;
 }>) {
   const locale = useBrowserLocale();
-  if (!mintTimeline) {
+  if (!mintTimeline && claimId === 0) {
     return null;
   }
 
+  const messageKey = mintTimeline
+    ? "dropForge.feedback.scheduled"
+    : "dropForge.feedback.scheduleUnavailable";
+
   return (
     <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
-      <p className="tw-mb-0 tw-text-lg tw-font-semibold tw-leading-tight tw-text-iron-100 sm:tw-text-xl">
-        {t(locale, "dropForge.feedback.scheduled", {
-          date: formatDate(locale, mintTimeline.instantUtc, {
-            dateStyle: "full",
-          }),
-        })}
+      <p
+        className="tw-mb-0 tw-text-lg tw-font-semibold tw-leading-tight tw-text-iron-100 sm:tw-text-xl"
+        lang={getMessageLocale(locale, messageKey)}
+      >
+        {t(
+          locale,
+          messageKey,
+          mintTimeline
+            ? {
+                date: formatDate(locale, mintTimeline.instantUtc, {
+                  dateStyle: "full",
+                }),
+              }
+            : undefined
+        )}
       </p>
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
         {headerStatus && (

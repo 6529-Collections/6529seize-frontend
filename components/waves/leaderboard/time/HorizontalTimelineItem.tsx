@@ -4,6 +4,7 @@ import { HorizontalTimelineDot } from "./HorizontalTimelineDot";
 import { Time } from "@/helpers/time";
 import { formatDate, formatTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import {
   withDisplayTimeZone,

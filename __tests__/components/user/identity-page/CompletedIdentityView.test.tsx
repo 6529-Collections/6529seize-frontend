@@ -120,6 +120,11 @@ it.each(["owner", "visitor"])(
         await client.refetchQueries({ predicate: isNetworkDisplay });
       });
     expect(await screen.findByText("In a block")).toBeVisible();
+    const row = screen.getByText("In a block").closest("li");
+    expect(row).not.toBeNull();
+    expect(
+      row?.querySelector('[data-sentence], div[aria-hidden="true"]')
+    ).toBeNull();
     expect(screen.getByText(/creation is not final/)).toBeVisible();
     expect(fetchPublic).toHaveBeenCalledWith(
       expect.objectContaining({

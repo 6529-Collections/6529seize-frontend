@@ -10,6 +10,7 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { getEncryptedConversationRoute } from "@/helpers/navigation.helpers";
 import { useE2ee } from "@/hooks/e2ee/useE2ee";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { useStartEncryptedChatFromDm } from "../plaintext/PlaintextDmEncryptionNotice";
 import { E2eeBanner } from "../ui/E2eeBanner";

@@ -8,6 +8,7 @@ import { Time } from "@/helpers/time";
 import { getWaveSubmissionClosure } from "@/helpers/waves/submission-closure";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useVisibleInterval } from "@/hooks/usePageVisibility";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { WaveHeaderRestrictionContent } from "./WaveHeaderRestrictionButton";
 

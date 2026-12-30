@@ -12,6 +12,7 @@
  */
 
 import { ApiMemeCollaborationCredit } from '../models/ApiMemeCollaborationCredit';
+import { ApiMemesAirdropPolicy } from '../models/ApiMemesAirdropPolicy';
 import { MintingClaimAnimationDetails } from '../models/MintingClaimAnimationDetails';
 import { MintingClaimAttribute } from '../models/MintingClaimAttribute';
 import { MintingClaimImageDetails } from '../models/MintingClaimImageDetails';
@@ -26,6 +27,7 @@ export class MintingClaim {
     'animation_location'?: string | null;
     'metadata_location'?: string | null;
     'media_uploading'?: boolean;
+    'airdrop_policy'?: ApiMemesAirdropPolicy;
     /**
     * Whether this claim has a saved Drop Forge automatic launch plan. Included on the claims list.
     */
@@ -97,6 +99,12 @@ export class MintingClaim {
             "format": ""
         },
         {
+            "name": "airdrop_policy",
+            "baseName": "airdrop_policy",
+            "type": "ApiMemesAirdropPolicy",
+            "format": ""
+        },
+        {
             "name": "has_auto_launch_plan",
             "baseName": "has_auto_launch_plan",
             "type": "boolean",
@@ -164,3 +172,5 @@ export class MintingClaim {
     public constructor() {
     }
 }
+
+

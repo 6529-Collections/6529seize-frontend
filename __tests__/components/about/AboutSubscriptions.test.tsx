@@ -72,20 +72,23 @@ describe("AboutSubscriptions", () => {
     expect(screen.getByText("Delegation")).toBeInTheDocument();
   });
 
-  it("states the top-up and opt-out deadlines in UTC without a US zone example", () => {
+  it("closes changes at the start of mint day in UTC and keeps funding guidance separate", () => {
     // 00:00 UTC is 19:00 EST only in winter (20:00 EDT in summer), so a fixed
     // example in another zone is wrong for most of the year.
     const { container } = render(<AboutSubscriptions />);
 
     expect(
       screen.getByText(
-        "Top ups must be received by 00:00 UTC the day before the Meme Card mint to be eligible for the mint; otherwise they will roll over to the next mint"
+        "Make sure your top-up arrives by 00:00 UTC the day before the mint. Later top-ups count toward the next mint."
       )
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "You must turn off minting for that specific drop before 00:00 UTC the day before the mint"
+        "To skip a card, turn off minting for it before 00:00 UTC on mint day."
       )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/opt out on Sunday \(for Monday's card\)/)
     ).toBeInTheDocument();
     expect(container).not.toHaveTextContent(/\b(EST|EDT)\b/);
   });

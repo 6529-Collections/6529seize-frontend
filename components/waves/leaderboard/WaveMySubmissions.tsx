@@ -11,6 +11,8 @@ import { ApiDropType } from "@/generated/models/ApiDropType";
 import { ApiSubmissionDropStatus } from "@/generated/models/ApiSubmissionDropStatus";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/submission-discovery";
+import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import { fetchDropV2ById } from "@/services/api/wave-drops-v2-api";
 import type { ApiDropV2View } from "@/services/api/drop-v2-view.types";

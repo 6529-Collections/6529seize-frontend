@@ -57,7 +57,8 @@ function loadSandbox(apiOnly?: string) {
     readApi: (
       _pathname: string,
       _res: unknown,
-      _method?: string
+      _method?: string,
+      _headers?: Record<string, string>
     ): Promise<void> => Promise.resolve(),
     mutateChat: (_edit: boolean, _res: unknown): unknown => undefined,
     Date,
@@ -81,7 +82,7 @@ function loadSandbox(apiOnly?: string) {
   vm.runInNewContext(
     fs.readFileSync(serverPath, "utf8") +
       "\nglobalThis.readFixture = (pathname) => mockApiPatternReadRoutes.find((route) => route.pattern.test(pathname))?.response(pathname);" +
-      '\nglobalThis.readApi = (pathname, res, method = "GET") => handleRequest({ method, url: pathname }, res);' +
+      '\nglobalThis.readApi = (pathname, res, method = "GET", headers = {}) => handleRequest({ method, url: pathname, headers }, res);' +
       '\nglobalThis.mutateChat = (edit, res) => edit ? handleAllowedChatDropEditPost("POST", `/api/drops/${SANDBOX_SUBMITTED_CHAT_DROP_ID}`, "allowed-sandbox-mutation", res) : handleAllowedChatDropPost("POST", "/api/drops", {parts: [{content: SANDBOX_CHAT_DROP_CONTENT}]}, "allowed-sandbox-mutation", res);',
     context
   );
@@ -223,6 +224,28 @@ it("returns a terminal NIC activity page without forcing contract retries", asyn
     next: false,
     next_cursor: null,
   });
+});
+
+it("counts shared and standalone previews separately from browser and member reads", async () => {
+  const { readApi } = loadSandbox("1");
+  const res = { writeHead: jest.fn(), end: jest.fn() };
+  const feed = "/api/v2/waves/00000000-0000-4000-8000-000000000529/drops";
+  const previewReads = async () => {
+    res.end.mockClear();
+    await readApi("/__composer-sandbox/public-preview", res);
+    return JSON.parse(res.end.mock.calls[0][0]).reads;
+  };
+
+  await readApi(`${feed}?limit=51`, res, "GET", { "sec-fetch-dest": "empty" });
+  await readApi(`${feed}?limit=51`, res, "GET", { authorization: "fixture" });
+  expect(await previewReads()).toBe(0);
+
+  await readApi(`${feed}?limit=51`, res);
+  expect(await previewReads()).toBe(1);
+  await readApi(`${feed}?limit=11`, res);
+  expect(await previewReads()).toBe(2);
+  await readApi("/__composer-sandbox/reset", res, "POST");
+  expect(await previewReads()).toBe(0);
 });
 
 it("seeds shared-link history consistently and clears it between scenarios", async () => {

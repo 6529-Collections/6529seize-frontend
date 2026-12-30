@@ -54,6 +54,8 @@ const PROFILE_FEED_DESCRIPTION =
 const APP_SECTIONS_LABEL =
   englishMessages["wave.navigation.appSections"] ?? "App sections";
 const PROFILE_FEED_TITLE = "Latest From Profile Waves";
+const WAVE_DETAIL_PATH =
+  /^\/waves\/(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|0x[0-9a-f]{64})$/i;
 const EMPTY_COMPETITION_ACTIVITY =
   englishMessages["competitions.emptyResource"] ?? "Nothing to show yet.";
 const WAVES_MOVE_ENTRIES_PAUSED = new RegExp(
@@ -2164,18 +2166,23 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     // URL once mounted, sometimes within 100 ms of the navigation. Sampling
     // the address bar can miss that, so observe the committed navigation,
     // armed before Enter is pressed.
+    let openedWavePath = "";
     await Promise.all([
       page.waitForURL(
-        (url) =>
-          /^\/waves\/[0-9a-f-]{36}$/i.test(url.pathname) &&
-          url.searchParams.get("serialNo") === targetSerialNo,
+        (url) => {
+          if (
+            !WAVE_DETAIL_PATH.test(url.pathname) ||
+            url.searchParams.get("serialNo") !== targetSerialNo
+          ) {
+            return false;
+          }
+          openedWavePath = url.pathname;
+          return true;
+        },
         { waitUntil: "commit", timeout: 20_000 }
       ),
       page.keyboard.press("Enter"),
     ]);
-    // The cleanup keeps the pathname, so the current URL names the same wave.
-    const openedWavePath = new URL(page.url()).pathname;
-    expect(openedWavePath).toMatch(/^\/waves\/[0-9a-f-]{36}$/i);
     // Next syncs that removal into its router in a transition. A Back press
     // before the transition commits lets the router write the wave URL over
     // the feed entry, so let the wave consume the target and go idle first.
@@ -2815,12 +2822,9 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     expect(hydrationErrors).toEqual([]);
   });
 
-  test("waits for identity guidance hydration before accepting activation", async ({
+  test("renders the ID Statements heading without a help button before and after hydration", async ({
     page,
   }) => {
-    // Desktop-only SSR check: mobile requires hydrated tab navigation to reveal
-    // this panel, so it cannot expose the button while scripts are held. The
-    // existing profile-shell test still covers mobile guidance activation.
     test.skip(
       (page.viewportSize()?.width ?? 1280) < 1024,
       "The mobile statements panel requires hydrated tab navigation."
@@ -2835,29 +2839,25 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       }
       await route.continue();
     });
-    const guidanceButton = page.getByRole("button", {
+    const heading = page.getByRole("heading", {
+      name: /ID Statements$/,
+      level: 3,
+    });
+    const statementHelp = page.getByRole("button", {
       name: "About identity statements",
       exact: true,
     });
-    const guidance = page.getByRole("tooltip", {
-      name: /All statements are optional\./,
-    });
     try {
-      // Commit waits for the document response, allowing inspection of server
-      // markup while client scripts remain held at the browser boundary.
       await page.goto(`/${PROFILE_HANDLE}`, { waitUntil: "commit" });
-      await expect(guidanceButton).toBeVisible();
-      await expect(guidanceButton).toBeDisabled();
+      await expect(heading).toBeVisible();
+      await expect(statementHelp).toHaveCount(0);
     } finally {
       releaseScripts();
     }
-    await expect(guidanceButton).toBeEnabled();
-    await guidanceButton.click();
-    await expect(guidanceButton).toHaveAttribute("aria-expanded", "true");
-    await expect(guidance).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(guidanceButton).toHaveAttribute("aria-expanded", "false");
-    await expect(guidance).toHaveCount(0);
+    await page.waitForLoadState("load");
+    await expectProfileShell(page);
+    await expect(heading).toBeVisible();
+    await expect(statementHelp).toHaveCount(0);
   });
 
   test("renders the stable public profile shell read-only", async ({
@@ -2875,15 +2875,12 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       await expect(statements).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     }
     if (await statements.isVisible()) {
-      // Mobile section buttons contain labels; the count is in the content.
       await expect(statements).toHaveAccessibleName("ID Statements");
       await statements.click();
       await expect(statements).toHaveAttribute("aria-pressed", "true");
-      await expect(
-        page
-          .getByRole("region", { name: /ID Statements$/ })
-          .getByText(/^[0-9,]+ statements?$/)
-      ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+      const panel = page.getByRole("region", { name: /ID Statements$/ });
+      await expect(panel).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+      await expect(panel.getByText(/^[0-9,]+ statements?$/)).toHaveCount(0);
     }
     const statementsHeading = page.getByRole("heading", {
       name: /ID Statements$/,
@@ -2903,101 +2900,12 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     await expect(
       page.getByText("Consolidated Addresses", { exact: true })
     ).toHaveCount(0);
-    const guidanceButton = page.getByRole("button", {
-      name: "About identity statements",
-      exact: true,
-    });
-    await expect(guidanceButton).toBeEnabled();
-    await guidanceButton.scrollIntoViewIfNeeded();
-    await guidanceButton.click();
     await expect(
       page.getByRole("button", {
         name: "About identity statements",
         exact: true,
       })
-    ).toHaveAttribute("aria-expanded", "true");
-    // A scroll-into-view event can arrive after the opening click. It must
-    // not dismiss guidance when the trigger has already reached its position.
-    await page.evaluate(() => document.dispatchEvent(new Event("scroll")));
-    // Production also adjusted page scroll by 3px after guidance opened. A
-    // programmatic adjustment must reposition the popup instead of closing it.
-    const adjusted = await page.evaluate(async () => {
-      const scroller = document.scrollingElement;
-      if (!scroller) return false;
-      const before = scroller.scrollTop;
-      scroller.scrollBy({
-        top: before >= 3 ? -3 : 3,
-        behavior: "instant",
-      });
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-      );
-      return scroller.scrollTop !== before;
-    });
-    expect(adjusted).toBe(true);
-    await page.mouse.move(0, 0);
-    await expect(
-      page.getByRole("button", {
-        name: "About identity statements",
-        exact: true,
-      })
-    ).toHaveAttribute("aria-expanded", "true");
-    // Statement-row tooltips can still be closing while guidance is open.
-    // Select its existing accessible name instead of every tooltip on the page.
-    const guidance = page.getByRole("tooltip", {
-      name: /All statements are optional\./,
-    });
-    await expect(guidance).toBeVisible();
-    const guidanceBox = await guidance.boundingBox();
-    expect(guidanceBox).not.toBeNull();
-    const viewport = page.viewportSize();
-    expect(viewport).not.toBeNull();
-    expect(guidanceBox!.x).toBeGreaterThanOrEqual(0);
-    expect(guidanceBox!.y).toBeGreaterThanOrEqual(0);
-    expect(guidanceBox!.x + guidanceBox!.width).toBeLessThanOrEqual(
-      viewport!.width
-    );
-    expect(guidanceBox!.y + guidanceBox!.height).toBeLessThanOrEqual(
-      viewport!.height
-    );
-    await expect(guidance.getByRole("listitem")).toHaveCount(4);
-    await expect(guidance).toContainText("All statements are optional.");
-    await expect(guidance).toContainText(
-      "All statements are fully and permanently public."
-    );
-    await expect(guidance).toContainText("Social accounts are self-declared.");
-    await expect(guidance).toContainText(
-      "The community will rate statement accuracy."
-    );
-    await page.keyboard.press("Escape");
-    await expect(guidance).toBeHidden();
-    await expect(guidance).toHaveCount(0);
-    await page
-      .getByRole("button", { name: "About identity statements", exact: true })
-      .click();
-    await expect(guidance).toBeVisible();
-    // A press outside closes it. The heading is level with the button, clear
-    // of the guidance above or below it.
-    await statementsHeading.click();
-    await expect(guidance).toBeHidden();
-    await expect(guidance).toHaveCount(0);
-
-    const helpButton = page.getByRole("button", {
-      name: "About identity statements",
-      exact: true,
-    });
-    for (const interaction of ["focus", "click"] as const) {
-      await statementsHeading.click();
-      if (interaction === "focus") {
-        await helpButton.focus();
-      } else {
-        await helpButton.click();
-      }
-      await expect(guidance).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(helpButton).toHaveAttribute("aria-expanded", "false");
-      await expect(guidance).toHaveCount(0);
-    }
+    ).toHaveCount(0);
   });
 
   test("renders the wallets card on the Wallets tab read-only", async ({

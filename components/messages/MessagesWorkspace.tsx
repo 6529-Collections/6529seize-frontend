@@ -1,5 +1,6 @@
 "use client";
 
+import clsx from "clsx";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -10,6 +11,9 @@ import {
 } from "react";
 import { isEditableElement } from "@/hooks/nativeKeyboardFocus";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useHasHydrated } from "@/hooks/useHasHydrated";
+import { detectE2eePlatform } from "@/components/e2ee/e2eePlatform";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { E2eeConversationListPage } from "@/components/e2ee/list/E2eeConversationListPage";
 import { returnToMessagesInbox } from "@/helpers/messages-chat-history";
@@ -63,6 +67,8 @@ export default function MessagesWorkspace({
 }: Props) {
   const open = activeGroup !== null || composing;
   const locale = useBrowserLocale();
+  const hydrated = useHasHydrated();
+  const web = !hydrated || detectE2eePlatform() === "web";
   const detail = useRef<HTMLElement>(null);
   useCloseChatOnEscape(activeGroup !== null);
   useLayoutEffect(() => {
@@ -79,7 +85,12 @@ export default function MessagesWorkspace({
       data-messages-workspace=""
     >
       <div
-        className={`tw-relative tw-z-10 tw-h-full tw-min-w-0 tw-shrink-0 tw-bg-black motion-safe:lg:tw-transition-[width] motion-safe:lg:tw-duration-[230ms] motion-safe:lg:tw-ease-[cubic-bezier(.22,.74,.24,1)] ${open ? "tw-hidden lg:tw-block lg:tw-w-80" : "tw-w-full"}`}
+        className={clsx(
+          "tw-relative tw-z-10 tw-h-full tw-min-w-0 tw-shrink-0 tw-bg-black",
+          !web &&
+            "motion-safe:lg:tw-transition-[width] motion-safe:lg:tw-duration-[230ms] motion-safe:lg:tw-ease-[cubic-bezier(.22,.74,.24,1)]",
+          open ? "tw-hidden lg:tw-block lg:tw-w-80" : "tw-w-full"
+        )}
       >
         <E2eeConversationListPage activeGroup={activeGroup} compact={open} />
       </div>
@@ -92,7 +103,15 @@ export default function MessagesWorkspace({
         tabIndex={-1}
         data-messages-detail=""
         inert={!open}
-        className={`tw-absolute tw-inset-0 tw-flex tw-min-w-0 tw-flex-col tw-border-y-0 tw-border-l tw-border-r-0 tw-border-solid tw-border-iron-800 lg:tw-left-80 motion-safe:lg:tw-transition-opacity motion-safe:lg:tw-duration-[230ms] ${open ? "tw-opacity-100" : "tw-invisible tw-opacity-0"}`}
+        className={clsx(
+          "tw-absolute tw-inset-0 tw-flex tw-min-w-0 tw-flex-col tw-border-y-0 tw-border-l tw-border-r-0 tw-border-solid tw-border-iron-800 lg:tw-left-80",
+          !web &&
+            "motion-safe:lg:tw-transition-opacity motion-safe:lg:tw-duration-[230ms]",
+          web &&
+            open &&
+            "motion-safe:lg:tw-transition-opacity motion-safe:lg:tw-duration-[160ms] motion-safe:lg:tw-ease-[cubic-bezier(.2,0,0,1)]",
+          open ? "tw-opacity-100" : "tw-invisible tw-opacity-0"
+        )}
       >
         {children}
       </section>

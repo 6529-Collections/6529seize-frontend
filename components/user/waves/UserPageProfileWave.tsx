@@ -26,6 +26,7 @@ import { useWaveCurationDrops } from "@/hooks/useWaveCurationDrops";
 import { useCurationManagementPermission } from "@/hooks/useCurationManagementPermission";
 import { useCurationPermissionProbe } from "@/hooks/useCurationPermissionProbe";
 import { useWaveCurations } from "@/hooks/waves/useWaveCurations";
+import "@/i18n/namespaces/profile-curation";
 import { t } from "@/i18n/messages";
 import ProfileCurationPickerDialog from "./ProfileCurationPickerDialog";
 import UserPageProfileWaveContent from "./UserPageProfileWaveContent";

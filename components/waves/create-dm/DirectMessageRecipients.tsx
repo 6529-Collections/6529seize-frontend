@@ -7,6 +7,7 @@ import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatNumber } from "@/i18n/format";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import { searchIdentities } from "@/services/api/identity-search-api";
 import { CheckIcon, XMarkIcon } from "@heroicons/react/24/outline";

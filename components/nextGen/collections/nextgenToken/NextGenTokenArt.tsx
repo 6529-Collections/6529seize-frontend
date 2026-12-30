@@ -26,6 +26,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import useCapacitor from "@/hooks/useCapacitor";
 import { formatNumber } from "@/i18n/format";
+import "@/i18n/namespaces/profile-cms-studio";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/save-to-device";
 import { isShareCancelError } from "@/utils/error";

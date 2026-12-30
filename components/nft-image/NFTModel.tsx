@@ -12,6 +12,24 @@ type ModelViewerElement = HTMLElement & {
 export default function NFTModel(
   props: Readonly<{ nft: BaseNFT; id?: string | undefined }>
 ) {
+  return (
+    <ModelViewer
+      id={props.id ?? "iframe-" + props.nft.id}
+      src={getResolvedAnimationSrc(props.nft)}
+      name={props.nft.name}
+      poster={props.nft.scaled}
+    />
+  );
+}
+
+export function ModelViewer(
+  props: Readonly<{
+    id?: string | undefined;
+    src: string | undefined;
+    name: string;
+    poster?: string | undefined;
+  }>
+) {
   const modelRef = useRef<ModelViewerElement | null>(null);
   const handleArweaveError = useMemo(() => withArweaveFallback(), []);
 
@@ -56,14 +74,14 @@ export default function NFTModel(
     <model-viewer
       {...getNFTMediaRendererAttributes("glb")}
       ref={modelRef}
-      id={props.id ?? `iframe-${props.nft.id}`}
-      src={getResolvedAnimationSrc(props.nft)}
-      alt={props.nft.name}
+      id={props.id}
+      src={props.src}
+      alt={props.name}
       auto-rotate
       camera-controls
       ar
       // @ts-ignore
-      poster={props.nft.scaled}
+      poster={props.poster}
     ></model-viewer>
   );
 }

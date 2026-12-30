@@ -1,6 +1,7 @@
 import type { ApiCreateNewWaveChatRepliesConfig } from "@/generated/models/ApiCreateNewWaveChatRepliesConfig";
 import type { ApiWaveChatConfig } from "@/generated/models/ApiWaveChatConfig";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/waves-right-panel";
 import { t } from "@/i18n/messages";
 
 export interface WaveChatRepliesSettings {

@@ -12,6 +12,7 @@ import { useSwipeToReply } from "@/hooks/useSwipeToReply";
 import { SwipeReplyHint } from "@/components/waves/drops/SwipeReplyHint";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/e2ee";
 import { t } from "@/i18n/messages";
 import type {
   E2eeConversation,
