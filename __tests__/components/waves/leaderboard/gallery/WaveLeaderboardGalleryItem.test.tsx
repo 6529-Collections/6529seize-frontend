@@ -147,19 +147,25 @@ describe("WaveLeaderboardGalleryItem", () => {
     author: { handle: "alice" },
   };
 
-  it("localizes the personal vote label and amount together", () => {
-    render(
-      <RouteLanguageContext.Provider value="de-DE">
-        <WaveLeaderboardGalleryItem
-          drop={{ ...drop, context_profile_context: { rating: -12_345 } }}
-          onDropClick={jest.fn()}
-        />
-      </RouteLanguageContext.Provider>
-    );
-    expect(
-      screen.getByRole("button", { name: "Du: -12.345 NIC" })
-    ).toBeVisible();
-  });
+  it.each([
+    ["de-DE", "Du: -12.345 NIC", "Stimme ändern"],
+    ["fr-FR", "Vous : -12 345 NIC", "Modifier le vote"],
+  ] as const)(
+    "localizes the vote and its action in %s",
+    (locale, amount, action) => {
+      render(
+        <RouteLanguageContext.Provider value={locale}>
+          <WaveLeaderboardGalleryItem
+            drop={{ ...drop, context_profile_context: { rating: -12_345 } }}
+            onDropClick={jest.fn()}
+          />
+        </RouteLanguageContext.Provider>
+      );
+      const vote = screen.getByRole("button", { name: `${amount} ${action}` });
+      expect(vote).toBeVisible();
+      expect(vote).toHaveTextContent(amount, { normalizeWhitespace: false });
+    }
+  );
 
   it("labels anonymous authors even without a profile handle", () => {
     render(
@@ -339,7 +345,9 @@ describe("WaveLeaderboardGalleryItem", () => {
       // Physical-device coverage verifies author/media hits reach the sibling primary button.
       await userEvent.click(primaryButton);
       expect(onDropClick).toHaveBeenCalledWith(nativeDrop);
-      await userEvent.click(screen.getByRole("button", { name: "You: 1 NIC" }));
+      await userEvent.click(
+        screen.getByRole("button", { name: "You: 1 NIC Edit vote" })
+      );
       expect(onDropClick).toHaveBeenCalledTimes(1);
       expect(screen.getByTestId("modal")).toHaveAttribute("data-open", "true");
     }
@@ -377,7 +385,9 @@ describe("WaveLeaderboardGalleryItem", () => {
       render(
         <WaveLeaderboardGalleryItem drop={drop} onDropClick={onDropClick} />
       );
-      fireEvent.click(screen.getByRole("button", { name: "You: 1 NIC" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "You: 1 NIC Edit vote" })
+      );
       const modal = screen.getByTestId("modal");
       expect(modal).toHaveAttribute("data-open", "true");
 
@@ -533,7 +543,9 @@ describe("WaveLeaderboardGalleryItem", () => {
       <WaveLeaderboardGalleryItem drop={drop} onDropClick={onDropClick} />
     );
     expect(screen.getByTestId("modal")).toHaveAttribute("data-open", "false");
-    await userEvent.click(screen.getByRole("button", { name: "You: 1 NIC" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "You: 1 NIC Edit vote" })
+    );
     expect(screen.getByTestId("modal")).toHaveAttribute("data-open", "true");
     expect(onDropClick).not.toHaveBeenCalled();
   });
@@ -580,7 +592,9 @@ describe("WaveLeaderboardGalleryItem", () => {
     const trigger = screen.getByRole("button", {
       name: "View voters and vote log for 3 voters",
     });
-    const voteButton = screen.getByRole("button", { name: "You: 1 NIC" });
+    const voteButton = screen.getByRole("button", {
+      name: "You: 1 NIC Edit vote",
+    });
 
     expect(screen.getByText("Additional Action")).toBeInTheDocument();
     expect(titleElement).toHaveClass("tw-whitespace-normal");
@@ -598,7 +612,9 @@ describe("WaveLeaderboardGalleryItem", () => {
     const trigger = screen.getByRole("button", {
       name: "View voters and vote log for 3 voters",
     });
-    const voteButton = screen.getByRole("button", { name: "You: 1 NIC" });
+    const voteButton = screen.getByRole("button", {
+      name: "You: 1 NIC Edit vote",
+    });
 
     expect(trigger).toHaveTextContent(/3\s*voters/);
     expect(trigger).toHaveClass(
@@ -656,7 +672,9 @@ describe("WaveLeaderboardGalleryItem", () => {
       <WaveLeaderboardGalleryItem drop={drop} onDropClick={jest.fn()} />
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "You: 1 NIC" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "You: 1 NIC Edit vote" })
+    );
     expect(screen.getByTestId("modal")).toHaveAttribute("data-open", "true");
 
     rerender(
@@ -669,7 +687,9 @@ describe("WaveLeaderboardGalleryItem", () => {
 
     expect(screen.getByTestId("modal")).toHaveAttribute("data-open", "false");
     expect(
-      screen.queryByRole("button", { name: /^(You: 1 NIC|Edit vote|Vote)$/ })
+      screen.queryByRole("button", {
+        name: /^(You: 1 NIC(?: Edit vote)?|Edit vote|Vote)$/,
+      })
     ).toBeNull();
   });
 
@@ -685,7 +705,9 @@ describe("WaveLeaderboardGalleryItem", () => {
     );
 
     expect(
-      screen.queryByRole("button", { name: /^(You: 1 NIC|Edit vote|Vote)$/ })
+      screen.queryByRole("button", {
+        name: /^(You: 1 NIC(?: Edit vote)?|Edit vote|Vote)$/,
+      })
     ).toBeNull();
     expect(screen.getByTestId("votes")).toHaveAttribute(
       "data-winning-threshold",
@@ -702,7 +724,9 @@ describe("WaveLeaderboardGalleryItem", () => {
       <WaveLeaderboardGalleryItem drop={drop} onDropClick={jest.fn()} />
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "You: 1 NIC" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "You: 1 NIC Edit vote" })
+    );
     expect(screen.getByTestId("modal")).toHaveAttribute("data-open", "true");
 
     rerender(
@@ -715,7 +739,9 @@ describe("WaveLeaderboardGalleryItem", () => {
 
     expect(screen.getByTestId("modal")).toHaveAttribute("data-open", "false");
     expect(
-      screen.queryByRole("button", { name: /^(You: 1 NIC|Edit vote|Vote)$/ })
+      screen.queryByRole("button", {
+        name: /^(You: 1 NIC(?: Edit vote)?|Edit vote|Vote)$/,
+      })
     ).toBeNull();
   });
 
@@ -729,7 +755,9 @@ describe("WaveLeaderboardGalleryItem", () => {
     );
 
     expect(
-      screen.queryByRole("button", { name: /^(You: 1 NIC|Edit vote|Vote)$/ })
+      screen.queryByRole("button", {
+        name: /^(You: 1 NIC(?: Edit vote)?|Edit vote|Vote)$/,
+      })
     ).toBeNull();
   });
 
@@ -844,7 +872,7 @@ describe("WaveLeaderboardGalleryItem", () => {
         wave={{ id: "w1" } as any}
       />
     );
-    const vote = screen.getByRole("button", { name: "You: 1 NIC" });
+    const vote = screen.getByRole("button", { name: "You: 1 NIC Edit vote" });
     const edit = screen.getByTestId("edit-slot");
     expect(edit).toHaveAttribute("data-variant", "compact");
     // After Vote in the same wrapping row: it never squeezes or covers Vote.

@@ -35,17 +35,35 @@ function SavedGalleryVoteButton({
 }) {
   const locale = useBrowserLocale();
   const stage = useChainVoteStageDetail(vote.dropId, vote.amount);
-  const amount = t(locale, "waves.myVotes.savedAmount", {
-    value: formatVoteNumber(locale, vote.amount),
-    credit: vote.credit,
+  const value = formatVoteNumber(locale, vote.amount);
+  const edit = t(locale, "waves.myVotes.editVote");
+  const label = t(locale, "waves.voteInsights.voteByName", {
+    name: t(locale, "waves.leaderboard.grid.you"),
+    vote: value,
+    unit: vote.credit,
   });
   return (
     <CustomTooltip
-      content={`${stage ?? t(locale, "waves.myVotes.editVote")} · ${amount}`}
+      content={
+        <>
+          <span className="tw-block">{stage ?? edit}</span>
+          <span className="tw-block">
+            {t(locale, "waves.myVotes.savedAmount", {
+              value,
+              credit: vote.credit,
+            })}
+          </span>
+        </>
+      }
       disabled={Boolean(props.disabledReason)}
     >
-      <VoteEditorAction {...props} vote={vote} variant="galleryVote">
-        {children ?? `${t(locale, "waves.leaderboard.grid.you")}: ${amount}`}
+      <VoteEditorAction
+        {...props}
+        vote={vote}
+        variant="galleryVote"
+        screenReaderAction={edit}
+      >
+        {children ?? label}
       </VoteEditorAction>
     </CustomTooltip>
   );

@@ -23861,7 +23861,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     await expect(small).toBeVisible({ timeout: 30_000 });
     await expect(large).toBeVisible();
     const savedVote = small.getByRole("button", {
-      name: "You: 69 TDH",
+      name: "You: 69 TDH Edit vote",
       exact: true,
     });
     const voters = small.getByRole("button", {
@@ -23871,7 +23871,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     await expect(small.getByText("Your vote", { exact: true })).toHaveCount(0);
     const largeLabel = "You: 1,234,567 TDH";
     const largeButton = large.getByRole("button", {
-      name: largeLabel,
+      name: `${largeLabel} Edit vote`,
       exact: true,
     });
     const widths = mobile ? [360, 390] : [1680, 1240, 1100];
@@ -24350,7 +24350,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           await expect(control).toHaveCSS("font-weight", originalWeight);
         }
         const label = view === "grid" ? "You: 100 TDH" : "Edit vote";
-        const vote = waveView.getByRole("button", { name: label, exact: true });
+        const vote = waveView.getByRole("button", {
+          name: view === "grid" ? "You: 100 TDH Edit vote" : label,
+          exact: true,
+        });
         await expect(
           waveView.getByText("Your vote", { exact: true })
         ).toHaveCount(0);
@@ -24463,6 +24466,35 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         path: screenshotPath,
         contentType: "image/png",
       });
+      if (testInfo.project.use.hasTouch && surface === "web") {
+        await page.setViewportSize({ width: 360, height: 800 });
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, "languages", {
+            configurable: true,
+            value: ["fr-FR"],
+          });
+          globalThis.dispatchEvent(new Event("languagechange"));
+        });
+        const expectFullLabel = async (text: string, name = text) => {
+          const label = page
+            .getByRole("button", { name, exact: true })
+            .getByText(text, { exact: true });
+          await expect(label).toBeVisible();
+          await expect(label).toHaveCSS("white-space", "nowrap");
+          expect(
+            await label.evaluate((node) => node.scrollWidth <= node.clientWidth)
+          ).toBe(true);
+          await expectNoHorizontalOverflow(page);
+        };
+        await expectFullLabel(
+          "Vous : 100 TDH",
+          "Vous : 100 TDH Modifier le vote"
+        );
+        await page
+          .getByRole("tab", { name: "Vue en liste", exact: true })
+          .click();
+        await expectFullLabel("Modifier le vote");
+      }
     });
   }
 

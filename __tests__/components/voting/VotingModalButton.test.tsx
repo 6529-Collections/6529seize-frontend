@@ -93,11 +93,13 @@ describe("VotingModalButton", () => {
     const rating = -123_456_789;
     const { rerender } = render(buttonFor(rating));
     const button = screen.getByRole("button", {
-      name: "You: -123,456,789 TDH",
+      name: "You: -123,456,789 TDH Edit vote",
     });
     fireEvent.focus(button);
     const tooltip = await screen.findByRole("tooltip", {}, { timeout: 2000 });
-    expect(tooltip).toHaveTextContent("Edit vote · -123,456,789 TDH");
+    expect(tooltip).toHaveTextContent("Edit vote");
+    expect(tooltip).toHaveTextContent("-123,456,789 TDH");
+    expect(button).toHaveAttribute("aria-describedby", tooltip.id);
     try {
       act(() =>
         setVoteStages(
@@ -105,6 +107,8 @@ describe("VotingModalButton", () => {
         )
       );
       expect(tooltip).toHaveTextContent("In a block, not final yet");
+      expect(button).toHaveAccessibleDescription(/In a block, not final yet/);
+      expect(button).toHaveAccessibleName("You: -123,456,789 TDH Edit vote");
       expect(button.querySelector("[tabindex]")).toBeNull();
       expect(onClick).not.toHaveBeenCalled();
     } finally {

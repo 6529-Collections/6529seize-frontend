@@ -11,8 +11,8 @@ blue button showing your amount, such as **You: 69 TDH**. Opening the form
 leaves your vote unchanged.
 
 The summary shows the current total and, when it differs, the projected
-total. The unit is `TDH` or `Rep`. Waves that use `XTDH` or `TDH + XTDH`
-show `TDH`.
+total. The wave sets the unit to `TDH`, `Rep` or `Card Set TDH`. Waves that
+use `XTDH` or `TDH + XTDH` show `TDH`.
 
 Participatory drops in rank waves can also show a separate current-vote
 distribution with signed positive and negative highlights.

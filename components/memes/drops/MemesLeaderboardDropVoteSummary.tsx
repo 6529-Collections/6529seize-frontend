@@ -67,7 +67,7 @@ const MemesLeaderboardDropVoteSummary: React.FC<
           </span>
         </div>
         {hasSavedVote(vote) && (
-          <span className="tw-max-w-full tw-whitespace-nowrap tw-border-0 tw-border-solid tw-border-white/10 tw-font-mono tw-text-xs tw-text-iron-400 @[500px]:tw-ms-3 @[500px]:tw-border-s @[500px]:tw-ps-3">
+          <span className="tw-inline-flex tw-max-w-full tw-flex-wrap tw-items-baseline tw-gap-x-1 tw-whitespace-nowrap tw-border-0 tw-border-solid tw-border-white/10 tw-font-mono tw-text-xs tw-text-iron-400 @[500px]:tw-ms-3 @[500px]:tw-border-s @[500px]:tw-ps-3">
             {tRich(locale, "waves.leaderboard.voteSummary.yourVote", {
               vote: (
                 <ChainVoteStageDetail

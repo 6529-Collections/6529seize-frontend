@@ -103,6 +103,7 @@ interface VoteEditorActionProps {
   readonly className?: string | undefined;
   readonly disabledReason?: string | null | undefined;
   readonly children?: ReactNode;
+  readonly screenReaderAction?: string;
 }
 
 // Opening an editor must never submit a vote. VoteActionButton handles submission.
@@ -113,6 +114,7 @@ export function VoteEditorAction({
   className,
   disabledReason,
   children,
+  screenReaderAction,
 }: VoteEditorActionProps) {
   const editing = hasSavedVote(vote);
   const summary = variant === "summaryVote";
@@ -135,7 +137,7 @@ export function VoteEditorAction({
           ? COMPACT_ACTION_TOUCH_TARGET_CLASS
           : [
               "tw-min-h-9 tw-py-1.5 tw-text-xs touch-only:tw-min-h-11",
-              compactAmount
+              variant === "galleryVote" && editing
                 ? "tw-px-1.5 @[10rem]/vote-slot:tw-px-3"
                 : "tw-px-3",
             ],
@@ -156,6 +158,9 @@ export function VoteEditorAction({
       >
         {children ?? <VoteEditorLabel vote={vote} />}
       </span>
+      {screenReaderAction && (
+        <span className="tw-sr-only">{screenReaderAction}</span>
+      )}
       {disabledReason && <span className="tw-sr-only">{disabledReason}</span>}
     </Button>
   );
