@@ -1,3 +1,4 @@
+import { NETWORK_MUSEUM_AIRDROP_ACTION } from "@/constants/network-museum-airdrop";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { ConnectorNotConnectedError } from "@wagmi/core";
 import { useLaunchClaimState } from "@/components/drop-forge/launch/useLaunchClaimState";
@@ -10,6 +11,8 @@ interface HarnessOptions {
   data?: `0x${string}`;
   error?: WriteParams["claimWrite"]["error"];
   receiptSuccess?: boolean;
+  receiptHash?: `0x${string}`;
+  repricedHash?: `0x${string}` | undefined;
   receiptError?: Error;
   failManual?: boolean;
 }
@@ -32,7 +35,7 @@ function testClaimWrite(
   } as const;
   const idle = {
     writeContract,
-    writeContractAsync: jest.fn(),
+    writeContractAsync: writeContract,
     reset: jest.fn(),
     context: undefined,
     submittedAt: 0,
@@ -76,6 +79,8 @@ function useTestWrites({
   data,
   error,
   receiptSuccess = false,
+  receiptHash,
+  repricedHash,
   receiptError,
   failManual = false,
 }: HarnessOptions = {}) {
@@ -90,8 +95,15 @@ function useTestWrites({
     payArtistWrite: { error: null } as WriteParams["payArtistWrite"],
     waitClaimWrite: {
       isSuccess: receiptSuccess,
+      data: receiptHash ? { transactionHash: receiptHash } : undefined,
       error: receiptError,
     } as WriteParams["waitClaimWrite"],
+    repricedClaimTransaction: {
+      current:
+        data && repricedHash
+          ? { original: data, replacement: repricedHash }
+          : null,
+    },
     waitPayArtistWrite: {
       isSuccess: false,
       error: null,
@@ -106,6 +118,10 @@ function useTestWrites({
     payArtistAmountWei: null,
     payArtistResolvedAddressTrimmed: "",
     payArtistAddressValid: false,
+    executeAirdrop: async (_batch, write) => {
+      if (failManual) throw new Error("Manual coordination failed");
+      await write();
+    },
     executeManual: async (write) => {
       if (failManual) throw new Error("Manual coordination failed");
       write();
@@ -119,6 +135,7 @@ function useTestWrites({
 describe("airdrop transaction summaries", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    localStorage.clear();
   });
 
   it.each(["Airdrop Artist", "Airdrop Team", "Airdrop Subscriptions"] as const)(
@@ -128,6 +145,9 @@ describe("airdrop transaction summaries", () => {
       act(() => {
         result.current.actions.runAirdropWrite({
           actionLabel,
+          ...(actionLabel === "Airdrop Subscriptions"
+            ? { manualCategory: "phase0" }
+            : {}),
           entries: [
             { wallet: WALLET_A, amount: 1 },
             { wallet: WALLET_B, amount: 3 },
@@ -150,6 +170,144 @@ describe("airdrop transaction summaries", () => {
     }
   );
 
+  it("does not apply an earlier Museum receipt timeout to another transaction", () => {
+    const { result, rerender } = renderHook(useTestWrites, {
+      initialProps: {},
+    });
+    act(() => {
+      result.current.actions.runAirdropWrite({
+        actionLabel: "Airdrop Network Museum",
+        mintingClaimAction: NETWORK_MUSEUM_AIRDROP_ACTION,
+        entries: [{ wallet: WALLET_A, amount: 1 }],
+      });
+    });
+    act(() =>
+      rerender({ data: "0x111", receiptError: new Error("RPC timeout") })
+    );
+    act(() =>
+      rerender({ data: "0x222", receiptSuccess: true, receiptHash: "0x222" })
+    );
+    expect(updateMintingClaimAction).not.toHaveBeenCalled();
+    expect(result.current.actions.museumReceipt).toBeUndefined();
+  });
+
+  it("recognizes a Museum receipt after a transient wait error and restores it after remounting", async () => {
+    updateMintingClaimAction.mockRejectedValueOnce(
+      new Error("Could not save completion")
+    );
+    const { result, rerender, unmount } = renderHook(useTestWrites, {
+      initialProps: {},
+    });
+    act(() => {
+      result.current.actions.runAirdropWrite({
+        actionLabel: "Airdrop Network Museum",
+        mintingClaimAction: NETWORK_MUSEUM_AIRDROP_ACTION,
+        entries: [{ wallet: WALLET_A, amount: 1 }],
+      });
+    });
+    const hash = `0x${"12".repeat(32)}` as const;
+    act(() => {
+      rerender({
+        data: hash,
+        receiptError: new Error("Receipt RPC unavailable"),
+      });
+    });
+    expect(updateMintingClaimAction).not.toHaveBeenCalled();
+    await act(async () => {
+      rerender({ data: hash, receiptHash: hash, receiptSuccess: true });
+    });
+    expect(result.current.actions.museumReceipt).toMatchObject({
+      hash,
+      chainId: 11155111,
+    });
+    expect(updateMintingClaimAction).toHaveBeenCalledWith({
+      action: NETWORK_MUSEUM_AIRDROP_ACTION,
+      completed: true,
+    });
+    unmount();
+    const restored = renderHook(() => useTestWrites({}));
+    expect(restored.result.current.actions.museumReceipt).toEqual({
+      hash,
+      chainId: 11155111,
+    });
+  });
+
+  it.each([
+    { repricedHash: "0x456", expectedHash: "0x456" },
+    { repricedHash: undefined, expectedHash: undefined },
+  ] as const)(
+    "uses a matching gas repricing and ignores an unrelated replacement ($expectedHash)",
+    ({ repricedHash, expectedHash }) => {
+      const { result, rerender } = renderHook(useTestWrites, {
+        initialProps: {},
+      });
+      act(() => {
+        result.current.actions.runAirdropWrite({
+          actionLabel: "Airdrop Network Museum",
+          mintingClaimAction: NETWORK_MUSEUM_AIRDROP_ACTION,
+          entries: [{ wallet: WALLET_A, amount: 1 }],
+        });
+      });
+      act(() => {
+        rerender({
+          data: "0x123",
+          receiptHash: "0x456",
+          repricedHash,
+          receiptSuccess: true,
+        });
+      });
+      expect(result.current.actions.museumReceipt?.hash).toBe(expectedHash);
+      if (expectedHash) {
+        expect(updateMintingClaimAction).toHaveBeenCalledWith({
+          action: NETWORK_MUSEUM_AIRDROP_ACTION,
+          completed: true,
+        });
+      } else {
+        expect(updateMintingClaimAction).not.toHaveBeenCalled();
+        expect(result.current.state.claimTxModal?.status).toBe("error");
+      }
+    }
+  );
+
+  it.each([
+    { receiptHash: "0x123", repricedHash: undefined, expected: "0x123" },
+    { receiptHash: "0x456", repricedHash: "0x456", expected: "0x456" },
+    { receiptHash: "0x456", repricedHash: undefined, expected: undefined },
+  ] as const)(
+    "only completes Artist for the original or verified repricing ($expected)",
+    ({ receiptHash, repricedHash, expected }) => {
+      const { result, rerender } = renderHook(useTestWrites, {
+        initialProps: {},
+      });
+      act(() => {
+        result.current.actions.runAirdropWrite({
+          actionLabel: "Airdrop Artist",
+          mintingClaimAction: "ARTIST_AIRDROP",
+          entries: [{ wallet: WALLET_A, amount: 1 }],
+        });
+      });
+      rerender({
+        data: "0x123",
+        receiptHash,
+        repricedHash,
+        receiptSuccess: true,
+      });
+      if (expected) {
+        expect(result.current.state.claimTxModal).toMatchObject({
+          status: "success",
+          txHash: expected,
+        });
+        expect(updateMintingClaimAction).toHaveBeenCalledWith({
+          action: "ARTIST_AIRDROP",
+          completed: true,
+        });
+      } else {
+        expect(result.current.state.claimTxModal?.status).toBe("error");
+        expect(updateMintingClaimAction).not.toHaveBeenCalled();
+      }
+    }
+  );
+
   it("keeps Research's selected quantity fixed through submission and success", () => {
     const initialProps: HarnessOptions = {};
     const { result, rerender } = renderHook(useTestWrites, {
@@ -164,7 +322,12 @@ describe("airdrop transaction summaries", () => {
     for (const props of [
       { researchAirdropCount: 10 },
       { researchAirdropCount: 10, data: "0x123" as const },
-      { researchAirdropCount: 0, data: "0x123" as const, receiptSuccess: true },
+      {
+        researchAirdropCount: 0,
+        data: "0x123" as const,
+        receiptHash: "0x123" as const,
+        receiptSuccess: true,
+      },
     ]) {
       rerender(props);
       expect(result.current.state.claimTxModal?.airdrop).toEqual({
