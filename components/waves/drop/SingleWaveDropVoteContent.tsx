@@ -19,10 +19,7 @@ import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useSingleWaveDropVoteState } from "./useSingleWaveDropVoteState";
 import { useSingleWaveDropVoteRationale } from "./useSingleWaveDropVoteRationale";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import {
-  useChainWavesActive,
-  useWavesWritesPaused,
-} from "@/hooks/useWavesMovePhase";
+import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import "@/i18n/namespaces/wave-thread";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-feedback";
@@ -210,7 +207,6 @@ export const SingleWaveDropVoteContent: FC<SingleWaveDropVoteContentProps> = ({
   // On the 6529 Network the vote is confirmed before the dialog closes, so
   // it is applied here as on the confirmation path.
   const chainWavesActive = useChainWavesActive();
-  const votesPaused = useWavesWritesPaused("votes");
   const isBackgroundSubmission =
     submissionMode === SingleWaveDropVoteSubmissionMode.BACKGROUND_AFTER_AUTH &&
     !chainWavesActive;
@@ -232,18 +228,6 @@ export const SingleWaveDropVoteContent: FC<SingleWaveDropVoteContentProps> = ({
   const controlVariant = isMini ? "compact" : "default";
   return (
     <VotePanel
-      key={displayDrop.id}
-      inlineVote={
-        isMini &&
-        !votesPaused &&
-        displayDrop.wave.authenticated_user_eligible_to_vote
-          ? {
-              amount: currentVoteValue,
-              credit: voteLabel,
-              dropId: displayDrop.id,
-            }
-          : undefined
-      }
       mode={currentVoteMode}
       variant={controlVariant}
       modeControl={

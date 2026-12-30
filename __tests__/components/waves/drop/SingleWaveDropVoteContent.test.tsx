@@ -391,7 +391,7 @@ describe("SingleWaveDropVoteContent", () => {
     );
   });
 
-  it("opens a saved inline vote without submitting it", () => {
+  it("shows a saved inline vote immediately without submitting it", () => {
     const drop = createMockDrop();
     drop.wave.authenticated_user_eligible_to_vote = true;
     render(
@@ -401,12 +401,11 @@ describe("SingleWaveDropVoteContent", () => {
         onVoteSuccess={mockOnVoteSuccess}
       />
     );
-    expect(screen.getByText("Your vote").parentElement).toHaveTextContent(
-      "50 TDH"
-    );
-    expect(screen.queryByTestId("vote-submit")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Edit vote" }));
+    expect(screen.queryByRole("button", { name: "Edit vote" })).toBeNull();
     expect(screen.getByTestId("numeric-input")).toHaveValue("50");
+    expect(screen.getByTestId("current-rating")).toHaveTextContent("50");
+    fireEvent.click(screen.getByRole("button", { name: "Slider" }));
+    expect(screen.getByTestId("slider-value")).toHaveTextContent("50");
     expect(screen.getByTestId("vote-submit")).toBeInTheDocument();
     expect(mockOnVoteSuccess).not.toHaveBeenCalled();
   });
@@ -435,10 +434,12 @@ describe("SingleWaveDropVoteContent", () => {
       );
     };
     const { rerender } = render(renderVote(50));
-    expect(screen.getByRole("button", { name: "Edit vote" })).toBeVisible();
-    rerender(renderVote(0));
     const input = screen.getByTestId("numeric-input");
+    expect(input).toHaveValue("50");
     input.focus();
+    rerender(renderVote(0));
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue("0");
     rerender(renderVote(25));
     expect(input).toHaveFocus();
     expect(input).toHaveValue("25");

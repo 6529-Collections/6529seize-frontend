@@ -129,6 +129,7 @@ export const WaveDropVoteSummary = ({
             vote={vote}
             onClick={onVoteClick}
             variant="primary"
+            className={isBar ? "tw-min-h-11" : undefined}
           />
         </div>
       )}

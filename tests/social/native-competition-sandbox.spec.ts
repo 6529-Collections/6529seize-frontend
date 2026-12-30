@@ -12751,6 +12751,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       };
       await mode.scrollIntoViewIfNeeded();
       await expectCompactCenteredTabs();
+      await expect(dialog.getByRole("slider")).toHaveAttribute(
+        "aria-valuetext",
+        "0 TDH"
+      );
       if (testInfo.project.use.hasTouch) {
         for (const button of [
           mode.getByRole("button", { name: "Slider", exact: true }),
@@ -13249,22 +13253,29 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         }
         expect(sandbox.requests).toHaveLength(1);
       }
-      if (app && testInfo.project.use.hasTouch) {
-        if (popup === "artist submissions") {
-          await dialog
-            .getByRole("tab", { name: "Active Submissions", exact: true })
-            .click();
-          const editVote = dialog.getByRole("button", {
-            name: "Edit vote",
-            exact: true,
-          });
-          await expect(editVote).toBeVisible();
-          await expect(dialog.getByText("-25", { exact: true })).toBeVisible();
-          await editVote.tap();
-          await expect(dialog.getByRole("slider")).toBeFocused();
-          expect(sandbox.requests).toHaveLength(1);
-        }
+      if (
+        popup === "artist submissions" &&
+        (app || testInfo.project.use.hasTouch)
+      ) {
+        await dialog
+          .getByRole("tab", { name: "Active Submissions", exact: true })
+          .click();
+        const savedSlider = dialog.getByRole("slider");
+        await expect(savedSlider).toBeVisible();
+        await expect(savedSlider).toHaveAttribute("aria-valuetext", "-25 TDH");
+        await expect(dialog.getByText("-25", { exact: true })).toBeVisible();
+        await expect(explain).toBeVisible();
+        await expect(
+          dialog.getByRole("button", { name: "Edit vote" })
+        ).toHaveCount(0);
+        await savedSlider.focus();
+        await expect(savedSlider).toBeFocused();
         await numeric.click();
+        await expect(input).toHaveValue("-25");
+        expect(sandbox.requests).toHaveLength(1);
+      }
+      if (app && testInfo.project.use.hasTouch) {
+        if (popup === "participant entries") await numeric.click();
         await explain.check();
         await rationale.fill("A native preview reply draft");
         if (android) {
@@ -23029,6 +23040,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       });
       await expect(body).toBeVisible();
       await expect(inlineVote).toBeVisible();
+      await expect(inlineVote).toHaveCSS("height", "40px");
       if (currentVote) {
         await expect(inlineCard.getByText("25", { exact: true })).toBeVisible();
       }
@@ -23115,6 +23127,12 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(stickyVote).toBeHidden();
       await scrollToBottom();
       await expect(stickyVote).toBeInViewport();
+      await expect(stickyVote).toHaveCSS("height", "44px");
+      await sticky.screenshot({
+        path: testInfo.outputPath("sticky-vote.png"),
+        style: "nextjs-portal { visibility: hidden; }",
+        scale: "css",
+      });
       if (currentVote) {
         await expect(sticky.getByText("25", { exact: true })).toBeVisible();
       }

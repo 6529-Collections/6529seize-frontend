@@ -115,7 +115,7 @@ export function VoteEditorAction({
     <Button
       type="button"
       variant={variant}
-      size={null}
+      size={detail ? "md" : null}
       disabled={Boolean(disabledReason)}
       onClick={(event) => {
         event.stopPropagation();
@@ -125,7 +125,7 @@ export function VoteEditorAction({
         "tw-min-w-0",
         detail && editing ? "tw-max-w-[60%]" : "tw-max-w-full",
         detail
-          ? "tw-ms-auto tw-min-h-11 tw-px-3.5 tw-py-2 tw-text-sm"
+          ? "tw-ms-auto"
           : "tw-min-h-9 tw-px-3 tw-py-1.5 tw-text-xs touch-only:tw-min-h-11",
         className
       )}
