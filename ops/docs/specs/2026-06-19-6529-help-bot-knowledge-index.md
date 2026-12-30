@@ -120,6 +120,8 @@ notification filters remain effective.
 The `profiles.network-identity` record maps owner actions to the Identity,
 Wallets and Control tabs. It explains when `/network/identity` redirects to
 those tabs and when it stays open to create or join an identity.
+It explains where to find **REP left to give** and **NIC left to give**
+and how each amount depends on TDH and the ratings you've given.
 It explains which wallet to use for profile uploads, when to leave a proxy
 account and how to attach an uploaded image to the identity.
 It separates the public History tab's network transactions from the Activity
@@ -1295,7 +1297,10 @@ Competition list corrections: My Votes includes only active nonzero votes; archi
 
 Voting help records use **Explain vote** for public rationale replies in My Votes and voting dialogs. The My Votes record describes shared desktop/mobile balance-first controls, Select / Done, loaded-row reset confirmation, rank beside the title, matching stats typography, grouped resting numbers, signed keyboard entry, changed-only Save, Enter submission and public rationale replies. Desktop uses bordered Explain vote and solid Save vote buttons; mobile explanations remain quiet text. Desktop range help remains visible; mobile help appears on focus or error. Mobile uses long-press selection and 56px cropped previews with full artwork on opening. Desktop fits votes on one row where space permits and keeps checkboxes visible at rest, supports selecting through row-background clicks, and aligns stats beneath the handle with its profile image. Reduced motion removes movement and scaling. The record keeps Slider / Numeric entry in submission popups distinct from My Votes.
 
-The `waves.reactions-voting` record describes the shared `Your vote` header,
+The `waves.reactions-voting` record explains where to find **Edit vote**
+on leaderboard cards, participation drops, open submissions and inline
+submission cards. It also explains how to reset the vote to zero.
+It describes the shared `Your vote` header,
 compact `Slider` / `Numeric` tabs, and signed amount/unit on the `Vote` action,
 including with a reply enabled. Full-size dialogs and sheets use a separate
 chat-icon `Explain vote` row above the reply and a full-width action, including

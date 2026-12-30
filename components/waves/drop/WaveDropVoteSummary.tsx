@@ -1,12 +1,15 @@
-import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
+import {
+  getViewerVote,
+  hasSavedVote,
+  SavedVote,
+  VoteEditorAction,
+} from "@/components/voting/VoteEditorAction";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { Tooltip } from "react-tooltip";
 import clsx from "clsx";
 import type { RefObject } from "react";
 import { formatNumber } from "@/i18n/format";
-import Button from "@/components/utils/button/Button";
-import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -35,7 +38,8 @@ export const WaveDropVoteSummary = ({
   summaryRef,
 }: WaveDropVoteSummaryProps) => {
   const locale = useBrowserLocale();
-  const creditType = WAVE_VOTING_LABELS[drop.wave.voting_credit_type];
+  const vote = getViewerVote(drop);
+  const creditType = vote.credit;
   // Main Stage uses title case for the English inline label. Other
   // languages determine where the credit type belongs in the phrase.
   const totalLabel =
@@ -46,12 +50,8 @@ export const WaveDropVoteSummary = ({
     formatNumber(locale, value, { maximumFractionDigits: 20 });
   const isBar = variant === "bar";
   const progressTooltipId = `drop-vote-progress-${drop.id}${isBar ? "-bar" : ""}`;
-  const hasUserVoted =
-    drop.context_profile_context?.rating !== undefined &&
-    drop.context_profile_context?.rating !== 0;
-  const userVote = drop.context_profile_context?.rating ?? 0;
-  const isUserVoteNegative = userVote < 0;
-  const shouldShowUserVote = (isVotingEnded || isWinner) && hasUserVoted;
+  const showFinalVote =
+    !canShowVote && hasSavedVote(vote) && (isVotingEnded || isWinner);
   const isApproveVoteSummary =
     typeof winningThreshold === "number" &&
     Number.isFinite(winningThreshold) &&
@@ -67,7 +67,7 @@ export const WaveDropVoteSummary = ({
     <div
       ref={summaryRef}
       className={clsx(
-        "tw-items-center tw-gap-2",
+        "tw-max-w-full tw-flex-wrap tw-items-center tw-gap-2",
         isBar
           ? "tw-flex tw-justify-between"
           : "tw-inline-flex tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-p-1.5 tw-shadow-2xl tw-transition-transform hover:tw-scale-[1.01] sm:tw-gap-3"
@@ -75,7 +75,7 @@ export const WaveDropVoteSummary = ({
     >
       <div
         className={clsx(
-          "tw-flex tw-cursor-default tw-flex-wrap tw-items-baseline tw-gap-1.5",
+          "tw-[overflow-wrap:anywhere] tw-flex tw-min-w-0 tw-cursor-default tw-flex-wrap tw-items-baseline tw-gap-1.5",
           !isBar && "tw-px-4"
         )}
       >
@@ -113,42 +113,29 @@ export const WaveDropVoteSummary = ({
             </Tooltip>
           </>
         )}
-        <span className="tw-whitespace-nowrap tw-text-sm tw-font-normal tw-text-iron-500 sm:tw-text-base">
+        <span className="tw-text-sm tw-font-normal tw-text-iron-400 sm:tw-text-base">
           {totalLabel}
         </span>
       </div>
 
-      {shouldShowUserVote && (
-        <div className="tw-flex tw-items-baseline tw-gap-1 tw-border-y-0 tw-border-l tw-border-r-0 tw-border-solid tw-border-white/5 tw-px-4">
-          <span className="tw-text-sm tw-font-normal tw-text-iron-500 sm:tw-text-base">
-            {t(locale, "waves.myVotes.yourVotes")}:
-          </span>
-          <span
-            className={`tw-text-sm tw-font-semibold sm:tw-text-base ${
-              isUserVoteNegative ? "tw-text-rose-500" : "tw-text-emerald-500"
-            }`}
-          >
-            <ChainVoteStageDetail dropId={drop.id} amount={userVote}>
-              {isUserVoteNegative && "-"}
-              {formatVotes(Math.abs(userVote))}
-            </ChainVoteStageDetail>
-          </span>
-          <span className="tw-text-sm tw-font-normal tw-text-iron-500 sm:tw-text-base">
-            {WAVE_VOTING_LABELS[drop.wave.voting_credit_type]}
-          </span>
+      {canShowVote && (
+        <div
+          className={clsx(
+            "tw-flex tw-min-w-0 tw-grow tw-items-center",
+            !isBar && hasSavedVote(vote) && "tw-ps-4"
+          )}
+        >
+          <VoteEditorAction
+            vote={vote}
+            onClick={onVoteClick}
+            variant="primary"
+          />
         </div>
       )}
-
-      {canShowVote && (
-        <Button
-          type="button"
-          onClick={onVoteClick}
-          variant="primary"
-          size="md"
-          className={isBar ? "tw-min-h-11 tw-shrink-0" : undefined}
-        >
-          {t(locale, "waves.myVotes.vote")}
-        </Button>
+      {showFinalVote && (
+        <div className={clsx("tw-min-w-0 tw-text-sm", !isBar && "tw-px-4")}>
+          <SavedVote vote={vote} final />
+        </div>
       )}
     </div>
   );

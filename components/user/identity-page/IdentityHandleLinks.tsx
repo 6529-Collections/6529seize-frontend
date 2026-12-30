@@ -1,5 +1,6 @@
 "use client";
 
+import { PencilIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -22,7 +23,9 @@ const LINK_CLASS =
  */
 export default function IdentityHandleLinks({
   profile,
+  compact = false,
 }: {
+  readonly compact?: boolean;
   readonly profile: ApiIdentity;
 }) {
   const locale = useBrowserLocale();
@@ -38,21 +41,31 @@ export default function IdentityHandleLinks({
     return null;
   }
   const hasHandle = identity.handle !== null;
+  const pencil = compact && hasHandle;
+  const label = t(
+    locale,
+    hasHandle ? "identityPage.own.changeHandle" : "identityPage.own.claimHandle"
+  );
   return (
     <p
-      className="tw-m-0 tw-mt-2 tw-flex tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1 tw-text-[13px] tw-leading-5"
+      className={`tw-m-0 tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1 tw-text-[13px] tw-leading-5 ${compact ? "" : "tw-mt-2"}`}
       data-handle-links=""
     >
       <Link
         href={`/${encodeURIComponent(user)}#${HANDLE_SECTION}`}
+        scroll={false}
         onClick={() => openOwnSection(HANDLE_SECTION)}
-        className={LINK_CLASS}
+        className={
+          pencil
+            ? "-tw-my-[7px] -tw-ms-2 tw-inline-flex tw-size-11 tw-items-center tw-justify-center tw-text-iron-400 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-primary-300"
+            : LINK_CLASS
+        }
+        aria-label={pencil ? label : undefined}
       >
-        {t(
-          locale,
-          hasHandle
-            ? "identityPage.own.changeHandle"
-            : "identityPage.own.claimHandle"
+        {pencil ? (
+          <PencilIcon aria-hidden="true" className="tw-size-4" />
+        ) : (
+          label
         )}
       </Link>
       {hasHandle && HANDLE_RELEASE_HREF !== null ? (

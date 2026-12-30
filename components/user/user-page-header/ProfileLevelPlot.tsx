@@ -1,4 +1,11 @@
-import { useCallback, useId, useRef, useState, type PointerEvent } from "react";
+import {
+  useCallback,
+  useId,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatNumber } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -14,7 +21,7 @@ import {
 
 function tickColor(level: number, current: number, pick: number) {
   if (level === current) return "#83f0d9";
-  return level === pick ? "#fff" : "#b8becc";
+  return level === pick ? "#f5f5f5" : "#93939f";
 }
 
 function groupEnd(bars: Bars, start: number) {
@@ -28,9 +35,38 @@ function annotations(
   bars: Bars,
   locale: SupportedLocale,
   width: number,
-  total: boolean
+  total: boolean,
+  selected: Bars[number]
 ) {
-  const labels = [];
+  function labelFor(bar: Bars[number], center: number) {
+    const text = formatNumber(locale, bar.value, {
+      notation: "compact",
+      maximumFractionDigits: 2,
+    });
+    const half = Math.max(16, text.length * 4);
+    const x = Math.min(width - half, Math.max(half, center));
+    const height = bars.reduce(
+      (peak, item) =>
+        Math.abs(item.x - x) <= half + item.width / 2
+          ? Math.max(peak, item.height)
+          : peak,
+      bar.height
+    );
+    return { text, half, x, y: 103 - height };
+  }
+  const picked = labelFor(selected, selected.x);
+  const labels = [
+    <text
+      key="selected"
+      data-picked-level={selected.level}
+      x={picked.x}
+      y={picked.y}
+      fill="#f5f5f5"
+      fontWeight="600"
+    >
+      {picked.text}
+    </text>,
+  ];
   // When every step costs a different amount, there are no wide groups
   // to label. Use the same spacing as the Total view.
   const spaced =
@@ -41,29 +77,17 @@ function annotations(
     const bar = bars[i]!;
     if (spaced && i % interval !== 0) continue;
     const end = spaced ? i : groupEnd(bars, i);
-    const text = formatNumber(locale, bar.value, {
-      notation: "compact",
-      maximumFractionDigits: 2,
-    });
-    const half = Math.max(16, text.length * 4);
-    const x = Math.min(
-      width - half,
-      Math.max(half, (bar.x + bars[end]!.x) / 2)
-    );
+    const last = bars[end]!;
+    const { text, x, y, half } = labelFor(bar, (bar.x + last.x) / 2);
     if (
-      (spaced || bars[end]!.right - bar.x + bar.width / 2 > half * 2) &&
+      Math.abs((bar.level + last.level) / 2 - selected.level) >= 3 &&
+      Math.abs(x - picked.x) >= half + picked.half + 8 &&
+      (spaced || last.right - bar.x + bar.width / 2 > half * 2) &&
       x - half >= previous &&
       x + half <= width
     ) {
-      const height = bars.reduce(
-        (peak, item) =>
-          Math.abs(item.x - x) <= half + item.width / 2
-            ? Math.max(peak, item.height)
-            : peak,
-        bar.height
-      );
       labels.push(
-        <text key={bar.level} x={x} y={103 - height} fill="#e2e7f0">
+        <text key={bar.level} x={x} y={y} fill="#93939f" fontWeight="500">
           {text}
         </text>
       );
@@ -76,6 +100,7 @@ function annotations(
 
 export function ProfileLevelPlot({
   help,
+  inSheet = false,
   current,
   score,
   pick,
@@ -85,7 +110,8 @@ export function ProfileLevelPlot({
   valueText,
   onPick,
 }: {
-  readonly help: string;
+  readonly help: ReactNode;
+  readonly inSheet?: boolean;
   readonly current: number;
   readonly score: number;
   readonly pick: number;
@@ -115,6 +141,7 @@ export function ProfileLevelPlot({
     return () => observer.disconnect();
   }, []);
   const bars = chartData(width, first, current, total, score);
+  const futureColor = inSheet ? "#33343a" : "#2a2b30";
   const selected = bars[pick - first]!;
   const ticks = axisTicks(bars, width, current, pick);
   function scrub(event: PointerEvent<HTMLDivElement>) {
@@ -130,21 +157,13 @@ export function ProfileLevelPlot({
     >
       <svg
         aria-hidden="true"
-        className="tw-block tw-h-[148px] tw-w-full"
+        className="tw-block tw-h-[148px] tw-w-full tw-proportional-nums"
         viewBox={`0 0 ${width} 148`}
         textAnchor="middle"
         fontSize="11"
         fontWeight="600"
       >
         <defs>
-          <linearGradient id={id + "done"} x2="0" y2="1">
-            <stop stopColor="#88b6ff" />
-            <stop offset="1" stopColor="#4168a5" />
-          </linearGradient>
-          <linearGradient id={id + "ahead"} x2="0" y2="1">
-            <stop stopColor="#545e77" />
-            <stop offset="1" stopColor="#2d3341" />
-          </linearGradient>
           {share !== null && (
             <linearGradient id={id + "split"} x2="0" y2="1">
               <stop offset={1 - share} stopColor="#c1a5ff" />
@@ -153,8 +172,8 @@ export function ProfileLevelPlot({
           )}
         </defs>
         {bars.map((bar) => {
-          const segment = bar.level < current ? "done" : "ahead";
-          let fill = bar.level === pick ? "#e1edff" : `url(#${id}${segment})`;
+          let fill = bar.level < current ? "#2f6f63" : futureColor;
+          if (bar.level === pick) fill = "#f5f5f5";
           if (bar.level === current)
             fill = share === null ? "#88b6ff" : `url(#${id}split)`;
           return (
@@ -169,14 +188,7 @@ export function ProfileLevelPlot({
             />
           );
         })}
-        {annotations(bars, locale, width, total)}
-        <circle
-          data-picked-level={pick}
-          cx={selected.x}
-          cy={112 - selected.height}
-          r={2.7}
-          fill="#fff"
-        />
+        {annotations(bars, locale, width, total, selected)}
         {ticks.map(({ x, level }) => (
           <g key={level} data-level-tick={level}>
             {level === current && (
@@ -189,7 +201,12 @@ export function ProfileLevelPlot({
                 fill="#173832"
               />
             )}
-            <text x={x} y="137" fill={tickColor(level, current, pick)}>
+            <text
+              x={x}
+              y="137"
+              fontWeight={level === current || level === pick ? 600 : 500}
+              fill={tickColor(level, current, pick)}
+            >
               {formatInteger(locale, level)}
             </text>
           </g>

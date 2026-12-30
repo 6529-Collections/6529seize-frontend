@@ -185,7 +185,7 @@ export default function IdentityOwnTools({
         className="tw-mb-6 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-900 tw-pb-5 tw-@container/owner lg:tw-mb-8 lg:tw-border-b-0 lg:tw-pb-0"
         data-own-identity-tools=""
       >
-        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-6 tw-gap-y-4">
+        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-6 tw-gap-y-2">
           <div className="tw-flex tw-min-w-0 tw-flex-[1_1_18rem] tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2">
             <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-2 [&>button]:tw-grow [&>button]:tw-px-2 @[18rem]/owner:[&>button]:tw-px-3">
               <Button

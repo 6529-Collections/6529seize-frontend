@@ -347,6 +347,7 @@
   "waves.create.outcomes.optionalDescription": "Optionally describe what winners receive or what happens after approval. The organiser fulfils these outcomes manually. A scheduled Rank decision without outcomes selects one winner.",
   "waves.linkPreview.gitHub.fact.license": "Licence",
   "waves.linkPreview.wikimedia.license": "Licence:",
+  "waves.myVotes.editVote": "Edit vote",
   "waves.resultsPanel.faq.decentralizedCurationDescription": "We are engaging in decentralised, networked curation of an important NFT art collection focused on decentralisation.",
   "waves.resultsPanel.faq.nominated": "You have been nominated in a decentralised way by one or more people giving you at least {amount} \"MemesNominee\" rep",
   "waves.resultsPanel.faq.vandalize": "We should not vandalise the collection for joke value."

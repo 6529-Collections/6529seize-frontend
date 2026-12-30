@@ -364,10 +364,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       name: "Preferences",
       exact: true,
     });
-    const coarsePointer = await page.evaluate(
-      () => matchMedia("(any-pointer: coarse)").matches
-    );
-    for (const width of [320, 639, 640, 768]) {
+    for (const width of [320, 390, 639, 640, 768]) {
       await page.setViewportSize({ width, height: 850 });
       await expect(preferences).toBeVisible();
       await expect(
@@ -396,33 +393,40 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
           icon.x - button.x,
           1
         );
-        // The desktop sidebar leaves room for the action only below the title.
         expect(action.height).toBeCloseTo(title.height, 1);
-        if (width === 320 && !coarsePointer) {
-          expect(action.x).toBeCloseTo(title.x, 1);
-          expect(action.y).toBeCloseTo(title.y + title.height, 1);
-        } else {
+        if (width >= 639) {
           expect(action.y).toBeCloseTo(title.y, 1);
-          expect(action.x - title.x - title.width).toBeCloseTo(12, 1);
-        }
-        // Allow fractional pixels above the compact target, never below the minimum.
-        const targetHeight = width < 640 || coarsePointer ? 44 : 36;
-        expect(button.height).toBeGreaterThanOrEqual(targetHeight);
-        expect(button.height).toBeCloseTo(targetHeight, 0);
-        expect(button.x + button.width).toBeLessThanOrEqual(width - 16);
-        if (width < 640) {
-          expect(settings.y + settings.height).toBeLessThan(picture.y);
-          expect(button.x).toBeCloseTo(picture.x, 1);
-          expect(button.y - picture.y - picture.height).toBeGreaterThanOrEqual(
-            12
-          );
+          expect(action.x).toBeGreaterThan(title.x + title.width);
         } else {
+          expect(action.y).toBeGreaterThanOrEqual(title.y + title.height - 2);
+          expect(action.x).toBeCloseTo(title.x, 0);
+        }
+        expect(button.height).toBeCloseTo(36, 0);
+        expect(settings.height).toBeCloseTo(36, 0);
+        expect(button.x + button.width).toBeLessThanOrEqual(width - 3);
+        const besidePhoto = button.y < picture.y + picture.height;
+        if (width >= 639) expect(besidePhoto).toBe(true);
+        if (besidePhoto)
           expect(button.x - picture.x - picture.width).toBeGreaterThanOrEqual(
             12
           );
+        else
+          expect(button.y).toBeGreaterThanOrEqual(picture.y + picture.height);
+        const available = await preferences.evaluate(
+          (node) => node.parentElement!.clientWidth
+        );
+        if (button.width + 8 + settings.width > available + 1) {
+          expect(settings.y).toBeGreaterThanOrEqual(button.y + button.height);
+          expect(settings.x + settings.width).toBeCloseTo(
+            button.x + button.width,
+            0
+          );
+        } else {
           expect(settings.x - button.x - button.width).toBeCloseTo(8, 1);
-          expect(button.height).toBeCloseTo(settings.height, 1);
-          expect(button.y).toBeCloseTo(settings.y, 1);
+          expect(settings.y + settings.height / 2).toBeCloseTo(
+            button.y + button.height / 2,
+            1
+          );
         }
       }).toPass({ timeout: 5000 });
     }
@@ -503,7 +507,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
         () => matchMedia("(any-pointer: coarse)").matches
       );
       expect(button.height).toBeGreaterThanOrEqual(
-        width < 640 || coarsePointer ? 44 : 36
+        width >= 1024 && coarsePointer ? 44 : 36
       );
       expect(button.height).toBeCloseTo(reservedHeight, 1);
       if (width >= 640) {

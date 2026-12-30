@@ -342,7 +342,7 @@ export function CompetitionVoteForm({
       onSubmittingChange?.(false);
     }
   };
-  const renderPanel = (content: ReactNode) =>
+  const renderPanel = (content: ReactNode, currentVote?: number) =>
     compact ? (
       content
     ) : (
@@ -351,6 +351,19 @@ export function CompetitionVoteForm({
         modeControl={modeControl}
         variant={controlVariant}
         hidden={hidden}
+        inlineVote={
+          controlVariant === "compact" &&
+          currentVote !== undefined &&
+          !hidden &&
+          !disabled &&
+          canVoteNow
+            ? {
+                amount: currentVote,
+                credit: creditLabel,
+                dropId,
+              }
+            : undefined
+        }
       >
         {content}
       </VotePanel>
@@ -714,6 +727,7 @@ export function CompetitionVoteForm({
           {t(locale, "competitions.saved")}
         </output>
       )}
-    </form>
+    </form>,
+    credit.data.current_vote ?? 0
   );
 }

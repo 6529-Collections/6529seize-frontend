@@ -154,7 +154,7 @@ test.describe("Own profile Following sandbox @auth @medium @local-only", () => {
   test(
     "wraps a long validator date instead of overflowing narrow screens",
     { tag: "@guest" },
-    async ({ page, baseURL, request }) => {
+    async ({ page, baseURL, request }, testInfo) => {
       const api = getSandboxApiOrigin(baseURL);
       // September 30 is the longest date the badge can print; the header
       // line prints its month short.
@@ -169,20 +169,22 @@ test.describe("Own profile Following sandbox @auth @medium @local-only", () => {
       try {
         await page.goto("/following-artist-0");
         const history = page.getByText("Network history", { exact: true });
-        const details = page.getByRole("main").locator("[data-header-details]");
-        const wallet = details.getByRole("link", { name: "1 wallet" });
-        await expect(wallet).toBeVisible();
+        const links = page.getByRole("main").locator("[data-network-links]");
+        const wallet = links.getByRole("link", { name: "1 wallet" });
         await expect(history).toBeVisible();
+        await expect(wallet).toHaveAttribute(
+          "href",
+          "/following-artist-0/wallets"
+        );
         const [link, summary, gap] = await Promise.all([
           wallet.boundingBox(),
           history.boundingBox(),
-          details.evaluate((row) =>
+          links.evaluate((row) =>
             Number.parseFloat(getComputedStyle(row).columnGap)
           ),
         ]);
         expect(summary!.y).toBeCloseTo(link!.y, 0);
         expect(summary!.x - link!.x - link!.width).toBeCloseTo(gap, 0);
-        await history.click();
         const line = page.getByText("Validator on record since Sep 30, 2026", {
           exact: true,
         });
@@ -192,14 +194,24 @@ test.describe("Own profile Following sandbox @auth @medium @local-only", () => {
         });
         for (const width of [320, 390, 768, 1280]) {
           await page.setViewportSize({ width, height: 844 });
+          const compact =
+            width < 1024 || testInfo.project.name.startsWith("capacitor-");
+          // Wait for the responsive header to settle before toggling details.
+          await expect(links).toHaveCSS(
+            "line-height",
+            compact ? "21px" : "24px"
+          );
+          await expect(history).toBeVisible();
+          if (
+            !(await history.evaluate((node) => node.closest("details")?.open))
+          )
+            await history.click();
           await expect(line).toBeVisible();
           await expect(badge.first()).toBeVisible();
           await expectNoHorizontalOverflow(page);
           if (width >= 768) {
-            // Wide screens keep the line on one 16px line.
-            expect((await line.boundingBox())?.height ?? 0).toBeLessThanOrEqual(
-              20
-            );
+            await expect(line).toHaveCSS("line-height", "21px");
+            expect((await line.boundingBox())?.height).toBe(21);
           }
         }
       } finally {
