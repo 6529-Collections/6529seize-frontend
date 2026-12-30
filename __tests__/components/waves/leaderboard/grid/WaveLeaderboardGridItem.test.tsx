@@ -99,19 +99,6 @@ jest.mock("@/components/voting", () => ({
     isOpen ? <div data-testid="mobile-modal" /> : null,
 }));
 
-jest.mock("@/components/voting/VotingModalButton", () => ({
-  __esModule: true,
-  default: ({ onClick, className }: any) => (
-    <button
-      data-testid="vote-button"
-      data-class-name={className}
-      onClick={onClick}
-    >
-      Vote
-    </button>
-  ),
-}));
-
 jest.mock("@/components/waves/drops/WaveDropActionsOpen", () => ({
   __esModule: true,
   default: () => <button data-testid="desktop-open-action">Open drop</button>,
@@ -292,12 +279,9 @@ describe("WaveLeaderboardGridItem", () => {
     );
     expect(screen.getByTestId("rank")).toBeInTheDocument();
     expect(screen.getByTestId("votes")).toBeInTheDocument();
-    const voteButton = screen.getByTestId("vote-button");
+    const voteButton = screen.getByRole("button", { name: "Vote" });
     expect(voteButton).toBeInTheDocument();
-    expect(voteButton).toHaveAttribute(
-      "data-class-name",
-      expect.stringContaining("tw-self-center")
-    );
+    expect(voteButton).toHaveClass("tw-self-center");
     expect(voteButton.parentElement).toHaveClass(
       "tw-items-center",
       "tw-self-center",
@@ -460,7 +444,7 @@ describe("WaveLeaderboardGridItem", () => {
       />
     );
 
-    fireEvent.click(screen.getByTestId("vote-button"));
+    fireEvent.click(screen.getByRole("button", { name: "Vote" }));
 
     expect(onDropClick).not.toHaveBeenCalled();
     expect(startDropOpen).not.toHaveBeenCalled();
@@ -481,13 +465,12 @@ describe("WaveLeaderboardGridItem", () => {
       />
     );
 
-    expect(screen.getByText("You:")).toBeInTheDocument();
-    expect(screen.getByText("-4")).toHaveClass(
-      "tw-font-mono",
-      "tw-text-rose-400"
+    const button = screen.getByRole("button", { name: "Edit vote" });
+    expect(button.parentElement).toHaveTextContent("Your vote-4 NIC");
+    expect(screen.getByText("-4").parentElement).toHaveClass(
+      "tw-text-rose-400",
+      "tw-tabular-nums"
     );
-    expect(screen.getByText("NIC")).toHaveClass("tw-text-rose-400");
-    expect(screen.getByText("NIC")).not.toHaveClass("tw-font-mono");
     expect(screen.getByLabelText("7 voters")).toBeInTheDocument();
   });
 
@@ -501,7 +484,9 @@ describe("WaveLeaderboardGridItem", () => {
       />
     );
 
-    expect(screen.queryByTestId("vote-button")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /^(Edit vote|Vote)$/ })
+    ).toBeNull();
   });
 
   it("closes voting modal when voting closes", () => {
@@ -513,7 +498,7 @@ describe("WaveLeaderboardGridItem", () => {
       />
     );
 
-    fireEvent.click(screen.getByTestId("vote-button"));
+    fireEvent.click(screen.getByRole("button", { name: "Vote" }));
     expect(screen.getByTestId("modal")).toBeInTheDocument();
 
     rerender(
@@ -526,7 +511,9 @@ describe("WaveLeaderboardGridItem", () => {
     );
 
     expect(screen.queryByTestId("modal")).toBeNull();
-    expect(screen.queryByTestId("vote-button")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /^(Edit vote|Vote)$/ })
+    ).toBeNull();
   });
 
   it("hides vote action while controls are locked without passing closed state to votes", () => {
@@ -541,7 +528,9 @@ describe("WaveLeaderboardGridItem", () => {
       />
     );
 
-    expect(screen.queryByTestId("vote-button")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /^(Edit vote|Vote)$/ })
+    ).toBeNull();
     expect(screen.getByTestId("votes")).toHaveAttribute(
       "data-winning-threshold",
       "12"
@@ -561,7 +550,7 @@ describe("WaveLeaderboardGridItem", () => {
       />
     );
 
-    fireEvent.click(screen.getByTestId("vote-button"));
+    fireEvent.click(screen.getByRole("button", { name: "Vote" }));
     expect(screen.getByTestId("modal")).toBeInTheDocument();
 
     rerender(
@@ -574,7 +563,9 @@ describe("WaveLeaderboardGridItem", () => {
     );
 
     expect(screen.queryByTestId("modal")).toBeNull();
-    expect(screen.queryByTestId("vote-button")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /^(Edit vote|Vote)$/ })
+    ).toBeNull();
   });
 
   it("passes approve status props to the compact vote display", () => {
@@ -626,7 +617,7 @@ describe("WaveLeaderboardGridItem", () => {
       "touch-only:tw-opacity-100"
     );
     expect(screen.getByTestId("desktop-open-action")).toBeInTheDocument();
-    expect(screen.getByTestId("vote-button")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Vote" })).toBeInTheDocument();
     expect(screen.getByTestId("media")).toBeInTheDocument();
     const mediaWrapper = screen.getByTestId("media")
       .parentElement as HTMLElement;
@@ -862,36 +853,49 @@ describe("WaveLeaderboardGridItem", () => {
 
     expect(screen.queryByTestId("markdown-link")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "the source" })).toBeNull();
-    fireEvent.click(screen.getByTestId("vote-button"));
+    fireEvent.click(screen.getByRole("button", { name: "Vote" }));
 
     expect(onDropClick).not.toHaveBeenCalled();
   });
 
-  it("shows long-press action sheet on touch devices for content-only mode", () => {
-    const setIsActive = jest.fn();
-    useDeviceInfo.mockReturnValue({ hasTouchScreen: true });
-    useLongPressInteraction.mockReturnValue({
-      isActive: true,
-      setIsActive,
-      touchHandlers: {},
-    });
+  it.each([0, -25])(
+    "opens a vote of %i from the long-press sheet",
+    (rating) => {
+      const setIsActive = jest.fn();
+      useDeviceInfo.mockReturnValue({ hasTouchScreen: true });
+      useLongPressInteraction.mockReturnValue({
+        isActive: true,
+        setIsActive,
+        touchHandlers: {},
+      });
 
-    render(
-      <WaveLeaderboardGridItem
-        drop={baseDrop}
-        mode="content_only"
-        onDropClick={jest.fn()}
-      />
-    );
+      render(
+        <WaveLeaderboardGridItem
+          drop={{
+            ...baseDrop,
+            context_profile_context: {
+              ...baseDrop.context_profile_context,
+              rating,
+            },
+          }}
+          mode="content_only"
+          onDropClick={jest.fn()}
+        />
+      );
 
-    expect(screen.getByTestId("mobile-wrapper")).toBeInTheDocument();
-    expect(screen.getByTestId("mobile-open-action")).toBeInTheDocument();
-    expect(screen.getByTestId("mobile-copy-action")).toBeInTheDocument();
+      expect(screen.getByTestId("mobile-wrapper")).toBeInTheDocument();
+      expect(screen.getByTestId("mobile-open-action")).toBeInTheDocument();
+      expect(screen.getByTestId("mobile-copy-action")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Vote" }));
-    expect(screen.getByTestId("modal")).toBeInTheDocument();
-    expect(setIsActive).toHaveBeenCalledWith(false);
-  });
+      const vote = screen.getByRole("button", {
+        name: rating ? /Edit vote/ : "Vote",
+      });
+      if (rating) expect(vote).toHaveTextContent("-25 NIC");
+      fireEvent.click(vote);
+      expect(screen.getByTestId("modal")).toBeInTheDocument();
+      expect(setIsActive).toHaveBeenCalledWith(false);
+    }
+  );
 
   it("shows copy action on touch devices when it is the only content-only action", () => {
     useDeviceInfo.mockReturnValue({ hasTouchScreen: true });
@@ -936,7 +940,9 @@ describe("WaveLeaderboardGridItem", () => {
     );
 
     expect(screen.queryByTestId("desktop-open-action")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("vote-button")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^(Edit vote|Vote)$/ })
+    ).not.toBeInTheDocument();
     expect(screen.queryByTestId("mobile-copy-action")).not.toBeInTheDocument();
   });
 
@@ -955,6 +961,8 @@ describe("WaveLeaderboardGridItem", () => {
       screen.getByTestId("wave-leaderboard-grid-item-content-only-actions-d1")
     ).toBeInTheDocument();
     expect(screen.getByTestId("desktop-open-action")).toBeInTheDocument();
-    expect(screen.queryByTestId("vote-button")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^(Edit vote|Vote)$/ })
+    ).not.toBeInTheDocument();
   });
 });

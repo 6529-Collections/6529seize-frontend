@@ -206,7 +206,7 @@ export const DefaultWaveLeaderboardDrop: React.FC<
             <div
               className={`tw-flex tw-justify-between tw-gap-x-2 ${
                 isProposalCard
-                  ? "tw-relative tw-ml-[-3.25rem] tw-mt-1 tw-w-[calc(100%+3.25rem)] tw-flex-row tw-items-center tw-pl-[3.25rem] tw-pt-3"
+                  ? "tw-relative tw-ml-[-3.25rem] tw-mt-1 tw-w-[calc(100%+3.25rem)] tw-flex-row tw-flex-wrap tw-items-center tw-pl-[3.25rem] tw-pt-3"
                   : "tw-mt-3 tw-w-full tw-flex-col tw-space-y-3 @[700px]:tw-flex-row @[700px]:tw-items-center @[700px]:tw-space-y-0"
               }`}
             >
@@ -223,6 +223,7 @@ export const DefaultWaveLeaderboardDrop: React.FC<
               >
                 <WaveLeaderboardDropRaters
                   drop={drop}
+                  showUserVote={!canShowVotingAction}
                   winningThreshold={winningThreshold}
                   winningThresholdMinDurationMs={winningThresholdMinDurationMs}
                   isVotingClosed={isVotingClosed}
@@ -232,7 +233,7 @@ export const DefaultWaveLeaderboardDrop: React.FC<
               <div
                 className={`tw-flex tw-items-center tw-justify-end tw-gap-1.5 ${
                   isProposalCard
-                    ? "tw-ml-auto tw-w-auto tw-flex-shrink-0"
+                    ? "tw-ms-auto tw-w-auto tw-max-w-full tw-flex-shrink-0"
                     : "tw-w-full tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-4 @[700px]:tw-ml-auto @[700px]:tw-w-auto @[700px]:tw-border-t-0 @[700px]:tw-pt-0"
                 }`}
                 onClick={(e) => e.stopPropagation()}

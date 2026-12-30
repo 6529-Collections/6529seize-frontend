@@ -1,32 +1,66 @@
-import { render, fireEvent } from '@testing-library/react';
-import VotingModalButton from '@/components/voting/VotingModalButton';
-import { useDropInteractionRules } from '@/hooks/drops/useDropInteractionRules';
+import { render, fireEvent } from "@testing-library/react";
+import VotingModalButton from "@/components/voting/VotingModalButton";
+import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 
-jest.mock('@/hooks/drops/useDropInteractionRules');
-jest.mock('@/hooks/useWavesMovePhase', () => ({
+jest.mock("@/hooks/drops/useDropInteractionRules");
+jest.mock("@/hooks/useWavesMovePhase", () => ({
   useWavesPausedReason: jest.fn(() => null),
 }));
 
 const useRules = useDropInteractionRules as jest.Mock;
 
-const drop: any = { id: 'd' };
+const drop: any = { id: "d", wave: { voting_credit_type: "TDH" } };
 
-describe('VotingModalButton', () => {
-  it('renders nothing when voting not allowed', () => {
+describe("VotingModalButton", () => {
+  it("renders nothing when voting not allowed", () => {
     useRules.mockReturnValue({ canShowVote: false });
-    const { container } = render(<VotingModalButton drop={drop} onClick={jest.fn()} />);
+    const { container } = render(
+      <VotingModalButton drop={drop} onClick={jest.fn()} />
+    );
     expect(container.firstChild).toBeNull();
   });
 
-  it('calls onClick when allowed', () => {
+  it("calls onClick when allowed", () => {
     const onClick = jest.fn();
     useRules.mockReturnValue({ canShowVote: true });
-    const { getByRole } = render(<VotingModalButton drop={drop} onClick={onClick} />);
-    fireEvent.click(getByRole('button'));
+    const { getByRole } = render(
+      <VotingModalButton drop={drop} onClick={onClick} />
+    );
+    fireEvent.click(getByRole("button"));
     expect(onClick).toHaveBeenCalled();
   });
 
-  it('renders custom label content when provided', () => {
+  it.each([1234, -1234])(
+    "shows a signed saved vote %i on cards and resets the action at zero",
+    (rating) => {
+      useRules.mockReturnValue({ canShowVote: true });
+      const open = jest.fn();
+      const card = jest.fn();
+      const renderVote = (value: number) => (
+        <div onClick={card}>
+          <VotingModalButton
+            drop={{ ...drop, context_profile_context: { rating: value } }}
+            variant="leaderboardVote"
+            onClick={open}
+          />
+        </div>
+      );
+      const { getByRole, getByText, queryByText, rerender } = render(
+        renderVote(rating)
+      );
+      expect(getByText("Your vote").parentElement).toHaveTextContent(
+        rating < 0 ? "-1,234 TDH" : "1,234 TDH"
+      );
+      fireEvent.click(getByRole("button", { name: "Edit vote" }));
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(card).not.toHaveBeenCalled();
+      rerender(renderVote(0));
+      expect(queryByText("Your vote")).toBeNull();
+      expect(getByRole("button", { name: "Vote" })).toBeVisible();
+    }
+  );
+
+  it("renders custom label content when provided", () => {
     useRules.mockReturnValue({ canShowVote: true });
     const { getByRole } = render(
       <VotingModalButton drop={drop} onClick={jest.fn()}>
@@ -34,30 +68,30 @@ describe('VotingModalButton', () => {
       </VotingModalButton>
     );
 
-    expect(getByRole('button')).toHaveTextContent('You: 1 TDH');
+    expect(getByRole("button")).toHaveTextContent("You: 1 TDH");
   });
 });
 
-describe('VotingModalButton while votes are paused for the move', () => {
-  const wavesMove = jest.requireMock('@/hooks/useWavesMovePhase');
+describe("VotingModalButton while votes are paused for the move", () => {
+  const wavesMove = jest.requireMock("@/hooks/useWavesMovePhase");
 
   afterEach(() => {
     wavesMove.useWavesPausedReason.mockReturnValue(null);
   });
 
-  it('shows a disabled vote with the reason', () => {
+  it("shows a disabled vote with the reason", () => {
     const onClick = jest.fn();
     wavesMove.useWavesPausedReason.mockReturnValue(
-      'Paused for the move to the 6529 Network.'
+      "Paused for the move to the 6529 Network."
     );
-    useRules.mockReturnValue({ canShowVote: true, voteState: 'PAUSED' });
+    useRules.mockReturnValue({ canShowVote: true, voteState: "PAUSED" });
     const { getByRole } = render(
       <VotingModalButton drop={drop} onClick={onClick} />
     );
-    const button = getByRole('button');
+    const button = getByRole("button");
     expect(button).toBeDisabled();
     expect(button).toHaveAccessibleName(
-      'Vote Paused for the move to the 6529 Network.'
+      "Vote Paused for the move to the 6529 Network."
     );
     fireEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();

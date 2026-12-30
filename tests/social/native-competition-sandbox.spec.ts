@@ -13254,6 +13254,15 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           await dialog
             .getByRole("tab", { name: "Active Submissions", exact: true })
             .click();
+          const editVote = dialog.getByRole("button", {
+            name: "Edit vote",
+            exact: true,
+          });
+          await expect(editVote).toBeVisible();
+          await expect(dialog.getByText("-25", { exact: true })).toBeVisible();
+          await editVote.tap();
+          await expect(dialog.getByRole("slider")).toBeFocused();
+          expect(sandbox.requests).toHaveLength(1);
         }
         await numeric.click();
         await explain.check();
@@ -14102,7 +14111,21 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(dialog).toHaveCount(0);
       expect(sandbox.requests).toHaveLength(1);
       expect(sandbox.requests[0]?.body).toMatchObject({ value: -25 });
-      await detail.getByRole("button", { name: "Vote", exact: true }).click();
+      await expect(
+        detail.getByText("Your vote", { exact: true })
+      ).toBeVisible();
+      await expect(detail.getByText("-25", { exact: true })).toBeVisible();
+      const editVote = detail.getByRole("button", {
+        name: "Edit vote",
+        exact: true,
+      });
+      await editVote.focus();
+      await expect(editVote).toBeFocused();
+      await page.screenshot({
+        path: testInfo.outputPath("edit-vote.png"),
+        animations: "disabled",
+      });
+      await editVote.press("Enter");
       await dialog
         .getByRole("button", { name: "Numeric", exact: true })
         .click();
@@ -14577,6 +14600,52 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await hideKeyboard();
     });
   }
+
+  test("opens the saved vote from both list and grid without voting again", async ({
+    page,
+  }, testInfo) => {
+    const sandbox = await installCompetitionApi(page);
+    sandbox.setVote("alpha", -25);
+    if (testInfo.project.use.hasTouch)
+      await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${ROOT}/alpha`);
+    const card = page
+      .getByRole("main")
+      .locator('[data-competition-entry="entry-alpha"]');
+    for (const view of ["List view", "Grid view"]) {
+      await page.getByRole("tab", { name: view, exact: true }).click();
+      const editVote = card.getByRole("button", {
+        name: "Edit vote",
+        exact: true,
+      });
+      await expect(editVote).toBeVisible();
+      const savedVote = card
+        .getByText("Your vote", { exact: true })
+        .locator("..");
+      await expect(savedVote).toHaveCount(1);
+      await expect(savedVote).toContainText("-25 TDH");
+      const [savedBox, buttonBox] = await Promise.all([
+        savedVote.boundingBox(),
+        editVote.boundingBox(),
+      ]);
+      expect(savedBox!.x + savedBox!.width).toBeLessThanOrEqual(buttonBox!.x);
+      await editVote.scrollIntoViewIfNeeded();
+      await expectNoHorizontalOverflow(page);
+      await page.screenshot({
+        path: testInfo.outputPath(view.split(" ")[0] + "-edit-vote.png"),
+      });
+      await editVote.click();
+      const dialog = page.getByRole("dialog", {
+        name: "Vote for this artwork",
+      });
+      await expect(
+        dialog.getByRole("button", { name: "Vote -25 TDH", exact: true })
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+    }
+    expect(sandbox.requests).toHaveLength(0);
+  });
 
   test("reuses competition entry context when voting from list and grid cards", async ({
     page,
@@ -22860,6 +22929,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         MEMES_WAVE
       );
       sandbox.onlyCompetition("alpha");
+      const currentVote = surface === "web" ? 0 : 25;
+      sandbox.setVote("alpha", currentVote);
+      const voteLabel = currentVote === 0 ? "Vote" : "Edit vote";
       await sandbox.legacyPrimary("alpha");
       const response = await page.request.get(
         `${getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"])}/api/v2/waves/${MEMES_WAVE}/drops`
@@ -22915,7 +22987,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
               can_vote: true,
               min: 0,
               max: 1000,
-              current: 0,
+              current: currentVote,
             },
           },
         },
@@ -22947,7 +23019,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       const inlineCard = overlay.getByTestId("main-stage-inline-vote");
       const inlineTotal = inlineCard.getByText("TDH Total", { exact: true });
       const inlineVote = inlineCard.getByRole("button", {
-        name: "Vote",
+        name: voteLabel,
         exact: true,
       });
       const body = overlay.getByText(description, { exact: false });
@@ -22957,6 +23029,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       });
       await expect(body).toBeVisible();
       await expect(inlineVote).toBeVisible();
+      if (currentVote) {
+        await expect(inlineCard.getByText("25", { exact: true })).toBeVisible();
+      }
       await expect(inlineVote).toHaveCSS(
         "background-color",
         "rgb(236, 236, 238)"
@@ -23029,7 +23104,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(descriptionToggle).toHaveAttribute("aria-expanded", "false");
 
       const stickyVote = sticky.getByRole("button", {
-        name: "Vote",
+        name: voteLabel,
         exact: true,
       });
       const scrollToBottom = () =>
@@ -23040,6 +23115,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(stickyVote).toBeHidden();
       await scrollToBottom();
       await expect(stickyVote).toBeInViewport();
+      if (currentVote) {
+        await expect(sticky.getByText("25", { exact: true })).toBeVisible();
+      }
       await expect(sticky).toContainText("1,234,567,890");
       await expect(sticky).toContainText("2,345,678,901");
       await expect(sticky).toContainText("TDH Total");
@@ -23104,6 +23182,29 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(voteHeading).toBeVisible();
       expect(sandbox.requests).toEqual([]);
       await expectNoHorizontalOverflow(page);
+      if (surface === "android") {
+        await voteSheet
+          .getByRole("button", { name: "Close", exact: true })
+          .tap();
+        await page.setViewportSize({ width: 320, height: 780 });
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, "languages", {
+            configurable: true,
+            value: ["de-DE"],
+          });
+          globalThis.dispatchEvent(new Event("languagechange"));
+        });
+        const edit = page
+          .getByTestId("main-stage-inline-vote")
+          .getByRole("button", { name: "Stimme ändern", exact: true });
+        await expect(edit).toBeVisible();
+        await edit.scrollIntoViewIfNeeded();
+        await expectNoHorizontalOverflow(page);
+        await page.screenshot({
+          path: testInfo.outputPath("edit-vote-de.png"),
+          animations: "disabled",
+        });
+      }
     });
   }
 
@@ -24175,10 +24276,14 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           await expect(control).toHaveCSS("font-weight", originalWeight);
         }
         const vote = waveView.getByRole("button", {
-          name: /^(Vote|You:.*TDH)$/,
+          name: "Edit vote",
+          exact: true,
         });
+        await expect(
+          waveView.getByText("Your vote", { exact: true }).locator("..")
+        ).toContainText("100 TDH");
         await expect(vote).toHaveCSS("background-color", "rgb(57, 95, 228)");
-        await expect(vote.getByText(/^(Vote|You:.*TDH)$/)).toHaveCSS(
+        await expect(vote.getByText("Edit vote", { exact: true })).toHaveCSS(
           "font-size",
           "14px"
         );
