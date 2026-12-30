@@ -51,6 +51,11 @@ const DROP_FORGE_WRITE_ACTIONS: readonly RegExp[] = [
   /^(Resume|Pause) (automation|automatic execution)$/,
   /^Retry now$/,
   /^Record transaction$/,
+  /^Register transaction$/,
+  /^I didn’t submit$/,
+  /^Confirm and release$/,
+  /^Airdrop (?:to )?Network Museum(?: [x×]\d+)?$/,
+  /^Save Network Museum completion$/,
   /^Cancel unsubmitted manual operation$/,
   /^Add Admin$/,
   /^Set limit$/,
@@ -200,4 +205,20 @@ test.describe("Admin and destructive route guards @surface @medium @large @reado
       await expectDropForgeDenied(page, route);
     }
   });
+
+  // Exercise the detail route guards without relying on a deployed claim.
+  const unseededClaimId = 9999;
+  for (const { section, title } of [
+    { section: "craft", title: "Craft" },
+    { section: "launch", title: "Launch" },
+  ]) {
+    test(`keeps direct Drop Forge ${section} claim access fail-closed`, async ({
+      page,
+    }) => {
+      await expectDropForgeDenied(page, {
+        path: `/drop-forge/${section}/${unseededClaimId}`,
+        heading: `${title} Claim #${unseededClaimId}`,
+      });
+    });
+  }
 });

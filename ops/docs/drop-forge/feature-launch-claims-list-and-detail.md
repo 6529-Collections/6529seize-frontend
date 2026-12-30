@@ -75,10 +75,11 @@ The launch surface combines:
      status in the panel. If an airdrop needs category review, open its
      **Review transaction** entry and record the same hash with the correct
      airdrop category.
+
 6. If metadata has not been published yet, follow the inline `Craft #{id}` link
    and finish the craft workflow first.
 7. If metadata is published, the detail page can briefly show `Checking
-   Onchain` while live claim state loads, then auto-selects a launch tab:
+Onchain` while live claim state loads, then auto-selects a launch tab:
    - `Phase 0 - Initialize Claim` before initialization
    - the first scheduled phase whose end time has not passed after
      initialization
@@ -175,6 +176,12 @@ plan; Launch exposes progress and transaction recovery controls.
   - Adjust price and start/end windows for the selected phase.
   - Review merkle root and address/spot counts for allowlist phases.
 - Airdrops:
+  - For a claim with **Airdrop Policy: Network Museum**, Phase 0 shows a
+    separate **Network Museum** action for one copy. After initialization,
+    choose **Airdrop Network Museum x1**. The row shows the wallet saved during
+    [EMMA preparation](../emma/feature-subscriptions-distribution-review.md).
+    If the airdrop is verified and its completion still needs saving, choose
+    **Save Network Museum completion**.
   - `Phase 0` can expose `Artist Airdrops` and `Team Airdrops` with separate
     address/total summaries.
   - Subscription airdrops can appear per phase with address-count and total
@@ -184,8 +191,34 @@ plan; Launch exposes progress and transaction recovery controls.
   - Launch-authorized wallets can get `Completed` toggles beside artist, team,
     subscription, and research airdrop sections when the backend exposes
     tracked action names.
-  - Successful airdrops auto-mark the matched tracked action complete; the same
-    toggle can also be flipped manually.
+  - Before opening the wallet, Launch reserves the recipients for that
+    airdrop. This also applies with automation off. Another admin can send a
+    different batch while yours is pending.
+  - **Awaiting wallet** means a batch is reserved. If you already sent it
+    and the hash is missing, use **Register transaction** with the sending
+    wallet. After a reload, Launch retries each locally saved hash. If one
+    registration fails, that batch stays reserved and the others keep updating.
+    If you entered the wrong hash, check the wallet history and register the
+    correct one. The batch stays reserved while Launch verifies it.
+  - If you closed the wallet without sending, dismiss any remaining wallet
+    prompts and check the wallet history. Only the sending operator can choose
+    **I didn’t submit** and **Confirm and release**, including after reopening
+    Launch when the tab closed before the wallet responded. Drop Forge checks
+    the wallet’s pending and confirmed transaction counts before releasing the
+    batch. If the wallet reported a possible submission or you see a
+    transaction in the wallet history, use **Register transaction** with its
+    hash.
+  - If you used Speed Up or Cancel, Launch tries to register the replacement.
+    You can also use **Register a replacement transaction** and paste the new
+    hash. Launch checks that it replaced the original transaction. A speed-up
+    must send the same airdrop. A cancellation must be verified on-chain before
+    anyone retries. If verification fails, the batch stays reserved.
+  - **Submitted** means Launch is verifying the transaction. After confirmation,
+    **Transaction verified** appears with an explorer link. The batch stays
+    protected even if you change the **Completed** toggle.
+  - You can retry after rejecting the wallet prompt, a known failure before
+    submission (such as a network mismatch), or a verified revert. If the
+    outcome is uncertain, recover the transaction hash first.
   - `Airdrop to Research` uses the target edition-size delta to compute the
     research quantity.
   - The research target field defaults to `310` unless the claim max is lower;
