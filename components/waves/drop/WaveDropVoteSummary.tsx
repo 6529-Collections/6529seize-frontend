@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { Tooltip } from "react-tooltip";
 import clsx from "clsx";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { formatNumber } from "@/i18n/format";
 import Button from "@/components/utils/button/Button";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
@@ -12,7 +12,7 @@ import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/competitions";
 import "@/i18n/namespaces/wave-thread";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 
 interface WaveDropVoteSummaryProps {
   readonly drop: ExtendedDrop;
@@ -127,23 +127,26 @@ export const WaveDropVoteSummary = ({
               )}
             >
               <span className="tw-block">
-                {canShowVote ? (
-                  t(locale, "competitions.voteValue")
-                ) : (
-                  <>{t(locale, "waves.myVotes.yourVotes")}:</>
-                )}
+                {canShowVote
+                  ? t(locale, "competitions.voteValue")
+                  : t(locale, "waves.myVotes.yourVotesLabel")}
               </span>
-              <span
-                className={clsx(
-                  "tw-font-semibold tw-tabular-nums",
-                  userVote < 0 ? "tw-text-rose-400" : "tw-text-emerald-400"
-                )}
-              >
-                <ChainVoteStageDetail dropId={drop.id} amount={userVote}>
-                  <bdi>{formatVotes(userVote)}</bdi>
-                </ChainVoteStageDetail>
-              </span>{" "}
-              {creditType}
+              {tRich<ReactNode>(locale, "waves.myVotes.savedAmount", {
+                value: (
+                  <span
+                    key="value"
+                    className={clsx(
+                      "tw-font-semibold tw-tabular-nums",
+                      userVote < 0 ? "tw-text-rose-400" : "tw-text-emerald-400"
+                    )}
+                  >
+                    <ChainVoteStageDetail dropId={drop.id} amount={userVote}>
+                      <bdi>{formatVotes(userVote)}</bdi>
+                    </ChainVoteStageDetail>
+                  </span>
+                ),
+                credit: creditType,
+              })}
             </div>
           )}
           {canShowVote && (
