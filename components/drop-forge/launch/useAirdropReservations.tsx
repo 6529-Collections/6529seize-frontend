@@ -36,6 +36,7 @@ interface Reservations {
   rows: AirdropReservationView[];
   chainId: number;
   recover: (id: string, hash?: Hash) => Promise<void>;
+  activeReservations?: readonly string[];
 }
 export const AirdropReservations = createContext<Reservations | null>(null);
 const empty: AirdropReservationView[] = [];
@@ -56,6 +57,7 @@ export function useAirdropReservations({
   const { requestAuth, setToast } = useAuth();
   const client = useQueryClient();
   const locale = useBrowserLocale();
+  const [activeReservations, setActiveReservations] = useState<string[]>([]);
   const lockName = `drop-forge:airdrop-wallet:${chainId}:${contract.toLowerCase()}:${claim}`;
   const key = useMemo(
     () => ["forge-airdrops", chainId, contract, claim, address] as const,
@@ -119,6 +121,7 @@ export function useAirdropReservations({
       const unavailable = t(locale, "dropForge.airdrop.refresh");
       if (!(await requestAuth()).success || !valid())
         throw new Error(unavailable);
+      let activeReservation: string | undefined;
       try {
         await sendReservedAirdrop({
           send,
@@ -127,6 +130,10 @@ export function useAirdropReservations({
           batch,
           write,
           current: valid,
+          onReserved: (id) => {
+            activeReservation = id;
+            setActiveReservations((active) => [...active, id]);
+          },
           refresh,
           unavailable,
           onUnrecorded: (hash) =>
@@ -136,14 +143,18 @@ export function useAirdropReservations({
             }),
         });
       } finally {
+        if (activeReservation)
+          setActiveReservations((active) =>
+            active.filter((id) => id !== activeReservation)
+          );
         refresh();
       }
     },
     [requestAuth, key, fingerprint, locale, send, refresh, setToast, lockName]
   );
   const value = useMemo(
-    () => ({ rows, chainId, recover }),
-    [rows, chainId, recover]
+    () => ({ rows, chainId, recover, activeReservations }),
+    [rows, chainId, recover, activeReservations]
   );
   return { value, execute, refresh };
 }
@@ -270,6 +281,11 @@ export function useAirdropRow(action: string, wallets?: string[]) {
           : ("completedManually" as const),
       },
       pending: false,
+    };
+  if (!hash && context.activeReservations?.includes(row.id))
+    return {
+      status: { ...status, key: "reserved" as const },
+      pending: true,
     };
   const recovery = (
     <Recovery

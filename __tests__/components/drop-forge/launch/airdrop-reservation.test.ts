@@ -39,6 +39,7 @@ function setup() {
     batch,
     send,
     write,
+    onReserved: jest.fn(),
     refresh: jest.fn(),
     current: () => true,
     unavailable: "unavailable",
@@ -62,6 +63,10 @@ it("never opens the second wallet when the server declines a competing request",
     operation: Op.ReserveAirdrop,
     batches: [batch],
   });
+  expect(first.onReserved).toHaveBeenCalledWith(row.id);
+  expect(first.onReserved.mock.invocationCallOrder[0]).toBeLessThan(
+    first.refresh.mock.invocationCallOrder[0]!
+  );
   expect(first.send).toHaveBeenNthCalledWith(2, {
     operation: Op.RecordAirdrop,
     lease_id: row.id,

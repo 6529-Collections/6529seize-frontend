@@ -309,6 +309,7 @@ export function sendReservedAirdrop({
   batch,
   write,
   current,
+  onReserved,
   refresh,
   unavailable,
   onUnrecorded,
@@ -319,6 +320,7 @@ export function sendReservedAirdrop({
   batch: Batch;
   write: () => Promise<Hash>;
   current: () => boolean;
+  onReserved: (id: string) => void;
   refresh: () => void;
   unavailable: string;
   onUnrecorded: (hash: Hash) => void;
@@ -331,6 +333,7 @@ export function sendReservedAirdrop({
       batches: [batch],
     });
     if (!id) throw new Error(unavailable);
+    onReserved(id);
     refresh();
     const rejectUnsent = async () => {
       try {

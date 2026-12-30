@@ -194,8 +194,9 @@ plan; Launch exposes progress and transaction recovery controls.
   - Before opening the wallet, Launch reserves the recipients for that
     airdrop. This also applies with automation off. Another admin can send a
     different batch while yours is pending.
-  - **Awaiting wallet** means a batch is reserved. If you already sent it
-    and the hash is missing, use **Register transaction** with the sending
+  - **Awaiting wallet** means a batch is reserved. Hash recovery stays hidden
+    while your wallet is asking for approval. If you already sent it and
+    the hash is missing, use **Register transaction** with the sending
     wallet. After a reload, Launch retries each locally saved hash. If one
     registration fails, that batch stays reserved and the others keep updating.
     If you entered the wrong hash, check the wallet history and register the

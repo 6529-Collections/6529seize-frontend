@@ -26,11 +26,12 @@ const reserved = {
 
 function renderPhase1(
   rows: AirdropReservationView[],
-  runAirdropWrite: () => void
+  runAirdropWrite: () => void,
+  activeReservations: readonly string[] = []
 ) {
   return (
     <AirdropReservations.Provider
-      value={{ rows, chainId: 1, recover: jest.fn() }}
+      value={{ rows, chainId: 1, recover: jest.fn(), activeReservations }}
     >
       <DropForgeSubscriptionAirdropSections
         sections={[
@@ -57,6 +58,23 @@ function renderPhase1(
     </AirdropReservations.Provider>
   );
 }
+
+it("keeps hash recovery hidden for the batch currently awaiting a signature", () => {
+  const write = jest.fn();
+  const { rerender } = render(renderPhase1([reserved], write, [reserved.id]));
+  expect(screen.getByText("Awaiting wallet")).toBeVisible();
+  expect(screen.queryByLabelText("Transaction hash")).toBeNull();
+  expect(screen.queryByText("Transaction recovery")).toBeNull();
+  expect(
+    screen.getByRole("button", { name: /airdrop subscriptions/i })
+  ).toBeDisabled();
+
+  // An unrelated wallet request must not hide this row's missing-hash recovery.
+  rerender(renderPhase1([reserved], write, ["another-batch"]));
+  expect(
+    screen.getByRole("button", { name: "Register transaction" })
+  ).toBeVisible();
+});
 
 it("shows one status for claim 594 from the saved wallet hash to verified", () => {
   mockReceiptStatus = undefined;
